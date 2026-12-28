@@ -3,6 +3,7 @@
 No known bug at the moment.
 
 ## Recently Fixed
+- ✓ Freeze: The game no longer stops when a unit looks for a path to a place that cannot be reached
 - ✓ AI: No longer stuck with a single tent when the best spot is on the edge of the map
 - ✓ AI: Skips a building that has no valid spot instead of waiting for it forever
 - ✓ AI: The easy AI can build more than 3 gold mines

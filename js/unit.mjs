@@ -12,6 +12,7 @@ import { ParticleEffect, createParticleEmitter } from 'particles'
 import { searchPath, updateMapInWorker } from 'pathfinding'
 import { FireballProjectile, Projectile } from 'projectile'
 import { indicatorMap, removeProgressIndicator } from 'renderer'
+import { after, getGameTime, nextUid, random } from 'simulation'
 import { UNIT_SPRITE_SIZE, unitsSprites, unitsSpritesDescription } from 'sprites'
 import gameState from 'state'
 import { distance } from 'utils'
@@ -93,7 +94,7 @@ class Unit {
     this.owner = owner
 
     // Position and movement
-    this.uid = Math.random() * 1000000 | 0
+    this.uid = nextUid()
     this.x = x * SPRITE_SIZE | 0
     this.y = y * SPRITE_SIZE | 0
     this.previousX = this.x // Position at the previous tick, to draw smooth movements
@@ -115,7 +116,7 @@ class Unit {
     // Timing
     this.spriteTimer = 0
     this.lastMoveUpdate = 0
-    this.lastPathUpdate = 0
+    this.lastPathUpdate = -Infinity
     
     // Unit properties (to be set by subclasses)
     this.range = null
@@ -151,7 +152,7 @@ class Unit {
    * @param {number} delay - Time elapsed since last update (ms)
    */
   async update(delay) {
-    const time = performance.now() | 0
+    const time = getGameTime()
     this.previousX = this.x
     this.previousY = this.y
     this.timeSinceLastTask += delay
@@ -413,12 +414,16 @@ class Unit {
     const SPRITE_SIZE = getTileSize()
     const devX = ((this.nextNode.x * SPRITE_SIZE - this.x) * 3 + (this.nextNextNode.x * SPRITE_SIZE - this.x)) / 4
     const devY = ((this.nextNode.y * SPRITE_SIZE - this.y) * 3 + (this.nextNextNode.y * SPRITE_SIZE - this.y)) / 4
-    const theta = Math.atan2(devY, devX)
+    const theta = Math.atan2(devY, devX) // For the sprite only
+    const distanceToNode = Math.sqrt(devX * devX + devY * devY)
+    // Not computed with cos() and sin(): their last digit depends on the browser, and so would the game
+    const directionX = distanceToNode === 0 ? 1 : devX / distanceToNode
+    const directionY = distanceToNode === 0 ? 0 : devY / distanceToNode
     const nodeForSpeedFactor = { x: Math.round(this.x / SPRITE_SIZE), y: Math.round(this.y / SPRITE_SIZE) }
     const speedModulation = 1.2 // Used to balance unit walking speed
     const speedFactor = Math.max(1/gameState.map[nodeForSpeedFactor.x][nodeForSpeedFactor.y].weight, 1/8) * speedModulation
-    let vx = this.speed * (delay/1000) * Math.cos(theta) * speedFactor * SPRITE_SIZE
-    let vy = this.speed * (delay/1000) * Math.sin(theta) * speedFactor * SPRITE_SIZE
+    let vx = this.speed * (delay/1000) * directionX * speedFactor * SPRITE_SIZE
+    let vy = this.speed * (delay/1000) * directionY * speedFactor * SPRITE_SIZE
 
     let type = 'static'
     if (this.isAtGoal()) {
@@ -440,7 +445,7 @@ class Unit {
       this.y += vy
       this.theta = theta
 
-      if(Math.hypot(devX, devY) < SPRITE_SIZE/3) {
+      if(distanceToNode < SPRITE_SIZE/3) {
         // we finally are on nextNode now
         this.currentNode.x = this.nextNode.x
         this.currentNode.y = this.nextNode.y
@@ -538,7 +543,7 @@ class WorkerUnit extends Unit {
     this.assignedPath = null // Path assigned by a building
 
     this.timeSinceLastTask = 0
-    this.lastTentReevaluationTime = 0
+    this.lastTentReevaluationTime = -Infinity
     this.nearestTentCache = null
   }
 
@@ -609,7 +614,7 @@ class LumberjackWorker extends WorkerUnit {
     // If task has changed, clear path to force recalculation
     if(previousTask !== this.task) {
       this.path = null;
-      this.lastPathUpdate = 0; // Force immediate path recalculation
+      this.lastPathUpdate = -Infinity; // Force immediate path recalculation
     }
 
     switch(this.task) {
@@ -820,7 +825,7 @@ class QuarryMiner extends WorkerUnit {
     // If task has changed, clear path to force recalculation
     if(previousTask !== this.task) {
       this.path = null
-      this.lastPathUpdate = 0 // Force immediate path recalculation
+      this.lastPathUpdate = -Infinity // Force immediate path recalculation
     }
 
     switch(this.task) {
@@ -883,7 +888,7 @@ class QuarryMiner extends WorkerUnit {
    * Deposit collected resources at quarry building
    */
   async findNearestTent() {
-    const time = performance.now() | 0
+    const time = getGameTime()
 
     // If cached value is still valid, return it
     if (this.nearestTentCache && (time - this.lastTentReevaluationTime < TENT_REEVALUATION_COOLDOWN)) {
@@ -998,7 +1003,7 @@ class WaterCarrier extends WorkerUnit {
     // If task has changed, clear path to force recalculation
     if(previousTask !== this.task) {
       this.path = null
-      this.lastPathUpdate = 0 // Force immediate path recalculation
+      this.lastPathUpdate = -Infinity // Force immediate path recalculation
     }
 
     switch(this.task) {
@@ -1082,7 +1087,7 @@ class WaterCarrier extends WorkerUnit {
    * @returns {Object|null} The nearest tent or null if none found
    */
   async findNearestTent() {
-    const time = performance.now() | 0
+    const time = getGameTime()
 
     // If cached value is still valid, return it
     if (this.nearestTentCache && (time - this.lastTentReevaluationTime < TENT_REEVALUATION_COOLDOWN)) {
@@ -1193,7 +1198,7 @@ class GoldMiner extends WorkerUnit {
     // If task has changed, clear path to force recalculation
     if(previousTask !== this.task) {
       this.path = null
-      this.lastPathUpdate = 0 // Force immediate path recalculation
+      this.lastPathUpdate = -Infinity // Force immediate path recalculation
     }
 
     switch(this.task) {
@@ -1257,7 +1262,7 @@ class GoldMiner extends WorkerUnit {
    * @returns {Object|null} The nearest tent or null if none found
    */
   async findNearestTent() {
-    const time = performance.now() | 0
+    const time = getGameTime()
 
     // If cached value is still valid, return it
     if (this.nearestTentCache && (time - this.lastTentReevaluationTime < TENT_REEVALUATION_COOLDOWN)) {
@@ -1348,7 +1353,7 @@ class CombatUnit extends Unit {
     this.level = 1
 
     this.task = 'idle' // 'idle', 'attack', 'explore'
-    this.lastExplorationUpdate = 0 // Track when exploration path was last updated
+    this.lastExplorationUpdate = -Infinity // Track when exploration path was last updated
   }
 
   async handleTasks(delay, time) {
@@ -1422,8 +1427,8 @@ class CombatUnit extends Unit {
 
         // Add randomized delay (0-1000ms) to spread out exploration pathfinding requests
         // This prevents spikes when many units transition to explore mode simultaneously
-        const explorationDelay = Math.random() * 1000
-        setTimeout(() => {
+        const explorationDelay = random() * 1000
+        after(explorationDelay, () => {
           this.findPathToUnexploredTile().then(newExplorePath => {
             if (newExplorePath) {
               this.path = newExplorePath
@@ -1434,7 +1439,7 @@ class CombatUnit extends Unit {
               this.task = 'idle' // No enemies and no unexplored areas, remain idle
             }
           })
-        }, explorationDelay)
+        })
       }
     }
 
@@ -1514,10 +1519,9 @@ class CombatUnit extends Unit {
         tempPath = await searchPath(this.nextNextNode?.x ?? (this.nextNode?.x ?? this.currentNode.x), this.nextNextNode?.y ?? (this.nextNode?.y ?? this.currentNode.y), nearestEnemy.x, nearestEnemy.y)
       }
 
-      if (tempPath) {
-        path = tempPath
-        this.goal = nearestEnemy
-      }
+      if (!tempPath) return null // This enemy cannot be reached
+      path = tempPath
+      this.goal = nearestEnemy
 
       if(this.nextNode) return [this.currentNode, this.nextNode, ...path]
       if(this.currentNode) return [this.currentNode, ...path]

@@ -18,6 +18,7 @@ const CACHED_URLS = [
   'css/modal.css',
 
   // JavaScript modules
+  'js/actions.mjs',
   'js/audio.mjs',
   'js/building.mjs',
   'js/constants.mjs',
@@ -42,6 +43,7 @@ const CACHED_URLS = [
   'js/players.mjs',
   'js/projectile.mjs',
   'js/renderer.mjs',
+  'js/simulation.mjs',
   'js/sprites.mjs',
   'js/state.mjs',
   'js/terrainBitmaps.mjs',

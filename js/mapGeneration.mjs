@@ -41,7 +41,8 @@ export {
 import { Building } from 'building'
 import CONSTANTS from 'constants'
 import { getMapDimensions } from 'dimensions'
-import { clearPathCache, searchPath, updateMapInWorker } from 'pathfinding'
+import { clearPathCache, searchPathNow, updateMapInWorker } from 'pathfinding'
+import { random, seedRandom } from 'simulation'
 import gameState from 'state'
 import { PerlinNoise } from 'utils'
 
@@ -62,6 +63,9 @@ const generateMap = async () => {
   // Create the map structure
   gameState.map = new Array(MAP_WIDTH).fill(null).map(() => new Array(MAP_HEIGHT).fill(null))
   gameState.mapSeed  = gameState.mapSeed ?? Math.floor(Math.random() * (CONSTANTS.SEED.MAX + 1))
+
+  // The same map always gives the same game
+  seedRandom(gameState.mapSeed)
 
   const noise = new PerlinNoise(gameState.mapSeed)
 
@@ -97,7 +101,7 @@ const generateMap = async () => {
             uid: y * MAP_WIDTH + x,
             type: terrainType.type,
             weight: terrainType.weight,
-            resource: Math.floor(Math.random() * 15) + 25 // 25-40 resources
+            resource: Math.floor(random() * 15) + 25 // 25-40 resources
           }
         } else {
           gameState.map[x][y] = {
@@ -123,7 +127,7 @@ const testTentPositionPair = async (x1, y1, x2, y2) => {
   const { width: MAP_WIDTH, height: MAP_HEIGHT } = getMapDimensions()
 
   // Search for path (test natural terrain without modifications)
-  const path = await searchPath(x1, y1, x2, y2)
+  const path = await searchPathNow(x1, y1, x2, y2)
   const pathLength = path?.length || 0
   const weight = path?.reduce((p, c) => p + c.weight, 0) || Infinity
   const maxWeight = 3 * (MAP_WIDTH + MAP_HEIGHT)
@@ -367,7 +371,7 @@ const placeTents = async (allowCarving = true) => {
 
   // Update pathfinding and verify
   updateMapInWorker()
-  const path = await searchPath(humanX, humanY, aiX, aiY)
+  const path = await searchPathNow(humanX, humanY, aiX, aiY)
 
   if (path?.length > 0) {
     // Place tents

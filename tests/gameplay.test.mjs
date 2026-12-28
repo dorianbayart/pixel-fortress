@@ -22,25 +22,29 @@
  */
 
 import { test, assertEqual, assertClose } from './testRunner.mjs'
+import { requestAction } from 'actions'
 import { Building } from 'building'
+import CONSTANTS from 'constants'
 import { initMapDimensions } from 'dimensions'
+import { initFogOfWar } from 'fogOfWar'
 import { initGame, tick } from 'game'
+import { searchPath, updateMapInWorker } from 'pathfinding'
+import { getTick } from 'simulation'
 import gameState from 'state'
 import { TICKS_PER_SECOND } from 'tick'
 import { GoldMiner, QuarryMiner, Soldier } from 'unit'
 
-const nextMacrotask = () => new Promise(resolve => setImmediate(resolve))
-
 /** Start a skirmish without a display. */
-async function startGame({ seed = 734, difficulty = 'hard', gameMode = 'classic' } = {}) {
+async function startGame({ seed = 734, difficulty = 'hard', gameMode = 'classic', fogOfWar = false } = {}) {
   gameState.gameStatus = 'initialize'
   gameState.clearHumanPlayer()
   gameState.clearAiPlayers()
   gameState.customMapId = null
-  gameState.updateSettings({ mapSize: 'small', difficulty, gameMode, fogOfWar: false, extraParticles: false })
+  gameState.updateSettings({ mapSize: 'small', difficulty, gameMode, fogOfWar, extraParticles: false })
   gameState.mapSeed = seed
   initMapDimensions()
   assertEqual(await initGame(), true, `Map ${seed} should be valid.`)
+  if (fogOfWar) initFogOfWar()
   gameState.gameStatus = 'playing'
   return { human: gameState.humanPlayer, ai: gameState.aiPlayers[0] }
 }
@@ -49,8 +53,8 @@ async function startGame({ seed = 734, difficulty = 'hard', gameMode = 'classic'
 async function letAiDecide(ai, count = 1) {
   for (let i = 0; i < count; i++) {
     ai.aiBuildingTimer = ai.aiBuildingCooldown
-    await ai.update(0)
-    await nextMacrotask()
+    do await tick()
+    while (ai.isDeciding)
   }
 }
 
@@ -69,7 +73,6 @@ test('One minute of game runs tick by tick without a display', async () => {
   }
   for (let i = 0; i < 60 * TICKS_PER_SECOND; i++) {
     assertEqual(await tick(), true, `The game should go on at tick ${i}.`)
-    await nextMacrotask()
   }
   assertClose(gameTime, 60000, 0.001, 'Every tick should last the same time.')
   assertEqual(human.getUnits().length > 0, true, 'The human tent should have trained a peon.')
@@ -89,7 +92,6 @@ test('A unit walks during the whole tick and remembers where it was', async () =
   for (let i = 0; i < 5 * TICKS_PER_SECOND; i++) {
     const before = { x: soldier.x, y: soldier.y }
     await tick()
-    await nextMacrotask()
     assertEqual(soldier.previousX, before.x, 'previousX:')
     assertEqual(soldier.previousY, before.y, 'previousY:')
   }
@@ -101,6 +103,105 @@ test('Losing the last tent stops the simulation', async () => {
   const { human } = await startGame()
   human.getTents().forEach(tent => { tent.life = 0 })
   assertEqual(await tick(), false, 'The tick should report the end of the game.')
+})
+
+// ── Reproducibility ────────────────────────────────────────────
+
+/** Everything that matters in a game, as text. */
+function describeGame() {
+  const describePlayer = (player) => ({
+    resources: player.getResources(),
+    buildings: player.getBuildings().map(({ type, x, y, level, life, productionTimer }) => [type.key ?? type.name, x, y, level, life, productionTimer]),
+    units: player.getUnits().map(({ spriteName, x, y, life, task, resources, path }) => [spriteName, x, y, life, task, resources, path?.length])
+  })
+  return JSON.stringify([gameState.humanPlayer, ...gameState.aiPlayers].map(describePlayer))
+}
+
+/** Play the same game: same map, same actions at the same ticks. Returns its state every second. */
+async function playScript({ seconds, seed, betweenTicks }) {
+  const { human, ai } = await startGame({ seed, fogOfWar: true })
+  const tent = human.getTents()[0]
+  const free = []
+  for (let x = tent.x - 6; x <= tent.x + 6; x++) {
+    for (let y = tent.y - 8; y < tent.y; y += 2) {
+      if (gameState.map[x]?.[y]?.type === 'GRASS') free.push({ x, y })
+    }
+  }
+  const script = {
+    30: () => giveResources(human),
+    31: () => requestAction({ type: 'build', ...free[0], building: 'LUMBERJACK' }),
+    90: () => requestAction({ type: 'build', ...free[5], building: 'TENT' }),
+    150: () => requestAction({ type: 'specialize', ...free[5], into: 'BARRACKS' }),
+    200: () => requestAction({ type: 'build', ...free.at(-1), building: 'MARKET' }),
+    230: () => requestAction({ type: 'sell', ...free.at(-1), resource: 'water' }),
+    300: () => requestAction({ type: 'upgrade', x: tent.x, y: tent.y }),
+    400: () => giveResources(ai)
+  }
+  const states = []
+  for (let i = 1; i <= seconds * TICKS_PER_SECOND; i++) {
+    script[getTick()]?.()
+    await betweenTicks?.()
+    if (!await tick()) break
+    if (i % TICKS_PER_SECOND === 0) states.push(describeGame())
+  }
+  assertEqual(countOf(human, Building.TYPES.BARRACKS) + countOf(human, Building.TYPES.MARKET), 2, 'The script should have been played.')
+  return states
+}
+
+for (const seed of [734, 1360]) {
+  test(`Same map, same actions, same game, however slow the workers and the display are (seed ${seed})`, async () => {
+    const seconds = 110 // Long enough for the armies to fight
+    const reference = await playScript({ seed, seconds })
+
+    // Workers answering late and in any order, frames at irregular times
+    const answer = Worker.prototype.answer
+    Worker.prototype.answer = (callback) => Math.random() < 0.3 ? setTimeout(callback, Math.random() * 3) : setImmediate(callback)
+    const pause = () => Math.random() < 0.05 ? new Promise(resolve => setTimeout(resolve, 1)) : undefined
+    const replay = await playScript({ seed, seconds, betweenTicks: pause })
+    Worker.prototype.answer = answer
+
+    const difference = reference.findIndex((state, index) => state !== replay[index])
+    assertEqual(difference, -1, `The games should never differ. First different second (from 0):`)
+    assertEqual(replay.length, reference.length, 'The games should last as long.')
+  })
+}
+
+test('A path is searched on the map as it was when requested, even if the workers are busy', async () => {
+  const { human } = await startGame()
+  const tent = human.getTents()[0]
+  const goals = []
+  for (let x = tent.x - 8; x <= tent.x + 8; x++) {
+    for (let y = tent.y - 8; y <= tent.y + 8; y++) {
+      if (gameState.map[x]?.[y]) goals.push({ x, y })
+    }
+  }
+  assertEqual(goals.length > 60, true, 'There should be far more requests than the workers accept at once.')
+  const searchAll = () => Promise.all(goals.map(({ x, y }) => searchPath(tent.x, tent.y, x, y)))
+
+  let paths = searchAll()
+  await tick()
+  const expected = JSON.stringify(await paths)
+
+  paths = searchAll()
+  const weights = gameState.map.map(column => column.map(tile => tile.weight))
+  gameState.map.forEach(column => column.forEach(tile => { tile.weight = CONSTANTS.TERRAIN.TYPES.ROCK.weight }))
+  updateMapInWorker()
+  gameState.map.forEach((column, x) => column.forEach((tile, y) => { tile.weight = weights[x][y] }))
+  await tick()
+  assertEqual(JSON.stringify(await paths) === expected, true, 'The paths should not change because of a later map.')
+})
+
+test('An action that is no longer possible does nothing', async () => {
+  const { human, ai } = await startGame()
+  const aiTent = ai.getTents()[0]
+  const before = JSON.stringify(human.getResources())
+  requestAction({ type: 'build', x: aiTent.x, y: aiTent.y, building: 'TENT' }) // Already taken
+  requestAction({ type: 'upgrade', x: aiTent.x, y: aiTent.y }) // Not ours
+  requestAction({ type: 'sell', x: 0, y: 0, resource: 'wood' }) // Nothing there
+  await tick()
+  assertEqual(human.getBuildings().length, 1, 'Nothing should be built.')
+  assertEqual(aiTent.level, 1, 'The tent of the AI should not be upgraded.')
+  assertEqual(JSON.stringify(human.getResources()), before, 'Nothing should be paid.')
 })
 
 // ── AI ─────────────────────────────────────────────────────────

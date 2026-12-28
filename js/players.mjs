@@ -9,6 +9,7 @@ import { getMapDimensions } from 'dimensions'
 import { isPositionVisible, isPositionExplored } from 'fogOfWar'
 import { Archer, EliteWarrior, GoldMiner, HeavyInfantry, LumberjackWorker, Mage, Peon, PeonSoldier, QuarryMiner, Soldier, WaterCarrier, WorkerUnit } from 'unit'
 import { searchPath } from 'pathfinding'
+import { after, getGameTime, random } from 'simulation'
 import { distance } from 'utils'
 
 const TERRAIN_TYPES = CONSTANTS.TERRAIN.TYPES
@@ -96,6 +97,7 @@ class Player {
       gameState.addAiPlayer(this)
       this.difficulty = difficulty
       this.aiBuildingTimer = 0
+      this.isDeciding = false // Whether the AI is choosing its next building (takes a few ticks)
 
       console.log(gameState)
 
@@ -110,8 +112,7 @@ class Player {
       // Pre-calculate resource tile locations for AI
       this.goldTiles = []
       this.rockTiles = []
-      setTimeout(async () => {
-        if(gameState.gameStatus === 'menu') return
+      after(2500, () => {
         const { width: MAP_WIDTH, height: MAP_HEIGHT } = getMapDimensions()
         for (let x = 0; x < MAP_WIDTH; x++) {
           for (let y = 0; y < MAP_HEIGHT; y++) {
@@ -124,7 +125,7 @@ class Player {
             }
           }
         }
-      }, 2500)
+      })
     }
 
     this.events = new EventSystem()
@@ -171,7 +172,7 @@ class Player {
   }
 
   getEnemies() {
-    if (this._cachedEnemies && (performance.now() - this._lastEnemyCacheUpdateTime < this._enemyCacheInterval)) {
+    if (this._cachedEnemies && (getGameTime() - this._lastEnemyCacheUpdateTime < this._enemyCacheInterval)) {
       return this._cachedEnemies
     }
 
@@ -184,12 +185,12 @@ class Player {
         ...gameState.humanPlayer.getBuildings()
       ]
     this._cachedEnemies = enemies
-    this._lastEnemyCacheUpdateTime = performance.now()
+    this._lastEnemyCacheUpdateTime = getGameTime()
     return enemies
   }
 
   getExploredBorderTiles() {
-    if (this._cachedExploredBorderTiles && (performance.now() - this._lastExploredBorderTilesUpdateTime < this._exploredBorderTilesInterval)) {
+    if (this._cachedExploredBorderTiles && (getGameTime() - this._lastExploredBorderTilesUpdateTime < this._exploredBorderTilesInterval)) {
       return this._cachedExploredBorderTiles
     }
 
@@ -227,12 +228,12 @@ class Player {
     }
 
     this._cachedExploredBorderTiles = borderTiles
-    this._lastExploredBorderTilesUpdateTime = performance.now()
+    this._lastExploredBorderTilesUpdateTime = getGameTime()
     return borderTiles
   }
 
   getVisibleEnemies() {
-    const now = performance.now()
+    const now = getGameTime()
     if (this._cachedVisibleEnemies && (now - this._lastVisibleEnemiesCacheTime < CONSTANTS.FOG_OF_WAR.UPDATE_INTERVAL)) {
       return this._cachedVisibleEnemies
     }
@@ -483,7 +484,7 @@ class Player {
       // For general buildings, return the closest valid placement without pathfinding
       if (potentialPlacements.length > 0) {
         const length = Math.min(5, potentialPlacements.length)
-        return potentialPlacements[Math.floor(Math.random()*length)]
+        return potentialPlacements[Math.floor(random()*length)]
       }
     }
 
@@ -652,7 +653,7 @@ class Player {
     return false
   }
 
-  async update(delay) {
+  update(delay) {
     // Update all buildings
     for (let i = 0; i < this.getBuildings().length; i++) {
       this.buildings[i].update(delay)
@@ -680,25 +681,31 @@ class Player {
     // AI building logic (skipped in campaign until enable_normal_ai script action fires)
     if (!this.isHuman() && !(gameState.settings.gameMode === 'campaign' && !gameState.campaignNormalAiEnabled)) {
       this.aiBuildingTimer += delay
-      if (this.aiBuildingTimer >= this.aiBuildingCooldown) {
+      if (this.aiBuildingTimer >= this.aiBuildingCooldown && !this.isDeciding) {
         this.aiBuildingTimer -= this.aiBuildingCooldown
 
-        // First try to specialize an existing Tent or Barracks
-        const specialized = this.decideSpecialization()
-
-        if (!specialized) {
-          // Otherwise build a new building
-          const decision = await this.decideNextBuildingType()
-
-          if (decision) {
-            const building = this.addBuilding(decision.placement.x, decision.placement.y, decision.type)
-
-            if(building.type === Building.TYPES.MARKET) { // Sell a random resource
-              building.setSellingResource(building.getValidSellingResources()[Math.random() * building.getValidSellingResources().length | 0])
-            }
-          }
-        }
+        // First try to specialize an existing Tent or Barracks, otherwise build a new building
+        if (!this.decideSpecialization()) this.buildNextBuilding()
       }
+    }
+  }
+
+  /**
+   * Let the AI choose its next building and build it.
+   * The simulation goes on in the meantime: the choice waits for paths, which come a few ticks later.
+   */
+  async buildNextBuilding() {
+    this.isDeciding = true
+    const decision = await this.decideNextBuildingType().finally(() => { this.isDeciding = false })
+
+    if (!decision) return
+    const { type, placement } = decision
+    if (gameState.map[placement.x][placement.y].building) return // The spot has been taken in the meantime
+
+    const building = this.addBuilding(placement.x, placement.y, type)
+    if(building.type === Building.TYPES.MARKET) { // Sell a random resource
+      const resources = building.getValidSellingResources()
+      building.setSellingResource(resources[random() * resources.length | 0])
     }
   }
 

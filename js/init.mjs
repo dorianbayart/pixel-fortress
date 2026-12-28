@@ -161,23 +161,22 @@ async function initializeGame() {
         // Wait for essential assets to load
         await Promise.all([assetsPromise, fontPromise])
 
+        // Campaign: get the level before the game starts, so that it applies from the first tick
+        let campaignConfig = null
+        if (gameState.settings.gameMode === 'campaign' && gameState.campaignLevelId) {
+          // First launch: pre-fetched by menu.mjs. Restart after mission failed: re-fetch it
+          campaignConfig = gameState.pendingCampaignConfig
+            ?? await fetch(`campaigns/${gameState.campaignLevelId}.json`).then(r => r.json())
+          gameState.pendingCampaignConfig = null
+        }
+
         // Start game, then initialize campaign and stats (map exists after startGame resolves)
-        startGame().then(async () => {
+        startGame().then(() => {
           const mapWidth = gameState.map?.length || 0
           const mapHeight = gameState.map?.[0]?.length || 0
           initLevelStats(mapWidth * mapHeight)
 
-          if (gameState.settings.gameMode === 'campaign' && gameState.campaignLevelId) {
-            let config = gameState.pendingCampaignConfig
-            if (config) {
-              // First launch: config was pre-fetched by menu.mjs
-              gameState.pendingCampaignConfig = null
-            } else {
-              // Restart after mission failed: re-fetch the level config
-              config = await fetch(`campaigns/${gameState.campaignLevelId}.json`).then(r => r.json())
-            }
-            initCampaign(config)
-          }
+          if (campaignConfig) initCampaign(campaignConfig)
         })
       }, 40)
     } else if (status === 'playing') {

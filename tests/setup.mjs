@@ -78,14 +78,32 @@ registerHooks({
   }
 })
 
+// ── Messages ───────────────────────────────────────────────────
+
+// Node's own MessageChannel would keep the process alive
+globalThis.MessageChannel = class {
+  constructor() {
+    const port = () => ({ onmessage: null })
+    this.port1 = port()
+    this.port2 = port()
+    this.port1.postMessage = (data) => setImmediate(() => this.port2.onmessage?.({ data }))
+    this.port2.postMessage = (data) => setImmediate(() => this.port1.onmessage?.({ data }))
+  }
+}
+
 // ── Pathfinding workers ────────────────────────────────────────
 
 const workerSource = read('js/worker.mjs')
 
 globalThis.Worker = class {
   constructor() {
-    this.scope = { postMessage: (data) => setImmediate(() => this.onmessage?.({ data: structuredClone(data) })) }
+    this.scope = { postMessage: (data) => this.answer(() => this.onmessage?.({ data: structuredClone(data) })) }
     new Function('self', workerSource)(this.scope)
+  }
+
+  /** Tests can replace it to make the workers slower */
+  answer(callback) {
+    setImmediate(callback)
   }
 
   postMessage(data) {

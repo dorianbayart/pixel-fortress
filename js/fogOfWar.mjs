@@ -87,22 +87,9 @@ function getTeamGrids(teamId) {
 
 /**
  * Initialize the fog of war system
- * @param {boolean} preserveExplored - If true, preserve existing explored tiles (for renderer recreation)
+ * @param {boolean} preserveExplored - If true, keep what the players see and have explored (for renderer recreation)
  */
 function initFogOfWar(preserveExplored = false) {
-  const savedExploredGrids = preserveExplored ? new Map(exploredGridsByTeam) : null
-
-  fogGridsByTeam.clear()
-  exploredGridsByTeam.clear()
-
-  if (gameState.humanPlayer) {
-    initTeamGrids('human')
-  }
-
-  gameState.aiPlayers.forEach((aiPlayer, index) => {
-    initTeamGrids(`ai-${index}`)
-  })
-
   clearFogBitmap()
 
   fogContainer = containers.fog
@@ -117,14 +104,25 @@ function initFogOfWar(preserveExplored = false) {
     graphics.destroy()
   }
 
-  if (preserveExplored && savedExploredGrids) {
-    for (const [teamId, exploredGrid] of savedExploredGrids) {
-      exploredGridsByTeam.set(teamId, exploredGrid)
-    }
-  } else {
-    // Initialize starting visibility for new games
-    updateStartingVisibility()
+  if (preserveExplored) {
+    // Only the display is new: what the players see must not depend on it
+    renderFog(0)
+    return true
   }
+
+  fogGridsByTeam.clear()
+  exploredGridsByTeam.clear()
+
+  if (gameState.humanPlayer) {
+    initTeamGrids('human')
+  }
+
+  gameState.aiPlayers.forEach((aiPlayer, index) => {
+    initTeamGrids(`ai-${index}`)
+  })
+
+  // Initialize starting visibility for new games
+  updateStartingVisibility()
   updateVisibility(0, true)
 
   return true

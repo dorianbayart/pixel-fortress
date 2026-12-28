@@ -60,6 +60,8 @@ When making changes, refer to these core files to understand the game's architec
 ### Core Game Logic
 - **`js/game.mjs`**: Main game loop (`gameLoop`), simulation step (`tick`), map generation logic, and global game state management.
 - **`js/state.mjs`**: Defines the `GameState` class and `EventSystem` - centralized state management with pub/sub pattern for state changes.
+- **`js/simulation.mjs`**: What the simulation uses instead of the clock, `setTimeout()` and `Math.random()`: `getGameTime()`, `after()`, `random()`, `nextUid()`.
+- **`js/actions.mjs`**: Queue of the player's actions, applied at the start of the next tick.
 - **`js/tick.mjs`**: Length of a tick, and how many ticks each frame has to run (`TickPacer`).
 - **`js/init.mjs`**: Game initialization logic.
 - **`js/mapGeneration.mjs`**: Perlin-noise terrain, placement of the two starting tents, path carving, sand/water sprite selection.
@@ -104,10 +106,14 @@ When making changes, refer to these core files to understand the game's architec
 - The simulation advances by fixed ticks of 1/30 s (`TICK_MS`), whatever the frame rate. The game speed changes how many ticks run, never their length. A frame runs at most 8 ticks; beyond that the game slows down instead of catching up.
 - `tick()` updates players, units, buildings, projectiles, what each player sees, and the campaign script. Input, particles, water, drawing, minimap and UI stay in `gameLoop`, once per frame.
 - Drawing happens between two ticks: units and projectiles keep their previous position (`previousX`, `previousY`), and the renderer interpolates. Never change the game state from drawing code.
-- In new gameplay code, count time with the `delay` received by `update()`. Do not use `performance.now()`, `setTimeout` or `Math.random()`.
-- Results are not reproducible yet, even with the same seed: `Math.random()` is still used, some recalculations (paths, trees, nearby enemies) are spaced with `performance.now()` or `setTimeout`, and paths come back from workers after a variable time.
+- The simulation is reproducible: the same map and the same actions at the same ticks give the same game, whatever the frame rate, the speed, the number of workers and their response time. Keep it so:
+  - In gameplay code, count time with the `delay` received by `update()`, or `getGameTime()` and `after()`. Never `performance.now()` or `setTimeout()`.
+  - Use `random()` from `simulation` for what changes the game, and `Math.random()` for what is only displayed (particles, sprites). Never the other way round.
+  - `searchPath()` answers at the start of the next tick (`ANSWER_DELAY_TICKS`), in the order of the requests; the tick waits if a worker is late. Things may have changed in the meantime: check them again after the `await`. `searchPathNow()` is for map generation only.
+  - A tick never awaits the code that searches paths (it would wait for itself): start it, and keep a flag if it must not run twice (`isDeciding`, `searchingWorker`).
+  - Avoid `Math.sin`, `cos`, `atan2`, `hypot`, `log`, `exp`: their last digit depends on the browser. Map generation still uses `Math.sin` (changing it would change every map), so reproducibility is only checked between Chrome and Node.
 - The simulation modules still import sprites, particles and UI. The tests replace them with stand-ins (`tests/setup.mjs`).
-- Player actions reach the game through five calls: `Player.addBuilding`, `Building.handleBuildingUpgrade`, `Building.handleSpecialization`, `Tower.handleBranchUpgrade`, `Market.setSellingResource`.
+- The interface never changes the game directly: it calls `requestAction()` with plain data (`build`, `upgrade`, `specialize`, `branch`, `sell`; the building is identified by its tile).
 
 ### Analytics
 - **`js/analytics.mjs`**: Game session analytics module. Hooks into `gameState.events` non-invasively. Sends data to Umami via `window.umami?.track()`. Exports `ANALYTICS_CONFIG` for toggling individual tracking categories and `initAnalytics()` called once from `js/index.mjs`.

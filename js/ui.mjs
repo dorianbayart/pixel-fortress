@@ -6,6 +6,7 @@ export {
 
 'use strict'
 
+import { requestAction } from 'actions'
 import { playClickSound, playCloseSound, playConfirmSound } from 'audio'
 import { Building, WorkerBuilding } from 'building'
 import CONSTANTS from 'constants'
@@ -328,8 +329,7 @@ function renderBuildingInfo(building, specMode = false) {
       sb.textContent = res.icon
       sb.addEventListener('click', (e) => {
         e.stopPropagation()
-        building.setSellingResource(res.name)
-        renderBuildingInfo(building)
+        requestAction({ type: 'sell', x: building.x, y: building.y, resource: res.name })
       })
       sellRow.appendChild(sb)
     }
@@ -394,9 +394,7 @@ function renderBuildingInfo(building, specMode = false) {
 
       btn.addEventListener('click', (e) => {
         e.stopPropagation()
-        if (building.handleBranchUpgrade(branch)) {
-          renderBuildingInfo(building)
-        }
+        requestAction({ type: 'branch', x: building.x, y: building.y, into: branch.typeName })
       })
       actionsDiv.appendChild(btn)
     }
@@ -450,9 +448,7 @@ function renderBuildingInfo(building, specMode = false) {
 
         btn.addEventListener('click', (e) => {
           e.stopPropagation()
-          if (building.handleSpecialization(choice.typeName)) {
-            renderBuildingInfo(building)
-          }
+          requestAction({ type: 'specialize', x: building.x, y: building.y, into: choice.typeName })
         })
         actionsDiv.appendChild(btn)
       }
@@ -524,9 +520,7 @@ function renderBuildingInfo(building, specMode = false) {
 
       btn.addEventListener('click', (e) => {
         e.stopPropagation()
-        if (building.handleSpecialization(choice.typeName)) {
-          renderBuildingInfo(building)
-        }
+        requestAction({ type: 'specialize', x: building.x, y: building.y, into: choice.typeName })
       })
       actionsDiv.appendChild(btn)
     }
@@ -581,7 +575,7 @@ function _makeUpgradeButton(building, canAfford, benefits, costs) {
 
   btn.addEventListener('click', (e) => {
     e.stopPropagation()
-    building.handleBuildingUpgrade()
+    requestAction({ type: 'upgrade', x: building.x, y: building.y })
     addButtonSparkles(e)
   })
   return btn
@@ -804,7 +798,7 @@ function setupEventListeners() {
         break
       case 'u':
         if (gameState.selectedBuilding && gameState.humanPlayer.canAffordUpgrade(gameState.selectedBuilding)) {
-          gameState.selectedBuilding.handleBuildingUpgrade()
+          requestAction({ type: 'upgrade', x: gameState.selectedBuilding.x, y: gameState.selectedBuilding.y })
           addButtonSparkles({ clientX: window.innerWidth / 2, clientY: window.innerHeight - CONSTANTS.UI.BOTTOM_BAR_HEIGHT / 2 })
         }
         break
@@ -929,7 +923,8 @@ function handleMouseInteraction(map, player) {
       // Check if player can afford the building
       if (isValidPlacement && player.canAffordBuilding(selectedBuildingType)) {
         // Create the building
-        player.addBuilding(mouse.x, mouse.y, selectedBuildingType)
+        const building = Object.keys(Building.TYPES).find(key => Building.TYPES[key] === selectedBuildingType)
+        requestAction({ type: 'build', x: mouse.x, y: mouse.y, building })
 
         // Show message
         const placedName = selectedBuildingType.key ? t(`buildings.${selectedBuildingType.key}.name`) : selectedBuildingType.name

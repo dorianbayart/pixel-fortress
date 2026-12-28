@@ -157,6 +157,8 @@ class MyUnit extends RangedUnit {
 
 > **Why override `attackEnemy` for ranged?**
 > The default `CombatUnit.attackEnemy` applies `attack * delay / 1000` damage every tick (continuous DPS). Projectile-based units must use a cooldown to fire discrete shots instead.
+>
+> Never use `performance.now()`, `setTimeout()` or `Math.random()` for what changes the game: see "Simulation timing" in `CLAUDE.md`.
 
 > **`applyGameModeModifiers` placement**: always call it after `this.life = X` / `this.maxLife = X`, and before any post-modifier stat overrides (like `this.attack`, `this.speed`). The modifier may override `life` to 1 in One Shot mode.
 

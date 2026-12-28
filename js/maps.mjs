@@ -4,6 +4,7 @@ export { getTile, loadPredefinedMap, exportMapToJSON, loadMapsManifest, getPrede
 
 import CONSTANTS from 'constants'
 import { getMapDimensions } from 'dimensions'
+import { random, seedRandom } from 'simulation'
 import gameState from 'state'
 
 /**
@@ -116,6 +117,9 @@ const applyCustomMap = async (mapData) => {
     const { width: MAP_WIDTH, height: MAP_HEIGHT } = mapData.mapSize
     const TERRAIN_TYPES = CONSTANTS.TERRAIN.TYPES
 
+    // The same map always gives the same game
+    seedRandom(mapData.seed ?? 0)
+
     // Initialize the map array
     gameState.map = new Array(MAP_WIDTH)
 
@@ -149,7 +153,7 @@ const applyCustomMap = async (mapData) => {
 
           // Add resource value for trees
           if (terrainDef.type === TERRAIN_TYPES.TREE.type) {
-            gameState.map[x][y].resource = Math.floor(Math.random() * 100) + 150 // 150-250 resources
+            gameState.map[x][y].resource = Math.floor(random() * 100) + 150 // 150-250 resources
           }
         }
       }

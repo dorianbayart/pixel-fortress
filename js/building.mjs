@@ -12,6 +12,7 @@ import { searchPath, updateMapInWorker } from 'pathfinding'
 import { Player } from 'players'
 import { Projectile } from 'projectile'
 import { indicatorMap, removeProgressIndicator, updateProgressIndicator } from 'renderer'
+import { after, getGameTime, nextUid } from 'simulation'
 import { sprites } from 'sprites'
 import gameState from 'state'
 import { showDebugMessage } from 'ui'
@@ -425,7 +426,7 @@ class Building {
    * @param {Player} owner - Player who owns this building
    */
   constructor(x, y, color, owner) {
-    this.uid = Math.random() * 1000000 | 0
+    this.uid = nextUid()
     this.x = x
     this.y = y
     this.color = color
@@ -891,8 +892,63 @@ class WorkerBuilding extends Building {
     this.productionTimer = 0
     this.productionCooldown = 1000 // Small delay to convert a worker
     this.convertingWorker = null
+    this.searchingWorker = false // Whether the paths of possible workers are being searched
   }
-  
+
+  /**
+   * Find a nearby regular worker to convert
+   */
+  async findWorkerToConvert() {
+    if (!this.owner || this.searchingWorker) return
+
+    const regularWorker = this.assignedWorkers.find(unit => unit instanceof Peon)
+    if (regularWorker) {
+      if (distance(regularWorker.currentNode, this) < 2) {
+        this.convertingWorker = regularWorker
+      } else {
+        this.convertingWorker = null
+        this.productionTimer = 0
+      }
+      return
+    }
+
+    // Get all the owner's regular workers, and sort by geometric distance for initial filtering
+    const regularWorkers = this.owner.getUnits()
+      .filter(unit => unit instanceof Peon && unit.task !== 'assigned')
+      .map(worker => ({ worker, dist: distance(worker.currentNode, this) }))
+      .sort((a, b) => a.dist - b.dist)
+      .slice(0, 5) // Consider only the 5 closest peons for pathfinding
+      .map(item => item.worker)
+    if (regularWorkers.length === 0) return
+
+    // One search at a time: otherwise, a second one could call another worker for the same job
+    this.searchingWorker = true
+    const paths = await Promise.all(regularWorkers.map(worker =>
+      searchPath(worker.currentNode.x, worker.currentNode.y, this.x, this.y)
+    ))
+    this.searchingWorker = false
+    if (this.life <= 0) return
+
+    // Find the closest worker, still free
+    let closestWorker = null
+    let closestDistance = Infinity
+    let shortestPath = null
+
+    regularWorkers.forEach((worker, index) => {
+      const path = paths[index]
+      if (path?.length < closestDistance && worker.task !== 'assigned' && worker.life > 0) {
+        closestDistance = path.length
+        shortestPath = path
+        closestWorker = worker
+      }
+    })
+
+    if (closestWorker) {
+      // Move the worker to the building
+      closestWorker.assignPath(shortestPath)
+      this.assignedWorkers.push(closestWorker)
+    }
+  }
 }
 
 /**
@@ -1048,7 +1104,7 @@ class Lumberjack extends WorkerBuilding {
         this.treeProcessingInProgress = false
         this.treeProcessingQueue = []
 
-        this.lastTreeReevaluationTime = performance.now()
+        this.lastTreeReevaluationTime = getGameTime()
 
         // Find and order nearby trees after construction
         this.findAndOrderNearbyTrees()
@@ -1057,7 +1113,7 @@ class Lumberjack extends WorkerBuilding {
     /**
      * Update building state and convert workers
      */
-    async update(delay) {
+    update(delay) {
         super.update(delay)
 
         this.assignedWorkers = this.assignedWorkers.filter(unit => unit.life > 0)
@@ -1065,7 +1121,7 @@ class Lumberjack extends WorkerBuilding {
         // If we're not at max capacity and not already converting
         if (this.assignedWorkers.filter(unit => unit instanceof LumberjackWorker).length < this.maxWorkers && !this.convertingWorker) {
             // Look for nearby workers to convert
-            await this.findWorkerToConvert()
+            this.findWorkerToConvert()
         }
 
         // If we're converting a worker
@@ -1085,7 +1141,7 @@ class Lumberjack extends WorkerBuilding {
             }
         }
 
-        if (this.lastTreeReevaluationTime + 20000 < performance.now()) {
+        if (this.lastTreeReevaluationTime + 20000 < getGameTime()) {
           // Refresh the list every 20 seconds
           this.findAndOrderNearbyTrees()
         }
@@ -1099,7 +1155,7 @@ class Lumberjack extends WorkerBuilding {
         if (this.treeProcessingInProgress) {
             return
         }
-        this.lastTreeReevaluationTime = performance.now()
+        this.lastTreeReevaluationTime = getGameTime()
 
         this.treeProcessingInProgress = true
         const { width, height } = getMapDimensions()
@@ -1211,7 +1267,7 @@ class Lumberjack extends WorkerBuilding {
         this.sortTreesByPathQuality()
 
         // Process next batch after a delay
-        setTimeout(() => this.processNextTreeInQueue(), TREE_PROCESSING_DELAY)
+        after(TREE_PROCESSING_DELAY, () => this.processNextTreeInQueue())
     }
 
 
@@ -1262,64 +1318,7 @@ class Lumberjack extends WorkerBuilding {
         )
 
         // Update the available trees in background
-        setTimeout(() => this.findAndOrderNearbyTrees(), 40)
-    }
-
-    /**
-     * Find a nearby regular worker to convert
-     */
-    async findWorkerToConvert() {
-        if (!this.owner) return
-
-        const regularWorker = this.assignedWorkers.find(unit => unit instanceof Peon)
-        if(regularWorker) {
-            const d = distance(
-                regularWorker.currentNode, this
-            )
-
-            if (d < 2) {
-                this.convertingWorker = regularWorker
-            } else {
-                this.convertingWorker = null
-                this.productionTimer = 0
-            }
-            return
-        }
-
-        // Get all the owner's regular workers, and sort by geometric distance for initial filtering
-        const regularWorkers = this.owner.getUnits()
-            .filter(unit => unit instanceof Peon && unit.task !== 'assigned' && !(unit instanceof LumberjackWorker))
-            .map(worker => ({ worker, dist: distance(worker.currentNode, this) }))
-            .sort((a, b) => a.dist - b.dist)
-            .slice(0, 5) // Consider only the 5 closest peons for pathfinding
-            .map(item => item.worker)
-
-        // Find the closest worker
-        let closestWorker = null
-        let closestDistance = Infinity
-        let shortestPath = null
-
-        for (const worker of regularWorkers) {
-            const path = await searchPath(
-                worker.currentNode.x, 
-                worker.currentNode.y,
-                this.x,
-                this.y
-              )
-            
-            if (path?.length < closestDistance && worker.task !== 'assigned') {
-                closestDistance = path.length
-                shortestPath = path
-                closestWorker = worker
-            }
-        }
-
-         // If we found a close worker
-        if(closestWorker && closestWorker.task !== 'assigned') {
-            // Move the worker to the building
-            closestWorker.assignPath(shortestPath)
-            this.assignedWorkers.push(closestWorker)
-        }
+        after(40, () => this.findAndOrderNearbyTrees())
     }
 
     /**
@@ -1367,7 +1366,7 @@ class Quarry extends WorkerBuilding {
   /**
    * Update building state and convert workers
    */
-  async update(delay) {
+  update(delay) {
       super.update(delay)
 
       this.assignedWorkers = this.assignedWorkers.filter(unit => unit.life > 0)
@@ -1375,7 +1374,7 @@ class Quarry extends WorkerBuilding {
       // If we're not at max capacity and not already converting
       if (this.assignedWorkers.filter(unit => unit instanceof QuarryMiner).length < this.maxWorkers && !this.convertingWorker) {
           // Look for nearby workers to convert
-          await this.findWorkerToConvert()
+          this.findWorkerToConvert()
       }
 
       // If we're converting a worker
@@ -1388,63 +1387,6 @@ class Quarry extends WorkerBuilding {
               this.productionTimer = 0
               this.convertingWorker = null
           }
-      }
-  }
-
-  /**
-   * Find a nearby regular worker to convert
-   */
-  async findWorkerToConvert() {
-      if (!this.owner) return
-
-      const regularWorker = this.assignedWorkers.find(unit => unit instanceof Peon)
-      if(regularWorker) {
-          const d = distance(
-              regularWorker.currentNode, this
-          )
-
-          if (d < 2) {
-              this.convertingWorker = regularWorker
-          } else {
-              this.convertingWorker = null
-              this.productionTimer = 0
-          }
-          return
-      }
-
-      // Get all the owner's regular workers, and sort by geometric distance for initial filtering
-      const regularWorkers = this.owner.getUnits()
-          .filter(unit => unit instanceof Peon && unit.task !== 'assigned' && !(unit instanceof QuarryMiner))
-          .map(worker => ({ worker, dist: distance(worker.currentNode, this) }))
-          .sort((a, b) => a.dist - b.dist)
-          .slice(0, 5) // Consider only the 5 closest peons for pathfinding
-          .map(item => item.worker)
-
-      // Find the closest worker
-      let closestWorker = null
-      let closestDistance = Infinity
-      let shortestPath = null
-
-      for (const worker of regularWorkers) {
-          const path = await searchPath(
-              worker.currentNode.x, 
-              worker.currentNode.y,
-              this.x,
-              this.y
-            )
-          
-          if (path?.length < closestDistance && worker.task !== 'assigned') {
-              closestDistance = path.length
-              shortestPath = path
-              closestWorker = worker
-          }
-      }
-
-      // If we found a close worker
-      if(closestWorker && closestWorker.task !== 'assigned') {
-          // Move the worker to the building
-          closestWorker.assignPath(shortestPath)
-          this.assignedWorkers.push(closestWorker)
       }
   }
 
@@ -1492,7 +1434,7 @@ class Well extends WorkerBuilding {
   /**
    * Update building state and convert workers
    */
-  async update(delay) {
+  update(delay) {
     super.update(delay)
 
     this.assignedWorkers = this.assignedWorkers.filter(unit => unit.life > 0)
@@ -1500,7 +1442,7 @@ class Well extends WorkerBuilding {
     // If we're not at max capacity and not already converting
     if (this.assignedWorkers.filter(unit => unit instanceof WaterCarrier).length < this.maxWorkers && !this.convertingWorker) {
       // Look for nearby workers to convert
-      await this.findWorkerToConvert()
+      this.findWorkerToConvert()
     }
 
     // If we're converting a worker
@@ -1513,63 +1455,6 @@ class Well extends WorkerBuilding {
         this.productionTimer = 0
         this.convertingWorker = null
       }
-    }
-  }
-
-  /**
-   * Find a nearby regular worker to convert
-   */
-  async findWorkerToConvert() {
-    if (!this.owner) return
-
-    const regularWorker = this.assignedWorkers.find(unit => unit instanceof Peon)
-    if(regularWorker) {
-      const d = distance(
-        regularWorker.currentNode, this
-      )
-
-      if (d < 2) {
-        this.convertingWorker = regularWorker
-      } else {
-        this.convertingWorker = null
-        this.productionTimer = 0
-      }
-      return
-    }
-
-    // Get all the owner's regular workers, and sort by geometric distance for initial filtering
-    const regularWorkers = this.owner.getUnits()
-        .filter(unit => unit instanceof Peon && unit.task !== 'assigned' && !(unit instanceof WaterCarrier))
-        .map(worker => ({ worker, dist: distance(worker.currentNode, this) }))
-        .sort((a, b) => a.dist - b.dist)
-        .slice(0, 5) // Consider only the 5 closest peons for pathfinding
-        .map(item => item.worker)
-
-    // Find the closest worker
-    let closestWorker = null
-    let closestDistance = Infinity
-    let shortestPath = null
-
-    for (const worker of regularWorkers) {
-      const path = await searchPath(
-        worker.currentNode.x, 
-        worker.currentNode.y,
-        this.x,
-        this.y
-      )
-      
-      if (path?.length < closestDistance && worker.task !== 'assigned') {
-        closestDistance = path.length
-        shortestPath = path
-        closestWorker = worker
-      }
-    }
-
-    // If we found a close worker
-    if(closestWorker && closestWorker.task !== 'assigned') {
-      // Move the worker to the building
-      closestWorker.assignPath(shortestPath)
-      this.assignedWorkers.push(closestWorker)
     }
   }
 
@@ -1618,7 +1503,7 @@ class GoldMine extends WorkerBuilding {
   /**
    * Update building state and convert workers
    */
-  async update(delay) {
+  update(delay) {
     super.update(delay)
 
     this.assignedWorkers = this.assignedWorkers.filter(unit => unit.life > 0)
@@ -1626,7 +1511,7 @@ class GoldMine extends WorkerBuilding {
     // If we're not at max capacity and not already converting
     if (this.assignedWorkers.filter(unit => unit instanceof GoldMiner).length < this.maxWorkers && !this.convertingWorker) {
       // Look for nearby workers to convert
-      await this.findWorkerToConvert()
+      this.findWorkerToConvert()
     }
 
     // If we're converting a worker
@@ -1639,63 +1524,6 @@ class GoldMine extends WorkerBuilding {
         this.productionTimer = 0
         this.convertingWorker = null
       }
-    }
-  }
-
-  /**
-   * Find a nearby regular worker to convert
-   */
-  async findWorkerToConvert() {
-    if (!this.owner) return
-
-    const regularWorker = this.assignedWorkers.find(unit => unit instanceof Peon)
-    if(regularWorker) {
-      const d = distance(
-        regularWorker.currentNode, this
-      )
-
-      if (d < 2) {
-        this.convertingWorker = regularWorker
-      } else {
-        this.convertingWorker = null
-        this.productionTimer = 0
-      }
-      return
-    }
-
-    // Get all the owner's regular workers, and sort by geometric distance for initial filtering
-    const regularWorkers = this.owner.getUnits()
-        .filter(unit => unit instanceof Peon && unit.task !== 'assigned' && !(unit instanceof GoldMiner))
-        .map(worker => ({ worker, dist: distance(worker.currentNode, this) }))
-        .sort((a, b) => a.dist - b.dist)
-        .slice(0, 5) // Consider only the 5 closest peons for pathfinding
-        .map(item => item.worker)
-
-    // Find the closest worker
-    let closestWorker = null
-    let closestDistance = Infinity
-    let shortestPath = null
-
-    for (const worker of regularWorkers) {
-      const path = await searchPath(
-        worker.currentNode.x, 
-        worker.currentNode.y,
-        this.x,
-        this.y
-      )
-      
-      if (path?.length < closestDistance && worker.task !== 'assigned') {
-        closestDistance = path.length
-        shortestPath = path
-        closestWorker = worker
-      }
-    }
-
-    // If we found a close worker
-    if(closestWorker && closestWorker.task !== 'assigned') {
-      // Move the worker to the building
-      closestWorker.assignPath(shortestPath)
-      this.assignedWorkers.push(closestWorker)
     }
   }
 

@@ -86,8 +86,8 @@ Details: one of the ten tracks in `assets/music/` plays in the menu; a forest am
 
 - [x] **Fixed-tick simulation:** 30 ticks per second on every display, with movements drawn smoothly between two ticks.  
 Details: `js/tick.mjs`, and "Simulation timing" in `CLAUDE.md`.
-- [ ] **Reproducible simulation:** Same seed and same actions give the same game. *(Proposed)*  
-Details: seeded randomness, every delay counted in ticks, path answers applied at a tick known in advance. Useful for replays and reliable tests; prerequisite for multiplayer.
+- [x] **Reproducible simulation:** Same map and same actions give the same game.  
+Details: `js/simulation.mjs`, `js/actions.mjs`, and "Simulation timing" in `CLAUDE.md`. Useful for replays and reliable tests; prerequisite for multiplayer.
 - [ ] **Menu entries:** Add menu entries to choose Multiplayer. *(Not Planned)*  
 Details: This should include: pseudo, host a map, join a map
 - [ ] **Implementation:** 2 players can play on the same map

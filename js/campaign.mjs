@@ -16,6 +16,7 @@ export {
 import { initPhaseGoals, resetGoals, setWaveUnits, showPhaseBanner, setOnPhaseComplete } from 'objectives'
 import { recordLevelComplete, saveGameStats } from 'playerStats'
 import { initNarratives, resetNarratives } from 'narrative'
+import { random } from 'simulation'
 import gameState from 'state'
 import { t } from 'i18n'
 import { showModal } from 'ui'
@@ -251,8 +252,8 @@ function _spawnWave(entry) {
     const count = unitDef.count || 1
     for (let i = 0; i < count; i++) {
       // Slightly offset each unit from the tent position
-      const offsetX = spawnX + (Math.random() * 4 - 2) | 0
-      const offsetY = spawnY + (Math.random() * 4 - 2) | 0
+      const offsetX = spawnX + (random() * 4 - 2) | 0
+      const offsetY = spawnY + (random() * 4 - 2) | 0
       const unit = aiPlayer[method](offsetX, offsetY)
       if (unit) {
         // Apply custom HP if specified (boss units)

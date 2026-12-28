@@ -24,6 +24,7 @@
 import './utils.test.mjs'
 import './seed.test.mjs'
 import './playerColorFilter.test.mjs'
+import './worker.test.mjs'
 import './map-generation.test.mjs'
 import './tick.test.mjs'
 import './gameplay.test.mjs'

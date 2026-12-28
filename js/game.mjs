@@ -21,6 +21,7 @@ export { gameLoop, initGame, tick, updateSprite, getCurrentWaterFrame, regenerat
 'use strict'
 
 import * as PIXI from 'pixijs'
+import { applyActions, clearActions } from 'actions'
 import { Building } from 'building'
 import CONSTANTS from 'constants'
 import { getMapDimensions, getTileSize, initMapDimensions, setMapDimensions } from 'dimensions'
@@ -35,9 +36,10 @@ import {
 import { loadCustomMap, applyCustomMap } from 'maps'
 import { updateAllParticles } from 'particles'
 import { drawProjectiles, updateProjectiles, resetProjectiles } from 'projectile'
-import { updateMapDimensionsInWorker, updateMapInWorker } from 'pathfinding'
+import { deliverPaths, resetPaths, updateMapDimensionsInWorker, updateMapInWorker } from 'pathfinding'
 import { Player, PlayerType } from 'players'
 import { drawBackground, drawMain, drawMinimap, app } from 'renderer'
+import { nextTick, resetSimulation, runTimers } from 'simulation'
 import { sprites } from 'sprites'
 import gameState from 'state'
 import { generateTerrainBitmaps, clearTerrainBitmaps, regenerateTerrainRegion } from 'terrainBitmaps'
@@ -48,10 +50,12 @@ import { onGameLoop as campaignTick } from 'campaign'
 
 // Re-export constants for backward compatibility
 const TERRAIN_TYPES = CONSTANTS.TERRAIN.TYPES
+const MAP_UPDATE_TICKS = Math.round(CONSTANTS.PATHFINDING.MAP_UPDATE_INTERVAL / TICK_MS)
 
 // Game timing variables
 const pacer = new TickPacer() // Turns the time of each frame into simulation ticks
 let elapsed = null // Time of the previous frame, null if the game was not running
+let gameNumber = 0 // Incremented for each new game
 let elapsedBack = -5000
 let fpsDelays = new Float32Array(60).fill(16.67) // For FPS display (uncapped)
 let fpsDelaysSum = 60 * 16.67 // Running sum of fpsDelays — avoids reduce() every frame
@@ -61,9 +65,13 @@ let nextFrameTime = 0 // For FPS limiting - when the next frame should be render
 
 // Initialize the game
 const initGame = async () => {
+  resetSimulation()
+  resetPaths()
+  clearActions()
   resetProjectiles()
   pacer.reset()
   elapsed = null
+  gameNumber++
 
   // Create players
   new Player(PlayerType.HUMAN)
@@ -196,7 +204,6 @@ const initGame = async () => {
   return true
 }
 
-let lastMapUpdateTime = 0
 
 // Get all 4 animation frames for a water sprite
 const getWaterAnimationFrames = (spriteX, spriteY) => {
@@ -361,13 +368,39 @@ const updateSprite = async (x, y) => {
   drawBack()
 } 
 
+// Lets everything already triggered finish: a message is handled after all the pending promises
+const { port1: messageIn, port2: messageOut } = new MessageChannel()
+const settle = () => new Promise(resolve => {
+  messageIn.onmessage = resolve
+  messageOut.postMessage(null)
+})
+
 /**
  * Advance the simulation by one tick.
+ * The order of the steps matters: it is what makes a game reproducible.
  * @returns {Promise<boolean>} False if the game is over
  */
 const tick = async () => {
+  const game = gameNumber
+  const isOver = () => game !== gameNumber || !['playing', 'paused'].includes(gameState.gameStatus)
+
+  // Start with nothing pending from the previous tick
+  await settle()
+  if (isOver()) return false // The player may have left the game in the meantime
+  const currentTick = nextTick()
+
+  // Give the paths requested earlier, and let the units, buildings and AI use them
+  if (await deliverPaths()) await settle()
+  if (isOver()) return false
+
+  runTimers()
+  applyActions()
+
+  // Update map in worker periodically
+  if (currentTick % MAP_UPDATE_TICKS === 0) updateMapInWorker()
+
   // Update players and units
-  if(gameState.humanPlayer) await gameState.humanPlayer.update(TICK_MS)
+  gameState.humanPlayer.update(TICK_MS)
 
   // Check for game over condition (same for both skirmish and campaign)
   if (gameState.humanPlayer.getTents().length === 0) {
@@ -381,10 +414,7 @@ const tick = async () => {
   }
 
   // Update AI players
-  await Promise.all(gameState.aiPlayers.map(ai => ai.update(TICK_MS)))
-
-  // The player may have left the game while the AI was thinking
-  if (!['playing', 'paused'].includes(gameState.gameStatus)) return false
+  gameState.aiPlayers.forEach(ai => ai.update(TICK_MS))
 
   // Check for win condition (skirmish only — campaign win is handled by campaign.mjs phases)
   if (gameState.settings.gameMode !== 'campaign') {
@@ -410,10 +440,15 @@ const tick = async () => {
   return true
 }
 
-// Main game loop: runs the ticks due since the previous frame, then draws one frame
-const gameLoop = async () => {
+/**
+ * Main game loop: runs the ticks due since the previous frame, then draws one frame
+ * @param {number} game - Game this loop belongs to: it stops when another game starts
+ */
+const gameLoop = async (game = gameNumber) => {
+  if(game !== gameNumber) return
+
   if(gameState.gameStatus === 'paused') {
-    setTimeout(gameLoop, 125) // 8 FPS max in pause state
+    setTimeout(() => gameLoop(game), 125) // 8 FPS max in pause state
     elapsed = null // The time spent in pause does not count
     return
   }
@@ -482,12 +517,6 @@ const gameLoop = async () => {
   // Render UI
   updateUI(realFPS)
 
-  // Update map in worker periodically
-  if (now - lastMapUpdateTime > 2500) {
-    updateMapInWorker()
-    lastMapUpdateTime = now
-  }
-
   // Schedule next frame intelligently based on FPS cap
   const fpsCap = gameState.settings?.fpsCap || 0
   if (fpsCap > 0) {
@@ -507,9 +536,9 @@ const gameLoop = async () => {
 
     // Schedule next frame
     const schedulerDelay = Math.max(0, nextFrameTime - timeNow)
-    setTimeout(gameLoop, schedulerDelay)
+    setTimeout(() => gameLoop(game), schedulerDelay)
   } else {
-    requestAnimationFrame(gameLoop)
+    requestAnimationFrame(() => gameLoop(game))
   }
 }
 

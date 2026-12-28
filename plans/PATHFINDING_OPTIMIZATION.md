@@ -1,5 +1,7 @@
 # Pathfinding Optimization
 
+> Since then, the simulation has become reproducible: path answers come at the start of the next tick, and delays are counted in game time. The code below shows the reasoning, not the current code. See "Simulation timing" in `CLAUDE.md`.
+
 ## Overview
 
 Optimized the pathfinding system to eliminate request spikes and unit movement delays without adding artificial latency.
