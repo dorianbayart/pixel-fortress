@@ -9,12 +9,14 @@ import CONSTANTS from 'constants'
 import { getMapDimensions, getTileSize } from 'dimensions'
 import { searchPath, updateMapInWorker } from 'pathfinding'
 import { FireballProjectile, Projectile } from 'projectile'
-import { after, getGameTime, nextUid, random } from 'simulation'
+import { after, getGameTime, getTick, nextUid, random } from 'simulation'
 import gameState from 'state'
 import { distance } from 'utils'
 
 const PI = CONSTANTS.MATH.PI
 const TENT_REEVALUATION_COOLDOWN = CONSTANTS.UNITS.TENT_REEVALUATION_COOLDOWN
+const SEARCHES_PER_TURN = 20 // Units of an army that search a new target at the same tick
+const MAX_SEARCH_TURNS = 10 // Ticks between two turns of a unit, at most
 const TERRAIN_TYPES = CONSTANTS.TERRAIN.TYPES
 
 /**
@@ -1216,6 +1218,8 @@ class CombatUnit extends Unit {
 
     this.task = 'idle' // 'idle', 'attack', 'explore'
     this.lastExplorationUpdate = -Infinity // Track when exploration path was last updated
+    this.deadTargetPos = null // Where the last target died, until another one is searched
+    this.isExplorationPlanned = false // Whether a search for a place to explore is planned or running
   }
 
   async handleTasks(delay, time) {
@@ -1223,12 +1227,24 @@ class CombatUnit extends Unit {
 
     // If current goal is dead or invalid, try to find a nearby enemy quickly
     if (this.goal && this.goal.life <= 0) {
-      const deadTargetPos = this.goal.currentNode ?? { x: this.goal.x, y: this.goal.y }
+      this.deadTargetPos = this.goal.currentNode ?? { x: this.goal.x, y: this.goal.y }
       this.goal = null
       this.path = null
+      this.task = 'idle'
+    }
 
+    // Many units may be without a goal at the same tick (their target has died, they have finished
+    // exploring...). In a big army they search in turn, a few at each tick: the game would freeze
+    // while all their paths are calculated
+    if (this.task === 'idle' && !this.goal) {
+      const turns = Math.min(MAX_SEARCH_TURNS, Math.ceil(this.owner.units.length / SEARCHES_PER_TURN))
+      if ((getTick() + this.uid) % turns !== 0) return
+    }
+
+    if (this.deadTargetPos) {
       // Quick scan: find enemies near the dead target without pathfinding
-      const nearbyEnemy = this.findNearbyEnemy(deadTargetPos, 15) // Within 15 tiles
+      const nearbyEnemy = this.findNearbyEnemy(this.deadTargetPos, 15) // Within 15 tiles
+      this.deadTargetPos = null
       if (nearbyEnemy) {
         // Set goal directly, pathfinding will happen in normal update cycle
         this.goal = nearbyEnemy
@@ -1289,19 +1305,23 @@ class CombatUnit extends Unit {
 
         // Add randomized delay (0-1000ms) to spread out exploration pathfinding requests
         // This prevents spikes when many units transition to explore mode simultaneously
-        const explorationDelay = random() * 1000
-        after(explorationDelay, () => {
-          this.findPathToUnexploredTile().then(newExplorePath => {
+        // While it waits, the unit comes back here at every tick: plan one search only
+        if (!this.isExplorationPlanned) {
+          this.isExplorationPlanned = true
+          after(random() * 1000, async () => {
+            // An enemy may have been found in the meantime
+            const newExplorePath = this.goal ? null : await this.findPathToUnexploredTile()
+            this.isExplorationPlanned = false
             if (newExplorePath) {
               this.path = newExplorePath
               this.lastPathUpdate = time
               this.lastExplorationUpdate = time // Track when exploration path was updated
               this.task = 'explore' // Set task to explore
-            } else {
+            } else if (!this.goal) {
               this.task = 'idle' // No enemies and no unexplored areas, remain idle
             }
           })
-        })
+        }
       }
     }
 
@@ -1364,6 +1384,7 @@ class CombatUnit extends Unit {
     let path, pathLength = MAP_WIDTH * MAP_HEIGHT
     this.goal = null
     const enemies = this.owner.getVisibleEnemies()
+      .filter(enemy => enemy.life > 0) // The list is only refreshed from time to time: it may hold dead enemies
       //.filter(enemy => distance(this.currentNode, enemy.currentNode ?? { x: enemy.x, y: enemy.y }) < this.visibilityRange * 2) // Only consider enemies within 2x visibility range
       .map(enemy => {
         return { enemy, distance: distance(this.currentNode, enemy.currentNode ?? { x: enemy.x, y: enemy.y }) || 1 }
@@ -1436,7 +1457,7 @@ class CombatUnit extends Unit {
       }
     }
 
-    if (bestUnexploredTile) {
+    if (bestUnexploredTile && !this.goal) { // An enemy found during the search comes first
       this.goal = bestUnexploredTile
       return shortestPath
     }

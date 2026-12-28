@@ -37,10 +37,46 @@ const pacer = new TickPacer() // Turns the time of each frame into simulation ti
 let loopNumber = 0 // Incremented for each new loop
 let elapsed = null // Time of the previous frame, null if the game was not running
 let elapsedBack = 0
-let fpsDelays = new Float32Array(60).fill(16.67) // For FPS display (uncapped)
-let fpsDelaysSum = 60 * 16.67 // Running sum of fpsDelays — avoids reduce() every frame
-let fpsDelaysIndex = 0
 let nextFrameTime = 0 // For FPS limiting - when the next frame should be rendered
+
+// Rates shown in the debug info, measured every second
+const RATES_INTERVAL_MS = 1000
+const rates = { fps: 0, ticksPerSecond: 0 }
+let measureStart = 0
+let imagesShown = 0
+let isImageWaiting = false // Whether an image is drawn and not on the screen yet
+let ticksRun = 0
+
+/** Start a new measure of the rates */
+const resetRates = (now) => {
+  measureStart = now
+  imagesShown = ticksRun = 0
+}
+
+/**
+ * Measure the images displayed and the simulation ticks per second.
+ * With an FPS cap above the refresh rate of the screen, several images are drawn between two
+ * refreshes: only one of them is displayed, and counted.
+ * @param {number} now - Time of this frame
+ * @param {number} ticks - Number of ticks run by this frame
+ */
+const measureRates = (now, ticks) => {
+  const duration = now - measureStart
+  if (duration >= RATES_INTERVAL_MS) {
+    rates.fps = 1000 * imagesShown / duration
+    rates.ticksPerSecond = 1000 * ticksRun / duration
+    resetRates(now)
+  }
+
+  ticksRun += ticks
+  if (!isImageWaiting) {
+    isImageWaiting = true
+    requestAnimationFrame(() => {
+      isImageWaiting = false
+      imagesShown++
+    })
+  }
+}
 
 /** Run and draw the game just created. The loop of the previous game stops. */
 const startGameLoop = () => {
@@ -64,6 +100,7 @@ const gameLoop = async (loop) => {
   }
 
   const now = performance.now()
+  if (elapsed === null) resetRates(now)
   const actualDelay = elapsed === null ? 0 : now - elapsed // Real time since the previous frame
   const delay = Math.min(actualDelay, 50) // Capped delay for what is only displayed (water, particles, fog)
   elapsed = now
@@ -113,16 +150,9 @@ const gameLoop = async (loop) => {
     renderFog(delay)
   }
 
-  // Track FPS (using actual uncapped delay) — incremental sum avoids reduce() every frame
-  fpsDelaysSum -= fpsDelays[fpsDelaysIndex]
-  fpsDelays[fpsDelaysIndex] = actualDelay
-  fpsDelaysSum += actualDelay
-  fpsDelaysIndex = (fpsDelaysIndex + 1) % fpsDelays.length
-
-  const realFPS = fpsDelaysSum > 0 ? (1000 * fpsDelays.length / fpsDelaysSum) : 60
-
   // Render UI
-  updateUI(realFPS)
+  measureRates(now, ticks)
+  updateUI(rates)
 
   // Schedule next frame intelligently based on FPS cap
   const fpsCap = gameState.settings?.fpsCap || 0

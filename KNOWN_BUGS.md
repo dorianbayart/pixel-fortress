@@ -3,6 +3,12 @@
 - **Predefined maps:** "Landscapes", "Roads", "Paths" and "Long Path" start a random map instead: the game looks for a file named after the map, but these maps are defined by a seed in `maps/seeds.json`
 
 ## Recently Fixed
+- ✓ Big armies: The game no longer freezes when the target of many units dies (they kept going for the dead enemy, all at the same tick)
+- ✓ Building selection: The square around the selected building is back (lost with the new renderer)
+- ✓ Building panel: The production time, life and workers are updated continuously, not only when the resources change
+- ✓ Building panel: A click is no longer lost when the resources change at the same moment
+- ✓ Building panel: The specialization choices no longer close when the resources change
+- ✓ Debug info: The FPS are the images really displayed, and the simulation ticks are shown separately
 - ✓ Statistics: Enemy peons turning into soldiers no longer count as units killed by the player
 - ✓ Display: A destroyed tent no longer leaves its image on the ground
 - ✓ Display: Changing the antialiasing while an arrow is in flight no longer stops the game

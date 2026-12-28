@@ -106,6 +106,7 @@ const unitFilterMap = new Map()  // entity.uid → PlayerColorFilter (one per en
 const backgroundSpriteMap = new Map()
 const worldObjectSpriteMap = new Map()
 const arrowMap = new Map() // Projectile → PIXI.Graphics
+let selectionSquare = null // Around the selected building
 
 // Position of the current frame between the last two simulation ticks (0 to 1)
 let tickProgress = 1
@@ -788,6 +789,8 @@ function drawMain(player, AIs, progress = 1) {
       removeHealthBar(entityId)
     }
   }
+
+  drawSelection()
   
   if(gameState.debug) {
     // Track performance
@@ -1092,25 +1095,6 @@ function drawBackground(map) {
             containers.background.addChild(backSprite)
         }
         backSprite.visible = true
-
-        if (map[x][y].building?.selected) {
-            // If selected, ensure the indicator is present
-            if (!backSprite.selectionIndicator) {
-              const selectionSquare = new PIXI.Graphics()
-                .rect(0, 0, SPRITE_SIZE, SPRITE_SIZE)
-                .stroke({ width: 0.25, color: 0xFFFF00 }) // Yellow square, 2px thick
-
-              backSprite.addChild(selectionSquare)
-              backSprite.selectionIndicator = selectionSquare
-            }
-            // Make sure it's visible
-            backSprite.selectionIndicator.visible = true
-          } else {
-            // If not selected, hide the indicator instead of destroying it
-            if (backSprite.selectionIndicator) {
-              backSprite.selectionIndicator.visible = false
-            }
-          }
       }
     }
   }
@@ -1312,6 +1296,25 @@ function createProgressIndicator(entity, width = 10, color = 0x00FF00) {
   indicatorMap.set(entity.uid, indicator)
 
   return indicator
+}
+
+/** Draw a square around the selected building, if any */
+function drawSelection() {
+  const building = gameState.selectedBuilding
+  const isSelected = building?.life > 0 && building.owner === gameState.humanPlayer
+  const SPRITE_SIZE = getTileSize()
+
+  // The containers are emptied or replaced for a new game or a new renderer
+  if (isSelected && selectionSquare?.parent !== containers.indicators) {
+    selectionSquare = new PIXI.Graphics()
+      .rect(0, 0, SPRITE_SIZE, SPRITE_SIZE)
+      .stroke({ width: 0.25, color: 0xFFFF00 })
+    containers.indicators.addChild(selectionSquare)
+  }
+
+  if (!selectionSquare || selectionSquare.destroyed) return
+  selectionSquare.visible = isSelected
+  if (isSelected) selectionSquare.position.set(building.x * SPRITE_SIZE, building.y * SPRITE_SIZE)
 }
 
 /**

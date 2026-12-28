@@ -29,3 +29,4 @@ import './map-generation.test.mjs'
 import './tick.test.mjs'
 import './separation.test.mjs'
 import './gameplay.test.mjs'
+import './ui.test.mjs' // Last: the interface keeps listening to the game

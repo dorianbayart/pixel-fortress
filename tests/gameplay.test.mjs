@@ -219,6 +219,52 @@ function listen(...types) {
   return events
 }
 
+test('When its target dies, an army does not go for the dead enemy again', async () => {
+  const { human, ai } = await startGame({ fogOfWar: true })
+  const tent = human.getTents()[0]
+  const army = Array.from({ length: 20 }, () => human.addSoldier(tent.x, tent.y - 1))
+  const target = ai.addSoldier(tent.x, tent.y - 4)
+  Object.assign(target, { life: 1e6, maxLife: 1e6, speed: 0, attack: 0 })
+  for (let i = 0; i < TICKS_PER_SECOND; i++) await tick()
+  assertEqual(army.every(soldier => soldier.goal === target), true, 'Everyone should go for the only visible enemy.')
+
+  // The list of visible enemies still holds it for a while
+  human.getVisibleEnemies()
+  target.life = 0
+  let explorations = 0
+  for (const soldier of army) {
+    const { findPathToUnexploredTile } = soldier
+    soldier.findPathToUnexploredTile = function () { explorations++; return findPathToUnexploredTile.call(this) }
+  }
+  for (let i = 0; i < TICKS_PER_SECOND * 1.5; i++) {
+    await tick()
+    assertEqual(army.some(soldier => soldier.goal === target && i > 0), false, `Nobody should go for the dead enemy (tick ${i}).`)
+  }
+  assertEqual(army.every(soldier => soldier.goal), true, 'Everyone should be exploring.')
+  assertEqual(explorations, army.length, 'Searches for a place to explore, one per soldier:')
+})
+
+test('When its target dies, a big army searches another one in turn', async () => {
+  const { human, ai } = await startGame()
+  ai.getTents().forEach(tent => { tent.life = 1e6 })
+  const tent = human.getTents()[0]
+  const army = Array.from({ length: 100 }, () => human.addSoldier(tent.x, tent.y - 1))
+  const target = ai.addSoldier(tent.x, tent.y - 5)
+  Object.assign(target, { life: 1e6, maxLife: 1e6, speed: 0, attack: 0 })
+  for (let i = 0; i < 12; i++) await tick()
+  assertEqual(army.every(soldier => soldier.goal === target), true, 'Everyone should go for the nearest enemy.')
+
+  target.life = 0
+  let searching = 0
+  for (let i = 0; i < 12; i++) {
+    await tick()
+    const nowSearching = army.filter(soldier => soldier.goal && soldier.goal !== target).length
+    assertEqual(nowSearching - searching <= 25, true, `Only some of them should search at tick ${i} (${nowSearching - searching}).`)
+    searching = nowSearching
+  }
+  assertEqual(searching, army.length, 'Everyone should have found another target:')
+})
+
 test('Projectiles tell what they hit', async () => {
   const { human } = await startGame()
   const events = listen('projectile-hit')

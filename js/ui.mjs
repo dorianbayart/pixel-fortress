@@ -44,6 +44,7 @@ let selectedBuildingType = null
 // DOM-based HUD state
 let selectedBuildingIndex = -1
 let currentSpecMode = false
+let panelUpdates = [] // What the building panel shows and changes while it is open: see keepUpToDate()
 let _resourcesChangedHandler = null
 let _selectedBuildingChangedHandler = null
 let _gameModeMenuBtnBound = null
@@ -125,11 +126,8 @@ function updateResourceDisplay(resources) {
       el.textContent = resources[key].toString()
     }
   }
-  // Also refresh affordability on slots and the selected building's action buttons
+  // Also refresh affordability on slots (the building panel does it by itself, at every frame)
   _refreshSlotAffordability()
-  if (gameState.selectedBuilding) {
-    renderBuildingInfo(gameState.selectedBuilding)
-  }
 }
 
 function _refreshSlotAffordability() {
@@ -233,8 +231,49 @@ function hideTooltip() {
 
 // ── Building Info Panel ────────────────────────────────────────
 
+/**
+ * Show something that changes while the panel is open. The panel is not built again for that:
+ * replacing a button while the player presses it would lose the click.
+ * @param {Function} update - Writes the current value
+ */
+function keepUpToDate(update) {
+  update()
+  panelUpdates.push(update)
+}
+
+/** A line of the panel whose text changes with time */
+function addLiveText(parent, className, getText) {
+  const el = document.createElement('span')
+  el.className = className
+  keepUpToDate(() => {
+    const text = getText()
+    if (el.textContent !== text) el.textContent = text
+  })
+  parent.appendChild(el)
+}
+
+/** Whether the human player has these resources */
+const canAfford = (costs) => Object.entries(costs).every(([r, a]) => (gameState.humanPlayer.resources[r] || 0) >= a)
+
+/**
+ * A button of the panel that depends on the resources of the player
+ * @param {Function} isAffordable - Whether the player has enough resources now
+ * @param {boolean} needsResources - False if it can be clicked without them (to see the choices)
+ */
+function makeActionButton(isAffordable, needsResources = true) {
+  const btn = document.createElement('button')
+  btn.className = 'bi-btn'
+  keepUpToDate(() => {
+    const affordable = isAffordable()
+    btn.classList.toggle('unaffordable', !affordable)
+    btn.disabled = needsResources && !affordable
+  })
+  return btn
+}
+
 function renderBuildingInfo(building, specMode = false) {
   currentSpecMode = specMode
+  panelUpdates = []
 
   const slotsPanel = document.getElementById('building-slots-panel')
   const infoPanel = document.getElementById('building-info-panel')
@@ -271,25 +310,16 @@ function renderBuildingInfo(building, specMode = false) {
   descEl.textContent = buildingDesc
   main.appendChild(descEl)
 
-  const lifeEl = document.createElement('span')
-  lifeEl.className = 'bi-life'
-  lifeEl.textContent = `${t('ui.life')}: ${building.life.toFixed(0)}/${building.maxLife}`
-  main.appendChild(lifeEl)
+  addLiveText(main, 'bi-life', () => `${t('ui.life')}: ${Math.max(0, building.life).toFixed(0)}/${building.maxLife}`)
 
   // Production info
   if (building.attackDamage === undefined && building.productionCooldown > 1000 && building.productionTimer !== undefined) {
-    const prodEl = document.createElement('span')
-    prodEl.className = 'bi-extra'
-    prodEl.textContent = `${t('ui.producing')}: ${(building.productionTimer / 1000).toFixed(1)}s / ${(building.productionCooldown / 1000).toFixed(1)}s`
-    main.appendChild(prodEl)
+    addLiveText(main, 'bi-extra', () => `${t('ui.producing')}: ${(building.productionTimer / 1000).toFixed(1)}s / ${(building.productionCooldown / 1000).toFixed(1)}s`)
   }
 
   // Workers
   if (building.maxWorkers > 0 && building instanceof WorkerBuilding) {
-    const wEl = document.createElement('span')
-    wEl.className = 'bi-extra'
-    wEl.textContent = `${t('ui.workers')}: ${building.assignedWorkers?.length ?? 0} / ${building.maxWorkers}`
-    main.appendChild(wEl)
+    addLiveText(main, 'bi-extra', () => `${t('ui.workers')}: ${building.assignedWorkers?.length ?? 0} / ${building.maxWorkers}`)
   }
 
   // Attack stats
@@ -360,12 +390,7 @@ function renderBuildingInfo(building, specMode = false) {
   if (branchChoices) {
     // Tower branch selection
     for (const branch of branchChoices) {
-      const canAfford = Object.entries(branch.costs).every(
-        ([r, a]) => (gameState.humanPlayer.resources[r] || 0) >= a
-      )
-      const btn = document.createElement('button')
-      btn.className = 'bi-btn' + (canAfford ? '' : ' unaffordable')
-      btn.disabled = !canAfford
+      const btn = makeActionButton(() => canAfford(branch.costs))
 
       const branchName = branch.key ? t(`buildings.${branch.key}.name`) : branch.name
       const statsLabel = branch.key ? t(`buildings.${branch.key}.description`) : branch.description
@@ -414,12 +439,7 @@ function renderBuildingInfo(building, specMode = false) {
 
       // Spec choices
       for (const choice of specializationChoices) {
-        const canAfford = Object.entries(choice.costs).every(
-          ([r, a]) => (gameState.humanPlayer.resources[r] || 0) >= a
-        )
-        const btn = document.createElement('button')
-        btn.className = 'bi-btn' + (canAfford ? '' : ' unaffordable')
-        btn.disabled = !canAfford
+        const btn = makeActionButton(() => canAfford(choice.costs))
 
         const choiceName = choice.type.key ? t(`buildings.${choice.type.key}.name`) : choice.type.name
         const choiceDesc = choice.type.key ? t(`buildings.${choice.type.key}.description`) : choice.type.description
@@ -456,11 +476,7 @@ function renderBuildingInfo(building, specMode = false) {
       }
     } else {
       // Specialize button (primary)
-      const canAffordAnySpec = specializationChoices.some(c =>
-        Object.entries(c.costs).every(([r, a]) => (gameState.humanPlayer.resources[r] || 0) >= a)
-      )
-      const specBtn = document.createElement('button')
-      specBtn.className = 'bi-btn' + (canAffordAnySpec ? '' : ' unaffordable')
+      const specBtn = makeActionButton(() => specializationChoices.some(choice => canAfford(choice.costs)), false)
       const specText = document.createElement('div')
       specText.className = 'bi-btn-text'
       const specTitle = document.createElement('span')
@@ -480,18 +496,12 @@ function renderBuildingInfo(building, specMode = false) {
       actionsDiv.appendChild(specBtn)
 
       // Upgrade button (secondary)
-      const canAffordUpgrade = gameState.humanPlayer.canAffordUpgrade(building)
-      actionsDiv.appendChild(_makeUpgradeButton(building, canAffordUpgrade, upgradeBenefits, upgradeCosts))
+      actionsDiv.appendChild(_makeUpgradeButton(building, upgradeBenefits, upgradeCosts))
     }
   } else if (specializationChoices) {
     // Only specialization
     for (const choice of specializationChoices) {
-      const canAfford = Object.entries(choice.costs).every(
-        ([r, a]) => (gameState.humanPlayer.resources[r] || 0) >= a
-      )
-      const btn = document.createElement('button')
-      btn.className = 'bi-btn' + (canAfford ? '' : ' unaffordable')
-      btn.disabled = !canAfford
+      const btn = makeActionButton(() => canAfford(choice.costs))
 
       const choiceName = choice.type.key ? t(`buildings.${choice.type.key}.name`) : choice.type.name
       const choiceDesc = choice.type.key ? t(`buildings.${choice.type.key}.description`) : choice.type.description
@@ -528,8 +538,7 @@ function renderBuildingInfo(building, specMode = false) {
     }
   } else if (upgradeCosts && upgradeBenefits) {
     // Only upgrade
-    const canAffordUpgrade = gameState.humanPlayer.canAffordUpgrade(building)
-    actionsDiv.appendChild(_makeUpgradeButton(building, canAffordUpgrade, upgradeBenefits, upgradeCosts))
+    actionsDiv.appendChild(_makeUpgradeButton(building, upgradeBenefits, upgradeCosts))
   }
 
   if (actionsDiv.children.length > 0) {
@@ -537,10 +546,8 @@ function renderBuildingInfo(building, specMode = false) {
   }
 }
 
-function _makeUpgradeButton(building, canAfford, benefits, costs) {
-  const btn = document.createElement('button')
-  btn.className = 'bi-btn' + (canAfford ? '' : ' unaffordable')
-  btn.disabled = !canAfford
+function _makeUpgradeButton(building, benefits, costs) {
+  const btn = makeActionButton(() => gameState.humanPlayer.canAffordUpgrade(building))
 
   const iconEl = document.createElement('img')
   iconEl.className = 'bi-btn-icon'
@@ -588,6 +595,7 @@ function hideBuildingInfoDOM() {
   const infoPanel = document.getElementById('building-info-panel')
   infoPanel.classList.remove('visible')
   infoPanel.innerHTML = ''
+  panelUpdates = []
   slotsPanel.style.display = ''
   renderBuildingSlots()
 }
@@ -629,6 +637,7 @@ async function initUI(mouseInstance) {
         // Re-render building slots when campaign phase changes (allowed buildings may change)
         gameState.events.on('campaign-phase-changed', () => {
           renderBuildingSlots()
+          if (gameState.selectedBuilding) renderBuildingInfo(gameState.selectedBuilding, currentSpecMode)
         })
 
         // Subscribe to resource changes
@@ -643,6 +652,8 @@ async function initUI(mouseInstance) {
           // Initial resource display
           updateResourceDisplay(gameState.humanPlayer.getResources())
         }
+        // The language may have changed during the pause
+        if (gameState.selectedBuilding) renderBuildingInfo(gameState.selectedBuilding, currentSpecMode)
 
         // Subscribe to building selection
         if (_selectedBuildingChangedHandler) {
@@ -984,23 +995,25 @@ function updateCursor() {
 
 /**
  * Update UI elements
- * @param {number} fps - Current FPS value
+ * @param {{fps: number, ticksPerSecond: number}} rates - Images displayed and simulation ticks per second
  */
-function updateUI(fps) {
+function updateUI(rates) {
   const now = performance.now()
+
+  panelUpdates.forEach(update => update())
 
   // Only update debug UI every 250ms (4 times per second) to reduce CPU usage
   if ((DEBUG() && now - elapsedUI > 250)) {
-    drawUI(fps)
+    drawUI(rates)
     elapsedUI = now
   }
 }
 
 /**
  * Draw UI elements
- * @param {number} fps - Current FPS value
+ * @param {{fps: number, ticksPerSecond: number}} rates - Images displayed and simulation ticks per second
  */
-function drawUI(fps) {
+function drawUI({ fps, ticksPerSecond }) {
   // Update debug stats text
   const unitsCount = gameState.humanPlayer?.getUnits().length
   const aiUnitsCount = gameState.aiPlayers?.reduce((sum, ai) => sum + ai.getUnits().length, 0)
@@ -1023,7 +1036,8 @@ function drawUI(fps) {
 
   statsText.text = [
     `== Performance ==`,
-    `FPS: ${fps.toFixed(1)} | Frame Time: ${(1000 / fps).toFixed(2)}ms`,
+    `FPS: ${fps.toFixed(1)} | Frame Time: ${fps > 0 ? (1000 / fps).toFixed(2) : '-'}ms`,
+    `Ticks: ${ticksPerSecond.toFixed(1)}/s`,
     `DPR: ${getCanvasDimensions().dpr}:${globalThis.devicePixelRatio || 1}`,
     ``,
     `== Rendering ==`,
