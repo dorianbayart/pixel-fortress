@@ -27,6 +27,7 @@
     "seedHint": "Dejar vacío para generación aleatoria",
     "gameMode": "Modo de juego",
     "aiOpponents": "Oponentes IA",
+    "aiCountLimited": "IA posibles en este mapa: {count}",
     "playerColor": "Color del jugador",
     "difficultyLabel": "Dificultad",
     "gameSpeed": "Velocidad de juego",
@@ -106,7 +107,9 @@
     "gameOver": "Fin del juego",
     "gameOverMsg": "¡Tu edificio principal ha sido destruido!",
     "win": "¡Has ganado!",
-    "winMsg": "¡Has destruido el edificio principal de tu oponente! ¡Felicitaciones!"
+    "winMsg": "¡Has destruido el edificio principal de tu oponente! ¡Felicitaciones!",
+    "winSeveralMsg": "¡Has destruido la última tienda de todos tus oponentes! ¡Felicitaciones!",
+    "aiEliminated": "¡La IA {number} ha sido eliminada!"
   },
   "campaign": {
     "title": "Campaña",

@@ -101,7 +101,7 @@ function updateEffects() {
   if (!extraParticles) return
   const time = getGameTime()
   const SPRITE_SIZE = getTileSize()
-  for (const player of [gameState.humanPlayer, ...gameState.aiPlayers]) {
+  for (const player of gameState.players) {
     for (const unit of player.getUnits()) {
       if (unit.animation !== 'walk' || unit.lastMoveUpdate !== time || !countBursts(unit, WALK_INTERVAL)) continue
       const tile = gameState.map[Math.round(unit.x / SPRITE_SIZE)]?.[Math.round(unit.y / SPRITE_SIZE)]

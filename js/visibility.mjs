@@ -41,14 +41,7 @@ let timeSinceUpdate = 0
  * @returns {string} - The team ID
  */
 function getTeamId(player) {
-  // For now, each player is their own team
-  // Use player type + index to create unique team IDs
-  if (player === gameState.humanPlayer) {
-    return 'human'
-  }
-  // For AI players, find their index
-  const aiIndex = gameState.aiPlayers.indexOf(player)
-  return `ai-${aiIndex}`
+  return player.id
 }
 
 /**
@@ -183,15 +176,7 @@ function updateVisibility(delay, force = false) {
 
   timeSinceUpdate = 0
 
-  // Update visibility for human player
-  if (gameState.humanPlayer) {
-    updatePlayerVisibility(gameState.humanPlayer)
-  }
-
-  // Update visibility for all AI players
-  gameState.aiPlayers.forEach(aiPlayer => {
-    updatePlayerVisibility(aiPlayer)
-  })
+  gameState.players.forEach(updatePlayerVisibility)
 }
 
 /**
@@ -234,15 +219,7 @@ function updatePlayerStartingVisibility(player) {
  * Set initial visibility for all players' starting areas
  */
 function updateStartingVisibility() {
-  // Update human player
-  if (gameState.humanPlayer) {
-    updatePlayerStartingVisibility(gameState.humanPlayer)
-  }
-
-  // Update all AI players
-  gameState.aiPlayers.forEach(aiPlayer => {
-    updatePlayerStartingVisibility(aiPlayer)
-  })
+  gameState.players.forEach(updatePlayerStartingVisibility)
 }
 
 /**

@@ -50,7 +50,7 @@ function getBuildingSprite(building) {
 /** Move on the animation of the units. Call after each tick. */
 function updateUnitSprites() {
   const time = getGameTime()
-  for (const player of [gameState.humanPlayer, ...gameState.aiPlayers]) {
+  for (const player of gameState.players) {
     for (const unit of player.getUnits()) {
       // A unit without a goal keeps its last sprite
       if (unit.lastMoveUpdate === time) animate(unit)

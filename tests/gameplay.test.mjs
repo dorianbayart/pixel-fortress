@@ -21,6 +21,7 @@
  * Tests that play the real game without a display: map, players, units, AI.
  */
 
+import { readFileSync } from 'node:fs'
 import { test, assertEqual, assertClose } from './testRunner.mjs'
 import { requestAction } from 'actions'
 import { Building } from 'building'
@@ -29,6 +30,7 @@ import CONSTANTS from 'constants'
 import { initMapDimensions } from 'dimensions'
 import { initGame, tick } from 'game'
 import { searchPath, updateMapInWorker } from 'pathfinding'
+import { getLevelStats, initLevelStats } from 'playerStats'
 import { FireballProjectile, Projectile, SnowballProjectile } from 'projectile'
 import { getTick } from 'simulation'
 import gameState from 'state'
@@ -36,12 +38,12 @@ import { TICKS_PER_SECOND } from 'tick'
 import { GoldMiner, QuarryMiner, Soldier } from 'unit'
 
 /** Start a skirmish without a display. */
-async function startGame({ seed = 734, difficulty = 'hard', gameMode = 'classic', fogOfWar = false } = {}) {
+async function startGame({ seed = 734, difficulty = 'hard', gameMode = 'classic', fogOfWar = false, aiCount = 1, customMapId = null } = {}) {
   gameState.gameStatus = 'initialize'
   gameState.clearHumanPlayer()
   gameState.clearAiPlayers()
-  gameState.customMapId = null
-  gameState.updateSettings({ mapSize: 'small', difficulty, gameMode, fogOfWar, extraParticles: false })
+  gameState.customMapId = customMapId
+  gameState.updateSettings({ mapSize: 'small', difficulty, gameMode, fogOfWar, aiCount, extraParticles: false })
   gameState.mapSeed = seed
   initMapDimensions()
   assertEqual(await initGame(), true, `Map ${seed} should be valid.`)
@@ -129,6 +131,83 @@ test('A campaign level is played to the end without a display', async () => {
   await tick()
   assertEqual(gameState.gameStatus, 'win', 'Status after the last goal:')
   resetCampaign()
+})
+
+// ── Several AIs ────────────────────────────────────────────────
+
+test('Every player is the enemy of all the others', async () => {
+  await startGame({ aiCount: 3 })
+  const { players } = gameState
+  assertEqual(players.map(({ id }) => id).join(' '), 'human ai_1 ai_2 ai_3', 'Players:')
+  assertEqual(new Set(players.map(({ color }) => color)).size, 4, 'Different colours:')
+  for (const player of players) {
+    const enemies = player.getEnemies().map(({ owner }) => owner.id).join(' ')
+    assertEqual(enemies, players.filter(other => other !== player).map(({ id }) => id).join(' '), `Enemies of ${player.id}:`)
+  }
+})
+
+test('A player without a tent is eliminated, and the last one standing wins', async () => {
+  const { ai } = await startGame({ aiCount: 3 })
+  const events = listen('player-eliminated')
+  const others = gameState.aiPlayers.slice(1)
+  ai.addSoldier(20, 20)
+  const barracks = ai.addBuilding(22, 22, Building.TYPES.BARRACKS)
+  barracks.productionTimer = barracks.productionCooldown - 40 // About to train a soldier
+  ai.getTents().forEach(tent => { tent.life = 0 })
+
+  for (let i = 0; i < 2 * TICKS_PER_SECOND; i++) assertEqual(await tick(), true, 'The game should go on.')
+  assertEqual(events.map(({ player }) => player.id).join(' '), 'ai_1', 'Eliminated players:')
+  assertEqual(ai.getUnits().length + ai.getBuildings().length, 0, 'What is left of it:')
+  assertEqual(gameState.map[22][22].building, undefined, 'Building left on the map:')
+
+  others.flatMap(player => player.getTents()).forEach(tent => { tent.life = 0 })
+  assertEqual(await tick(), false, 'The game should be over.')
+  assertEqual(gameState.gameStatus, 'win', 'Status:')
+})
+
+test('Each AI builds around its own tent, wherever it is', async () => {
+  await startGame({ aiCount: 3 })
+  for (const ai of gameState.aiPlayers) {
+    await letAiDecide(ai)
+    const [tent, building] = ai.getBuildings()
+    assertEqual(Boolean(building), true, `${ai.id} should have built something.`)
+    assertEqual(Math.hypot(building.x - tent.x, building.y - tent.y) < 5, true, `${ai.id} should build near its tent.`)
+  }
+})
+
+test('Only the units killed by the human player count as such', async () => {
+  const { human, ai } = await startGame({ aiCount: 2 })
+  const [, other] = gameState.aiPlayers
+  initLevelStats(3600)
+  const kill = (killer) => {
+    const victim = ai.addSoldier(20, 20)
+    victim.life = 1
+    new Projectile(victim.x, victim.y, victim, 5, killer)
+  }
+  kill(human)
+  kill(other)
+  for (let i = 0; i < 5; i++) await tick()
+  assertEqual(getLevelStats().unitsKilled.Soldier, 1, 'Soldiers killed by the human player:')
+})
+
+test('An action applies to the player it names', async () => {
+  const { human, ai } = await startGame()
+  giveResources(ai)
+  requestAction({ type: 'build', player: 'ai_1', x: 20, y: 20, building: 'MARKET' })
+  await tick()
+  assertEqual(countOf(ai, Building.TYPES.MARKET), 1, 'Markets of the AI:')
+  assertEqual(countOf(human, Building.TYPES.MARKET), 0, 'Markets of the human player:')
+})
+
+test('A custom map only takes as many AIs as it has starting positions', async () => {
+  const { fetch } = globalThis
+  globalThis.fetch = async (path) => ({ ok: true, json: async () => JSON.parse(readFileSync(path)) })
+  try {
+    await startGame({ aiCount: 3, customMapId: 'custom_4698963' })
+  } finally {
+    globalThis.fetch = fetch
+  }
+  assertEqual(gameState.players.map(player => `${player.id}:${player.getTents().length}`).join(' '), 'human:1 ai_1:1', 'Players and tents:')
 })
 
 // ── What the display is told ───────────────────────────────────
@@ -219,16 +298,16 @@ async function playScript({ seconds, seed, betweenTicks }) {
   return states
 }
 
-for (const seed of [734, 1360]) {
-  test(`Same map, same actions, same game, however slow the workers and the display are (seed ${seed})`, async () => {
+for (const { seed, aiCount } of [{ seed: 734, aiCount: 1 }, { seed: 1360, aiCount: 3 }]) {
+  test(`Same map, same actions, same game, however slow the workers and the display are (seed ${seed}, ${aiCount} AI)`, async () => {
     const seconds = 110 // Long enough for the armies to fight
-    const reference = await playScript({ seed, seconds })
+    const reference = await playScript({ seed, aiCount, seconds })
 
     // Workers answering late and in any order, frames at irregular times
     const answer = Worker.prototype.answer
     Worker.prototype.answer = (callback) => Math.random() < 0.3 ? setTimeout(callback, Math.random() * 3) : setImmediate(callback)
     const pause = () => Math.random() < 0.05 ? new Promise(resolve => setTimeout(resolve, 1)) : undefined
-    const replay = await playScript({ seed, seconds, betweenTicks: pause })
+    const replay = await playScript({ seed, aiCount, seconds, betweenTicks: pause })
     Worker.prototype.answer = answer
 
     const difference = reference.findIndex((state, index) => state !== replay[index])

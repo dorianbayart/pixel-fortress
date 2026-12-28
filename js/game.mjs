@@ -26,7 +26,7 @@ import { onGameLoop as campaignTick } from 'campaign'
 import CONSTANTS from 'constants'
 import { setMapDimensions } from 'dimensions'
 import { generateMap, placeTents } from 'mapGeneration'
-import { loadCustomMap, applyCustomMap } from 'maps'
+import { applyCustomMap, countAiPositions, loadCustomMap } from 'maps'
 import { deliverPaths, resetPaths, updateMapDimensionsInWorker, updateMapInWorker } from 'pathfinding'
 import { Player, PlayerType } from 'players'
 import { resetProjectiles, updateProjectiles } from 'projectile'
@@ -53,20 +53,20 @@ const initGame = async () => {
   resetProjectiles()
   gameNumber++
 
-  // Create players
-  new Player(PlayerType.HUMAN)
-  new Player(PlayerType.AI, gameState.settings.difficulty)
+  // Check if user wants to load a custom map
+  const customMapId = gameState.customMapId
+  if (customMapId) console.log(`Loading custom map: ${customMapId}`)
+  const mapData = customMapId ? await loadCustomMap(customMapId) : null
+
+  // Create players (a custom map may not have room for all the AIs asked for)
+  const { aiCount = 1, difficulty } = gameState.settings
+  const playerCount = 1 + (mapData ? Math.min(aiCount, countAiPositions(mapData)) : aiCount)
+  new Player(PlayerType.HUMAN, difficulty, playerCount)
+  while (gameState.players.length < playerCount) new Player(PlayerType.AI, difficulty, playerCount)
 
   updateMapDimensionsInWorker()
 
-  // Check if user wants to load a custom map
-  const customMapId = gameState.customMapId
-
   if (customMapId) {
-    // Load custom map from JSON file
-    console.log(`Loading custom map: ${customMapId}`)
-
-    const mapData = await loadCustomMap(customMapId)
     if (!mapData) {
       console.error(`Failed to load custom map: ${customMapId}`)
       // Fall back to random generation
@@ -86,22 +86,10 @@ const initGame = async () => {
       updateMapDimensionsInWorker()
 
       // Place tents at predefined positions
-      const startingPositions = mapData.startingPositions
-      if (startingPositions && startingPositions.length > 0) {
-        // Place human tent
-        const humanPos = startingPositions.find(pos => pos.player === 'human')
-        if (humanPos && gameState.humanPlayer) {
-          gameState.humanPlayer.addBuilding(humanPos.x, humanPos.y, Building.TYPES.TENT)
-        }
-
-        // Place AI tents
-        gameState.aiPlayers.forEach((ai, index) => {
-          const aiPos = startingPositions.find(pos => pos.player === `ai_${index + 1}`)
-          if (aiPos) {
-            ai.addBuilding(aiPos.x, aiPos.y, Building.TYPES.TENT)
-          }
-        })
-      }
+      gameState.players.forEach(player => {
+        const position = mapData.startingPositions.find(pos => pos.player === player.id)
+        if (position) player.addBuilding(position.x, position.y, Building.TYPES.TENT)
+      })
 
       updateMapInWorker()
       initVisibility()
@@ -201,7 +189,7 @@ const tick = async () => {
   if (currentTick % MAP_UPDATE_TICKS === 0) updateMapInWorker()
 
   // Update players and units
-  gameState.humanPlayer.update(TICK_MS)
+  gameState.players.forEach(player => player.update(TICK_MS))
 
   // Check for game over condition (same for both skirmish and campaign)
   if (gameState.humanPlayer.getTents().length === 0) {
@@ -209,12 +197,13 @@ const tick = async () => {
     return false
   }
 
-  // Update AI players
-  gameState.aiPlayers.forEach(ai => ai.update(TICK_MS))
-
-  // Check for win condition (skirmish only — campaign win is handled by campaign.mjs phases)
+  // Check for win condition: the last one standing
+  // (skirmish only — campaign win is handled by campaign.mjs phases)
   if (gameState.settings.gameMode !== 'campaign') {
-    if (!gameState.aiPlayers.some(ai => ai.getTents().length)) {
+    gameState.aiPlayers.forEach(ai => {
+      if (!ai.isEliminated && ai.getTents().length === 0) ai.eliminate()
+    })
+    if (gameState.aiPlayers.every(ai => ai.isEliminated)) {
       gameState.gameStatus = 'win'
       return false
     }

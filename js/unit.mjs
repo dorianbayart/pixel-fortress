@@ -351,6 +351,7 @@ class Unit {
       // Determine if the goal is a unit or a building and apply damage accordingly
       if (this.goal.life !== undefined) { // It's a unit or building
         this.goal.life -= this.attack * delay / 1000
+        this.goal.lastHitBy = this.owner
       }
       gameState.events.emit('target-hit', { target: this.goal, continuous: true })
     }
@@ -1533,6 +1534,7 @@ class MeleeUnit extends CombatUnit {
       this.attackTimer -= this.attackCooldown
       if (this.goal?.life > 0) {
         this.goal.life -= this.attack
+        this.goal.lastHitBy = this.owner
 
         gameState.events.emit('target-hit', { target: this.goal })
       }
@@ -1603,7 +1605,7 @@ class Mage extends RangedUnit {
       this.attackTimer -= this.attackCooldown
       if (this.goal?.life > 0) {
         const SPRITE_SIZE = getTileSize()
-        new FireballProjectile(this.x + SPRITE_SIZE / 2, this.y + SPRITE_SIZE / 2, this.goal, this.attack)
+        new FireballProjectile(this.x + SPRITE_SIZE / 2, this.y + SPRITE_SIZE / 2, this.goal, this.attack, this.owner)
       }
     }
     // Credit kill/XP when the target dies (from a previous fireball hit)
@@ -1641,7 +1643,7 @@ class Archer extends RangedUnit {
       this.attackTimer -= this.attackCooldown
       if (this.goal?.life > 0) {
         const SPRITE_SIZE = getTileSize()
-        new Projectile(this.x + SPRITE_SIZE / 2, this.y + SPRITE_SIZE / 2, this.goal, this.attack)
+        new Projectile(this.x + SPRITE_SIZE / 2, this.y + SPRITE_SIZE / 2, this.goal, this.attack, this.owner)
       }
     }
     // Credit kill/XP when the target dies (from a previous arrow hit)

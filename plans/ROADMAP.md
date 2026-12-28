@@ -20,8 +20,8 @@ Details: Combat units automatically engage and attack enemy units and buildings.
 - [x] **Win Condition:** Handling win scenarios (enemy base health reaches zero).
 - [x] **AI Opponent:** Implement AI opponent with automated unit management.  
 Details: The AI builds structures and manages units similarly to the player. It never builds towers.
-- [ ] **Multiple AI Opponents:** Play against 2 or 3 AIs. *(Not started)*  
-Details: the menu buttons exist but are disabled, and the game always creates one AI. See `MULTIPLE_AI_PLAYERS.md`.
+- [x] **Multiple AI Opponents:** Play against 1, 2 or 3 AIs, every player for itself. *(Done)*  
+Details: a custom map only takes as many AIs as it has starting positions. See `MULTIPLE_AI_PLAYERS.md`.
 - [x] **Market:** Market sells ressources against Money.
 - [x] **Tower Placement:** Allow players to strategically place towers.
 - [x] **Tower Attacks:** Towers automatically attack enemies within their range.

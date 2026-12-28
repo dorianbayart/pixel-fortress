@@ -41,17 +41,25 @@ const PlayerType = {
 }
 
 class Player {
-  constructor(type = PlayerType.HUMAN, difficulty = 'medium') {
+  /**
+   * @param {string} type - One of PlayerType
+   * @param {string} difficulty - Level of an AI: 'easy', 'medium' or 'hard'
+   * @param {number} playerCount - Number of players in the game, to share the colours
+   */
+  constructor(type = PlayerType.HUMAN, difficulty = 'medium', playerCount = 2) {
 
     this.type = type
 
+    // 'human', 'ai_1', 'ai_2'... as in the starting positions of the maps
+    const index = this.isHuman() ? 0 : 1 + gameState.aiPlayers.length
+    this.id = this.isHuman() ? 'human' : `ai_${index}`
+
     // Assign a unique player colour by evenly distributing hues around the wheel.
-    // Human gets the chosen base hue; each AI is offset by 360/(aiCount+1) steps.
-    const colorIndex = this.isHuman() ? 0 : 1 + gameState.aiPlayers.length
-    const aiCount = gameState.settings?.aiCount ?? 1
+    // Human gets the chosen base hue; each AI is offset by 360/playerCount steps.
     const baseHue = gameState.settings?.playerHue ?? 180
-    const hueStep = 360 / (aiCount + 1)
-    this.color = hueToHex((baseHue + colorIndex * hueStep) % 360)
+    this.color = hueToHex((baseHue + index * 360 / playerCount) % 360)
+
+    this.isEliminated = false // Whether it has lost its last tent
 
     this.units = []
     this.buildings = []
@@ -171,14 +179,12 @@ class Player {
       return this._cachedEnemies
     }
 
-    const enemies = this.isHuman() ? 
-      [
-        ...gameState.aiPlayers.flatMap(ai => ai.getUnits()),
-        ...gameState.aiPlayers.flatMap(ai => ai.getBuildings())
-      ] : [
-        ...gameState.humanPlayer.getUnits(),
-        ...gameState.humanPlayer.getBuildings()
-      ]
+    // Every player is the enemy of all the others
+    const opponents = gameState.players.filter(player => player !== this)
+    const enemies = [
+      ...opponents.flatMap(player => player.getUnits()),
+      ...opponents.flatMap(player => player.getBuildings())
+    ]
     this._cachedEnemies = enemies
     this._lastEnemyCacheUpdateTime = getGameTime()
     return enemies
@@ -361,6 +367,11 @@ class Player {
 
     let potentialPlacements = []
     const searchRadius = MAP_WIDTH / 2 * 0.80 | 0; // Define a search radius around tents
+    // Rows searched around a tent: as many of them wherever it is, even next to the edge of the map
+    const getRows = (tent) => {
+      const startY = Math.max(0, Math.min(tent.y - searchRadius, MAP_HEIGHT - 1 - 2 * searchRadius))
+      return { startY, endY: Math.min(MAP_HEIGHT - 1, startY + 2 * searchRadius) }
+    }
 
     // Specific search logic based on building type
     switch (buildingType) {
@@ -368,8 +379,7 @@ class Player {
         for (const tent of tents) {
           const startX = Math.max(0, tent.x - searchRadius);
           const endX = Math.min(MAP_WIDTH - 1, tent.x + searchRadius);
-          const startY = 0;
-          const endY = Math.min(MAP_HEIGHT - 1, 2 * searchRadius);
+          const { startY, endY } = getRows(tent);
 
           for (let x = startX; x <= endX; x++) {
             for (let y = startY; y <= endY; y++) {
@@ -395,8 +405,7 @@ class Player {
         for (const tent of tents) {
           const startX = Math.max(0, tent.x - searchRadius);
           const endX = Math.min(MAP_WIDTH - 1, tent.x + searchRadius);
-          const startY = 0;
-          const endY = Math.min(MAP_HEIGHT - 1, 2 * searchRadius);
+          const { startY, endY } = getRows(tent);
 
           for (let x = startX; x <= endX; x++) {
             for (let y = startY; y <= endY; y++) {
@@ -422,8 +431,7 @@ class Player {
         for (const tent of tents) {
           const startX = Math.max(0, tent.x - searchRadius);
           const endX = Math.min(MAP_WIDTH - 1, tent.x + searchRadius);
-          const startY = 0;
-          const endY = Math.min(MAP_HEIGHT - 1, 2 * searchRadius);
+          const { startY, endY } = getRows(tent);
 
           for (let x = startX; x <= endX; x++) {
             for (let y = startY; y <= endY; y++) {
@@ -648,7 +656,18 @@ class Player {
     return false
   }
 
+  /** The player has lost its last tent: it is out of the game, with everything it owns. */
+  eliminate() {
+    this.isEliminated = true
+    gameState.events.emit('player-eliminated', { player: this })
+  }
+
   update(delay) {
+    // Nothing of an eliminated player is left, not even what it was about to produce
+    if (this.isEliminated) {
+      [...this.units, ...this.buildings].forEach(entity => { entity.life = 0 })
+    }
+
     // Update all buildings
     for (let i = 0; i < this.getBuildings().length; i++) {
       this.buildings[i].update(delay)
@@ -674,7 +693,7 @@ class Player {
     this.buildings = this.getBuildings().filter(building => building.life > 0)
 
     // AI building logic (skipped in campaign until enable_normal_ai script action fires)
-    if (!this.isHuman() && !(gameState.settings.gameMode === 'campaign' && !gameState.campaignNormalAiEnabled)) {
+    if (!this.isHuman() && !this.isEliminated && !(gameState.settings.gameMode === 'campaign' && !gameState.campaignNormalAiEnabled)) {
       this.aiBuildingTimer += delay
       if (this.aiBuildingTimer >= this.aiBuildingCooldown && !this.isDeciding) {
         this.aiBuildingTimer -= this.aiBuildingCooldown
@@ -693,7 +712,7 @@ class Player {
     this.isDeciding = true
     const decision = await this.decideNextBuildingType().finally(() => { this.isDeciding = false })
 
-    if (!decision) return
+    if (!decision || this.isEliminated) return
     const { type, placement } = decision
     if (gameState.map[placement.x][placement.y].building) return // The spot has been taken in the meantime
 

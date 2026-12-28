@@ -204,6 +204,14 @@ class GameState {
   }
 
   /**
+   * Get all the players of the game: the human player, then the AIs
+   * @returns {Player[]} An array of players
+   */
+  get players() {
+    return [this._players.human, ...this._players.ais].filter(Boolean)
+  }
+
+  /**
    * Get the list of AI players objects
    * @returns {Player[]} An array of AI players
    */

@@ -141,7 +141,7 @@ class MyUnit extends RangedUnit {
       if (this.goal?.life > 0) {
         const SPRITE_SIZE = getTileSize()
         // unit x/y are pixel positions; add half tile to center the shot
-        new Projectile(this.x + SPRITE_SIZE / 2, this.y + SPRITE_SIZE / 2, this.goal, this.attack)
+        new Projectile(this.x + SPRITE_SIZE / 2, this.y + SPRITE_SIZE / 2, this.goal, this.attack, this.owner)
       }
     }
     // Award kill/XP when a previously-fired arrow kills the target

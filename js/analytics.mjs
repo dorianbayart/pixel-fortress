@@ -162,7 +162,7 @@ function onUnitKilled({ unit, owner }) {
   if (!ANALYTICS_CONFIG.events.unitKills) return
   if (owner.isHuman()) {
     lossCount++
-  } else {
+  } else if (unit.lastHitBy?.isHuman()) { // The AIs also fight each other
     killCount++
   }
 }

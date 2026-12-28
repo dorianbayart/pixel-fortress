@@ -1,8 +1,9 @@
 # Known bugs and issues
 
-No known bug at the moment.
+- **Predefined maps:** "Landscapes", "Roads", "Paths" and "Long Path" start a random map instead: the game looks for a file named after the map, but these maps are defined by a seed in `maps/seeds.json`
 
 ## Recently Fixed
+- ✓ Statistics: Enemy peons turning into soldiers no longer count as units killed by the player
 - ✓ Display: A destroyed tent no longer leaves its image on the ground
 - ✓ Display: Changing the antialiasing while an arrow is in flight no longer stops the game
 - ✓ Freeze: The game no longer stops when a unit looks for a path to a place that cannot be reached

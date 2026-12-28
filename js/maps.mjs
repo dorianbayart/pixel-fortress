@@ -177,8 +177,19 @@ const applyCustomMap = async (mapData) => {
   }
 }
 
+/**
+ * Number of AIs a custom map has a starting position for
+ * @param {Object} mapData - Map data from JSON
+ * @returns {number} At least 1
+ */
+const countAiPositions = (mapData) => {
+  let count = 0
+  while (mapData.startingPositions.some(({ player }) => player === `ai_${count + 1}`)) count++
+  return Math.max(1, count)
+}
+
 // Export new functions
-export { applyCustomMap, loadCustomMap }
+export { applyCustomMap, countAiPositions, loadCustomMap }
 
 /**
  * Export the current game map to JSON format
@@ -212,28 +223,9 @@ const exportMapToJSON = (mapName = 'Custom Map', description = 'Exported from Pi
   // Find starting positions (tents)
   const startingPositions = []
 
-  // Human player tent
-  const humanTents = gameState.humanPlayer?.getTents() || []
-  if (humanTents.length > 0) {
-    const tent = humanTents[0]
-    startingPositions.push({
-      player: 'human',
-      x: tent.x,
-      y: tent.y
-    })
-  }
-
-  // AI player tents
-  gameState.aiPlayers?.forEach((ai, index) => {
-    const aiTents = ai.getTents() || []
-    if (aiTents.length > 0) {
-      const tent = aiTents[0]
-      startingPositions.push({
-        player: `ai_${index + 1}`,
-        x: tent.x,
-        y: tent.y
-      })
-    }
+  gameState.players.forEach(player => {
+    const tent = player.getTents()[0]
+    if (tent) startingPositions.push({ player: player.id, x: tent.x, y: tent.y })
   })
 
   // Get map size label

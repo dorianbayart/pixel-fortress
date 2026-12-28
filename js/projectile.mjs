@@ -34,13 +34,15 @@ class Projectile {
    * @param {number} y - Start pixel Y position
    * @param {Object} target - Enemy unit or building to fly toward
    * @param {number} damage - Damage dealt on hit
+   * @param {Player} owner - Player who fired it
    * @param {number} speed - Travel speed in pixels per second
    */
-  constructor(x, y, target, damage, speed = getTileSize() * 6) {
+  constructor(x, y, target, damage, owner, speed = getTileSize() * 6) {
     this.x = x
     this.y = y
     this.target = target
     this.damage = damage
+    this.owner = owner
     this.speed = speed
     this.alive = true
     this.kind = 'arrow' // 'arrow', 'fireball' or 'snowball': how it is displayed
@@ -99,7 +101,10 @@ class Projectile {
     const hitRadius = getTileSize() * 0.6
 
     if (dist <= hitRadius) {
-      if (this.target.life > 0) this.target.life -= this.damage
+      if (this.target.life > 0) {
+        this.target.life -= this.damage
+        this.target.lastHitBy = this.owner
+      }
       this.alive = false
       gameState.events.emit('projectile-hit', { projectile: this })
       return
@@ -114,16 +119,16 @@ class Projectile {
 
 /** Fireball fired by a Mage. Slower than an arrow. */
 class FireballProjectile extends Projectile {
-  constructor(x, y, target, damage) {
-    super(x, y, target, damage, getTileSize() * 3)
+  constructor(x, y, target, damage, owner) {
+    super(x, y, target, damage, owner, getTileSize() * 3)
     this.kind = 'fireball'
   }
 }
 
 /** Snowball. Slower than an arrow. */
 class SnowballProjectile extends Projectile {
-  constructor(x, y, target, damage) {
-    super(x, y, target, damage, getTileSize() * 4)
+  constructor(x, y, target, damage, owner) {
+    super(x, y, target, damage, owner, getTileSize() * 4)
     this.kind = 'snowball'
   }
 }

@@ -1840,6 +1840,6 @@ class Tower extends Building {
     const SPRITE_SIZE = getTileSize()
     const towerCX = this.x * SPRITE_SIZE + SPRITE_SIZE / 2
     const towerCY = this.y * SPRITE_SIZE + SPRITE_SIZE / 2
-    new Projectile(towerCX, towerCY, target, this.attackDamage)
+    new Projectile(towerCX, towerCY, target, this.attackDamage, this.owner)
   }
 }

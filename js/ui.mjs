@@ -1386,6 +1386,11 @@ function followActions() {
     return t(`ui.${reason}`, { costs: costText })
   })
 
+  gameState.events.on('player-eliminated', ({ player }) => {
+    if (gameState.aiPlayers.every(ai => ai.isEliminated)) return // The end of the game tells it
+    showDebugMessage(t('game.aiEliminated', { number: gameState.aiPlayers.indexOf(player) + 1 }))
+  })
+
   for (const event of ['building-upgraded', 'building-specialized', 'tower-specialized', 'selling-resource-changed']) {
     gameState.events.on(event, ({ building }) => {
       if (gameState.selectedBuilding === building) gameState.events.emit('selected-building-changed', building)
@@ -1433,7 +1438,7 @@ function showEndOfGame(status) {
   }
 
   if (!isCampaign) {
-    showModal(t('game.win'), t('game.winMsg'), 'menu')
+    showModal(t('game.win'), t(gameState.aiPlayers.length > 1 ? 'game.winSeveralMsg' : 'game.winMsg'), 'menu')
     return
   }
   resetNarratives()

@@ -7,7 +7,7 @@ import CONSTANTS from 'constants'
 import { playClickSound, playCloseSound, playConfirmSound } from 'audio'
 import { t, setLanguage, getLanguage, getSupportedLanguages } from 'i18n'
 import { setupEventListeners } from 'ui'
-import { getPredefinedMaps } from 'maps'
+import { countAiPositions, getPredefinedMaps, loadCustomMap } from 'maps'
 import { renderCustomMapPreview, generateMapPreviewFromSeed } from 'map-preview'
 import { openMapEditor } from 'map-editor'
 import { isLevelCompleted } from 'playerStats'
@@ -448,6 +448,7 @@ const renderPredefinedMapsList = async () => {
         playClickSound()
         const mapId = item.dataset.mapId
         mapIdInput.value = mapId
+        updateAiCountLimit()
 
         // Highlight selected map
         mapItems.forEach(mi => mi.classList.remove('selected'))
@@ -458,6 +459,25 @@ const renderPredefinedMapsList = async () => {
   } catch (error) {
     console.error('Error rendering predefined maps:', error)
     predefinedMapsList.innerHTML = '<p class="maps-list-error">Error loading maps</p>'
+  }
+}
+
+/** Only offer as many AIs as the chosen map has room for (custom maps have fixed starting positions) */
+const updateAiCountLimit = async () => {
+  const getMapId = () => predefinedMapTab.classList.contains('active') ? mapIdInput.value.trim() : ''
+  const mapId = getMapId()
+  const isCustomMap = mapId && !(await getPredefinedMaps()).some(map => map.id === mapId && map.type !== 'custom')
+  const mapData = isCustomMap ? await loadCustomMap(mapId) : null
+  if (getMapId() !== mapId) return // Another map has been chosen in the meantime
+
+  const limit = mapData ? countAiPositions(mapData) : Infinity
+  aiCountButtons.forEach(button => {
+    button.disabled = Number(button.dataset.aiCount) > limit
+    button.title = button.disabled ? t('skirmish.aiCountLimited', { count: limit }) : ''
+  })
+  if ([...aiCountButtons].some(button => button.disabled && button.classList.contains('selected'))) {
+    aiCountButtons.forEach(button => button.classList.toggle('selected', button.dataset.aiCount === String(limit)))
+    updateColorSwatches()
   }
 }
 
@@ -480,6 +500,7 @@ const switchTab = (tabName) => {
     randomMapTab.classList.remove('active')
     predefinedMapTab.classList.add('active')
   }
+  updateAiCountLimit()
 }
 
 // Function to open the Skirmish Setup modal
@@ -489,11 +510,11 @@ const openSkirmishSetupModal = async () => {
   // Restore saved hue and redraw wheel
   selectedHue = gameState.settings?.playerHue ?? 180
   drawHueWheel()
-  updateColorSwatches()
 
   // Set current values based on game settings or defaults
   updateSelection(mapSizeButtons, gameState.settings?.mapSize || 'medium', 'mapSize')
   updateSelection(aiCountButtons, gameState.settings?.aiCount || 1, 'aiCount')
+  updateColorSwatches() // One colour for each player
   updateSelection(difficultyButtons, gameState.settings?.difficulty || 'medium', 'difficulty')
   updateSelection(gameSpeedButtons, Object.keys(CONSTANTS.GAME_SPEED_MULTIPLIERS).find(key => CONSTANTS.GAME_SPEED_MULTIPLIERS[key] === gameState.settings?.gameSpeedMultiplier)?.toLowerCase() || 'normal', 'gameSpeed')
   const currentGameMode = gameState.settings?.gameMode || 'classic'
@@ -599,7 +620,9 @@ async function setupSkirmishSection() {
   clearMapIdButton.addEventListener('click', () => {
     playClickSound()
     mapIdInput.value = ''
+    updateAiCountLimit()
   })
+  mapIdInput.addEventListener('change', updateAiCountLimit)
 
   // Random seed button generates a random seed number
   randomSeedButton.addEventListener('click', () => {

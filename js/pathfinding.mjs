@@ -255,13 +255,7 @@ async function updateMapInWorker() {
   const mapData = gameState.map.map(column => column.map(tile => ({ weight: tile.weight })))
 
   // Collect all units from all players
-  const allUnits = []
-  if (gameState.humanPlayer) {
-    allUnits.push(...gameState.humanPlayer.getUnits())
-  }
-  gameState.aiPlayers.forEach(aiPlayer => {
-    allUnits.push(...aiPlayer.getUnits())
-  })
+  const allUnits = gameState.players.flatMap(player => player.getUnits())
 
   // Add weight for each unit on a tile (10 per unit at current position, 5 at next position)
   const mapWidth = mapData.length

@@ -4,7 +4,7 @@ This document provides context for Claude Code to effectively assist with the de
 
 ## Project Description
 
-"Pixel Fortress" is a 2D real-time strategy (RTS) game built to run in a web browser. It is written entirely in vanilla JavaScript, using the PixiJS library for WebGL rendering on an HTML `<canvas>`. The game involves base building, resource gathering (wood, stone, water, gold), and automated unit combat against one AI opponent, on a generated map, a custom map or a campaign level.
+"Pixel Fortress" is a 2D real-time strategy (RTS) game built to run in a web browser. It is written entirely in vanilla JavaScript, using the PixiJS library for WebGL rendering on an HTML `<canvas>`. The game involves base building, resource gathering (wood, stone, water, gold), and automated unit combat against 1 to 3 AI opponents (every player for itself), on a generated map, a custom map or a campaign level.
 
 The project can run:
 - Directly in a browser by opening `index.html` (landing page) or `play.html` (game)
@@ -65,7 +65,7 @@ When making changes, refer to these core files to understand the game's architec
 - **`js/actions.mjs`**: Queue of the player's actions, applied at the start of the next tick.
 - **`js/tick.mjs`**: Length of a tick, and how many ticks each frame has to run (`TickPacer`).
 - **`js/init.mjs`**: Game initialization logic.
-- **`js/mapGeneration.mjs`**: Perlin-noise terrain, placement of the two starting tents, path carving, choice of the sand/water tiles.
+- **`js/mapGeneration.mjs`**: Perlin-noise terrain, placement of the starting tents (2 to 4 players), path carving, choice of the sand/water tiles.
 - **`js/maps.mjs`**: Map manifest (`maps/seeds.json`), loading and exporting custom maps (`docs/MAP_FORMAT.md`).
 
 ### Campaign
@@ -119,7 +119,12 @@ When making changes, refer to these core files to understand the game's architec
 ### Simulation and display
 - The simulation (`game`, `actions`, `campaign` and all they import) displays nothing and plays no sound. It must never import a display module: `tests/separation.test.mjs` checks it, and lists the modules of the simulation.
 - To show something new, the simulation only gives facts: plain data on units and buildings (`animation`, `directionX`, `kind`...), or an event (`gameState.events.emit('unit-died', { unit })`). The display listens to it (`effects.mjs` for particles and sounds, `ui.mjs` for messages, `objectivesPanel.mjs` for the campaign) or reads the state after each tick.
-- The interface never changes the game directly: it calls `requestAction()` with plain data (`build`, `upgrade`, `specialize`, `branch`, `sell`; the building is identified by its tile).
+- The interface never changes the game directly: it calls `requestAction()` with plain data (`build`, `upgrade`, `specialize`, `branch`, `sell`; the building is identified by its tile, the player by its `id`, the human player by default).
+
+### Players
+- The simulation treats all players alike: loop over `gameState.players` (the human first, then the AIs), and use `player.id` (`human`, `ai_1`, `ai_2`, `ai_3`, as in the starting positions of the maps). `gameState.humanPlayer` is for the display, the campaign and the end of the game.
+- Every player is the enemy of all the others: the AIs also fight each other. `lastHitBy` on a unit or building is the player who last hit it.
+- In a skirmish, a player without a tent is eliminated with everything it owns (`player-eliminated`). The human player wins when all the AIs are eliminated.
 
 ### Analytics
 - **`js/analytics.mjs`**: Game session analytics module. Hooks into `gameState.events` non-invasively. Sends data to Umami via `window.umami?.track()`. Exports `ANALYTICS_CONFIG` for toggling individual tracking categories and `initAnalytics()` called once from `js/index.mjs`.
@@ -225,7 +230,7 @@ The `plans/` directory contains strategic planning documents for major features 
 - **`plans/GAME_REFERENCE.md`**: Complete reference of all buildings and units (stats, costs, descriptions). **Read this to understand existing game entities before adding or modifying them.**
 
 - **`plans/BUSINESS_MODEL.md`**: Itch.io first, then a paid Steam release
-- **`plans/MULTIPLE_AI_PLAYERS.md`**: Plan for several AI opponents (not implemented)
+- **`plans/MULTIPLE_AI_PLAYERS.md`**: Plan for several AI opponents (done, up to 3); kept for the reasoning
 - **`plans/PREDEFINED_MAPS.md`**, **`plans/PLAYER_COLOR_SHADER.md`**, **`plans/PATHFINDING_OPTIMIZATION.md`**, **`plans/HOMEPAGE.md`**: Mostly done; kept for the reasoning
 
 Open work is listed in `plans/ROADMAP.md`.

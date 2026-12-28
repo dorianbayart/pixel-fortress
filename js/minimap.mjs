@@ -159,55 +159,22 @@ function updateMinimapContent() {
     }
   }
 
-  // Draw buildings
-  if (gameState.humanPlayer) {
-    offCtx.fillStyle = hexToRgba(gameState.humanPlayer.color)
-    gameState.humanPlayer.getBuildings().forEach(building => {
-      if (building.x >= startX && building.x < endX && building.y >= startY && building.y < endY) {
-        offCtx.fillRect((building.x - startX) * pixelSize, (building.y - startY) * pixelSize, pixelSize, pixelSize)
-      }
-    })
+  const isVisible = (x, y) => !gameState.settings.fogOfWar || isPositionVisible(x, y)
+  const drawEntity = (player, x, y) => {
+    if (x < startX || x >= endX || y < startY || y >= endY) return
+    if (player !== gameState.humanPlayer && !isVisible(x, y)) return
+    offCtx.fillRect((x - startX) * pixelSize, (y - startY) * pixelSize, pixelSize, pixelSize)
   }
 
-  if (gameState.aiPlayers) {
-    gameState.aiPlayers.forEach(ai => {
-      offCtx.fillStyle = hexToRgba(ai.color)
-      ai.getBuildings().forEach(building => {
-        if (building.x >= startX && building.x < endX && building.y >= startY && building.y < endY) {
-          if (!gameState.settings.fogOfWar || isPositionVisible(building.x, building.y)) {
-            offCtx.fillRect((building.x - startX) * pixelSize, (building.y - startY) * pixelSize, pixelSize, pixelSize)
-          }
-        }
-      })
-    })
-  }
-
-  // Draw units
-  if (gameState.humanPlayer) {
-    offCtx.fillStyle = hexToRgba(gameState.humanPlayer.color)
-    gameState.humanPlayer.getUnits().forEach(unit => {
-      const tileX = Math.floor(unit.x / tileSize)
-      const tileY = Math.floor(unit.y / tileSize)
-      if (tileX >= startX && tileX < endX && tileY >= startY && tileY < endY) {
-        offCtx.fillRect((tileX - startX) * pixelSize, (tileY - startY) * pixelSize, pixelSize, pixelSize)
-      }
-    })
-  }
-
-  if (gameState.aiPlayers) {
-    gameState.aiPlayers.forEach(ai => {
-      offCtx.fillStyle = hexToRgba(ai.color)
-      ai.getUnits().forEach(unit => {
-        const tileX = Math.floor(unit.x / tileSize)
-        const tileY = Math.floor(unit.y / tileSize)
-        if (tileX >= startX && tileX < endX && tileY >= startY && tileY < endY) {
-          if (!gameState.settings.fogOfWar || isPositionVisible(tileX, tileY)) {
-            offCtx.fillRect((tileX - startX) * pixelSize, (tileY - startY) * pixelSize, pixelSize, pixelSize)
-          }
-        }
-      })
-    })
-  }
+  // Draw buildings, then units
+  gameState.players.forEach(player => {
+    offCtx.fillStyle = hexToRgba(player.color)
+    player.getBuildings().forEach(({ x, y }) => drawEntity(player, x, y))
+  })
+  gameState.players.forEach(player => {
+    offCtx.fillStyle = hexToRgba(player.color)
+    player.getUnits().forEach(({ x, y }) => drawEntity(player, Math.floor(x / tileSize), Math.floor(y / tileSize)))
+  })
 }
 
 /**

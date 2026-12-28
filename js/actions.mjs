@@ -26,7 +26,7 @@ import gameState from 'state'
 /**
  * Actions of the player on the game. The interface requests them at any time,
  * the simulation applies them at the start of the next tick.
- * An action is plain data: { type, x, y, ... }, where x and y are the tile of the building.
+ * An action is plain data: { type, player, x, y, ... }, where x and y are the tile of the building.
  */
 let requested = []
 
@@ -34,7 +34,8 @@ let requested = []
  * Request an action, applied at the next tick.
  * @param {{type: 'build'|'upgrade'|'specialize'|'branch'|'sell', x: number, y: number}} action
  *   With `building` (key of Building.TYPES) to build, `into` (same) to specialize a building
- *   or a tower, `resource` to choose what a market sells.
+ *   or a tower, `resource` to choose what a market sells. `player` is the id of the player
+ *   who acts, the human player by default.
  */
 function requestAction(action) {
   requested.push(action)
@@ -54,7 +55,8 @@ function applyActions() {
 
 /** Things may have changed since the request: an action no longer possible does nothing. */
 function applyAction(action) {
-  const player = gameState.humanPlayer
+  const player = gameState.players.find(({ id }) => id === (action.player ?? 'human'))
+  if (!player || player.isEliminated) return
   const building = gameState.map[action.x]?.[action.y]?.building
 
   if (action.type === 'build') {

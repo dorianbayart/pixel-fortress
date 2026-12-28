@@ -17,9 +17,10 @@
  */
 
 import { test, assertEqual } from './testRunner.mjs'
-import { generateMap, testTentPositionPair } from 'mapGeneration'
+import { findStartingSpots, generateMap, placeTents, testTentPositionPair } from 'mapGeneration'
 import { getMapDimensions, initMapDimensions } from 'dimensions'
-import { updateMapDimensionsInWorker, updateMapInWorker } from 'pathfinding'
+import { searchPathNow, updateMapDimensionsInWorker, updateMapInWorker } from 'pathfinding'
+import { Player, PlayerType } from 'players'
 import CONSTANTS from 'constants'
 import gameState from 'state'
 
@@ -201,6 +202,52 @@ test('Large maps: Test path validity with random seeds', async () => {
 
   console.log(`    ${validCount}/${testSeeds.length} seeds had valid paths`)
   assertEqual(testSeeds.length, 4, 'Should have tested 4 seeds')
+})
+
+// ============================================================================
+// STARTING POSITIONS
+// ============================================================================
+
+/** Create the players and place their tents on a new map */
+async function placePlayers(seed, size, playerCount, allowCarving) {
+  gameState.clearHumanPlayer()
+  gameState.clearAiPlayers()
+  await generateTestMap(seed, size)
+  new Player(PlayerType.HUMAN, 'easy', playerCount)
+  while (gameState.players.length < playerCount) new Player(PlayerType.AI, 'easy', playerCount)
+  return placeTents(allowCarving)
+}
+
+for (const playerCount of [2, 3, 4]) {
+  test(`${playerCount} players start far from each other, with a path between them`, async () => {
+    let naturalMaps = 0
+    let carvedMaps = 0
+    for (let seed = 1; seed <= 16; seed++) {
+      const size = MAP_SIZES[seed % 2]
+      const isNatural = await placePlayers(seed * 1000003, size, playerCount, false)
+      if (!isNatural) assertEqual(await placePlayers(seed * 1000003, size, playerCount, true), true, `Seed ${seed} should be carved.`)
+      isNatural ? naturalMaps++ : carvedMaps++
+
+      const { width } = getMapDimensions()
+      const tents = gameState.players.map(player => player.getTents()[0])
+      for (const [index, tent] of tents.entries()) {
+        for (const other of tents.slice(index + 1)) {
+          const path = await searchPathNow(tent.x, tent.y, other.x, other.y)
+          assertEqual(path?.length > width / 2, true, `Seed ${seed}: path between two players`)
+        }
+      }
+    }
+    assertEqual(naturalMaps >= 4, true, 'Many maps should need no carving, for a random map to be found quickly.')
+    assertEqual(carvedMaps >= 1, true, 'Carving should be tested too.')
+  })
+}
+
+test('The same map always gives the same starting positions', async () => {
+  const find = async () => {
+    await generateTestMap(859, 'medium')
+    return JSON.stringify([await findStartingSpots(2), await findStartingSpots(4)])
+  }
+  assertEqual(await find(), await find(), 'Positions:')
 })
 
 // ============================================================================
