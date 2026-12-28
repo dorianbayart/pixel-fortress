@@ -4,7 +4,7 @@ This document provides context for Claude Code to effectively assist with the de
 
 ## Project Description
 
-"Pixel Fortress" is a 2D real-time strategy (RTS) game built to run in a web browser. It is written entirely in vanilla JavaScript, using the PixiJS library for WebGL rendering on an HTML `<canvas>`. The game involves base building, resource gathering (wood, stone, water, gold), and automated unit combat against an AI opponent on a randomly generated map.
+"Pixel Fortress" is a 2D real-time strategy (RTS) game built to run in a web browser. It is written entirely in vanilla JavaScript, using the PixiJS library for WebGL rendering on an HTML `<canvas>`. The game involves base building, resource gathering (wood, stone, water, gold), and automated unit combat against one AI opponent, on a generated map, a custom map or a campaign level.
 
 The project can run:
 - Directly in a browser by opening `index.html` (landing page) or `play.html` (game)
@@ -15,7 +15,7 @@ The project can run:
 - The project uses vanilla JavaScript (ES6 Modules with `.mjs` extension). Do not introduce build tools, compilers (like TypeScript), or additional package managers without explicit instruction.
 - All source code is organized into modules within the `js/` directory. Maintain this modular structure.
 - The game is launched by opening `play.html` directly in a browser or via `npm run start` for Electron. The `index.html` file serves as the landing/marketing page.
-- Run tests with `npm run test` before submitting changes.
+- Run tests with `npm run test` before submitting changes. The `tests.yml` workflow also runs them on every push to `main` and on pull requests.
 - **Landing pages:** Never edit `index.html`, `fr/index.html`, `de/index.html`, or `es/index.html` directly. These are auto-generated from `index.template.html` + `locales/landing/*.json`. Always edit the template and/or locale data files, then rebuild with `node scripts/build-landing.js`.
 - **Release notes page:** Never edit `release-notes.html` directly. It is auto-generated from `release-notes.template.html` + `RELEASE_NOTES.md`. Always edit those source files, then rebuild with `node scripts/build-release-notes.js` (or `npm run build-release-notes`). The `{{version}}` placeholder in `RELEASE_NOTES.md` is resolved from `package.json` at build time.
 - **Deploy workflow & stable vs. unstable:** The `deploy.yml` CI workflow deploys to two locations on the `gh-pages` branch:
@@ -58,24 +58,38 @@ When making changes, refer to these core files to understand the game's architec
 - **`js/index.mjs`**: JavaScript entry point that bootstraps the game.
 
 ### Core Game Logic
-- **`js/game.mjs`**: Main game loop (`gameLoop`), map generation logic, and global game state management.
+- **`js/game.mjs`**: Main game loop (`gameLoop`), simulation step (`tick`), map generation logic, and global game state management.
 - **`js/state.mjs`**: Defines the `GameState` class and `EventSystem` - centralized state management with pub/sub pattern for state changes.
+- **`js/tick.mjs`**: Length of a tick, and how many ticks each frame has to run (`TickPacer`).
 - **`js/init.mjs`**: Game initialization logic.
+- **`js/mapGeneration.mjs`**: Perlin-noise terrain, placement of the two starting tents, path carving, sand/water sprite selection.
+- **`js/maps.mjs`**: Map manifest (`maps/seeds.json`), loading and exporting custom maps (`docs/MAP_FORMAT.md`).
+
+### Campaign
+- **`js/campaign.mjs`**: Runs a level from `campaigns/*.json`: phases, restrictions, timed AI script.
+- **`js/objectives.mjs`**: Goals of the current phase. **`js/narrative.mjs`**: Story text box.
+- **`js/playerStats.mjs`**: Per-level stats (goal evaluation) and persisted game stats.
 
 ### Entities
 - **`js/unit.mjs`**: Class hierarchy for all units (e.g., `Unit`, `WorkerUnit`, `CombatUnit`, `Mage`). Start here for unit-related changes.
 - **`js/building.mjs`**: Class hierarchy for all buildings (e.g., `Building`, `Tent`, `Lumberjack`). Start here for building-related changes.
-- **`js/players.mjs`**: Defines the `Player` class managing units, buildings, and resources for both human and AI players.
+- **`js/players.mjs`**: Defines the `Player` class managing units, buildings, and resources for both human and AI players, and the AI's build decisions.
+- **`js/projectile.mjs`**: Arrows, fireballs and snowballs in flight.
 
 ### Rendering & UI
 - **`js/renderer.mjs`**: Handles all drawing operations via PixiJS.
 - **`js/ui.mjs`**: Manages in-game UI elements including HUD, selection, and resource display.
 - **`js/menu.mjs`**: Home menu and modal management.
+- **`js/minimap.mjs`**, **`js/map-preview.mjs`**: Minimap (own 2D canvas) and map previews in the menu.
+- **`js/mapEditor.mjs`**: Map editor.
+- **`js/terrainBitmaps.mjs`**, **`js/fogBitmaps.mjs`**: Terrain and fog pre-rendered as bitmaps.
+- **`js/playerColorFilter.mjs`**: Shader recolouring units and buildings per player (`plans/PLAYER_COLOR_SHADER.md`).
+- **`js/i18n.mjs`**: Translations, `t(key, vars)`. Game strings live in `locales/{en,fr,de,es}.json`: add every new string to all four.
 - **`js/sprites.mjs`**: Sprite loading and management.
 - **`js/particles.mjs`**: Particle effects system.
 
 ### Game Systems
-- **`js/pathfinding.mjs`**: A* pathfinding algorithm for unit movement.
+- **`js/pathfinding.mjs`**: Sends path requests to a pool of 1–5 Web Workers. The A* itself is in **`js/worker.mjs`**.
 - **`js/fogOfWar.mjs`**: Fog of war visibility system.
 - **`js/mouse.mjs`**: Mouse/touch input handling.
 - **`js/viewport.mjs`**: Camera and viewport management.
@@ -85,6 +99,15 @@ When making changes, refer to these core files to understand the game's architec
 - **`js/constants.mjs`**: Game constants (UI dimensions, speed multipliers).
 - **`js/globals.mjs`**: Global variables and references.
 - **`js/dimensions.mjs`**: Screen and map dimension calculations.
+
+### Simulation timing
+- The simulation advances by fixed ticks of 1/30 s (`TICK_MS`), whatever the frame rate. The game speed changes how many ticks run, never their length. A frame runs at most 8 ticks; beyond that the game slows down instead of catching up.
+- `tick()` updates players, units, buildings, projectiles, what each player sees, and the campaign script. Input, particles, water, drawing, minimap and UI stay in `gameLoop`, once per frame.
+- Drawing happens between two ticks: units and projectiles keep their previous position (`previousX`, `previousY`), and the renderer interpolates. Never change the game state from drawing code.
+- In new gameplay code, count time with the `delay` received by `update()`. Do not use `performance.now()`, `setTimeout` or `Math.random()`.
+- Results are not reproducible yet, even with the same seed: `Math.random()` is still used, some recalculations (paths, trees, nearby enemies) are spaced with `performance.now()` or `setTimeout`, and paths come back from workers after a variable time.
+- The simulation modules still import sprites, particles and UI. The tests replace them with stand-ins (`tests/setup.mjs`).
+- Player actions reach the game through five calls: `Player.addBuilding`, `Building.handleBuildingUpgrade`, `Building.handleSpecialization`, `Tower.handleBranchUpgrade`, `Market.setSellingResource`.
 
 ### Analytics
 - **`js/analytics.mjs`**: Game session analytics module. Hooks into `gameState.events` non-invasively. Sends data to Umami via `window.umami?.track()`. Exports `ANALYTICS_CONFIG` for toggling individual tracking categories and `initAnalytics()` called once from `js/index.mjs`.
@@ -120,10 +143,15 @@ Tracked events:
 │   ├── music/      Background music
 │   └── fonts/      Custom fonts
 ├── lib/            Third-party libraries (PixiJS)
-├── maps/           Predefined map data (seeds.json)
+├── maps/           Map manifest (seeds.json), custom maps, campaign maps
+├── campaigns/      Campaign levels (manifest.json + one JSON per level)
+├── locales/        Game translations; landing/ holds the landing page ones
+├── docs/           MAP_FORMAT.md
 ├── plans/          Planning documents and roadmaps
 ├── tests/          Unit tests (.mjs files)
 ├── scripts/        Build/utility scripts
+├── voxel-test/     Experiment: voxel models from sprites (own README.md)
+├── fr/ de/ es/     Generated landing pages
 └── build/          Electron build configuration
 ```
 
@@ -166,6 +194,9 @@ import { CombatUnit } from 'unit'
 Tests are located in the `tests/` directory and use `.mjs` extension:
 - Run all tests: `npm run test`
 - Test files follow the pattern `*.test.mjs`
+- `tests/run-all.mjs` lists the active tests
+- `tests/setup.mjs` lets the game modules run under Node: it reads the import map of `play.html`, replaces display and sound modules with stand-ins, and runs the pathfinding workers in the same process. A new display-only module goes in its `STAND_INS` list.
+- `tests/gameplay.test.mjs` plays the real game tick by tick (AI, units, buildings): put regression tests for gameplay bugs there
 
 ## Known Issues
 
@@ -180,11 +211,11 @@ The `plans/` directory contains strategic planning documents for major features 
 - **`plans/NEW_BUILDING_NEW_UNIT.md`**: Step-by-step guide for adding a new combat building + unit pair. **Read this before implementing any new building or unit.**
 - **`plans/GAME_REFERENCE.md`**: Complete reference of all buildings and units (stats, costs, descriptions). **Read this to understand existing game entities before adding or modifying them.**
 
-Key areas in progress:
-- Sound effects and background music
-- Game menu improvements
-- AI opponent enhancements
-- Steam deployment preparation
+- **`plans/BUSINESS_MODEL.md`**: Itch.io first, then a paid Steam release
+- **`plans/MULTIPLE_AI_PLAYERS.md`**: Plan for several AI opponents (not implemented)
+- **`plans/PREDEFINED_MAPS.md`**, **`plans/PLAYER_COLOR_SHADER.md`**, **`plans/PATHFINDING_OPTIMIZATION.md`**, **`plans/HOMEPAGE.md`**: Mostly done; kept for the reasoning
+
+Open work is listed in `plans/ROADMAP.md`.
 
 ## License
 

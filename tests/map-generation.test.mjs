@@ -17,11 +17,11 @@
  */
 
 import { test, assertEqual } from './testRunner.mjs'
-import { generateMap, testTentPositionPair } from '#mapGeneration'
-import { getMapDimensions } from '#dimensions'
-import { updateMapDimensionsInWorker, updateMapInWorker } from '#pathfinding'
-import CONSTANTS from '#constants'
-import gameState from '#state'
+import { generateMap, testTentPositionPair } from 'mapGeneration'
+import { getMapDimensions, initMapDimensions } from 'dimensions'
+import { updateMapDimensionsInWorker, updateMapInWorker } from 'pathfinding'
+import CONSTANTS from 'constants'
+import gameState from 'state'
 
 // Import TERRAIN_TYPES from constants
 const TERRAIN_TYPES = CONSTANTS.TERRAIN.TYPES
@@ -35,6 +35,7 @@ const MAP_SIZES = CONSTANTS.MAP_SIZES.getAll().map(size => size.id)
 async function generateTestMap(seed, size) {
   gameState.mapSeed = seed
   gameState.updateSettings({ mapSize: size })
+  initMapDimensions()
   updateMapDimensionsInWorker()
   await generateMap()
   return gameState.map
@@ -249,5 +250,3 @@ test('Stress test: Generate 30 random maps and verify structure', async () => {
   const totalMaps = results.small.total + results.medium.total + results.large.total
   assertEqual(totalMaps, iterations, `Should have generated ${iterations} maps`)
 })
-
-console.log('\n✓ All map generation tests completed')

@@ -663,6 +663,10 @@ class Building {
       }
       if (benefits.productionSpeed) {
         this.productionCooldown *= (1 - benefits.productionSpeed / 100)
+        // Quarry and Gold Mine: their miners get the same bonus
+        if (this.miningSpeed) {
+          this.miningSpeed /= (1 - benefits.productionSpeed / 100)
+        }
       }
       if (benefits.maxWorkers) {
         this.maxWorkers += benefits.maxWorkers
@@ -1357,6 +1361,7 @@ class Quarry extends WorkerBuilding {
       applyGameModeModifiers(this)
 
       this.maxWorkers = 1
+      this.miningSpeed = 1 // Multiplies the mining rate of its miners, grows with upgrades
   }
 
   /**
@@ -1607,6 +1612,7 @@ class GoldMine extends WorkerBuilding {
     applyGameModeModifiers(this)
 
     this.maxWorkers = 1
+    this.miningSpeed = 1 // Multiplies the mining rate of its miners, grows with upgrades
   }
 
   /**

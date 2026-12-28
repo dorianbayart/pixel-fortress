@@ -78,8 +78,8 @@ function resetCampaign() {
 }
 
 /**
- * Called every game loop frame. Evaluates time-based AI script triggers.
- * @param {number} elapsedMs - Milliseconds elapsed since last frame
+ * Called every simulation tick. Evaluates time-based AI script triggers.
+ * @param {number} elapsedMs - Game time elapsed since the last tick (ms)
  */
 function onGameLoop(elapsedMs) {
   if (!_active || !_levelConfig) return

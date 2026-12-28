@@ -1,8 +1,16 @@
 # Known bugs and issues
 
-No known critical bugs at this time.
+No known bug at the moment.
 
 ## Recently Fixed
+- ✓ AI: No longer stuck with a single tent when the best spot is on the edge of the map
+- ✓ AI: Skips a building that has no valid spot instead of waiting for it forever
+- ✓ AI: The easy AI can build more than 3 gold mines
+- ✓ Game speed: The same on every display, thanks to the fixed tick (it was 2.6 % too slow at 60 FPS and 6.6 % at 144 FPS)
+- ✓ Game speed: Units no longer walk too slowly at 30 FPS and 2x speed
+- ✓ Balance: Levelling up a wounded unit no longer lowers its maximum health
+- ✓ Balance: Upgrading a Quarry or a Gold Mine speeds up mining
+- ✓ Tests: `npm run test` works again, and runs on GitHub
 - ✓ Mobile UI: Bottom bar adapted to 2-row layout for screens < 600px (commit 218f3d4)
 - ✓ Performance: Gold sparkle effect optimization (commit 800ca81)
 - ✓ Viewport buffer: Optimized for large maps (commit 4d90f49)

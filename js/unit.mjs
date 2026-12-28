@@ -96,6 +96,8 @@ class Unit {
     this.uid = Math.random() * 1000000 | 0
     this.x = x * SPRITE_SIZE | 0
     this.y = y * SPRITE_SIZE | 0
+    this.previousX = this.x // Position at the previous tick, to draw smooth movements
+    this.previousY = this.y
     this.currentNode = { x: this.x/SPRITE_SIZE, y: this.y/SPRITE_SIZE }
     this.nextNode = { x: this.x/SPRITE_SIZE, y: this.y/SPRITE_SIZE }
     this.nextNextNode = { x: this.x/SPRITE_SIZE, y: this.y/SPRITE_SIZE }
@@ -150,6 +152,8 @@ class Unit {
    */
   async update(delay) {
     const time = performance.now() | 0
+    this.previousX = this.x
+    this.previousY = this.y
     this.timeSinceLastTask += delay
 
     if(this.life <= 0) {
@@ -348,7 +352,7 @@ class Unit {
     }
 
     this.lastMoveUpdate = time
-    this.move(Math.min(delay, 40))
+    this.move(delay)
   }
 
   /**
@@ -363,7 +367,7 @@ class Unit {
       }
 
       // Add attack particles
-      if (Math.random() < 0.2) { // 20% chance per attack frame
+      if (Math.random() < 0.36) { // 36% chance per attack tick
         const SPRITE_SIZE = getTileSize()
         let targetX, targetY
         
@@ -710,8 +714,8 @@ class LumberjackWorker extends WorkerUnit {
       // Reduce tree's remaining resources
       tree.resource -= amountToHarvest
 
-      // Add harvest particles (occasionally, not every frame)
-      if (Math.random() < 0.15) { // 15% chance per frame
+      // Add harvest particles (occasionally, not every tick)
+      if (Math.random() < 0.28) { // 28% chance per tick
         createParticleEmitter(ParticleEffect.WOOD_HARVEST, {
           x: this.goal.x * getTileSize() + getTileSize() / 2,
           y: this.goal.y * getTileSize() + getTileSize() / 2,
@@ -855,7 +859,7 @@ class QuarryMiner extends WorkerUnit {
   mine(delay) {
     // Calculate how much to mine
     const amountToMine = Math.min(
-      this.miningRate * delay / 1000,
+      this.miningRate * this.assignedBuilding.miningSpeed * delay / 1000,
       this.maxResources - this.resources
     )
 
@@ -865,8 +869,8 @@ class QuarryMiner extends WorkerUnit {
     // Update progress for indicator
     this.progress = this.resources / this.maxResources
 
-    // Add mining particles (occasionally, not every frame)
-    if (Math.random() < 0.15) { // 15% chance per frame
+    // Add mining particles (occasionally, not every tick)
+    if (Math.random() < 0.28) { // 28% chance per tick
       createParticleEmitter(ParticleEffect.STONE_MINE, {
         x: this.goal.x * getTileSize() + getTileSize() / 2,
         y: this.goal.y * getTileSize() + getTileSize() / 2,
@@ -1064,7 +1068,7 @@ class WaterCarrier extends WorkerUnit {
     this.progress = this.resources / this.maxResources
 
     // Add collection particles (occasionally)
-    if (Math.random() < 0.15) { // 15% chance per frame
+    if (Math.random() < 0.28) { // 28% chance per tick
       createParticleEmitter(ParticleEffect.WATER_COLLECT, {
         x: this.goal.x * getTileSize() + getTileSize() / 2,
         y: this.goal.y * getTileSize() + getTileSize() / 2,
@@ -1228,7 +1232,7 @@ class GoldMiner extends WorkerUnit {
   mine(delay) {
     // Calculate how much to mine (gold never gets depleted)
     const amountToMine = Math.min(
-      this.miningRate * delay / 1000,
+      this.miningRate * this.assignedBuilding.miningSpeed * delay / 1000,
       this.maxResources - this.resources
     )
 
@@ -1238,8 +1242,8 @@ class GoldMiner extends WorkerUnit {
     // Update progress for indicator
     this.progress = this.resources / this.maxResources
 
-    // Add mining particles (occasionally, not every frame)
-    if (Math.random() < 0.15) { // 15% chance per frame
+    // Add mining particles (occasionally, not every tick)
+    if (Math.random() < 0.28) { // 28% chance per tick
       createParticleEmitter(ParticleEffect.GOLD_SPARKLE, {
         x: this.goal.x * getTileSize() + getTileSize() / 2,
         y: this.goal.y * getTileSize() + getTileSize() / 2,
@@ -1632,7 +1636,7 @@ class CombatUnit extends Unit {
       this.maxLife = 1
     } else {
       this.life *= 1.1
-      this.maxLife = this.life // Update maxLife when life increases
+      this.maxLife *= 1.1
     }
 
     this.experience = 0

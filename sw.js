@@ -45,6 +45,7 @@ const CACHED_URLS = [
   'js/sprites.mjs',
   'js/state.mjs',
   'js/terrainBitmaps.mjs',
+  'js/tick.mjs',
   'js/ui.mjs',
   'js/unit.mjs',
   'js/utils.mjs',

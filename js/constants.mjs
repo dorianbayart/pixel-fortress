@@ -31,7 +31,7 @@ export default {
         },
         // Mouse/Camera zoom (for viewport control)
         CAMERA: {
-            TILES: window.innerWidth <= 600 || window.innerHeight <= 600 ? 10 : 16,
+            TILES: typeof window !== 'undefined' && (window.innerWidth <= 600 || window.innerHeight <= 600) ? 10 : 16,
             FACTOR: 0.05,
             MAX: 6,
             MIN: 1,

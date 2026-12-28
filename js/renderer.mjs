@@ -102,6 +102,13 @@ const unitFilterMap = new Map()  // entity.uid → PlayerColorFilter (one per en
 const backgroundSpriteMap = new Map()
 const worldObjectSpriteMap = new Map()
 
+// Position of the current frame between the last two simulation ticks (0 to 1)
+let tickProgress = 1
+
+/** Where to draw a unit: between its positions at the last two ticks */
+const getUnitDrawX = (unit) => unit.previousX + (unit.x - unit.previousX) * tickProgress
+const getUnitDrawY = (unit) => unit.previousY + (unit.y - unit.previousY) * tickProgress
+
 // Pre-allocated scratch array for drawMain — reused each frame to avoid allocations
 const _allEntitiesScratch = []
 
@@ -572,8 +579,10 @@ function updateViewport(viewTransform) {
  * Draw all game units
  * @param {Object} player - Human player
  * @param {Array} AIs - AI players
+ * @param {number} progress - Position of the frame between the last two ticks (0 to 1)
  */
-function drawMain(player, AIs) {
+function drawMain(player, AIs, progress = 1) {
+  tickProgress = progress
   const SPRITE_SIZE = getTileSize()
   if(gameState.debug) var start = performance.now()
 
@@ -705,9 +714,10 @@ function drawMain(player, AIs) {
     sprite.visible = entity.visible !== false
 
     if (isUnit) {
-      sprite.x = entity.x - UNIT_SPRITE_SIZE/4
-      sprite.y = entity.y - UNIT_SPRITE_SIZE/4 - 2
-      sprite.zIndex = entity.y + UNIT_SPRITE_SIZE/2
+      const drawY = getUnitDrawY(entity)
+      sprite.x = getUnitDrawX(entity) - UNIT_SPRITE_SIZE/4
+      sprite.y = drawY - UNIT_SPRITE_SIZE/4 - 2
+      sprite.zIndex = drawY + UNIT_SPRITE_SIZE/2
     } else {
       sprite.x = entity.x * SPRITE_SIZE
       sprite.y = entity.y * SPRITE_SIZE
@@ -1297,8 +1307,8 @@ async function updateProgressIndicator(entity, progress) {
       indicator.y = entity.assignedBuilding.y * SPRITE_SIZE - 5
     } else {
       // Unit is visible, position indicator on the unit
-      indicator.x = entity.x + 3
-      indicator.y = entity.y - 8
+      indicator.x = getUnitDrawX(entity) + 3
+      indicator.y = getUnitDrawY(entity) - 8
     }
   } else {
     // Building
@@ -1403,8 +1413,8 @@ async function updateHealthBar(entity) {
   // Position above entity (different for units vs buildings)
   if (entity.currentNode) {
     // Unit
-    healthBar.x = entity.x + 3
-    healthBar.y = entity.y - 6
+    healthBar.x = getUnitDrawX(entity) + 3
+    healthBar.y = getUnitDrawY(entity) - 6
   } else {
     // Building
     healthBar.x = entity.x * SPRITE_SIZE + SPRITE_SIZE/4 - 1

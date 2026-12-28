@@ -21,11 +21,11 @@
  * NOTE: PlayerColorFilter class itself requires a WebGL context (PixiJS) and
  * cannot be tested in Node.js. Only the pure hexToHue helper is tested here.
  *
- * To run: requires Node.js loader for import maps (disabled in run-all.mjs)
+ * PixiJS is replaced by a stand-in (see setup.mjs)
  */
 
 import { test, assertEqual } from './testRunner.mjs'
-import { hexToHue } from '#playerColorFilter'
+import { hexToHue } from 'playerColorFilter'
 
 const approxEqual = (a, b, epsilon = 1) => Math.abs(a - b) < epsilon
 

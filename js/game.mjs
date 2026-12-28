@@ -16,7 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-export { gameLoop, initGame, updateSprite, getCurrentWaterFrame, regenerateGoldTextures }
+export { gameLoop, initGame, tick, updateSprite, getCurrentWaterFrame, regenerateGoldTextures }
 
 'use strict'
 
@@ -34,13 +34,14 @@ import {
 } from 'mapGeneration'
 import { loadCustomMap, applyCustomMap } from 'maps'
 import { updateAllParticles } from 'particles'
-import { updateProjectiles, resetProjectiles } from 'projectile'
+import { drawProjectiles, updateProjectiles, resetProjectiles } from 'projectile'
 import { updateMapDimensionsInWorker, updateMapInWorker } from 'pathfinding'
 import { Player, PlayerType } from 'players'
 import { drawBackground, drawMain, drawMinimap, app } from 'renderer'
 import { sprites } from 'sprites'
 import gameState from 'state'
 import { generateTerrainBitmaps, clearTerrainBitmaps, regenerateTerrainRegion } from 'terrainBitmaps'
+import { TICK_MS, TickPacer } from 'tick'
 import { handleMouseInteraction, updateUI, showModal } from 'ui'
 import { t } from 'i18n'
 import { onGameLoop as campaignTick } from 'campaign'
@@ -49,19 +50,20 @@ import { onGameLoop as campaignTick } from 'campaign'
 const TERRAIN_TYPES = CONSTANTS.TERRAIN.TYPES
 
 // Game timing variables
-let elapsed = -5000
+const pacer = new TickPacer() // Turns the time of each frame into simulation ticks
+let elapsed = null // Time of the previous frame, null if the game was not running
 let elapsedBack = -5000
-let delays = new Uint8Array(60).fill(255) // For game logic (capped)
 let fpsDelays = new Float32Array(60).fill(16.67) // For FPS display (uncapped)
 let fpsDelaysSum = 60 * 16.67 // Running sum of fpsDelays — avoids reduce() every frame
 let waterAnimationTimer = 0 // Global timer for water animation (cycles through 4 frames, uses real time)
-let delaysIndex = 0
 let fpsDelaysIndex = 0
 let nextFrameTime = 0 // For FPS limiting - when the next frame should be rendered
 
 // Initialize the game
 const initGame = async () => {
   resetProjectiles()
+  pacer.reset()
+  elapsed = null
 
   // Create players
   new Player(PlayerType.HUMAN)
@@ -189,7 +191,7 @@ const initGame = async () => {
     await generateTerrainBitmaps(gameState.map, pixiApp, pixiContainers)
   }
 
-  elapsedBack = elapsed = nextFrameTime = performance.now()
+  elapsedBack = nextFrameTime = performance.now()
 
   return true
 }
@@ -359,18 +361,67 @@ const updateSprite = async (x, y) => {
   drawBack()
 } 
 
-// Main game loop
-const gameLoop = async () => {
-  const now = performance.now()
-  const actualDelay = now - elapsed // Real delay for FPS calculation
-  const delay = Math.min(actualDelay, 50) | 0 // Capped delay for game logic
-  elapsed = now
+/**
+ * Advance the simulation by one tick.
+ * @returns {Promise<boolean>} False if the game is over
+ */
+const tick = async () => {
+  // Update players and units
+  if(gameState.humanPlayer) await gameState.humanPlayer.update(TICK_MS)
 
+  // Check for game over condition (same for both skirmish and campaign)
+  if (gameState.humanPlayer.getTents().length === 0) {
+    if (gameState.settings.gameMode === 'campaign') {
+      // Campaign: restart the level instead of returning to menu
+      showModal(t('campaign.missionFailed'), t('campaign.missionFailedMsg'), 'gameOver', 'initialize', () => {})
+    } else {
+      showModal(t('game.gameOver'), t('game.gameOverMsg'), 'gameOver', 'menu', () => {})
+    }
+    return false
+  }
+
+  // Update AI players
+  await Promise.all(gameState.aiPlayers.map(ai => ai.update(TICK_MS)))
+
+  // The player may have left the game while the AI was thinking
+  if (!['playing', 'paused'].includes(gameState.gameStatus)) return false
+
+  // Check for win condition (skirmish only — campaign win is handled by campaign.mjs phases)
+  if (gameState.settings.gameMode !== 'campaign') {
+    if (!gameState.aiPlayers.some(ai => ai.getTents().length)) {
+      showModal(t('game.win'), t('game.winMsg'), 'win', 'menu', () => {})
+      return false
+    }
+  }
+
+  // Update projectiles (arrows in flight)
+  updateProjectiles(TICK_MS)
+
+  // Update what each player sees
+  if (gameState.settings.fogOfWar) {
+    updateVisibility(TICK_MS)
+  }
+
+  // Update campaign state (phase triggers, AI script timers)
+  if (gameState.settings.gameMode === 'campaign') {
+    campaignTick(TICK_MS)
+  }
+
+  return true
+}
+
+// Main game loop: runs the ticks due since the previous frame, then draws one frame
+const gameLoop = async () => {
   if(gameState.gameStatus === 'paused') {
     setTimeout(gameLoop, 125) // 8 FPS max in pause state
-    elapsed -= delay
+    elapsed = null // The time spent in pause does not count
     return
   }
+
+  const now = performance.now()
+  const actualDelay = elapsed === null ? 0 : now - elapsed // Real time since the previous frame
+  const delay = Math.min(actualDelay, 50) // Capped delay for what is only displayed (water, particles, fog)
+  elapsed = now
 
   if(['menu', 'initialize', 'gameOver', 'win'].includes(gameState.gameStatus)) {
     return // Stop the game loop
@@ -399,46 +450,18 @@ const gameLoop = async () => {
     drawBackground(gameState.map)
   }
   
-  // Update players and units
-  if(gameState.humanPlayer) await gameState.humanPlayer.update(gameState.gameSpeedMultiplier * delay, gameState.map)
-
-  // Check for game over condition (same for both skirmish and campaign)
-  if (gameState.humanPlayer.getTents().length === 0) {
-    if (gameState.settings.gameMode === 'campaign') {
-      // Campaign: restart the level instead of returning to menu
-      showModal(t('campaign.missionFailed'), t('campaign.missionFailedMsg'), 'gameOver', 'initialize', () => {})
-    } else {
-      showModal(t('game.gameOver'), t('game.gameOverMsg'), 'gameOver', 'menu', () => {})
-    }
-    return // Stop the game loop
+  // Run the simulation (a tick can pause the game, e.g. to show a story text)
+  const ticks = pacer.advance(actualDelay, gameState.gameSpeedMultiplier)
+  for (let i = 0; i < ticks && gameState.gameStatus === 'playing'; i++) {
+    if (!await tick()) return // Stop the game loop
   }
-  
-  // Update AI players
-  await Promise.all(gameState.aiPlayers.map(async ai => {
-    await ai.update(gameState.gameSpeedMultiplier * delay, gameState.map)
-  }))
-
-  // Check for win condition (skirmish only — campaign win is handled by campaign.mjs phases)
-  if (gameState.settings.gameMode !== 'campaign') {
-    if (!gameState.aiPlayers.some(ai => ai.getTents().length)) {
-      showModal(t('game.win'), t('game.winMsg'), 'win', 'menu', () => {})
-      return // Stop the game loop
-    }
-  }
-
-  // Update projectiles (arrows in flight)
-  updateProjectiles(gameState.gameSpeedMultiplier * delay)
 
   // Update particles
   updateAllParticles(delay)
   
-  // Update fog of war
-  if (gameState.settings.fogOfWar) {
-    updateVisibility(delay)
-  }
-  
-  // Render game
-  drawMain(gameState.humanPlayer, gameState.aiPlayers)
+  // Render game, between the last two ticks
+  drawMain(gameState.humanPlayer, gameState.aiPlayers, pacer.progress)
+  drawProjectiles(pacer.progress)
 
   // Render minimap (throttled to once per second)
   drawMinimap(now)
@@ -459,20 +482,11 @@ const gameLoop = async () => {
   // Render UI
   updateUI(realFPS)
 
-  // Update campaign state (phase triggers, AI script timers)
-  if (gameState.settings.gameMode === 'campaign') {
-    campaignTick(delay)
-  }
-
   // Update map in worker periodically
   if (now - lastMapUpdateTime > 2500) {
     updateMapInWorker()
     lastMapUpdateTime = now
   }
-
-  // Track capped delay for game logic stability
-  delays[delaysIndex++] = delay
-  if(delaysIndex === delays.length) delaysIndex = 0
 
   // Schedule next frame intelligently based on FPS cap
   const fpsCap = gameState.settings?.fpsCap || 0

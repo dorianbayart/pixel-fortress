@@ -19,7 +19,9 @@ Details: Combat units automatically engage and attack enemy units and buildings.
 - [x] **Game Over Condition:** Handling game over scenarios (base health reaches zero).
 - [x] **Win Condition:** Handling win scenarios (enemy base health reaches zero).
 - [x] **AI Opponent:** Implement AI opponent with automated unit management.  
-Details: The AI builds structures and manages units similarly to the player.
+Details: The AI builds structures and manages units similarly to the player. It never builds towers.
+- [ ] **Multiple AI Opponents:** Play against 2 or 3 AIs. *(Not started)*  
+Details: the menu buttons exist but are disabled, and the game always creates one AI. See `MULTIPLE_AI_PLAYERS.md`.
 - [x] **Market:** Market sells ressources against Money.
 - [x] **Tower Placement:** Allow players to strategically place towers.
 - [x] **Tower Attacks:** Towers automatically attack enemies within their range.
@@ -43,8 +45,10 @@ Details: The menu presents what the User can do: Play on random map, Play a pred
 - [x] **Fog of War:** Implement a fog of war mechanism.
 - [x] **Building prices:** Prices of buildings are increasing with the amount of buildings already built.  
 Details: The price of a building is based on the amount of buildings already built. Maybe 25% more expensive for each building.
-- [ ] **Special Maps:** Add predefined maps. *(In progress)*
-- [ ] **Campaign Mode:** Add campaigns maps with scenarii. *(Not Planned)*
+- [ ] **Special Maps:** Add predefined maps. *(In progress)*  
+Details: loader, map IDs, previews and map editor are done; only one hand-exported map and four named seeds exist so far.
+- [ ] **Campaign Mode:** Add campaigns maps with scenarii. *(In progress)*  
+Details: the engine (phases, goals, narrative, AI script) and the first Tutorial level are done; the map of a second level exists without its scenario.
 - [ ] **Unit Resistance:** Implement unit resistance to certain types of damage. *(Not Planned)*
 
 
@@ -72,12 +76,18 @@ Details: this will come with a new building: the University.
 
 ## Sound and Music
 
-- [ ] **Sound Effects:** Implement sound effects for tower attacks, enemy spawns, etc. *(In Progress)*
-- [ ] **Background Music:** Add background music to enhance the game's atmosphere. *(In Progress)*
+- [ ] **Sound Effects:** Implement sound effects for tower attacks, enemy spawns, etc. *(In Progress)*  
+Details: only menu clicks and building placement play a sound. Attack, gathering and walking sounds are in `assets/sounds/` but not used.
+- [ ] **Background Music:** Add background music to enhance the game's atmosphere. *(In Progress)*  
+Details: one of the ten tracks in `assets/music/` plays in the menu; a forest ambience plays in game.
 
 
 ## Multiplayer (Very Low Priority)
 
+- [x] **Fixed-tick simulation:** 30 ticks per second on every display, with movements drawn smoothly between two ticks.  
+Details: `js/tick.mjs`, and "Simulation timing" in `CLAUDE.md`.
+- [ ] **Reproducible simulation:** Same seed and same actions give the same game. *(Proposed)*  
+Details: seeded randomness, every delay counted in ticks, path answers applied at a tick known in advance. Useful for replays and reliable tests; prerequisite for multiplayer.
 - [ ] **Menu entries:** Add menu entries to choose Multiplayer. *(Not Planned)*  
 Details: This should include: pseudo, host a map, join a map
 - [ ] **Implementation:** 2 players can play on the same map

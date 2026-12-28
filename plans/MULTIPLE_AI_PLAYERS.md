@@ -1,5 +1,7 @@
 # Multiple AI Players Support
 
+> **Status:** not implemented. The game always creates one AI (`js/game.mjs`), the menu buttons for 2 and 3 are disabled, and `placeTents()` only places two tents. Since this plan was written, player colours were solved differently: hues spread evenly around the wheel, with a shader (section 2.2 is obsolete), and fog of war has one grid per player.
+
 ## Goal
 Extend the game from supporting only 1 AI opponent to supporting unlimited AI players (2-10+ AI opponents).
 

@@ -16,7 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-export { Projectile, FireballProjectile, SnowballProjectile, updateProjectiles, resetProjectiles }
+export { Projectile, FireballProjectile, SnowballProjectile, updateProjectiles, drawProjectiles, resetProjectiles }
 
 'use strict'
 
@@ -58,6 +58,10 @@ class Projectile {
       this.y = y + (dy / dist) * offset
     }
 
+    // Position at the previous tick, to draw smooth movements
+    this.previousX = this.x
+    this.previousY = this.y
+
     // Draw the arrow shape once; only position/rotation change each frame
     this.graphics = new PIXI.Graphics()
     this.graphics.rect(-4, -1, 8, 2).fill({ color: 0x6D5226 })
@@ -87,7 +91,7 @@ class Projectile {
   }
 
   /**
-   * Advance projectile position, check for hit, update graphics.
+   * Advance projectile position, check for hit.
    * @param {number} delay - Time elapsed since last update (ms)
    */
   update(delay) {
@@ -116,9 +120,6 @@ class Projectile {
     this.x += dx * ratio
     this.y += dy * ratio
 
-    this.graphics.position.set(this.x, this.y)
-    this.graphics.rotation = Math.atan2(dy, dx)
-
     // Subtle arrow trail, gated on extra particles setting
     if (gameState.settings.extraParticles) {
       this.trailTimer += delay
@@ -127,6 +128,20 @@ class Projectile {
         createParticleEmitter(ParticleEffect.ARROW_TRAIL, { x: this.x, y: this.y, duration: 300 })
       }
     }
+  }
+
+  /**
+   * Place the arrow on screen, pointing at its target.
+   * @param {number} progress - Position of the frame between the last two ticks (0 to 1)
+   */
+  draw(progress) {
+    if (!this.graphics) return // Fireballs and snowballs are made of particles only
+
+    this.graphics.position.set(
+      this.previousX + (this.x - this.previousX) * progress,
+      this.previousY + (this.y - this.previousY) * progress
+    )
+    this.graphics.rotation = Math.atan2(this.lastTargetPos.y - this.y, this.lastTargetPos.x - this.x)
   }
 
   /** Remove this projectile from the stage and mark it dead */
@@ -268,15 +283,28 @@ class SnowballProjectile extends Projectile {
 
 /**
  * Advance all active projectiles.
- * Call once per game loop tick with the scaled delay.
+ * Call once per simulation tick.
  * @param {number} delay - Time elapsed since last update (ms)
  */
 function updateProjectiles(delay) {
   for (const projectile of activeProjectiles) {
+    projectile.previousX = projectile.x
+    projectile.previousY = projectile.y
     projectile.update(delay)
     if (!projectile.alive) {
       activeProjectiles.delete(projectile)
     }
+  }
+}
+
+/**
+ * Draw all active projectiles.
+ * Call once per frame.
+ * @param {number} progress - Position of the frame between the last two ticks (0 to 1)
+ */
+function drawProjectiles(progress) {
+  for (const projectile of activeProjectiles) {
+    projectile.draw(progress)
   }
 }
 

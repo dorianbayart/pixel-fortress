@@ -1,19 +1,25 @@
+// tests/testRunner.mjs
 
-
-// tests/testRunner.js
-let totalTests = 0;
-let passedTests = 0;
+// Tests run one after the other, in the order they are declared: they share the
+// game state, and some of them are async.
+let totalTests = 0
+let finishedTests = 0
+let passedTests = 0
+let queue = Promise.resolve()
 
 function test(name, fn) {
-    totalTests++;
-    try {
-        fn();
-        console.log(`✓ ${name}`);
-        passedTests++;
-    } catch (error) {
-        console.error(`✗ ${name}`);
-        console.error(error);
-    }
+    totalTests++
+    queue = queue.then(async () => {
+        try {
+            await fn()
+            console.log(`✓ ${name}`)
+            passedTests++
+        } catch (error) {
+            console.error(`✗ ${name}`)
+            console.error(error)
+        }
+        finishedTests++
+    })
 }
 
 function assertEqual(actual, expected, message) {
@@ -34,6 +40,12 @@ function assertNotEqual(actual, expected, message) {
     }
 }
 
+function assertClose(actual, expected, tolerance, message) {
+    if (!(Math.abs(actual - expected) <= tolerance)) {
+        throw new Error(`Assertion Failed: ${message || ''} Expected ${expected} ± ${tolerance}, got ${actual}`);
+    }
+}
+
 function assertThrows(fn, message) {
     let thrown = false;
     try {
@@ -46,27 +58,12 @@ function assertThrows(fn, message) {
     }
 }
 
-// Global setup/teardown (optional)
-function runTests() {
-    console.log('\n--- Running Tests ---');
-    // All test files should be imported here or run sequentially
-    // For now, we'll assume tests are run by importing them directly in the runner or a main test file.
-    // This function is mainly for reporting.
-    process.on('exit', () => {
-        console.log('\n--- Test Summary ---');
-        console.log(`Total Tests: ${totalTests}`);
-        console.log(`Passed: ${passedTests}`);
-        console.log(`Failed: ${totalTests - passedTests}`);
-        if (passedTests === totalTests) {
-            console.log('All tests passed!');
-            process.exit(0);
-        } else {
-            console.error('Some tests failed.');
-            process.exit(1);
-        }
-    });
-}
+// A failed test, or one that never finished, makes the process fail
+process.on('exit', (code) => {
+    console.log('\n--- Test Summary ---')
+    console.log(`Total: ${totalTests}, passed: ${passedTests}, failed: ${finishedTests - passedTests}, unfinished: ${totalTests - finishedTests}`)
+    if (code === 0 && passedTests !== totalTests) process.exitCode = 1
+})
 
 // Export for use in test files
-export { test, assertEqual, assertDeepEqual, assertNotEqual, assertThrows, runTests };
-
+export { test, assertEqual, assertDeepEqual, assertNotEqual, assertClose, assertThrows }
