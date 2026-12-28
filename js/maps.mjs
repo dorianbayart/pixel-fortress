@@ -137,18 +137,14 @@ const applyCustomMap = async (mapData) => {
           gameState.map[x][y] = {
             uid: y * MAP_WIDTH + x,
             type: TERRAIN_TYPES.GRASS.type,
-            weight: TERRAIN_TYPES.GRASS.weight,
-            sprite: null,
-            back: null
+            weight: TERRAIN_TYPES.GRASS.weight
           }
         } else {
           // Create tile with uid (same calculation as generateMap)
           gameState.map[x][y] = {
             uid: y * MAP_WIDTH + x,
             type: terrainDef.type,
-            weight: terrainDef.weight,
-            sprite: null,
-            back: null
+            weight: terrainDef.weight
           }
 
           // Add resource value for trees
@@ -264,41 +260,3 @@ const exportMapToJSON = (mapName = 'Custom Map', description = 'Exported from Pi
 
   return mapData
 }
-
-/**
- * Download the exported map as a JSON file
- * @param {string} mapName - Optional name for the map (used in filename)
- * @param {string} description - Optional description for the map
- */
-const downloadMapJSON = (mapName = 'Custom Map', description = 'Exported from Pixel Fortress') => {
-  const mapData = exportMapToJSON(mapName, description)
-
-  // Create a blob from the JSON data
-  const jsonString = JSON.stringify(mapData, null, 2)
-  const blob = new Blob([jsonString], { type: 'application/json' })
-
-  // Create a download link
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-
-  // Generate filename
-  const sanitizedName = mapName.toLowerCase().replace(/[^a-z0-9]/g, '_')
-  const filename = `${sanitizedName}_${gameState.mapSeed || Date.now()}.json`
-  link.download = filename
-
-  // Trigger download
-  document.body.appendChild(link)
-  link.click()
-
-  // Cleanup
-  document.body.removeChild(link)
-  URL.revokeObjectURL(url)
-
-  console.log(`Map exported: ${filename}`)
-
-  return filename
-}
-
-// Export the download function as well
-export { downloadMapJSON }

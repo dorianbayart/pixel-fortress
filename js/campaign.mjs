@@ -13,13 +13,9 @@ export {
 
 'use strict'
 
-import { initPhaseGoals, resetGoals, setWaveUnits, showPhaseBanner, setOnPhaseComplete } from 'objectives'
-import { recordLevelComplete, saveGameStats } from 'playerStats'
-import { initNarratives, resetNarratives } from 'narrative'
+import { initPhaseGoals, resetGoals, setWaveUnits, setOnPhaseComplete } from 'objectives'
 import { random } from 'simulation'
 import gameState from 'state'
-import { t } from 'i18n'
-import { showModal } from 'ui'
 
 // ── Internal state ─────────────────────────────────────────────
 
@@ -63,7 +59,6 @@ function initCampaign(levelConfig) {
 
 function resetCampaign() {
   resetGoals()
-  resetNarratives()
   _active = false
   _levelConfig = null
   _currentPhaseIndex = -1
@@ -128,19 +123,11 @@ function _enterPhase(index) {
   // Apply restrictions for this phase
   _applyRestrictions(phase.restrictions || {})
 
-  // Notify UI that building list may have changed
+  // The UI shows the new phase: allowed buildings, banner, story
   gameState.events.emit('campaign-phase-changed', { phaseIndex: index, phase })
 
   // Initialize objectives
   initPhaseGoals(phase.goals || [])
-
-  // Show phase banner (bannerText is an i18n key)
-  if (phase.bannerText) {
-    showPhaseBanner(t(phase.bannerText))
-  }
-
-  // Start narrative sequence for this phase
-  initNarratives(phase.narratives || [])
 
   // Execute on_phase_start AI triggers
   _executePhaseScriptTriggers('on_phase_start', phase.id)
@@ -175,20 +162,7 @@ function _applyRestrictions(restrictions) {
 
 function _onLevelComplete() {
   _active = false
-  resetNarratives()
-  const levelId = _levelConfig?.id
-  showModal(
-    t('campaign.levelComplete'),
-    t('campaign.levelCompleteMsg'),
-    'win',
-    'menu',
-    () => {
-      if (levelId) {
-        recordLevelComplete(levelId)
-        saveGameStats()
-      }
-    }
-  )
+  gameState.gameStatus = 'win'
 }
 
 // ── AI script execution ────────────────────────────────────────

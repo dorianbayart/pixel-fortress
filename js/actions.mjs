@@ -79,8 +79,6 @@ function applyAction(action) {
     }
     case 'sell':
       building.setSellingResource(action.resource)
-      // Refresh the info panel if this building is currently selected
-      if (gameState.selectedBuilding === building) gameState.events.emit('selected-building-changed', building)
       break
   }
 }

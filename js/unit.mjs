@@ -7,13 +7,9 @@ export {
 import { Building } from 'building'
 import CONSTANTS from 'constants'
 import { getMapDimensions, getTileSize } from 'dimensions'
-import { updateSprite } from 'game'
-import { ParticleEffect, createParticleEmitter } from 'particles'
 import { searchPath, updateMapInWorker } from 'pathfinding'
 import { FireballProjectile, Projectile } from 'projectile'
-import { indicatorMap, removeProgressIndicator } from 'renderer'
 import { after, getGameTime, nextUid, random } from 'simulation'
-import { UNIT_SPRITE_SIZE, unitsSprites, unitsSpritesDescription } from 'sprites'
 import gameState from 'state'
 import { distance } from 'utils'
 
@@ -75,7 +71,7 @@ Unit (base class)
  * Base Unit class for all game units
  * Handles common unit behaviors including:
  * - Movement and pathfinding
- * - Sprite animation and direction
+ * - What it does and the direction it goes, for the display (see unitSprites.mjs)
  * - Task management
  * - Basic unit properties (health, speed, etc.)
  * 
@@ -104,7 +100,11 @@ class Unit {
     this.nextNextNode = { x: this.x/SPRITE_SIZE, y: this.y/SPRITE_SIZE }
     this.angle = -PI/2
     this.visible = true
-    this.walkParticleTimer = 0
+
+    // What the display needs to choose a sprite
+    this.animation = 'static' // 'static', 'walk', 'attack' or 'lumberjack'
+    this.directionX = null // Direction of the last move, null if it never moved
+    this.directionY = null
 
     // Tasks management
     this.task = 'idle'
@@ -114,7 +114,6 @@ class Unit {
     this.goal = null
     
     // Timing
-    this.spriteTimer = 0
     this.lastMoveUpdate = 0
     this.lastPathUpdate = -Infinity
     
@@ -125,7 +124,6 @@ class Unit {
     this.speed = null
     this.attack = null
     this.spriteName = null
-    this.sprite = null
     this.visibilityRange = getTileSize() * 5
 
     // Progress indicator properties
@@ -140,11 +138,6 @@ class Unit {
   async destroy() {
     this.path = null
     this.goal = null
-    this.sprite = null
-    
-    if (indicatorMap?.has(this.uid)) {
-      removeProgressIndicator(this.uid)
-    }
   }
 
   /**
@@ -160,14 +153,7 @@ class Unit {
     if(this.life <= 0) {
       // Cleanup unit
       this.destroy()
-
-      // Create death particles
-      createParticleEmitter(ParticleEffect.UNIT_DEATH, {
-        x: this.x + getTileSize()/2,
-        y: this.y + getTileSize()/2,
-        duration: 1000
-      })
-      
+      gameState.events.emit('unit-died', { unit: this })
       return
     }
 
@@ -366,34 +352,7 @@ class Unit {
       if (this.goal.life !== undefined) { // It's a unit or building
         this.goal.life -= this.attack * delay / 1000
       }
-
-      // Add attack particles
-      if (Math.random() < 0.36) { // 36% chance per attack tick
-        const SPRITE_SIZE = getTileSize()
-        let targetX, targetY
-        
-        // Get target position
-        if (this.goal.currentNode) {
-          // Unit target
-          targetX = this.goal.x
-          targetY = this.goal.y
-        } else {
-          // Building target
-          targetX = this.goal.x * SPRITE_SIZE
-          targetY = this.goal.y * SPRITE_SIZE
-        }
-        
-        // Create attack particles
-        createParticleEmitter(ParticleEffect.UNIT_ATTACK, {
-          x: targetX + SPRITE_SIZE/2,
-          y: targetY + SPRITE_SIZE/2,
-          duration: 500,
-          // customProps: {
-          //   targetX: targetX,
-          //   targetY: targetY
-          // }
-        })
-      }
+      gameState.events.emit('target-hit', { target: this.goal, continuous: true })
     }
   }
 
@@ -414,7 +373,6 @@ class Unit {
     const SPRITE_SIZE = getTileSize()
     const devX = ((this.nextNode.x * SPRITE_SIZE - this.x) * 3 + (this.nextNextNode.x * SPRITE_SIZE - this.x)) / 4
     const devY = ((this.nextNode.y * SPRITE_SIZE - this.y) * 3 + (this.nextNextNode.y * SPRITE_SIZE - this.y)) / 4
-    const theta = Math.atan2(devY, devX) // For the sprite only
     const distanceToNode = Math.sqrt(devX * devX + devY * devY)
     // Not computed with cos() and sin(): their last digit depends on the browser, and so would the game
     const directionX = distanceToNode === 0 ? 1 : devX / distanceToNode
@@ -443,80 +401,17 @@ class Unit {
       type = 'walk'
       this.x += vx
       this.y += vy
-      this.theta = theta
+      this.directionX = directionX
+      this.directionY = directionY
 
       if(distanceToNode < SPRITE_SIZE/3) {
         // we finally are on nextNode now
         this.currentNode.x = this.nextNode.x
         this.currentNode.y = this.nextNode.y
       }
-
-      // Terrain walk particles
-      if (gameState.settings.extraParticles) {
-        this.walkParticleTimer += delay
-        if (this.walkParticleTimer >= 250) {
-          this.walkParticleTimer -= 250
-          const tileX = Math.round(this.x / SPRITE_SIZE)
-          const tileY = Math.round(this.y / SPRITE_SIZE)
-          const tile = gameState.map[tileX]?.[tileY]
-          if (tile) {
-            const walkEffect = {
-              GRASS: ParticleEffect.WALK_GRASS,
-              SAND: ParticleEffect.WALK_SAND,
-              WATER: ParticleEffect.WALK_WATER,
-              TREE: ParticleEffect.WALK_TREE,
-              DEPLETED_TREE: ParticleEffect.WALK_TREE,
-            }[tile.type]
-            if (walkEffect) {
-              createParticleEmitter(walkEffect, {
-                x: this.x + SPRITE_SIZE / 2,
-                y: this.y + SPRITE_SIZE * 0.9,
-                duration: 400
-              })
-            }
-          }
-        }
-      }
     }
 
-    this.sprite = this.updateSprite(type, -this.theta, delay)
-  }
-
-  /**
-   * Update unit sprite based on state and direction
-   * @param {string} type - Sprite type ('static', 'walk', 'attack')
-   * @param {number} theta - Direction angle
-   * @param {number} delay - Time elapsed since last update (ms)
-   * @returns {PIXI.Texture} Updated sprite
-   */
-  updateSprite(type, theta = -PI/2, delay) {
-    if(!unitsSpritesDescription) return
-    const keys = Object.keys(unitsSpritesDescription[this.spriteName][type])
-
-    this.spriteTimer = (this.spriteTimer + delay) % (keys.length * 300)
-    const spriteVar = `_${this.spriteTimer / 300 | 0}`
-
-    try {
-      if(theta > -7*PI/12 && theta < -5*PI/12) {
-        return unitsSprites[this.spriteName][type][spriteVar].s
-      } else if(theta >= -5*PI/12 && theta < -PI/12) {
-        return unitsSprites[this.spriteName][type][spriteVar].se
-      } else if(theta >= -PI/12 && theta < PI/12) {
-        return unitsSprites[this.spriteName][type][spriteVar].e
-      } else if(theta >= PI/12 && theta < 5*PI/12) {
-        return unitsSprites[this.spriteName][type][spriteVar].ne
-      } else if(theta >= 5*PI/12 && theta < 7*PI/12) {
-        return unitsSprites[this.spriteName][type][spriteVar].n
-      } else if(theta >= 7*PI/12 && theta < 11*PI/12) {
-        return unitsSprites[this.spriteName][type][spriteVar].nw
-      } else if(theta >= 11*PI/12 || theta < -11*PI/12) {
-        return unitsSprites[this.spriteName][type][spriteVar].w
-      } else if(theta >= -11*PI/12 && theta < -7*PI/12) {
-        return unitsSprites[this.spriteName][type][spriteVar].sw
-      }
-    } catch {}
-
-    return this.sprite
+    this.animation = type
   }
 }
 
@@ -567,7 +462,6 @@ class Peon extends WorkerUnit {
   constructor(x, y, owner) {
     super(x, y, owner)
     this.spriteName = 'human-worker'
-    this.sprite = unitsSprites[this.spriteName]['static']['_0']['s']  
   }
 }
 
@@ -582,7 +476,6 @@ class LumberjackWorker extends WorkerUnit {
   constructor(x, y, owner) {
     super(x, y, owner)
     this.spriteName = 'human-worker'
-    this.sprite = unitsSprites[this.spriteName]['static']['_0']['s']
 
     // Specialized properties
     this.harvestRate = 0.2 // Wood per second
@@ -719,14 +612,7 @@ class LumberjackWorker extends WorkerUnit {
       // Reduce tree's remaining resources
       tree.resource -= amountToHarvest
 
-      // Add harvest particles (occasionally, not every tick)
-      if (Math.random() < 0.28) { // 28% chance per tick
-        createParticleEmitter(ParticleEffect.WOOD_HARVEST, {
-          x: this.goal.x * getTileSize() + getTileSize() / 2,
-          y: this.goal.y * getTileSize() + getTileSize() / 2,
-          duration: 800
-        })
-      }
+      gameState.events.emit('worker-gathering', { resource: 'wood', x: this.goal.x, y: this.goal.y })
 
       // Check if tree is depleted
       if (tree.resource <= 0) {
@@ -751,8 +637,7 @@ class LumberjackWorker extends WorkerUnit {
     gameState.map[tree.x][tree.y].type = 'DEPLETED_TREE'
     gameState.map[tree.x][tree.y].weight = TERRAIN_TYPES.GRASS.weight
     updateMapInWorker()
-
-    updateSprite(tree.x, tree.y)
+    gameState.events.emit('tree-depleted', { x: tree.x, y: tree.y })
 
     // Clear our assigned tree since it's depleted
     this.assignedTree = null
@@ -792,7 +677,6 @@ class QuarryMiner extends WorkerUnit {
   constructor(x, y, owner) {
     super(x, y, owner)
     this.spriteName = 'human-worker'
-    this.sprite = unitsSprites[this.spriteName]['static']['_0']['s']
 
     // Specialized properties
     this.miningRate = 0.2 // Stone per second
@@ -874,14 +758,7 @@ class QuarryMiner extends WorkerUnit {
     // Update progress for indicator
     this.progress = this.resources / this.maxResources
 
-    // Add mining particles (occasionally, not every tick)
-    if (Math.random() < 0.28) { // 28% chance per tick
-      createParticleEmitter(ParticleEffect.STONE_MINE, {
-        x: this.goal.x * getTileSize() + getTileSize() / 2,
-        y: this.goal.y * getTileSize() + getTileSize() / 2,
-        duration: 800
-      })
-    }
+    gameState.events.emit('worker-gathering', { resource: 'stone', x: this.goal.x, y: this.goal.y })
   }
 
   /**
@@ -972,7 +849,6 @@ class WaterCarrier extends WorkerUnit {
   constructor(x, y, owner) {
     super(x, y, owner)
     this.spriteName = 'human-worker'
-    this.sprite = unitsSprites[this.spriteName]['static']['_0']['s']
 
     // Specialized properties
     this.collectionRate = 0.2 // Water per second
@@ -1072,14 +948,7 @@ class WaterCarrier extends WorkerUnit {
     // Update progress for indicator
     this.progress = this.resources / this.maxResources
 
-    // Add collection particles (occasionally)
-    if (Math.random() < 0.28) { // 28% chance per tick
-      createParticleEmitter(ParticleEffect.WATER_COLLECT, {
-        x: this.goal.x * getTileSize() + getTileSize() / 2,
-        y: this.goal.y * getTileSize() + getTileSize() / 2,
-        duration: 800
-      })
-    }
+    gameState.events.emit('worker-gathering', { resource: 'water', x: this.goal.x, y: this.goal.y })
   }
 
   /**
@@ -1165,7 +1034,6 @@ class GoldMiner extends WorkerUnit {
   constructor(x, y, owner) {
     super(x, y, owner)
     this.spriteName = 'human-worker'
-    this.sprite = unitsSprites[this.spriteName]['static']['_0']['s']
 
     // Specialized properties
     this.miningRate = 0.2 // Gold per second
@@ -1247,14 +1115,7 @@ class GoldMiner extends WorkerUnit {
     // Update progress for indicator
     this.progress = this.resources / this.maxResources
 
-    // Add mining particles (occasionally, not every tick)
-    if (Math.random() < 0.28) { // 28% chance per tick
-      createParticleEmitter(ParticleEffect.GOLD_SPARKLE, {
-        x: this.goal.x * getTileSize() + getTileSize() / 2,
-        y: this.goal.y * getTileSize() + getTileSize() / 2,
-        duration: 800
-      })
-    }
+    gameState.events.emit('worker-gathering', { resource: 'gold', x: this.goal.x, y: this.goal.y })
   }
 
   /**
@@ -1673,20 +1534,7 @@ class MeleeUnit extends CombatUnit {
       if (this.goal?.life > 0) {
         this.goal.life -= this.attack
 
-        const SPRITE_SIZE = getTileSize()
-        let targetX, targetY
-        if (this.goal.currentNode) {
-          targetX = this.goal.x
-          targetY = this.goal.y
-        } else {
-          targetX = this.goal.x * SPRITE_SIZE
-          targetY = this.goal.y * SPRITE_SIZE
-        }
-        createParticleEmitter(ParticleEffect.UNIT_ATTACK, {
-          x: targetX + SPRITE_SIZE / 2,
-          y: targetY + SPRITE_SIZE / 2,
-          duration: 500,
-        })
+        gameState.events.emit('target-hit', { target: this.goal })
       }
     }
 
@@ -1719,7 +1567,6 @@ class PeonSoldier extends MeleeUnit {
   constructor(x, y, owner) {
     super(x, y, owner)
     this.spriteName = 'human-worker'
-    this.sprite = unitsSprites[this.spriteName]['static']['_0']['s']
     this.life = 5
     this.maxLife = this.life // Set maxLife to match life
     applyGameModeModifiers(this)
@@ -1737,7 +1584,6 @@ class Mage extends RangedUnit {
   constructor(x, y, owner) {
     super(x, y, owner)
     this.spriteName = 'mage'
-    this.sprite = unitsSprites[this.spriteName]['static']['_0']['s']
     this.life = 8
     this.maxLife = this.life // Set maxLife to match life
     applyGameModeModifiers(this)
@@ -1775,7 +1621,6 @@ class Archer extends RangedUnit {
   constructor(x, y, owner) {
     super(x, y, owner)
     this.spriteName = 'archer'
-    this.sprite = unitsSprites[this.spriteName]['static']['_0']['s']
     this.life = 10
     this.maxLife = this.life
     applyGameModeModifiers(this)
@@ -1814,7 +1659,6 @@ class Soldier extends MeleeUnit {
   constructor(x, y, owner) {
     super(x, y, owner)
     this.spriteName = 'human-soldier'
-    this.sprite = unitsSprites[this.spriteName]['static']['_0']['s']
     this.life = 12
     this.maxLife = this.life // Set maxLife to match life
     applyGameModeModifiers(this)
@@ -1832,7 +1676,6 @@ class HeavyInfantry extends MeleeUnit {
   constructor(x, y, owner) {
     super(x, y, owner)
     this.spriteName = 'soldier'
-    this.sprite = unitsSprites[this.spriteName]['static']['_0']['s']
     this.life = 40
     this.maxLife = this.life // Set maxLife to match life
     applyGameModeModifiers(this)
@@ -1849,7 +1692,6 @@ class EliteWarrior extends MeleeUnit {
   constructor(x, y, owner) {
     super(x, y, owner)
     this.spriteName = 'warrior'
-    this.sprite = unitsSprites[this.spriteName]['static']['_0']['s']
     this.life = 25
     this.maxLife = this.life // Set maxLife to match life
     applyGameModeModifiers(this)

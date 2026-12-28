@@ -21,7 +21,7 @@
  * Loaded before the tests: node --import ./tests/setup.mjs tests/run-all.mjs
  *
  * - module names are resolved with the import map of play.html;
- * - modules that only display or play something are replaced by stand-ins;
+ * - PixiJS is replaced by a stand-in (the simulation does not need it, some display modules do);
  * - the pathfinding workers run in this process.
  */
 
@@ -33,10 +33,9 @@ const read = (path) => readFileSync(new URL(path, root), 'utf8')
 
 const importMap = JSON.parse(read('play.html').match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]).imports
 
-// ── Stand-ins ──────────────────────────────────────────────────
+// ── Stand-in ──────────────────────────────────────────────────
 
-const STAND_INS = ['audio', 'fogBitmaps', 'i18n', 'menu', 'minimap', 'mouse', 'narrative', 'particles', 'pixijs', 'renderer', 'sprites', 'terrainBitmaps', 'ui', 'viewport']
-const standInByUrl = new Map(STAND_INS.map(name => [new URL(importMap[name], root).href, name]))
+const pixiUrl = new URL(importMap.pixijs, root).href
 
 /** Accepts any use (call, new, property...) and does nothing. */
 const anything = new Proxy(function () {}, {
@@ -52,16 +51,10 @@ const anything = new Proxy(function () {}, {
 })
 globalThis.__anything = anything
 
-/** Names other modules can import from a replaced module. */
-function exportedNames(name) {
-  if (name === 'pixijs') {
-    const sources = readdirSync(new URL('js/', root)).filter(file => file.endsWith('.mjs')).map(file => read(`js/${file}`))
-    return new Set(sources.flatMap(source => [...source.matchAll(/\bPIXI\.([A-Za-z_]\w*)/g)].map(match => match[1])))
-  }
-  const source = read(importMap[name])
-  const lists = [...source.matchAll(/^export\s*\{([^}]*)\}/gm)].flatMap(match => match[1].replace(/\/\/.*$/gm, '').split(','))
-  const declarations = [...source.matchAll(/^export\s+(?:async\s+)?(?:const|let|function|class)\s+(\w+)/gm)].map(match => match[1])
-  return new Set([...lists.map(entry => entry.trim().split(/\s+as\s+/).pop()), ...declarations].filter(Boolean))
+/** What the game uses from PixiJS */
+function pixiNames() {
+  const sources = readdirSync(new URL('js/', root)).filter(file => file.endsWith('.mjs')).map(file => read(`js/${file}`))
+  return new Set(sources.flatMap(source => [...source.matchAll(/\bPIXI\.([A-Za-z_]\w*)/g)].map(match => match[1])))
 }
 
 registerHooks({
@@ -71,9 +64,8 @@ registerHooks({
     return nextResolve(specifier, context)
   },
   load(url, context, nextLoad) {
-    const name = standInByUrl.get(url)
-    if (!name) return nextLoad(url, context)
-    const source = [...exportedNames(name)].map(exported => `export const ${exported} = globalThis.__anything`).join('\n')
+    if (url !== pixiUrl) return nextLoad(url, context)
+    const source = [...pixiNames()].map(exported => `export const ${exported} = globalThis.__anything`).join('\n')
     return { format: 'module', source, shortCircuit: true }
   }
 })

@@ -108,7 +108,6 @@ class MyUnit extends MeleeUnit {
   constructor(x, y, owner) {
     super(x, y, owner)
     this.spriteName = 'my-unit'
-    this.sprite = unitsSprites[this.spriteName]['static']['_0']['s']
     this.life = 12
     this.maxLife = this.life
     applyGameModeModifiers(this)   // ← must come AFTER setting life/maxLife
@@ -125,7 +124,6 @@ class MyUnit extends RangedUnit {
   constructor(x, y, owner) {
     super(x, y, owner)
     this.spriteName = 'my-unit'
-    this.sprite = unitsSprites[this.spriteName]['static']['_0']['s']
     this.life = 10
     this.maxLife = this.life
     applyGameModeModifiers(this)   // ← must come AFTER setting life/maxLife
@@ -159,6 +157,8 @@ class MyUnit extends RangedUnit {
 > The default `CombatUnit.attackEnemy` applies `attack * delay / 1000` damage every tick (continuous DPS). Projectile-based units must use a cooldown to fire discrete shots instead.
 >
 > Never use `performance.now()`, `setTimeout()` or `Math.random()` for what changes the game: see "Simulation timing" in `CLAUDE.md`.
+>
+> Never create particles, sounds or messages here either: emit an event, and display it in `js/effects.mjs`. See "Simulation and display" in `CLAUDE.md`.
 
 > **`applyGameModeModifiers` placement**: always call it after `this.life = X` / `this.maxLife = X`, and before any post-modifier stat overrides (like `this.attack`, `this.speed`). The modifier may override `life` to 1 in One Shot mode.
 

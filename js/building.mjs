@@ -2,20 +2,13 @@ export { Arcana, Archery, Building, CombatBuilding, GoldMine, Quarry, Tent, Well
 
 'use strict'
 
-import { playBuildingSound } from 'audio'
 import CONSTANTS from 'constants'
 import { getMapDimensions, getTileSize } from 'dimensions'
-import { t } from 'i18n'
-import { isPositionVisible } from 'fogOfWar'
-import { ParticleEffect, createParticleEmitter } from 'particles'
 import { searchPath, updateMapInWorker } from 'pathfinding'
 import { Player } from 'players'
 import { Projectile } from 'projectile'
-import { indicatorMap, removeProgressIndicator, updateProgressIndicator } from 'renderer'
 import { after, getGameTime, nextUid } from 'simulation'
-import { sprites } from 'sprites'
 import gameState from 'state'
-import { showDebugMessage } from 'ui'
 import { GoldMiner, LumberjackWorker, Peon, QuarryMiner, WaterCarrier } from 'unit'
 import { distance } from 'utils'
 
@@ -509,7 +502,7 @@ class Building {
 
   /**
    * Morph this building in-place into the target specialization.
-   * Inherits current HP. Replaces type, production behavior, and sprite.
+   * Inherits current HP. Replaces type and production behavior.
    * @param {string} targetTypeName - Key in Building.TYPES (e.g. 'BARRACKS')
    */
   specializeInPlace(targetTypeName) {
@@ -517,7 +510,6 @@ class Building {
     if (!targetType) return
 
     const currentLife = this.life
-    const SPRITE_SIZE = getTileSize()
 
     // Base max-life values per target type
     const baseMaxLifeMap = {
@@ -547,7 +539,6 @@ class Building {
         Building.prototype.update.call(this, delay)
         this.productionTimer += delay
         this.progress = this.productionTimer / this.productionCooldown
-        updateProgressIndicator(this, this.progress)
         if (this.productionTimer >= this.productionCooldown) {
           this.produceWarrior()
           this.productionTimer -= this.productionCooldown
@@ -582,32 +573,6 @@ class Building {
         }
       }
     }
-
-    // Update sprite on the map tile
-    const spriteX = targetType.sprite_coords['cyan'].x
-    const spriteY = targetType.sprite_coords['cyan'].y
-    const buildingSprite = sprites[`tile_${spriteX}_${spriteY}`]
-    gameState.map[this.x][this.y].sprite = buildingSprite
-    gameState.map[this.x][this.y].building = this
-    this.sprite = buildingSprite
-    this.tileX = spriteX
-    this.tileY = spriteY
-
-    createParticleEmitter(ParticleEffect.BUILDING_PLACE, {
-      x: this.x * SPRITE_SIZE + SPRITE_SIZE / 2,
-      y: this.y * SPRITE_SIZE + SPRITE_SIZE / 2,
-      duration: 1500
-    })
-
-    if (this.owner === gameState.humanPlayer) {
-      const specName = targetType.key ? t(`buildings.${targetType.key}.name`) : targetType.name
-      showDebugMessage(t('ui.specializedInto', { name: specName }))
-    }
-
-    // Refresh the info panel if this building is currently selected
-    if (gameState.selectedBuilding === this) {
-      gameState.events.emit('selected-building-changed', this)
-    }
   }
 
   /**
@@ -626,10 +591,7 @@ class Building {
       ([resource, amount]) => (this.owner.resources[resource] || 0) >= amount
     )
     if (!canAfford) {
-      if (this.owner === gameState.humanPlayer) {
-        const costText = Object.entries(costs).map(([r, a]) => `${r}: ${a}`).join(', ')
-        showDebugMessage(t('ui.cannotAffordSpec', { costs: costText }))
-      }
+      gameState.events.emit('action-refused', { reason: 'cannotAffordSpec', costs, player: this.owner })
       return false
     }
 
@@ -697,12 +659,6 @@ class Building {
       this.level = nextLevel
       gameState.events.emit('building-upgraded', { building: this, level: this.level, player: this.owner })
 
-      createParticleEmitter(ParticleEffect.BUILDING_PLACE, {
-        x: this.x * getTileSize() + getTileSize()/2,
-        y: this.y * getTileSize() + getTileSize()/2,
-        duration: 1500
-      })
-
       return true
     }
     return false
@@ -715,7 +671,7 @@ class Building {
   async handleBuildingUpgrade() {
     const upgradeCosts = this.getUpgradeCosts()
     if (!upgradeCosts) {
-      showDebugMessage(t('ui.noMoreUpgrades'))
+      gameState.events.emit('action-refused', { reason: 'noMoreUpgrades', player: this.owner })
       return
     }
 
@@ -729,31 +685,11 @@ class Building {
 
       // Apply upgrade benefits
       this.applyUpgrade()
-
-      const upgradedName = this.type.key ? t(`buildings.${this.type.key}.name`) : this.type.name
-      showDebugMessage(t('ui.upgradedToLevel', { name: upgradedName, level: this.level }))
-
-      // Refresh the info panel if this building is currently selected
-      if (gameState.selectedBuilding === this) {
-        gameState.events.emit('selected-building-changed', this)
-      }
     } else {
-      const costText = Object.entries(upgradeCosts)
-        .map(([resource, amount]) => `${resource}: ${amount}`)
-        .join(', ')
-      showDebugMessage(t('ui.cannotAffordUpgrade', { costs: costText }))
+      gameState.events.emit('action-refused', { reason: 'cannotAffordUpgrade', costs: upgradeCosts, player: this.owner })
     }
   }
 
-  /**
-   * Properly cleanup object
-   */
-  async destroy() {
-    if (indicatorMap?.has(this.uid)) {
-      removeProgressIndicator(this.uid)
-    }
-  }
-  
   /**
    * Update building state
    * @param {number} delay - Time elapsed since last update (ms)
@@ -762,38 +698,16 @@ class Building {
     if(this.life <= 0) {
       const tile = gameState.map[this.x][this.y]
 
-      // Save reference to building sprite to destroy it later
-      const buildingSprite = tile.sprite
-
       // Restore original terrain
-      tile.sprite = tile.originalSprite
       tile.type = tile.originalType
       tile.weight = tile.originalWeight
-      tile.back = tile.originalBack
-
-      tile.originalSprite = undefined
       tile.originalType = undefined
       tile.originalWeight = undefined
-      tile.originalBack = undefined
-
-      // Destroy the building sprite after restoration is complete
       tile.building = undefined
-      if (buildingSprite && buildingSprite !== tile.sprite) {
-        buildingSprite.destroy()
-      }
-      // Emit destruction event before cleanup (owner reference still valid)
+
       gameState.events.emit('building-destroyed', { building: this, owner: this.owner })
-      // Cleanup
-      this.destroy()
 
       updateMapInWorker()
-
-      // Create destroyed particles
-      createParticleEmitter(ParticleEffect.UNIT_DEATH, {
-        x: this.x * getTileSize() + getTileSize()/2,
-        y: this.y * getTileSize() + getTileSize()/2,
-        duration: 1000
-      })
 
       return
     }
@@ -803,10 +717,8 @@ class Building {
     const tile = gameState.map[x][y]
 
     // Save original terrain
-    tile.originalSprite = tile.sprite
     tile.originalType = tile.type
     tile.originalWeight = tile.weight
-    tile.originalBack = tile.back
 
     let building
     switch (buildingType) {
@@ -852,26 +764,8 @@ class Building {
     gameState.map[x][y].building = building
     updateMapInWorker()
 
-    const spriteX = building.type.sprite_coords['cyan'].x
-    const spriteY = building.type.sprite_coords['cyan'].y
-    const buildingSprite = sprites[`tile_${spriteX}_${spriteY}`]
-    gameState.map[x][y].sprite = buildingSprite
-    building.sprite = buildingSprite
-    building.tileX = spriteX
-    building.tileY = spriteY
     building.name = building.type.name
 
-    // Add building placement particle effect
-    createParticleEmitter(ParticleEffect.BUILDING_PLACE, {
-      x: x * getTileSize() + getTileSize()/2,
-      y: y * getTileSize() + getTileSize()/2,
-      duration: 1500
-    })
-
-    if(owner === gameState.humanPlayer || isPositionVisible(x, y)) {
-      playBuildingSound()
-    }
-    
     return building
   }
 }
@@ -976,8 +870,6 @@ class CombatBuilding extends Building {
     // Update progress for indicator
     this.progress = this.productionTimer / this.productionCooldown
 
-    updateProgressIndicator(this, this.progress)
-    
     // Check if it's time to produce a combat unit
     if (this.productionTimer >= this.productionCooldown) {
       this.produceWarrior()
@@ -1052,8 +944,6 @@ class Tent extends WorkerBuilding {
 
     // Update progress for indicator
     this.progress = this.productionTimer / this.productionCooldown
-
-    updateProgressIndicator(this, this.progress)
 
     // Check if it's time to produce a worker
     if (this.productionTimer >= this.productionCooldown) {
@@ -1752,8 +1642,6 @@ class Market extends Building {
     // Update progress for indicator
     this.progress = this.productionTimer / this.productionCooldown
 
-    updateProgressIndicator(this, this.progress)
-    
     // Check if it's time to sell resources
     if (this.productionTimer >= this.productionCooldown) {
       this.sellResources()
@@ -1774,6 +1662,7 @@ class Market extends Building {
     const validResources = this.getValidSellingResources()
     if (validResources.includes(resourceType)) {
       this.sellingResource = resourceType
+      gameState.events.emit('selling-resource-changed', { building: this })
       // // Adjust selling price based on resource type (example logic, can be refined)
       // switch (resourceType) {
       //   case 'wood':
@@ -1853,8 +1742,7 @@ class Tower extends Building {
     )
 
     if (!canAfford) {
-      const costText = Object.entries(costs).map(([r, a]) => `${r}: ${a}`).join(', ')
-      showDebugMessage(t('ui.cannotAffordSpec', { costs: costText }))
+      gameState.events.emit('action-refused', { reason: 'cannotAffordSpec', costs, player: this.owner })
       return false
     }
 
@@ -1887,19 +1775,7 @@ class Tower extends Building {
     this.level = 1
     applyGameModeModifiers(this)
 
-    createParticleEmitter(ParticleEffect.BUILDING_PLACE, {
-      x: this.x * SPRITE_SIZE + SPRITE_SIZE / 2,
-      y: this.y * SPRITE_SIZE + SPRITE_SIZE / 2,
-      duration: 1500
-    })
-
-    const branchName = branchType.key ? t(`buildings.${branchType.key}.name`) : branchType.name
-    showDebugMessage(t('ui.towerSpecialized', { name: branchName }))
-
-    // Refresh the info panel if this building is currently selected
-    if (gameState.selectedBuilding === this) {
-      gameState.events.emit('selected-building-changed', this)
-    }
+    gameState.events.emit('tower-specialized', { building: this, player: this.owner })
   }
 
   /**

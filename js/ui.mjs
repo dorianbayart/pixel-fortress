@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) Pixel Fortress contributors
 export {
-  handleMouseInteraction, initUI, mouse, setupEventListeners, setupGameMenuEventListeners, showDebugMessage, showModal, updateUI, recreateUIElements
+  handleMouseInteraction, initUI, mouse, setupEventListeners, setupGameMenuEventListeners, showDebugMessage, updateUI, recreateUIElements
 }
 
 'use strict'
@@ -13,9 +13,11 @@ import CONSTANTS from 'constants'
 import { t, getLanguage } from 'i18n'
 import { getCanvasDimensions, getMapDimensions, getTileSize } from 'dimensions'
 import { DEBUG, drawBack, toggleDebug } from 'globals'
-import { downloadMapJSON } from 'maps'
+import { exportMapToJSON } from 'maps'
+import { resetNarratives } from 'narrative'
 import { ParticleEffect, createParticleEmitter } from 'particles'
 import * as PIXI from 'pixijs'
+import { recordLevelComplete, saveGameStats } from 'playerStats'
 import { sprites } from 'sprites'
 import { app, containers, indicatorMap, updateZoom, unitSpriteMap, backgroundSpriteMap, worldObjectSpriteMap, getRenderStats } from 'renderer'
 import gameState from 'state'
@@ -695,8 +697,11 @@ async function initUI(mouseInstance) {
         document.getElementById('objectives-panel')?.classList.remove('visible')
         hideGameUI()
         viewportChange()
+        showEndOfGame(status)
       }
     })
+
+    followActions()
   } else if (gameState.gameStatus === 'playing') {
     showGameUI()
     renderBuildingSlots()
@@ -1298,6 +1303,41 @@ function quitToHome() {
 }
 
 /**
+ * Download the exported map as a JSON file
+ * @param {string} mapName - Optional name for the map (used in filename)
+ * @param {string} description - Optional description for the map
+ */
+const downloadMapJSON = (mapName = 'Custom Map', description = 'Exported from Pixel Fortress') => {
+  const mapData = exportMapToJSON(mapName, description)
+
+  // Create a blob from the JSON data
+  const jsonString = JSON.stringify(mapData, null, 2)
+  const blob = new Blob([jsonString], { type: 'application/json' })
+
+  // Create a download link
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+
+  // Generate filename
+  const sanitizedName = mapName.toLowerCase().replace(/[^a-z0-9]/g, '_')
+  const filename = `${sanitizedName}_${gameState.mapSeed || Date.now()}.json`
+  link.download = filename
+
+  // Trigger download
+  document.body.appendChild(link)
+  link.click()
+
+  // Cleanup
+  document.body.removeChild(link)
+  URL.revokeObjectURL(url)
+
+  console.log(`Map exported: ${filename}`)
+
+  return filename
+}
+
+/**
  * Handle map export button click
  */
 function handleExportMap() {
@@ -1329,6 +1369,30 @@ function handleExportMap() {
   }
 }
 
+// ── Results of the player's actions ────────────────────────────
+
+/** Tell the player what their actions did, and keep the info panel up to date */
+function followActions() {
+  const tell = (event, getMessage) => gameState.events.on(event, (data) => {
+    if (data.player === gameState.humanPlayer) showDebugMessage(getMessage(data))
+  })
+  const nameOf = ({ type }) => type.key ? t(`buildings.${type.key}.name`) : type.name
+
+  tell('building-upgraded', ({ building, level }) => t('ui.upgradedToLevel', { name: nameOf(building), level }))
+  tell('building-specialized', ({ building }) => t('ui.specializedInto', { name: nameOf(building) }))
+  tell('tower-specialized', ({ building }) => t('ui.towerSpecialized', { name: nameOf(building) }))
+  tell('action-refused', ({ reason, costs = {} }) => {
+    const costText = Object.entries(costs).map(([resource, amount]) => `${resource}: ${amount}`).join(', ')
+    return t(`ui.${reason}`, { costs: costText })
+  })
+
+  for (const event of ['building-upgraded', 'building-specialized', 'tower-specialized', 'selling-resource-changed']) {
+    gameState.events.on(event, ({ building }) => {
+      if (gameState.selectedBuilding === building) gameState.events.emit('selected-building-changed', building)
+    })
+  }
+}
+
 // ── Debug message ──────────────────────────────────────────────
 
 const showDebugMessage = async (message) => {
@@ -1355,12 +1419,37 @@ const showDebugMessage = async (message) => {
 // ── Generic modal ──────────────────────────────────────────────
 
 /**
+ * Tell the player that the game is over
+ * @param {'win'|'gameOver'} status
+ */
+function showEndOfGame(status) {
+  const isCampaign = gameState.settings.gameMode === 'campaign'
+
+  if (status === 'gameOver') {
+    // Campaign: restart the level instead of returning to menu
+    if (isCampaign) showModal(t('campaign.missionFailed'), t('campaign.missionFailedMsg'), 'initialize')
+    else showModal(t('game.gameOver'), t('game.gameOverMsg'), 'menu')
+    return
+  }
+
+  if (!isCampaign) {
+    showModal(t('game.win'), t('game.winMsg'), 'menu')
+    return
+  }
+  resetNarratives()
+  const levelId = gameState.campaignLevelId
+  showModal(t('campaign.levelComplete'), t('campaign.levelCompleteMsg'), 'menu', () => {
+    if (levelId) {
+      recordLevelComplete(levelId)
+      saveGameStats()
+    }
+  })
+}
+
+/**
  * Show a generic modal with a title, message, and a close button.
  */
-function showModal(title, message, gameStatus, destinationStatus, onCloseCallback) {
-  // Pause the game
-  gameState.gameStatus = gameStatus
-
+function showModal(title, message, destinationStatus, onCloseCallback) {
   const modalSection = document.getElementById('genericModalSection')
   const modalTitle = document.getElementById('genericModalTitle')
   const modalMessage = document.getElementById('genericModalMessage')

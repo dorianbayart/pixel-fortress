@@ -3,6 +3,8 @@
 No known bug at the moment.
 
 ## Recently Fixed
+- ✓ Display: A destroyed tent no longer leaves its image on the ground
+- ✓ Display: Changing the antialiasing while an arrow is in flight no longer stops the game
 - ✓ Freeze: The game no longer stops when a unit looks for a path to a place that cannot be reached
 - ✓ AI: No longer stuck with a single tent when the best spot is on the edge of the map
 - ✓ AI: Skips a building that has no valid spot instead of waiting for it forever

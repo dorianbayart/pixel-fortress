@@ -24,11 +24,12 @@
 import { test, assertEqual, assertClose } from './testRunner.mjs'
 import { requestAction } from 'actions'
 import { Building } from 'building'
+import { initCampaign, resetCampaign } from 'campaign'
 import CONSTANTS from 'constants'
 import { initMapDimensions } from 'dimensions'
-import { initFogOfWar } from 'fogOfWar'
 import { initGame, tick } from 'game'
 import { searchPath, updateMapInWorker } from 'pathfinding'
+import { FireballProjectile, Projectile, SnowballProjectile } from 'projectile'
 import { getTick } from 'simulation'
 import gameState from 'state'
 import { TICKS_PER_SECOND } from 'tick'
@@ -44,7 +45,6 @@ async function startGame({ seed = 734, difficulty = 'hard', gameMode = 'classic'
   gameState.mapSeed = seed
   initMapDimensions()
   assertEqual(await initGame(), true, `Map ${seed} should be valid.`)
-  if (fogOfWar) initFogOfWar()
   gameState.gameStatus = 'playing'
   return { human: gameState.humanPlayer, ai: gameState.aiPlayers[0] }
 }
@@ -103,6 +103,77 @@ test('Losing the last tent stops the simulation', async () => {
   const { human } = await startGame()
   human.getTents().forEach(tent => { tent.life = 0 })
   assertEqual(await tick(), false, 'The tick should report the end of the game.')
+  assertEqual(gameState.gameStatus, 'gameOver', 'Status:')
+})
+
+test('Destroying the last tent of the AI wins the game', async () => {
+  const { ai } = await startGame()
+  ai.getTents().forEach(tent => { tent.life = 0 })
+  assertEqual(await tick(), false, 'The tick should report the end of the game.')
+  assertEqual(gameState.gameStatus, 'win', 'Status:')
+})
+
+test('A campaign level is played to the end without a display', async () => {
+  const { human } = await startGame({ gameMode: 'campaign' })
+  const phases = []
+  gameState.events.on('campaign-phase-changed', ({ phase }) => phases.push(phase.id))
+  const goal = (count) => ({ id: `goal${count}`, type: 'has_buildings', buildingKey: 'lumberjack', count })
+  initCampaign({ id: 'test', phases: [{ id: 'first', goals: [goal(1)] }, { id: 'second', goals: [goal(2)] }] })
+
+  const build = (x) => human.addBuilding(x, 20, Building.TYPES.LUMBERJACK)
+  build(20)
+  await tick()
+  assertEqual(phases.join(' '), 'first second', 'Phases after the first goal:')
+  assertEqual(gameState.gameStatus, 'playing', 'Status after the first goal:')
+  build(22)
+  await tick()
+  assertEqual(gameState.gameStatus, 'win', 'Status after the last goal:')
+  resetCampaign()
+})
+
+// ── What the display is told ───────────────────────────────────
+
+/** Events of the simulation of the given types, as they come */
+function listen(...types) {
+  const events = []
+  types.forEach(type => gameState.events.on(type, (data) => events.push({ type, ...data })))
+  return events
+}
+
+test('Projectiles tell what they hit', async () => {
+  const { human } = await startGame()
+  const events = listen('projectile-hit')
+  const target = human.getTents()[0]
+  const life = target.life
+  for (const Kind of [Projectile, SnowballProjectile, FireballProjectile]) new Kind((target.x - 2) * 16, target.y * 16, target, 5)
+  for (let i = 0; i < 2 * TICKS_PER_SECOND; i++) await tick()
+  assertEqual(events.map(({ projectile }) => projectile.kind).join(' '), 'arrow snowball fireball', 'Hits, the fastest first:')
+  assertEqual(target.life, life - 15, 'Life of the target:')
+})
+
+test('The display is told of deaths, gathering and refused actions', async () => {
+  const { human, ai } = await startGame()
+  const events = listen('unit-died', 'building-destroyed', 'worker-gathering', 'tower-specialized', 'action-refused', 'selling-resource-changed')
+  const seen = (type) => events.filter(event => event.type === type)
+
+  const soldier = human.addSoldier(20, 20)
+  soldier.life = 0
+  const building = ai.addBuilding(22, 22, Building.TYPES.LUMBERJACK)
+  building.life = 0
+  const market = human.addBuilding(24, 20, Building.TYPES.MARKET)
+  const tent = human.getTents()[0]
+  human.addBuilding(tent.x, tent.y - 3, Building.TYPES.LUMBERJACK)
+  requestAction({ type: 'sell', x: market.x, y: market.y, resource: 'water' })
+  human.updateResources({ wood: 0, stone: 0, water: 0, gold: 0, money: 0 })
+  requestAction({ type: 'upgrade', x: market.x, y: market.y })
+  await tick()
+  assertEqual(seen('unit-died').some(({ unit }) => unit === soldier), true, 'Death of the soldier:')
+  assertEqual(seen('building-destroyed').some(event => event.building === building), true, 'Destruction of the building:')
+  assertEqual(seen('selling-resource-changed')[0]?.building, market, 'Market:')
+  assertEqual(seen('action-refused').map(({ reason, player }) => `${reason} ${player === human}`).join(), 'cannotAffordUpgrade true', 'Refusals:')
+
+  for (let i = 0; i < 60 * TICKS_PER_SECOND && !seen('worker-gathering').length; i++) await tick()
+  assertEqual(seen('worker-gathering')[0]?.resource, 'wood', 'First resource gathered:')
 })
 
 // ── Reproducibility ────────────────────────────────────────────

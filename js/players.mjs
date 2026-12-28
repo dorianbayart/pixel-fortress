@@ -6,11 +6,11 @@ import { Building } from 'building'
 import CONSTANTS from 'constants'
 import gameState, { EventSystem } from 'state'
 import { getMapDimensions } from 'dimensions'
-import { isPositionVisible, isPositionExplored } from 'fogOfWar'
 import { Archer, EliteWarrior, GoldMiner, HeavyInfantry, LumberjackWorker, Mage, Peon, PeonSoldier, QuarryMiner, Soldier, WaterCarrier, WorkerUnit } from 'unit'
 import { searchPath } from 'pathfinding'
 import { after, getGameTime, random } from 'simulation'
 import { distance } from 'utils'
+import { isPositionVisible, isPositionExplored } from 'visibility'
 
 const TERRAIN_TYPES = CONSTANTS.TERRAIN.TYPES
 
@@ -138,12 +138,7 @@ class Player {
       })
       this.units = []
     }
-    if (this.buildings) {
-      this.buildings.forEach(building => {
-        building.destroy()
-      })
-      this.buildings = []
-    }
+    this.buildings = []
 
     if (this.events) {
       this.events.removeAllListeners()

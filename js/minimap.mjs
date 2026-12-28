@@ -4,8 +4,8 @@ export { initMinimap, updateMinimap, resizeMinimap }
 
 import CONSTANTS from 'constants'
 import { getCanvasDimensions, getMapDimensions, getTileSize } from 'dimensions'
-import { isPositionExplored, isPositionVisible } from 'fogOfWar'
 import gameState from 'state'
+import { isPositionExplored, isPositionVisible } from 'visibility'
 
 const MINIMAP_SIZE = CONSTANTS.MINIMAP.SIZE
 const MINIMAP_CONTENT_ALPHA = CONSTANTS.MINIMAP.CONTENT_ALPHA

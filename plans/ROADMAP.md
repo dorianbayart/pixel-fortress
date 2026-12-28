@@ -88,6 +88,8 @@ Details: one of the ten tracks in `assets/music/` plays in the menu; a forest am
 Details: `js/tick.mjs`, and "Simulation timing" in `CLAUDE.md`.
 - [x] **Reproducible simulation:** Same map and same actions give the same game.  
 Details: `js/simulation.mjs`, `js/actions.mjs`, and "Simulation timing" in `CLAUDE.md`. Useful for replays and reliable tests; prerequisite for multiplayer.
+- [x] **Simulation separate from the display:** The game runs without a screen; the display listens to it.  
+Details: "Simulation and display" in `CLAUDE.md`. Prerequisite for multiplayer.
 - [ ] **Menu entries:** Add menu entries to choose Multiplayer. *(Not Planned)*  
 Details: This should include: pseudo, host a map, join a map
 - [ ] **Implementation:** 2 players can play on the same map

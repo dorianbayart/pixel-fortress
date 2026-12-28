@@ -5,16 +5,20 @@ export { handleWindowResize, initializeGame }
 import { isMuted, musicManager, toggleMute } from 'audio'
 import { initCampaign, resetCampaign } from 'campaign'
 import { getTileSize, initMapDimensions } from 'dimensions'
+import { initEffects } from 'effects'
 import { initFogOfWar } from 'fogOfWar'
-import { gameLoop, initGame } from 'game'
+import { initGame } from 'game'
+import { startGameLoop } from 'gameLoop'
 import { init as initI18n } from 'i18n'
 import { initMapEditor } from 'map-editor'
 import { initHomeMenu } from 'menu'
+import { initCampaignDisplay } from 'objectivesPanel'
 import { initLevelStats, loadGameStats } from 'playerStats'
 import { app, containers, initCanvases, resizeCanvases } from 'renderer'
 import { resetNarratives } from 'narrative'
 import { loadSprites } from 'sprites'
 import gameState from 'state'
+import { prepareTerrain } from 'terrainSprites'
 import { initUI, showDebugMessage } from 'ui'
 import { viewportChange } from 'viewport'
 
@@ -39,6 +43,10 @@ async function initializeGame() {
 
   // Initialize map editor
   initMapEditor()
+
+  // Display what happens in the simulation
+  initEffects()
+  initCampaignDisplay()
 
   // Get audio toggle button
   const audioToggleButton = document.getElementById('audioToggleButton')
@@ -212,6 +220,7 @@ async function initializeGame() {
       // objectives, flags) so nothing bleeds into a subsequent skirmish.
       if (gameState.campaignLevelId) {
         resetCampaign()
+        resetNarratives()
         gameState.customMapId = null
         gameState.campaignLevelId = null
         gameState.pendingCampaignConfig = null
@@ -228,15 +237,17 @@ async function startGame() {
   const ready = await initGame()
 
   if(ready) {
+    await prepareTerrain()
+
     // Perform initial resize
     await handleWindowResize()
     
     // Set initial camera position
     gameState.UI.mouse.setInitialCameraPosition()
     
-    // Initialize fog of war
+    // Initialize the display of the fog of war
     if (gameState.settings.fogOfWar) {
-      await initFogOfWar()
+      initFogOfWar()
     }
     
     showDebugMessage('New map generated !')
@@ -245,7 +256,7 @@ async function startGame() {
     gameState.gameStatus = 'playing'
     
     // Start game loop
-    gameLoop()
+    startGameLoop()
 
     
   } else {

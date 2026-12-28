@@ -58,18 +58,19 @@ When making changes, refer to these core files to understand the game's architec
 - **`js/index.mjs`**: JavaScript entry point that bootstraps the game.
 
 ### Core Game Logic
-- **`js/game.mjs`**: Main game loop (`gameLoop`), simulation step (`tick`), map generation logic, and global game state management.
+- **`js/game.mjs`**: The simulation: creates a game (`initGame`) and advances it by one step (`tick`). No display.
+- **`js/gameLoop.mjs`**: Main loop: runs the ticks due, then draws the frame.
 - **`js/state.mjs`**: Defines the `GameState` class and `EventSystem` - centralized state management with pub/sub pattern for state changes.
 - **`js/simulation.mjs`**: What the simulation uses instead of the clock, `setTimeout()` and `Math.random()`: `getGameTime()`, `after()`, `random()`, `nextUid()`.
 - **`js/actions.mjs`**: Queue of the player's actions, applied at the start of the next tick.
 - **`js/tick.mjs`**: Length of a tick, and how many ticks each frame has to run (`TickPacer`).
 - **`js/init.mjs`**: Game initialization logic.
-- **`js/mapGeneration.mjs`**: Perlin-noise terrain, placement of the two starting tents, path carving, sand/water sprite selection.
+- **`js/mapGeneration.mjs`**: Perlin-noise terrain, placement of the two starting tents, path carving, choice of the sand/water tiles.
 - **`js/maps.mjs`**: Map manifest (`maps/seeds.json`), loading and exporting custom maps (`docs/MAP_FORMAT.md`).
 
 ### Campaign
 - **`js/campaign.mjs`**: Runs a level from `campaigns/*.json`: phases, restrictions, timed AI script.
-- **`js/objectives.mjs`**: Goals of the current phase. **`js/narrative.mjs`**: Story text box.
+- **`js/objectives.mjs`**: Goals of the current phase. **`js/objectivesPanel.mjs`**: Displays them, and the phase banner. **`js/narrative.mjs`**: Story text box.
 - **`js/playerStats.mjs`**: Per-level stats (goal evaluation) and persisted game stats.
 
 ### Entities
@@ -84,15 +85,17 @@ When making changes, refer to these core files to understand the game's architec
 - **`js/menu.mjs`**: Home menu and modal management.
 - **`js/minimap.mjs`**, **`js/map-preview.mjs`**: Minimap (own 2D canvas) and map previews in the menu.
 - **`js/mapEditor.mjs`**: Map editor.
+- **`js/terrainSprites.mjs`**, **`js/unitSprites.mjs`**: Sprite of each tile, unit and building.
 - **`js/terrainBitmaps.mjs`**, **`js/fogBitmaps.mjs`**: Terrain and fog pre-rendered as bitmaps.
+- **`js/fogOfWar.mjs`**: Draws the fog of war.
 - **`js/playerColorFilter.mjs`**: Shader recolouring units and buildings per player (`plans/PLAYER_COLOR_SHADER.md`).
 - **`js/i18n.mjs`**: Translations, `t(key, vars)`. Game strings live in `locales/{en,fr,de,es}.json`: add every new string to all four.
 - **`js/sprites.mjs`**: Sprite loading and management.
-- **`js/particles.mjs`**: Particle effects system.
+- **`js/particles.mjs`**: Particle effects system. **`js/effects.mjs`**: Particles and sounds of what happens in the simulation.
 
 ### Game Systems
 - **`js/pathfinding.mjs`**: Sends path requests to a pool of 1–5 Web Workers. The A* itself is in **`js/worker.mjs`**.
-- **`js/fogOfWar.mjs`**: Fog of war visibility system.
+- **`js/visibility.mjs`**: What each player sees and has explored.
 - **`js/mouse.mjs`**: Mouse/touch input handling.
 - **`js/viewport.mjs`**: Camera and viewport management.
 - **`js/audio.mjs`**: Sound effects and music management.
@@ -112,7 +115,10 @@ When making changes, refer to these core files to understand the game's architec
   - `searchPath()` answers at the start of the next tick (`ANSWER_DELAY_TICKS`), in the order of the requests; the tick waits if a worker is late. Things may have changed in the meantime: check them again after the `await`. `searchPathNow()` is for map generation only.
   - A tick never awaits the code that searches paths (it would wait for itself): start it, and keep a flag if it must not run twice (`isDeciding`, `searchingWorker`).
   - Avoid `Math.sin`, `cos`, `atan2`, `hypot`, `log`, `exp`: their last digit depends on the browser. Map generation still uses `Math.sin` (changing it would change every map), so reproducibility is only checked between Chrome and Node.
-- The simulation modules still import sprites, particles and UI. The tests replace them with stand-ins (`tests/setup.mjs`).
+
+### Simulation and display
+- The simulation (`game`, `actions`, `campaign` and all they import) displays nothing and plays no sound. It must never import a display module: `tests/separation.test.mjs` checks it, and lists the modules of the simulation.
+- To show something new, the simulation only gives facts: plain data on units and buildings (`animation`, `directionX`, `kind`...), or an event (`gameState.events.emit('unit-died', { unit })`). The display listens to it (`effects.mjs` for particles and sounds, `ui.mjs` for messages, `objectivesPanel.mjs` for the campaign) or reads the state after each tick.
 - The interface never changes the game directly: it calls `requestAction()` with plain data (`build`, `upgrade`, `specialize`, `branch`, `sell`; the building is identified by its tile).
 
 ### Analytics
@@ -201,7 +207,8 @@ Tests are located in the `tests/` directory and use `.mjs` extension:
 - Run all tests: `npm run test`
 - Test files follow the pattern `*.test.mjs`
 - `tests/run-all.mjs` lists the active tests
-- `tests/setup.mjs` lets the game modules run under Node: it reads the import map of `play.html`, replaces display and sound modules with stand-ins, and runs the pathfinding workers in the same process. A new display-only module goes in its `STAND_INS` list.
+- `tests/setup.mjs` lets the game modules run under Node: it reads the import map of `play.html`, replaces PixiJS with a stand-in, and runs the pathfinding workers in the same process.
+- `tests/separation.test.mjs` checks that the simulation does not depend on the display
 - `tests/gameplay.test.mjs` plays the real game tick by tick (AI, units, buildings): put regression tests for gameplay bugs there
 
 ## Known Issues
