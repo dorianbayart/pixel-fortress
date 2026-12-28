@@ -6,10 +6,11 @@ import { Building } from 'building'
 import CONSTANTS from 'constants'
 import gameState, { EventSystem } from 'state'
 import { getMapDimensions } from 'dimensions'
-import { isPositionVisible, isPositionExplored } from 'fogOfWar'
 import { Archer, EliteWarrior, GoldMiner, HeavyInfantry, LumberjackWorker, Mage, Peon, PeonSoldier, QuarryMiner, Soldier, WaterCarrier, WorkerUnit } from 'unit'
 import { searchPath } from 'pathfinding'
+import { after, getGameTime, random } from 'simulation'
 import { distance } from 'utils'
+import { isPositionVisible, isPositionExplored } from 'visibility'
 
 const TERRAIN_TYPES = CONSTANTS.TERRAIN.TYPES
 
@@ -40,17 +41,25 @@ const PlayerType = {
 }
 
 class Player {
-  constructor(type = PlayerType.HUMAN, difficulty = 'medium') {
+  /**
+   * @param {string} type - One of PlayerType
+   * @param {string} difficulty - Level of an AI: 'easy', 'medium' or 'hard'
+   * @param {number} playerCount - Number of players in the game, to share the colours
+   */
+  constructor(type = PlayerType.HUMAN, difficulty = 'medium', playerCount = 2) {
 
     this.type = type
 
+    // 'human', 'ai_1', 'ai_2'... as in the starting positions of the maps
+    const index = this.isHuman() ? 0 : 1 + gameState.aiPlayers.length
+    this.id = this.isHuman() ? 'human' : `ai_${index}`
+
     // Assign a unique player colour by evenly distributing hues around the wheel.
-    // Human gets the chosen base hue; each AI is offset by 360/(aiCount+1) steps.
-    const colorIndex = this.isHuman() ? 0 : 1 + gameState.aiPlayers.length
-    const aiCount = gameState.settings?.aiCount ?? 1
+    // Human gets the chosen base hue; each AI is offset by 360/playerCount steps.
     const baseHue = gameState.settings?.playerHue ?? 180
-    const hueStep = 360 / (aiCount + 1)
-    this.color = hueToHex((baseHue + colorIndex * hueStep) % 360)
+    this.color = hueToHex((baseHue + index * 360 / playerCount) % 360)
+
+    this.isEliminated = false // Whether it has lost its last tent
 
     this.units = []
     this.buildings = []
@@ -96,6 +105,7 @@ class Player {
       gameState.addAiPlayer(this)
       this.difficulty = difficulty
       this.aiBuildingTimer = 0
+      this.isDeciding = false // Whether the AI is choosing its next building (takes a few ticks)
 
       console.log(gameState)
 
@@ -110,8 +120,7 @@ class Player {
       // Pre-calculate resource tile locations for AI
       this.goldTiles = []
       this.rockTiles = []
-      setTimeout(async () => {
-        if(gameState.gameStatus === 'menu') return
+      after(2500, () => {
         const { width: MAP_WIDTH, height: MAP_HEIGHT } = getMapDimensions()
         for (let x = 0; x < MAP_WIDTH; x++) {
           for (let y = 0; y < MAP_HEIGHT; y++) {
@@ -124,7 +133,7 @@ class Player {
             }
           }
         }
-      }, 2500)
+      })
     }
 
     this.events = new EventSystem()
@@ -137,12 +146,7 @@ class Player {
       })
       this.units = []
     }
-    if (this.buildings) {
-      this.buildings.forEach(building => {
-        building.destroy()
-      })
-      this.buildings = []
-    }
+    this.buildings = []
 
     if (this.events) {
       this.events.removeAllListeners()
@@ -171,25 +175,23 @@ class Player {
   }
 
   getEnemies() {
-    if (this._cachedEnemies && (performance.now() - this._lastEnemyCacheUpdateTime < this._enemyCacheInterval)) {
+    if (this._cachedEnemies && (getGameTime() - this._lastEnemyCacheUpdateTime < this._enemyCacheInterval)) {
       return this._cachedEnemies
     }
 
-    const enemies = this.isHuman() ? 
-      [
-        ...gameState.aiPlayers.flatMap(ai => ai.getUnits()),
-        ...gameState.aiPlayers.flatMap(ai => ai.getBuildings())
-      ] : [
-        ...gameState.humanPlayer.getUnits(),
-        ...gameState.humanPlayer.getBuildings()
-      ]
+    // Every player is the enemy of all the others
+    const opponents = gameState.players.filter(player => player !== this)
+    const enemies = [
+      ...opponents.flatMap(player => player.getUnits()),
+      ...opponents.flatMap(player => player.getBuildings())
+    ]
     this._cachedEnemies = enemies
-    this._lastEnemyCacheUpdateTime = performance.now()
+    this._lastEnemyCacheUpdateTime = getGameTime()
     return enemies
   }
 
   getExploredBorderTiles() {
-    if (this._cachedExploredBorderTiles && (performance.now() - this._lastExploredBorderTilesUpdateTime < this._exploredBorderTilesInterval)) {
+    if (this._cachedExploredBorderTiles && (getGameTime() - this._lastExploredBorderTilesUpdateTime < this._exploredBorderTilesInterval)) {
       return this._cachedExploredBorderTiles
     }
 
@@ -227,12 +229,12 @@ class Player {
     }
 
     this._cachedExploredBorderTiles = borderTiles
-    this._lastExploredBorderTilesUpdateTime = performance.now()
+    this._lastExploredBorderTilesUpdateTime = getGameTime()
     return borderTiles
   }
 
   getVisibleEnemies() {
-    const now = performance.now()
+    const now = getGameTime()
     if (this._cachedVisibleEnemies && (now - this._lastVisibleEnemiesCacheTime < CONSTANTS.FOG_OF_WAR.UPDATE_INTERVAL)) {
       return this._cachedVisibleEnemies
     }
@@ -365,6 +367,11 @@ class Player {
 
     let potentialPlacements = []
     const searchRadius = MAP_WIDTH / 2 * 0.80 | 0; // Define a search radius around tents
+    // Rows searched around a tent: as many of them wherever it is, even next to the edge of the map
+    const getRows = (tent) => {
+      const startY = Math.max(0, Math.min(tent.y - searchRadius, MAP_HEIGHT - 1 - 2 * searchRadius))
+      return { startY, endY: Math.min(MAP_HEIGHT - 1, startY + 2 * searchRadius) }
+    }
 
     // Specific search logic based on building type
     switch (buildingType) {
@@ -372,8 +379,7 @@ class Player {
         for (const tent of tents) {
           const startX = Math.max(0, tent.x - searchRadius);
           const endX = Math.min(MAP_WIDTH - 1, tent.x + searchRadius);
-          const startY = 0;
-          const endY = Math.min(MAP_HEIGHT - 1, 2 * searchRadius);
+          const { startY, endY } = getRows(tent);
 
           for (let x = startX; x <= endX; x++) {
             for (let y = startY; y <= endY; y++) {
@@ -399,8 +405,7 @@ class Player {
         for (const tent of tents) {
           const startX = Math.max(0, tent.x - searchRadius);
           const endX = Math.min(MAP_WIDTH - 1, tent.x + searchRadius);
-          const startY = 0;
-          const endY = Math.min(MAP_HEIGHT - 1, 2 * searchRadius);
+          const { startY, endY } = getRows(tent);
 
           for (let x = startX; x <= endX; x++) {
             for (let y = startY; y <= endY; y++) {
@@ -426,8 +431,7 @@ class Player {
         for (const tent of tents) {
           const startX = Math.max(0, tent.x - searchRadius);
           const endX = Math.min(MAP_WIDTH - 1, tent.x + searchRadius);
-          const startY = 0;
-          const endY = Math.min(MAP_HEIGHT - 1, 2 * searchRadius);
+          const { startY, endY } = getRows(tent);
 
           for (let x = startX; x <= endX; x++) {
             for (let y = startY; y <= endY; y++) {
@@ -483,7 +487,7 @@ class Player {
       // For general buildings, return the closest valid placement without pathfinding
       if (potentialPlacements.length > 0) {
         const length = Math.min(5, potentialPlacements.length)
-        return potentialPlacements[Math.floor(Math.random()*length)]
+        return potentialPlacements[Math.floor(random()*length)]
       }
     }
 
@@ -494,7 +498,8 @@ class Player {
    * AI logic to decide the next building type to construct based on difficulty.
    * Combat buildings (Barracks, Archery, etc.) are no longer built directly;
    * instead the AI builds Tents and then calls decideSpecialization() to convert them.
-   * @returns {object|null} - The building type object or null if no building is decided.
+   * A building without any valid spot is skipped, so it never blocks the next ones.
+   * @returns {Promise<{type: object, placement: {x: number, y: number}}|null>} - The building type and its spot, or null if no building is decided.
    */
   async decideNextBuildingType() {
     const buildings = this.getBuildings()
@@ -515,76 +520,78 @@ class Player {
       (b.type === Building.TYPES.TENT && b.canSpecialize)
     ).length
 
-    // Helper to check if AI can afford and if a building type is needed
-    const canBuild = (buildingType, currentCount, targetCount) => {
-      return currentCount < targetCount && this.canAffordBuilding(buildingType)
+    let placement = null // Spot found by the last successful canBuild()
+
+    // Helper to check if a building type is needed, if AI can afford it and if there is a spot for it
+    const canBuild = async (buildingType, currentCount, targetCount) => {
+      if (currentCount >= targetCount || !this.canAffordBuilding(buildingType)) return false
+      placement = await this.findBuildingPlacement(buildingType)
+      return placement !== null
     }
     // Helper to build a combat Tent (for later specialization)
-    const canBuildCombatTent = (targetCapacity) => {
-      return combatCapacity < targetCapacity && this.canAffordBuilding(Building.TYPES.TENT)
-    }
+    const canBuildCombatTent = (targetCapacity) => canBuild(Building.TYPES.TENT, combatCapacity, targetCapacity)
 
     switch (this.difficulty) {
       case 'easy':
         // Simple, sequential priorities
-        if (canBuild(Building.TYPES.LUMBERJACK, lumberjacks, 2) && this.findBuildingPlacement(Building.TYPES.LUMBERJACK)) return Building.TYPES.LUMBERJACK
-        if (canBuild(Building.TYPES.QUARRY, quarries, 1) && this.findBuildingPlacement(Building.TYPES.QUARRY)) return Building.TYPES.QUARRY
-        if (canBuild(Building.TYPES.WELL, wells, 1) && this.findBuildingPlacement(Building.TYPES.WELL)) return Building.TYPES.WELL
-        if (canBuild(Building.TYPES.GOLD_MINE, goldMines, 1) && this.findBuildingPlacement(Building.TYPES.GOLD_MINE)) return Building.TYPES.GOLD_MINE
-        if (canBuild(Building.TYPES.LUMBERJACK, lumberjacks, 3) && this.findBuildingPlacement(Building.TYPES.LUMBERJACK)) return Building.TYPES.LUMBERJACK
-        if (canBuild(Building.TYPES.QUARRY, quarries, 2) && this.findBuildingPlacement(Building.TYPES.QUARRY)) return Building.TYPES.QUARRY
-        if (canBuild(Building.TYPES.WELL, wells, 2) && this.findBuildingPlacement(Building.TYPES.WELL)) return Building.TYPES.WELL
-        if (canBuildCombatTent(1) && this.findBuildingPlacement(Building.TYPES.TENT)) return Building.TYPES.TENT
-        if (canBuild(Building.TYPES.GOLD_MINE, goldMines, 3) && this.findBuildingPlacement(Building.TYPES.GOLD_MINE)) return Building.TYPES.GOLD_MINE
-        if (canBuild(Building.TYPES.LUMBERJACK, lumberjacks, 5) && this.findBuildingPlacement(Building.TYPES.LUMBERJACK)) return Building.TYPES.LUMBERJACK
-        if (canBuild(Building.TYPES.QUARRY, quarries, 4) && this.findBuildingPlacement(Building.TYPES.QUARRY)) return Building.TYPES.QUARRY
-        if (canBuild(Building.TYPES.MARKET, markets, 2) && this.findBuildingPlacement(Building.TYPES.MARKET)) return Building.TYPES.MARKET
-        if (canBuildCombatTent(3) && this.findBuildingPlacement(Building.TYPES.TENT)) return Building.TYPES.TENT
-        if (canBuild(Building.TYPES.WELL, wells, 4) && this.findBuildingPlacement(Building.TYPES.WELL)) return Building.TYPES.WELL
+        if (await canBuild(Building.TYPES.LUMBERJACK, lumberjacks, 2)) return { type: Building.TYPES.LUMBERJACK, placement }
+        if (await canBuild(Building.TYPES.QUARRY, quarries, 1)) return { type: Building.TYPES.QUARRY, placement }
+        if (await canBuild(Building.TYPES.WELL, wells, 1)) return { type: Building.TYPES.WELL, placement }
+        if (await canBuild(Building.TYPES.GOLD_MINE, goldMines, 1)) return { type: Building.TYPES.GOLD_MINE, placement }
+        if (await canBuild(Building.TYPES.LUMBERJACK, lumberjacks, 3)) return { type: Building.TYPES.LUMBERJACK, placement }
+        if (await canBuild(Building.TYPES.QUARRY, quarries, 2)) return { type: Building.TYPES.QUARRY, placement }
+        if (await canBuild(Building.TYPES.WELL, wells, 2)) return { type: Building.TYPES.WELL, placement }
+        if (await canBuildCombatTent(1)) return { type: Building.TYPES.TENT, placement }
+        if (await canBuild(Building.TYPES.GOLD_MINE, goldMines, 3)) return { type: Building.TYPES.GOLD_MINE, placement }
+        if (await canBuild(Building.TYPES.LUMBERJACK, lumberjacks, 5)) return { type: Building.TYPES.LUMBERJACK, placement }
+        if (await canBuild(Building.TYPES.QUARRY, quarries, 4)) return { type: Building.TYPES.QUARRY, placement }
+        if (await canBuild(Building.TYPES.MARKET, markets, 2)) return { type: Building.TYPES.MARKET, placement }
+        if (await canBuildCombatTent(3)) return { type: Building.TYPES.TENT, placement }
+        if (await canBuild(Building.TYPES.WELL, wells, 4)) return { type: Building.TYPES.WELL, placement }
         // Keep building, basic growth
-        if (canBuild(Building.TYPES.LUMBERJACK, lumberjacks, 8) && this.findBuildingPlacement(Building.TYPES.LUMBERJACK)) return Building.TYPES.LUMBERJACK
-        if (canBuild(Building.TYPES.QUARRY, quarries, 7) && this.findBuildingPlacement(Building.TYPES.QUARRY)) return Building.TYPES.QUARRY
-        if (canBuild(Building.TYPES.WELL, wells, 6) && this.findBuildingPlacement(Building.TYPES.WELL)) return Building.TYPES.WELL
-        if (canBuild(Building.TYPES.GOLD_MINE, goldMines, this.goldTiles/4) && this.findBuildingPlacement(Building.TYPES.GOLD_MINE)) return Building.TYPES.GOLD_MINE
-        if (canBuild(Building.TYPES.MARKET, markets, 4) && this.findBuildingPlacement(Building.TYPES.MARKET)) return Building.TYPES.MARKET
-        if (canBuildCombatTent(8) && this.findBuildingPlacement(Building.TYPES.TENT)) return Building.TYPES.TENT
-        if (canBuild(Building.TYPES.TENT, tents, 5) && this.findBuildingPlacement(Building.TYPES.TENT)) return Building.TYPES.TENT
+        if (await canBuild(Building.TYPES.LUMBERJACK, lumberjacks, 8)) return { type: Building.TYPES.LUMBERJACK, placement }
+        if (await canBuild(Building.TYPES.QUARRY, quarries, 7)) return { type: Building.TYPES.QUARRY, placement }
+        if (await canBuild(Building.TYPES.WELL, wells, 6)) return { type: Building.TYPES.WELL, placement }
+        if (await canBuild(Building.TYPES.GOLD_MINE, goldMines, this.goldTiles.length/4)) return { type: Building.TYPES.GOLD_MINE, placement }
+        if (await canBuild(Building.TYPES.MARKET, markets, 4)) return { type: Building.TYPES.MARKET, placement }
+        if (await canBuildCombatTent(8)) return { type: Building.TYPES.TENT, placement }
+        if (await canBuild(Building.TYPES.TENT, tents, 5)) return { type: Building.TYPES.TENT, placement }
         break
 
       case 'medium':
         // First, gather resources
-        if (canBuild(Building.TYPES.LUMBERJACK, lumberjacks, 3) && this.findBuildingPlacement(Building.TYPES.LUMBERJACK)) return Building.TYPES.LUMBERJACK
-        if (canBuild(Building.TYPES.QUARRY, quarries, 3) && this.findBuildingPlacement(Building.TYPES.QUARRY)) return Building.TYPES.QUARRY
-        if (canBuild(Building.TYPES.WELL, wells, 2) && this.findBuildingPlacement(Building.TYPES.WELL)) return Building.TYPES.WELL
-        if (canBuild(Building.TYPES.GOLD_MINE, goldMines, 2) && this.findBuildingPlacement(Building.TYPES.GOLD_MINE)) return Building.TYPES.GOLD_MINE
+        if (await canBuild(Building.TYPES.LUMBERJACK, lumberjacks, 3)) return { type: Building.TYPES.LUMBERJACK, placement }
+        if (await canBuild(Building.TYPES.QUARRY, quarries, 3)) return { type: Building.TYPES.QUARRY, placement }
+        if (await canBuild(Building.TYPES.WELL, wells, 2)) return { type: Building.TYPES.WELL, placement }
+        if (await canBuild(Building.TYPES.GOLD_MINE, goldMines, 2)) return { type: Building.TYPES.GOLD_MINE, placement }
         // Early combat Tent
-        if (canBuildCombatTent(1) && this.findBuildingPlacement(Building.TYPES.TENT)) return Building.TYPES.TENT
+        if (await canBuildCombatTent(1)) return { type: Building.TYPES.TENT, placement }
         // Then grow
-        if (canBuild(Building.TYPES.MARKET, markets, 5) && this.findBuildingPlacement(Building.TYPES.MARKET)) return Building.TYPES.MARKET
-        if (canBuild(Building.TYPES.LUMBERJACK, lumberjacks, 10) && this.findBuildingPlacement(Building.TYPES.LUMBERJACK)) return Building.TYPES.LUMBERJACK
-        if (canBuild(Building.TYPES.QUARRY, quarries, 10) && this.findBuildingPlacement(Building.TYPES.QUARRY)) return Building.TYPES.QUARRY
-        if (canBuild(Building.TYPES.WELL, wells, 6) && this.findBuildingPlacement(Building.TYPES.WELL)) return Building.TYPES.WELL
-        if (canBuild(Building.TYPES.GOLD_MINE, goldMines, this.goldTiles.length/2) && this.findBuildingPlacement(Building.TYPES.GOLD_MINE)) return Building.TYPES.GOLD_MINE
-        if (canBuildCombatTent(12) && this.findBuildingPlacement(Building.TYPES.TENT)) return Building.TYPES.TENT
-        if (canBuild(Building.TYPES.TENT, tents, 10) && this.findBuildingPlacement(Building.TYPES.TENT)) return Building.TYPES.TENT
+        if (await canBuild(Building.TYPES.MARKET, markets, 5)) return { type: Building.TYPES.MARKET, placement }
+        if (await canBuild(Building.TYPES.LUMBERJACK, lumberjacks, 10)) return { type: Building.TYPES.LUMBERJACK, placement }
+        if (await canBuild(Building.TYPES.QUARRY, quarries, 10)) return { type: Building.TYPES.QUARRY, placement }
+        if (await canBuild(Building.TYPES.WELL, wells, 6)) return { type: Building.TYPES.WELL, placement }
+        if (await canBuild(Building.TYPES.GOLD_MINE, goldMines, this.goldTiles.length/2)) return { type: Building.TYPES.GOLD_MINE, placement }
+        if (await canBuildCombatTent(12)) return { type: Building.TYPES.TENT, placement }
+        if (await canBuild(Building.TYPES.TENT, tents, 10)) return { type: Building.TYPES.TENT, placement }
         break
 
       case 'hard':
         // More aggressive resources gathering
-        if (canBuild(Building.TYPES.LUMBERJACK, lumberjacks, 5) && this.findBuildingPlacement(Building.TYPES.LUMBERJACK)) return Building.TYPES.LUMBERJACK
-        if (canBuild(Building.TYPES.QUARRY, quarries, 4) && this.findBuildingPlacement(Building.TYPES.QUARRY)) return Building.TYPES.QUARRY
-        if (canBuild(Building.TYPES.WELL, wells, 3) && this.findBuildingPlacement(Building.TYPES.WELL)) return Building.TYPES.WELL
-        if (canBuild(Building.TYPES.GOLD_MINE, goldMines, 3) && this.findBuildingPlacement(Building.TYPES.GOLD_MINE)) return Building.TYPES.GOLD_MINE
-        if (canBuild(Building.TYPES.MARKET, markets, 2) && this.findBuildingPlacement(Building.TYPES.MARKET)) return Building.TYPES.MARKET
+        if (await canBuild(Building.TYPES.LUMBERJACK, lumberjacks, 5)) return { type: Building.TYPES.LUMBERJACK, placement }
+        if (await canBuild(Building.TYPES.QUARRY, quarries, 4)) return { type: Building.TYPES.QUARRY, placement }
+        if (await canBuild(Building.TYPES.WELL, wells, 3)) return { type: Building.TYPES.WELL, placement }
+        if (await canBuild(Building.TYPES.GOLD_MINE, goldMines, 3)) return { type: Building.TYPES.GOLD_MINE, placement }
+        if (await canBuild(Building.TYPES.MARKET, markets, 2)) return { type: Building.TYPES.MARKET, placement }
         // Build-up with unlimited combat Tents
-        if (canBuild(Building.TYPES.LUMBERJACK, lumberjacks, 12) && this.findBuildingPlacement(Building.TYPES.LUMBERJACK)) return Building.TYPES.LUMBERJACK
-        if (canBuild(Building.TYPES.QUARRY, quarries, 12) && this.findBuildingPlacement(Building.TYPES.QUARRY)) return Building.TYPES.QUARRY
-        if (canBuild(Building.TYPES.WELL, wells, 12) && this.findBuildingPlacement(Building.TYPES.WELL)) return Building.TYPES.WELL
-        if (canBuild(Building.TYPES.GOLD_MINE, goldMines, this.goldTiles.length) && this.findBuildingPlacement(Building.TYPES.GOLD_MINE)) return Building.TYPES.GOLD_MINE
-        if (canBuild(Building.TYPES.MARKET, markets, 5) && this.findBuildingPlacement(Building.TYPES.MARKET)) return Building.TYPES.MARKET
-        if (canBuild(Building.TYPES.TENT, tents, 8) && this.findBuildingPlacement(Building.TYPES.TENT)) return Building.TYPES.TENT
+        if (await canBuild(Building.TYPES.LUMBERJACK, lumberjacks, 12)) return { type: Building.TYPES.LUMBERJACK, placement }
+        if (await canBuild(Building.TYPES.QUARRY, quarries, 12)) return { type: Building.TYPES.QUARRY, placement }
+        if (await canBuild(Building.TYPES.WELL, wells, 12)) return { type: Building.TYPES.WELL, placement }
+        if (await canBuild(Building.TYPES.GOLD_MINE, goldMines, this.goldTiles.length)) return { type: Building.TYPES.GOLD_MINE, placement }
+        if (await canBuild(Building.TYPES.MARKET, markets, 5)) return { type: Building.TYPES.MARKET, placement }
+        if (await canBuild(Building.TYPES.TENT, tents, 8)) return { type: Building.TYPES.TENT, placement }
         // Default: keep building combat Tents indefinitely
-        if (this.canAffordBuilding(Building.TYPES.TENT) && this.findBuildingPlacement(Building.TYPES.TENT)) return Building.TYPES.TENT
+        if (await canBuild(Building.TYPES.TENT, tents, Infinity)) return { type: Building.TYPES.TENT, placement }
         break
     }
 
@@ -649,7 +656,18 @@ class Player {
     return false
   }
 
-  async update(delay) {
+  /** The player has lost its last tent: it is out of the game, with everything it owns. */
+  eliminate() {
+    this.isEliminated = true
+    gameState.events.emit('player-eliminated', { player: this })
+  }
+
+  update(delay) {
+    // Nothing of an eliminated player is left, not even what it was about to produce
+    if (this.isEliminated) {
+      [...this.units, ...this.buildings].forEach(entity => { entity.life = 0 })
+    }
+
     // Update all buildings
     for (let i = 0; i < this.getBuildings().length; i++) {
       this.buildings[i].update(delay)
@@ -675,30 +693,33 @@ class Player {
     this.buildings = this.getBuildings().filter(building => building.life > 0)
 
     // AI building logic (skipped in campaign until enable_normal_ai script action fires)
-    if (!this.isHuman() && !(gameState.settings.gameMode === 'campaign' && !gameState.campaignNormalAiEnabled)) {
+    if (!this.isHuman() && !this.isEliminated && !(gameState.settings.gameMode === 'campaign' && !gameState.campaignNormalAiEnabled)) {
       this.aiBuildingTimer += delay
-      if (this.aiBuildingTimer >= this.aiBuildingCooldown) {
+      if (this.aiBuildingTimer >= this.aiBuildingCooldown && !this.isDeciding) {
         this.aiBuildingTimer -= this.aiBuildingCooldown
 
-        // First try to specialize an existing Tent or Barracks
-        const specialized = this.decideSpecialization()
-
-        if (!specialized) {
-          // Otherwise build a new building
-          const buildingType = await this.decideNextBuildingType()
-
-          if (buildingType) {
-            const placement = await this.findBuildingPlacement(buildingType)
-            if (placement?.x && placement?.y) {
-              const building = this.addBuilding(placement.x, placement.y, buildingType)
-
-              if(building.type === Building.TYPES.MARKET) { // Sell a random resource
-                building.setSellingResource(building.getValidSellingResources()[Math.random() * building.getValidSellingResources().length | 0])
-              }
-            }
-          }
-        }
+        // First try to specialize an existing Tent or Barracks, otherwise build a new building
+        if (!this.decideSpecialization()) this.buildNextBuilding()
       }
+    }
+  }
+
+  /**
+   * Let the AI choose its next building and build it.
+   * The simulation goes on in the meantime: the choice waits for paths, which come a few ticks later.
+   */
+  async buildNextBuilding() {
+    this.isDeciding = true
+    const decision = await this.decideNextBuildingType().finally(() => { this.isDeciding = false })
+
+    if (!decision || this.isEliminated) return
+    const { type, placement } = decision
+    if (gameState.map[placement.x][placement.y].building) return // The spot has been taken in the meantime
+
+    const building = this.addBuilding(placement.x, placement.y, type)
+    if(building.type === Building.TYPES.MARKET) { // Sell a random resource
+      const resources = building.getValidSellingResources()
+      building.setSellingResource(resources[random() * resources.length | 0])
     }
   }
 

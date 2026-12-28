@@ -27,7 +27,7 @@
 export {
   generateMap,
   testTentPositionPair,
-  findValidTentPositions,
+  findStartingSpots,
   carveClearing,
   carvePathBetweenPositions,
   checkNearbyTerrain,
@@ -41,7 +41,8 @@ export {
 import { Building } from 'building'
 import CONSTANTS from 'constants'
 import { getMapDimensions } from 'dimensions'
-import { clearPathCache, searchPath, updateMapInWorker } from 'pathfinding'
+import { clearPathCache, searchPathNow, updateMapInWorker } from 'pathfinding'
+import { random, seedRandom } from 'simulation'
 import gameState from 'state'
 import { PerlinNoise } from 'utils'
 
@@ -62,6 +63,9 @@ const generateMap = async () => {
   // Create the map structure
   gameState.map = new Array(MAP_WIDTH).fill(null).map(() => new Array(MAP_HEIGHT).fill(null))
   gameState.mapSeed  = gameState.mapSeed ?? Math.floor(Math.random() * (CONSTANTS.SEED.MAX + 1))
+
+  // The same map always gives the same game
+  seedRandom(gameState.mapSeed)
 
   const noise = new PerlinNoise(gameState.mapSeed)
 
@@ -97,7 +101,7 @@ const generateMap = async () => {
             uid: y * MAP_WIDTH + x,
             type: terrainType.type,
             weight: terrainType.weight,
-            resource: Math.floor(Math.random() * 15) + 25 // 25-40 resources
+            resource: Math.floor(random() * 15) + 25 // 25-40 resources
           }
         } else {
           gameState.map[x][y] = {
@@ -123,7 +127,7 @@ const testTentPositionPair = async (x1, y1, x2, y2) => {
   const { width: MAP_WIDTH, height: MAP_HEIGHT } = getMapDimensions()
 
   // Search for path (test natural terrain without modifications)
-  const path = await searchPath(x1, y1, x2, y2)
+  const path = await searchPathNow(x1, y1, x2, y2)
   const pathLength = path?.length || 0
   const weight = path?.reduce((p, c) => p + c.weight, 0) || Infinity
   const maxWeight = 3 * (MAP_WIDTH + MAP_HEIGHT)
@@ -136,67 +140,71 @@ const testTentPositionPair = async (x1, y1, x2, y2) => {
   }
 }
 
-/**
- * Find valid tent positions by trying multiple candidate locations
- * Tests all combinations and returns the one with the longest valid path
- * @returns {Promise<{humanX: number, humanY: number, aiX: number, aiY: number, pathLength: number} | null>}
- */
-const findValidTentPositions = async () => {
+// Spots tried for the first tent of each player (the human, then the AIs), for each number of
+// players. In twentieths of the width and height of the map; the first ones are used when a path
+// has to be carved.
+const topLeft = [[1, 1], [5, 1], [1, 5], [5, 5]]
+const topRight = topLeft.map(([x, y]) => [20 - x, y])
+const bottomLeft = topLeft.map(([x, y]) => [x, 20 - y])
+const bottomRight = topLeft.map(([x, y]) => [20 - x, 20 - y])
+const STARTING_ZONES = {
+  2: [[10, 5, 15, 4, 16].map(x => [x, 19]), [10, 5, 15, 4, 16].map(x => [x, 1])],
+  3: [[[10, 19], [8, 19], [12, 19], [10, 16]], topLeft, topRight],
+  4: [bottomLeft, topLeft, topRight, bottomRight]
+}
+
+/** Spots of each player, in tiles */
+const getStartingZones = (playerCount) => {
   const { width: MAP_WIDTH, height: MAP_HEIGHT } = getMapDimensions()
+  return STARTING_ZONES[playerCount].map(spots => spots.map(([x, y]) => ({
+    x: Math.floor(MAP_WIDTH * x / 20),
+    y: Math.floor(MAP_HEIGHT * y / 20)
+  })))
+}
 
-  // Fixed Y positions using the original ratios
-  const humanY = Math.floor(MAP_HEIGHT * 19 / 20)
-  const aiY = Math.floor(MAP_HEIGHT / 20)
-
-  // X positions to try (center, left quarter, right quarter, far left, far right)
-  const xPositions = [
-    Math.floor(MAP_WIDTH / 2),           // Center
-    Math.floor(MAP_WIDTH / 4),           // Left quarter
-    Math.floor(MAP_WIDTH * 3 / 4),       // Right quarter
-    Math.floor(MAP_WIDTH / 5),           // Far left
-    Math.floor(MAP_WIDTH * 4 / 5),       // Far right
-  ]
-
-  // Generate all combinations of positions
-  const candidates = []
-  for (const humanX of xPositions) {
-    for (const aiX of xPositions) {
-      candidates.push({ humanX, humanY, aiX, aiY })
-    }
-  }
-
-  // Update pathfinding worker once before testing
+/**
+ * Find where to place the first tent of each player, without changing the map: each player must
+ * have a path to all the others. Of all the possibilities, takes the one where the two closest
+ * players are the farthest from each other.
+ * @param {number} playerCount - Number of players (2 to 4)
+ * @returns {Promise<Array<{x: number, y: number}> | null>} The spot of each player, null if there is none
+ */
+const findStartingSpots = async (playerCount) => {
+  const zones = getStartingZones(playerCount)
   updateMapInWorker()
 
-  let bestCandidate = null
-  let longestPathLength = 0
-
-  // Test all candidates and keep track of the best one (longest path)
-  for (let i = 0; i < candidates.length; i++) {
-    const candidate = candidates[i]
-    const { humanX, humanY, aiX, aiY } = candidate
-
-    const result = await testTentPositionPair(humanX, humanY, aiX, aiY)
-
-    if (result.valid && result.pathLength > longestPathLength) {
-      longestPathLength = result.pathLength
-      bestCandidate = {
-        humanX,
-        humanY,
-        aiX,
-        aiY,
-        pathLength: result.pathLength,
-        pathWeight: result.weight
+  // Length of the path between two spots of two players: lengths[player][other][spot][otherSpot]
+  const lengths = zones.map(() => [])
+  for (let player = 0; player < playerCount; player++) {
+    for (let other = player + 1; other < playerCount; other++) {
+      lengths[player][other] = await Promise.all(zones[player].map(from => Promise.all(zones[other].map(async to => {
+        const { valid, pathLength } = await testTentPositionPair(from.x, from.y, to.x, to.y)
+        return valid ? pathLength : 0
+      }))))
+      if (!lengths[player][other].flat().some(Boolean)) {
+        console.log('No naturally valid tent positions found in any combination')
+        return null
       }
     }
   }
 
-  if (bestCandidate) {
-    return bestCandidate
+  let best = null
+  let bestDistance = 0
+  const choose = (chosen, shortest) => { // chosen: index of the spot of each player already placed
+    const player = chosen.length
+    if (shortest <= bestDistance) return
+    if (player === playerCount) {
+      best = chosen
+      bestDistance = shortest
+      return
+    }
+    zones[player].forEach((_, spot) => {
+      choose([...chosen, spot], Math.min(shortest, ...chosen.map((otherSpot, other) => lengths[other][player][otherSpot][spot])))
+    })
   }
+  choose([], Infinity)
 
-  console.log('No naturally valid tent positions found in any combination')
-  return null
+  return best && best.map((spot, player) => zones[player][spot])
 }
 
 /**
@@ -329,56 +337,44 @@ const checkNearbyTerrain = (x, y, terrainType) => {
 }
 
 /**
- * Place starting tents for human and AI players
+ * Place the first tent of each player
  * Tries to find naturally connected positions, falls back to path carving if allowed.
  *
  * @param {boolean} allowCarving - Whether to allow path carving if no natural positions found
  * @returns {boolean} True if tents were successfully placed with a valid path between them
  */
 const placeTents = async (allowCarving = true) => {
-  const { width: MAP_WIDTH, height: MAP_HEIGHT } = getMapDimensions()
+  const { players } = gameState
+  let spots = await findStartingSpots(players.length)
 
-  // Step 1: Try to find naturally valid positions
-  const positions = await findValidTentPositions()
-
-  if (positions) {
-    // Success! Place tents at the naturally valid positions
-    gameState.humanPlayer.addBuilding(positions.humanX, positions.humanY, Building.TYPES.TENT)
-    gameState.aiPlayers[0].addBuilding(positions.aiX, positions.aiY, Building.TYPES.TENT)
-
-    return true
-  }
-
-  // Step 2: No natural positions found
-  if (!allowCarving) {
+  if (!spots) {
     // Random mode: Don't carve, just return false to try another seed
-    return false
+    if (!allowCarving) return false
+
+    // User specified seed: Carve paths to make it playable
+    spots = getStartingZones(players.length).map(zone => zone[0])
+    if (spots.length === 2) {
+      carvePathBetweenPositions(spots[0].x, spots[0].y, spots[1].x, spots[1].y)
+    } else {
+      // Through the center of the map, so that nobody is on the way of the others
+      const { width: MAP_WIDTH, height: MAP_HEIGHT } = getMapDimensions()
+      spots.forEach(({ x, y }) => carvePathBetweenPositions(Math.floor(MAP_WIDTH / 2), Math.floor(MAP_HEIGHT / 2), x, y))
+    }
+
+    // Update pathfinding and verify
+    updateMapInWorker()
+    const [first, ...others] = spots
+    for (const { x, y } of others) {
+      const path = await searchPathNow(first.x, first.y, x, y)
+      if (!path?.length) {
+        console.error('✗ Path carving failed - this should not happen!')
+        return false
+      }
+    }
   }
 
-  // User specified seed: Carve a path to make it playable
-
-  const humanX = Math.floor(MAP_WIDTH / 2)
-  const humanY = Math.floor(MAP_HEIGHT * 19 / 20)
-  const aiX = Math.floor(MAP_WIDTH / 2)
-  const aiY = Math.floor(MAP_HEIGHT / 20)
-
-  // Carve a path between them (this will create passable terrain)
-  carvePathBetweenPositions(humanX, humanY, aiX, aiY)
-
-  // Update pathfinding and verify
-  updateMapInWorker()
-  const path = await searchPath(humanX, humanY, aiX, aiY)
-
-  if (path?.length > 0) {
-    // Place tents
-    gameState.humanPlayer.addBuilding(humanX, humanY, Building.TYPES.TENT)
-    gameState.aiPlayers[0].addBuilding(aiX, aiY, Building.TYPES.TENT)
-
-    return true
-  }
-
-  console.error('✗ Path carving failed - this should not happen!')
-  return false
+  players.forEach((player, index) => player.addBuilding(spots[index].x, spots[index].y, Building.TYPES.TENT))
+  return true
 }
 
 /**

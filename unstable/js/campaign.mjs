@@ -13,12 +13,9 @@ export {
 
 'use strict'
 
-import { initPhaseGoals, resetGoals, setWaveUnits, showPhaseBanner, setOnPhaseComplete } from 'objectives'
-import { recordLevelComplete, saveGameStats } from 'playerStats'
-import { initNarratives, resetNarratives } from 'narrative'
+import { initPhaseGoals, resetGoals, setWaveUnits, setOnPhaseComplete } from 'objectives'
+import { random } from 'simulation'
 import gameState from 'state'
-import { t } from 'i18n'
-import { showModal } from 'ui'
 
 // ── Internal state ─────────────────────────────────────────────
 
@@ -62,7 +59,6 @@ function initCampaign(levelConfig) {
 
 function resetCampaign() {
   resetGoals()
-  resetNarratives()
   _active = false
   _levelConfig = null
   _currentPhaseIndex = -1
@@ -78,8 +74,8 @@ function resetCampaign() {
 }
 
 /**
- * Called every game loop frame. Evaluates time-based AI script triggers.
- * @param {number} elapsedMs - Milliseconds elapsed since last frame
+ * Called every simulation tick. Evaluates time-based AI script triggers.
+ * @param {number} elapsedMs - Game time elapsed since the last tick (ms)
  */
 function onGameLoop(elapsedMs) {
   if (!_active || !_levelConfig) return
@@ -127,19 +123,11 @@ function _enterPhase(index) {
   // Apply restrictions for this phase
   _applyRestrictions(phase.restrictions || {})
 
-  // Notify UI that building list may have changed
+  // The UI shows the new phase: allowed buildings, banner, story
   gameState.events.emit('campaign-phase-changed', { phaseIndex: index, phase })
 
   // Initialize objectives
   initPhaseGoals(phase.goals || [])
-
-  // Show phase banner (bannerText is an i18n key)
-  if (phase.bannerText) {
-    showPhaseBanner(t(phase.bannerText))
-  }
-
-  // Start narrative sequence for this phase
-  initNarratives(phase.narratives || [])
 
   // Execute on_phase_start AI triggers
   _executePhaseScriptTriggers('on_phase_start', phase.id)
@@ -174,20 +162,7 @@ function _applyRestrictions(restrictions) {
 
 function _onLevelComplete() {
   _active = false
-  resetNarratives()
-  const levelId = _levelConfig?.id
-  showModal(
-    t('campaign.levelComplete'),
-    t('campaign.levelCompleteMsg'),
-    'win',
-    'menu',
-    () => {
-      if (levelId) {
-        recordLevelComplete(levelId)
-        saveGameStats()
-      }
-    }
-  )
+  gameState.gameStatus = 'win'
 }
 
 // ── AI script execution ────────────────────────────────────────
@@ -251,8 +226,8 @@ function _spawnWave(entry) {
     const count = unitDef.count || 1
     for (let i = 0; i < count; i++) {
       // Slightly offset each unit from the tent position
-      const offsetX = spawnX + (Math.random() * 4 - 2) | 0
-      const offsetY = spawnY + (Math.random() * 4 - 2) | 0
+      const offsetX = spawnX + (random() * 4 - 2) | 0
+      const offsetY = spawnY + (random() * 4 - 2) | 0
       const unit = aiPlayer[method](offsetX, offsetY)
       if (unit) {
         // Apply custom HP if specified (boss units)

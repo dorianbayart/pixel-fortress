@@ -68,14 +68,17 @@
   <script type="importmap">
     {
       "imports": {
+        "actions": "./js/actions.mjs",
         "analytics": "./js/analytics.mjs",
         "audio": "./js/audio.mjs",
         "building": "./js/building.mjs",
         "constants": "./js/constants.mjs",
         "dimensions": "./js/dimensions.mjs",
+        "effects": "./js/effects.mjs",
         "fogBitmaps": "./js/fogBitmaps.mjs",
         "fogOfWar": "./js/fogOfWar.mjs",
         "game": "./js/game.mjs",
+        "gameLoop": "./js/gameLoop.mjs",
         "globals": "./js/globals.mjs",
         "init": "./js/init.mjs",
         "mapGeneration": "./js/mapGeneration.mjs",
@@ -94,14 +97,20 @@
         "state": "./js/state.mjs",
         "sprites": "./js/sprites.mjs",
         "terrainBitmaps": "./js/terrainBitmaps.mjs",
+        "terrainSprites": "./js/terrainSprites.mjs",
+        "simulation": "./js/simulation.mjs",
+        "tick": "./js/tick.mjs",
         "i18n": "./js/i18n.mjs",
         "ui": "./js/ui.mjs",
         "unit": "./js/unit.mjs",
+        "unitSprites": "./js/unitSprites.mjs",
         "utils": "./js/utils.mjs",
         "viewport": "./js/viewport.mjs",
+        "visibility": "./js/visibility.mjs",
         "worker": "./js/worker.mjs",
         "campaign": "./js/campaign.mjs",
         "objectives": "./js/objectives.mjs",
+        "objectivesPanel": "./js/objectivesPanel.mjs",
         "narrative": "./js/narrative.mjs",
         "playerStats": "./js/playerStats.mjs",
         "pixijs": "./lib/pixi.min.mjs"
@@ -380,8 +389,8 @@
             <h3 data-i18n="skirmish.aiOpponents">AI Opponents</h3>
             <div class="option-controls">
               <button class="option-btn selected" data-ai-count="1">1</button>
-              <button class="option-btn" data-ai-count="2" disabled>2</button>
-              <button class="option-btn" data-ai-count="3" disabled>3</button>
+              <button class="option-btn" data-ai-count="2">2</button>
+              <button class="option-btn" data-ai-count="3">3</button>
             </div>
           </div>
 

@@ -48,7 +48,7 @@ Converts a Peon into a LumberjackWorker. Must be placed next to trees.
 |------|-------|
 | HP | 150 |
 | Cost | 8 Wood |
-| Max Workers | 1 (upgradable to 2) |
+| Max Workers | 1 (+1 per upgrade) |
 | Upgrade | +25 HP, +1 max worker |
 
 ---
@@ -61,7 +61,7 @@ Converts a Peon into a QuarryMiner. Must be placed on rock.
 | HP | 150 |
 | Cost | 15 Wood |
 | Max Workers | 1 |
-| Upgrade | +25 HP, −10% production time |
+| Upgrade | +25 HP, −10% mining time and peon conversion time |
 
 ---
 
@@ -72,7 +72,7 @@ Converts a Peon into a WaterCarrier. Must be placed next to water.
 |------|-------|
 | HP | 150 |
 | Cost | 8 Wood, 12 Stone |
-| Max Workers | 1 (upgradable to 2) |
+| Max Workers | 1 (+1 per upgrade) |
 | Upgrade | +25 HP, +1 max worker |
 
 ---
@@ -85,7 +85,7 @@ Converts a Peon into a GoldMiner. Must be placed on gold ore.
 | HP | 150 |
 | Cost | 20 Wood, 15 Stone |
 | Max Workers | 1 |
-| Upgrade | +25 HP, −10% production time |
+| Upgrade | +25 HP, −10% mining time and peon conversion time |
 
 ---
 
@@ -133,7 +133,7 @@ Combat buildings are **not built directly** from the build menu. They are obtain
 ```
 
 **Specialization rules:**
-- Specialization transforms the building in place. The new building inherits the current HP of the old one.
+- Specialization transforms the building in place. It keeps its current HP; its max HP becomes the higher of that value and the base HP of the new type.
 - Costs for specialization use the target building's resource cost (to be balanced post-implementation).
 - Barracks can be further specialized into Armory or Citadel (both are dead-ends: upgrade only).
 - Archery, Arcana, Armory, and Citadel can only be upgraded, not specialized further.
@@ -146,7 +146,7 @@ Trains Soldiers. Obtained by specializing a non-initial Tent.
 
 | Stat | Value |
 |------|-------|
-| HP | 50 (+ Tent's current HP inherited) |
+| Base HP | 50 (keeps the Tent's current HP) |
 | Specialization Cost | 15 Wood, 10 Water, 5 Gold *(placeholder — to be balanced)* |
 | Produces | Soldier (every 12s) |
 | Upgrade | +50 HP, −10% production time |
@@ -159,7 +159,7 @@ Trains Archers. Obtained by specializing a non-initial Tent.
 
 | Stat | Value |
 |------|-------|
-| HP | 100 (+ Tent's current HP inherited) |
+| Base HP | 100 (keeps the Tent's current HP) |
 | Specialization Cost | 20 Wood, 10 Stone, 15 Water, 10 Gold *(placeholder)* |
 | Produces | Archer (every 16s) |
 | Upgrade | +50 HP, −10% production time |
@@ -171,7 +171,7 @@ Trains Mages. Obtained by specializing a non-initial Tent.
 
 | Stat | Value |
 |------|-------|
-| HP | 120 (+ Tent's current HP inherited) |
+| Base HP | 120 (keeps the Tent's current HP) |
 | Specialization Cost | 20 Wood, 15 Stone, 10 Water, 25 Gold *(placeholder)* |
 | Produces | Mage (every 20s) |
 | Upgrade | +50 HP, −10% production time |
@@ -183,7 +183,7 @@ Trains Heavy Infantry. Obtained by specializing a Barracks.
 
 | Stat | Value |
 |------|-------|
-| HP | 150 (+ Barracks' current HP inherited) |
+| Base HP | 150 (keeps the Barracks's current HP) |
 | Specialization Cost | 25 Wood, 20 Water, 10 Money, 20 Gold *(placeholder)* |
 | Produces | Heavy Infantry (every 20s) |
 | Upgrade | +75 HP, −10% production time |
@@ -195,7 +195,7 @@ Trains Elite Warriors. Obtained by specializing a Barracks.
 
 | Stat | Value |
 |------|-------|
-| HP | 250 (+ Barracks' current HP inherited) |
+| Base HP | 250 (keeps the Barracks's current HP) |
 | Specialization Cost | 40 Wood, 40 Water, 20 Money, 50 Gold *(placeholder)* |
 | Produces | Elite Warrior (every 30s) |
 | Upgrade | +100 HP, −10% production time |
@@ -228,7 +228,7 @@ Balanced — all-around stats. Upgraded from Tower.
 | Attack Damage | 8 | +4 |
 | Attack Range | 6 tiles | +1 tile |
 | Attack Cooldown | 1200 ms (0.83 atk/s) | −10% |
-| **Upgrade Cost** | 50 Wood, 60 Stone, 20 Gold → then 30 Wood, 40 Stone, 20 Gold | |
+| **Upgrade Cost** | 50 Wood, 60 Stone, 20 Gold → then 30 Wood, 40 Stone, 20 Gold × level reached | |
 
 > DPS = 8 / 1.2s ≈ **6.7 damage/s**
 
@@ -243,7 +243,7 @@ Fast attacks, short range, lower damage. Upgraded from Tower.
 | Attack Damage | 3 | +2 |
 | Attack Range | 3 tiles | +0.5 tile |
 | Attack Cooldown | 500 ms (2 atk/s) | −15% |
-| **Upgrade Cost** | 40 Wood, 30 Stone, 20 Gold → then 20 Wood, 20 Stone, 15 Gold | |
+| **Upgrade Cost** | 40 Wood, 30 Stone, 20 Gold → then 20 Wood, 20 Stone, 15 Gold × level reached | |
 
 > DPS = 3 / 0.5s = **6.0 damage/s**
 
@@ -258,7 +258,7 @@ Slow but hits hard at extreme range. Upgraded from Tower.
 | Attack Damage | 25 | +10 |
 | Attack Range | 10 tiles | +2 tiles |
 | Attack Cooldown | 4000 ms (0.25 atk/s) | −5% |
-| **Upgrade Cost** | 30 Wood, 80 Stone, 40 Gold → then 20 Wood, 60 Stone, 30 Gold | |
+| **Upgrade Cost** | 30 Wood, 80 Stone, 40 Gold → then 20 Wood, 60 Stone, 30 Gold × level reached | |
 
 > DPS = 25 / 4s = **6.25 damage/s**
 
@@ -267,7 +267,7 @@ Slow but hits hard at extreme range. Upgraded from Tower.
 ## Units
 
 All speeds are in tiles/second. Ranges are in tiles (1 tile = 16px).
-Melee damage is applied continuously while in range; ranged damage is per projectile.
+Melee units strike once per second while in range; ranged damage is per projectile.
 
 ### Worker Units
 
@@ -304,7 +304,7 @@ A Peon pressed into combat service. Weakest fighter.
 | Attack | 1 (melee) |
 | Attack Range | 0.75 tiles |
 | Speed | 1 tile/s |
-| Produced by | — (converted in emergencies) |
+| Produced by | Any Peon no building needs (idle for more than 75 ms) |
 
 ---
 
@@ -314,7 +314,7 @@ Standard melee fighter. Good balance of cost and effectiveness.
 | Stat | Value |
 |------|-------|
 | HP | 12 |
-| Attack | 5 (melee, continuous) |
+| Attack | 5 (melee, one strike per second) |
 | Attack Range | 0.75 tiles |
 | Speed | 0.925 tile/s |
 | Produced by | Barracks (12s) |
@@ -327,7 +327,7 @@ High durability tank. Slow but very hard to kill.
 | Stat | Value |
 |------|-------|
 | HP | 40 |
-| Attack | 5 (melee, continuous) |
+| Attack | 5 (melee, one strike per second) |
 | Attack Range | 0.5 tiles (shorter than other melee) |
 | Speed | 0.8 tile/s |
 | Produced by | Armory (20s) |
@@ -340,7 +340,7 @@ High attack power. Best melee damage output.
 | Stat | Value |
 |------|-------|
 | HP | 25 |
-| Attack | 12 (melee, continuous) |
+| Attack | 12 (melee, one strike per second) |
 | Attack Range | 0.75 tiles |
 | Speed | 0.85 tile/s |
 | Produced by | Citadel (30s) |
@@ -385,7 +385,7 @@ Combat units gain experience from kills and can level up:
 
 - **Kills** grant +5 XP per kill
 - **Level up** at `level × 10` XP
-- **Per level:** +20% attack, +10% HP, XP resets to 0
+- **Per level:** +20% attack, +10% current HP, +10% max HP, XP resets to 0
 
 ---
 
@@ -402,7 +402,9 @@ Combat units gain experience from kills and can level up:
 
 ### Buildings — Cost Summary
 
-> **Cost scaling:** Resource buildings (Wood Hut, Quarry, Well, Gold Mine), Tower, and Market have their costs increase each time an additional copy is built. Production buildings (Tent, Barracks, Archery, Arcana, Armory, Citadel) always cost the same regardless of how many are built.
+> **Cost scaling:** Every building from the build menu, Tent included, costs +25% of its base price per copy already built (the starting Tent is not counted). Specialization costs never change.
+>
+> **Upgrade cost:** base cost of the building's current type × the level reached (×2 for level 2, ×3 for level 3…). Upgrades have no level limit.
 
 > Combat buildings marked with *(spec.)* are not built directly; they are obtained via specialization.
 
@@ -425,7 +427,7 @@ Combat units gain experience from kills and can level up:
 
 | Unit | HP | Attack | Range | Speed | Atk Cooldown | DPS |
 |------|-----|--------|-------|-------|--------------|-----|
-| Peon | 5 | 1 | 1 tile | 1.0 | continuous | 1.0 |
+| Peon | 5 | — | — | 1.0 | never attacks | — |
 | PeonSoldier | 5 | 1 | 0.75 tile | 1.0 | 1000 ms | 1.0 |
 | Soldier | 12 | 5 | 0.75 tile | 0.925 | 1000 ms | 5.0 |
 | Heavy Infantry | 40 | 5 | 0.5 tile | 0.8 | 1000 ms | 5.0 |

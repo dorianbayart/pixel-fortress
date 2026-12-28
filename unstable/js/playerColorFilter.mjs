@@ -226,6 +226,9 @@ class PlayerColorFilter extends PIXI.Filter {
 
     super({
       glProgram,
+      // By default, PixiJS only filters the part of the sprite that is on the screen:
+      // aPosition would span that part, and the mask would be squeezed into it.
+      clipToViewport: false,
       resources: {
         uMaskSampler:   maskTexture.source,
         colorUniforms:  new PIXI.UniformGroup({

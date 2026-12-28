@@ -27,6 +27,7 @@
     "seedHint": "Leer lassen für zufällige Generierung",
     "gameMode": "Spielmodus",
     "aiOpponents": "KI-Gegner",
+    "aiCountLimited": "Mögliche KI-Gegner auf dieser Karte: {count}",
     "playerColor": "Spielerfarbe",
     "difficultyLabel": "Schwierigkeit",
     "gameSpeed": "Spielgeschwindigkeit",
@@ -106,7 +107,9 @@
     "gameOver": "Spiel vorbei",
     "gameOverMsg": "Ihr Hauptgebäude wurde zerstört!",
     "win": "Sie haben gewonnen!",
-    "winMsg": "Sie haben das Hauptgebäude Ihres Gegners zerstört! Glückwunsch!"
+    "winMsg": "Sie haben das Hauptgebäude Ihres Gegners zerstört! Glückwunsch!",
+    "winSeveralMsg": "Sie haben das letzte Zelt aller Ihrer Gegner zerstört! Glückwunsch!",
+    "aiEliminated": "KI {number} wurde besiegt!"
   },
   "campaign": {
     "title": "Kampagne",

@@ -27,6 +27,7 @@
     "seedHint": "Laisser vide pour une génération aléatoire",
     "gameMode": "Mode de jeu",
     "aiOpponents": "Adversaires IA",
+    "aiCountLimited": "Nombre d'IA possible sur cette carte : {count}",
     "playerColor": "Couleur du joueur",
     "difficultyLabel": "Difficulté",
     "gameSpeed": "Vitesse de jeu",
@@ -106,7 +107,9 @@
     "gameOver": "Partie terminée",
     "gameOverMsg": "Votre bâtiment principal a été détruit !",
     "win": "Victoire !",
-    "winMsg": "Vous avez détruit le bâtiment principal de votre adversaire ! Félicitations !"
+    "winMsg": "Vous avez détruit le bâtiment principal de votre adversaire ! Félicitations !",
+    "winSeveralMsg": "Vous avez détruit la dernière tente de tous vos adversaires ! Félicitations !",
+    "aiEliminated": "L'IA {number} est éliminée !"
   },
   "campaign": {
     "title": "Campagne",

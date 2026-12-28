@@ -7,17 +7,16 @@ export {
 import { Building } from 'building'
 import CONSTANTS from 'constants'
 import { getMapDimensions, getTileSize } from 'dimensions'
-import { updateSprite } from 'game'
-import { ParticleEffect, createParticleEmitter } from 'particles'
 import { searchPath, updateMapInWorker } from 'pathfinding'
 import { FireballProjectile, Projectile } from 'projectile'
-import { indicatorMap, removeProgressIndicator } from 'renderer'
-import { UNIT_SPRITE_SIZE, unitsSprites, unitsSpritesDescription } from 'sprites'
+import { after, getGameTime, getTick, nextUid, random } from 'simulation'
 import gameState from 'state'
 import { distance } from 'utils'
 
 const PI = CONSTANTS.MATH.PI
 const TENT_REEVALUATION_COOLDOWN = CONSTANTS.UNITS.TENT_REEVALUATION_COOLDOWN
+const SEARCHES_PER_TURN = 20 // Units of an army that search a new target at the same tick
+const MAX_SEARCH_TURNS = 10 // Ticks between two turns of a unit, at most
 const TERRAIN_TYPES = CONSTANTS.TERRAIN.TYPES
 
 /**
@@ -74,7 +73,7 @@ Unit (base class)
  * Base Unit class for all game units
  * Handles common unit behaviors including:
  * - Movement and pathfinding
- * - Sprite animation and direction
+ * - What it does and the direction it goes, for the display (see unitSprites.mjs)
  * - Task management
  * - Basic unit properties (health, speed, etc.)
  * 
@@ -93,15 +92,21 @@ class Unit {
     this.owner = owner
 
     // Position and movement
-    this.uid = Math.random() * 1000000 | 0
+    this.uid = nextUid()
     this.x = x * SPRITE_SIZE | 0
     this.y = y * SPRITE_SIZE | 0
+    this.previousX = this.x // Position at the previous tick, to draw smooth movements
+    this.previousY = this.y
     this.currentNode = { x: this.x/SPRITE_SIZE, y: this.y/SPRITE_SIZE }
     this.nextNode = { x: this.x/SPRITE_SIZE, y: this.y/SPRITE_SIZE }
     this.nextNextNode = { x: this.x/SPRITE_SIZE, y: this.y/SPRITE_SIZE }
     this.angle = -PI/2
     this.visible = true
-    this.walkParticleTimer = 0
+
+    // What the display needs to choose a sprite
+    this.animation = 'static' // 'static', 'walk', 'attack' or 'lumberjack'
+    this.directionX = null // Direction of the last move, null if it never moved
+    this.directionY = null
 
     // Tasks management
     this.task = 'idle'
@@ -111,9 +116,8 @@ class Unit {
     this.goal = null
     
     // Timing
-    this.spriteTimer = 0
     this.lastMoveUpdate = 0
-    this.lastPathUpdate = 0
+    this.lastPathUpdate = -Infinity
     
     // Unit properties (to be set by subclasses)
     this.range = null
@@ -122,7 +126,6 @@ class Unit {
     this.speed = null
     this.attack = null
     this.spriteName = null
-    this.sprite = null
     this.visibilityRange = getTileSize() * 5
 
     // Progress indicator properties
@@ -137,11 +140,6 @@ class Unit {
   async destroy() {
     this.path = null
     this.goal = null
-    this.sprite = null
-    
-    if (indicatorMap?.has(this.uid)) {
-      removeProgressIndicator(this.uid)
-    }
   }
 
   /**
@@ -149,20 +147,15 @@ class Unit {
    * @param {number} delay - Time elapsed since last update (ms)
    */
   async update(delay) {
-    const time = performance.now() | 0
+    const time = getGameTime()
+    this.previousX = this.x
+    this.previousY = this.y
     this.timeSinceLastTask += delay
 
     if(this.life <= 0) {
       // Cleanup unit
       this.destroy()
-
-      // Create death particles
-      createParticleEmitter(ParticleEffect.UNIT_DEATH, {
-        x: this.x + getTileSize()/2,
-        y: this.y + getTileSize()/2,
-        duration: 1000
-      })
-      
+      gameState.events.emit('unit-died', { unit: this })
       return
     }
 
@@ -348,7 +341,7 @@ class Unit {
     }
 
     this.lastMoveUpdate = time
-    this.move(Math.min(delay, 40))
+    this.move(delay)
   }
 
   /**
@@ -360,35 +353,9 @@ class Unit {
       // Determine if the goal is a unit or a building and apply damage accordingly
       if (this.goal.life !== undefined) { // It's a unit or building
         this.goal.life -= this.attack * delay / 1000
+        this.goal.lastHitBy = this.owner
       }
-
-      // Add attack particles
-      if (Math.random() < 0.2) { // 20% chance per attack frame
-        const SPRITE_SIZE = getTileSize()
-        let targetX, targetY
-        
-        // Get target position
-        if (this.goal.currentNode) {
-          // Unit target
-          targetX = this.goal.x
-          targetY = this.goal.y
-        } else {
-          // Building target
-          targetX = this.goal.x * SPRITE_SIZE
-          targetY = this.goal.y * SPRITE_SIZE
-        }
-        
-        // Create attack particles
-        createParticleEmitter(ParticleEffect.UNIT_ATTACK, {
-          x: targetX + SPRITE_SIZE/2,
-          y: targetY + SPRITE_SIZE/2,
-          duration: 500,
-          // customProps: {
-          //   targetX: targetX,
-          //   targetY: targetY
-          // }
-        })
-      }
+      gameState.events.emit('target-hit', { target: this.goal, continuous: true })
     }
   }
 
@@ -409,12 +376,15 @@ class Unit {
     const SPRITE_SIZE = getTileSize()
     const devX = ((this.nextNode.x * SPRITE_SIZE - this.x) * 3 + (this.nextNextNode.x * SPRITE_SIZE - this.x)) / 4
     const devY = ((this.nextNode.y * SPRITE_SIZE - this.y) * 3 + (this.nextNextNode.y * SPRITE_SIZE - this.y)) / 4
-    const theta = Math.atan2(devY, devX)
+    const distanceToNode = Math.sqrt(devX * devX + devY * devY)
+    // Not computed with cos() and sin(): their last digit depends on the browser, and so would the game
+    const directionX = distanceToNode === 0 ? 1 : devX / distanceToNode
+    const directionY = distanceToNode === 0 ? 0 : devY / distanceToNode
     const nodeForSpeedFactor = { x: Math.round(this.x / SPRITE_SIZE), y: Math.round(this.y / SPRITE_SIZE) }
     const speedModulation = 1.2 // Used to balance unit walking speed
     const speedFactor = Math.max(1/gameState.map[nodeForSpeedFactor.x][nodeForSpeedFactor.y].weight, 1/8) * speedModulation
-    let vx = this.speed * (delay/1000) * Math.cos(theta) * speedFactor * SPRITE_SIZE
-    let vy = this.speed * (delay/1000) * Math.sin(theta) * speedFactor * SPRITE_SIZE
+    let vx = this.speed * (delay/1000) * directionX * speedFactor * SPRITE_SIZE
+    let vy = this.speed * (delay/1000) * directionY * speedFactor * SPRITE_SIZE
 
     let type = 'static'
     if (this.isAtGoal()) {
@@ -434,80 +404,17 @@ class Unit {
       type = 'walk'
       this.x += vx
       this.y += vy
-      this.theta = theta
+      this.directionX = directionX
+      this.directionY = directionY
 
-      if(Math.hypot(devX, devY) < SPRITE_SIZE/3) {
+      if(distanceToNode < SPRITE_SIZE/3) {
         // we finally are on nextNode now
         this.currentNode.x = this.nextNode.x
         this.currentNode.y = this.nextNode.y
       }
-
-      // Terrain walk particles
-      if (gameState.settings.extraParticles) {
-        this.walkParticleTimer += delay
-        if (this.walkParticleTimer >= 250) {
-          this.walkParticleTimer -= 250
-          const tileX = Math.round(this.x / SPRITE_SIZE)
-          const tileY = Math.round(this.y / SPRITE_SIZE)
-          const tile = gameState.map[tileX]?.[tileY]
-          if (tile) {
-            const walkEffect = {
-              GRASS: ParticleEffect.WALK_GRASS,
-              SAND: ParticleEffect.WALK_SAND,
-              WATER: ParticleEffect.WALK_WATER,
-              TREE: ParticleEffect.WALK_TREE,
-              DEPLETED_TREE: ParticleEffect.WALK_TREE,
-            }[tile.type]
-            if (walkEffect) {
-              createParticleEmitter(walkEffect, {
-                x: this.x + SPRITE_SIZE / 2,
-                y: this.y + SPRITE_SIZE * 0.9,
-                duration: 400
-              })
-            }
-          }
-        }
-      }
     }
 
-    this.sprite = this.updateSprite(type, -this.theta, delay)
-  }
-
-  /**
-   * Update unit sprite based on state and direction
-   * @param {string} type - Sprite type ('static', 'walk', 'attack')
-   * @param {number} theta - Direction angle
-   * @param {number} delay - Time elapsed since last update (ms)
-   * @returns {PIXI.Texture} Updated sprite
-   */
-  updateSprite(type, theta = -PI/2, delay) {
-    if(!unitsSpritesDescription) return
-    const keys = Object.keys(unitsSpritesDescription[this.spriteName][type])
-
-    this.spriteTimer = (this.spriteTimer + delay) % (keys.length * 300)
-    const spriteVar = `_${this.spriteTimer / 300 | 0}`
-
-    try {
-      if(theta > -7*PI/12 && theta < -5*PI/12) {
-        return unitsSprites[this.spriteName][type][spriteVar].s
-      } else if(theta >= -5*PI/12 && theta < -PI/12) {
-        return unitsSprites[this.spriteName][type][spriteVar].se
-      } else if(theta >= -PI/12 && theta < PI/12) {
-        return unitsSprites[this.spriteName][type][spriteVar].e
-      } else if(theta >= PI/12 && theta < 5*PI/12) {
-        return unitsSprites[this.spriteName][type][spriteVar].ne
-      } else if(theta >= 5*PI/12 && theta < 7*PI/12) {
-        return unitsSprites[this.spriteName][type][spriteVar].n
-      } else if(theta >= 7*PI/12 && theta < 11*PI/12) {
-        return unitsSprites[this.spriteName][type][spriteVar].nw
-      } else if(theta >= 11*PI/12 || theta < -11*PI/12) {
-        return unitsSprites[this.spriteName][type][spriteVar].w
-      } else if(theta >= -11*PI/12 && theta < -7*PI/12) {
-        return unitsSprites[this.spriteName][type][spriteVar].sw
-      }
-    } catch {}
-
-    return this.sprite
+    this.animation = type
   }
 }
 
@@ -534,7 +441,7 @@ class WorkerUnit extends Unit {
     this.assignedPath = null // Path assigned by a building
 
     this.timeSinceLastTask = 0
-    this.lastTentReevaluationTime = 0
+    this.lastTentReevaluationTime = -Infinity
     this.nearestTentCache = null
   }
 
@@ -558,7 +465,6 @@ class Peon extends WorkerUnit {
   constructor(x, y, owner) {
     super(x, y, owner)
     this.spriteName = 'human-worker'
-    this.sprite = unitsSprites[this.spriteName]['static']['_0']['s']  
   }
 }
 
@@ -573,7 +479,6 @@ class LumberjackWorker extends WorkerUnit {
   constructor(x, y, owner) {
     super(x, y, owner)
     this.spriteName = 'human-worker'
-    this.sprite = unitsSprites[this.spriteName]['static']['_0']['s']
 
     // Specialized properties
     this.harvestRate = 0.2 // Wood per second
@@ -605,7 +510,7 @@ class LumberjackWorker extends WorkerUnit {
     // If task has changed, clear path to force recalculation
     if(previousTask !== this.task) {
       this.path = null;
-      this.lastPathUpdate = 0; // Force immediate path recalculation
+      this.lastPathUpdate = -Infinity; // Force immediate path recalculation
     }
 
     switch(this.task) {
@@ -710,14 +615,7 @@ class LumberjackWorker extends WorkerUnit {
       // Reduce tree's remaining resources
       tree.resource -= amountToHarvest
 
-      // Add harvest particles (occasionally, not every frame)
-      if (Math.random() < 0.15) { // 15% chance per frame
-        createParticleEmitter(ParticleEffect.WOOD_HARVEST, {
-          x: this.goal.x * getTileSize() + getTileSize() / 2,
-          y: this.goal.y * getTileSize() + getTileSize() / 2,
-          duration: 800
-        })
-      }
+      gameState.events.emit('worker-gathering', { resource: 'wood', x: this.goal.x, y: this.goal.y })
 
       // Check if tree is depleted
       if (tree.resource <= 0) {
@@ -742,8 +640,7 @@ class LumberjackWorker extends WorkerUnit {
     gameState.map[tree.x][tree.y].type = 'DEPLETED_TREE'
     gameState.map[tree.x][tree.y].weight = TERRAIN_TYPES.GRASS.weight
     updateMapInWorker()
-
-    updateSprite(tree.x, tree.y)
+    gameState.events.emit('tree-depleted', { x: tree.x, y: tree.y })
 
     // Clear our assigned tree since it's depleted
     this.assignedTree = null
@@ -783,7 +680,6 @@ class QuarryMiner extends WorkerUnit {
   constructor(x, y, owner) {
     super(x, y, owner)
     this.spriteName = 'human-worker'
-    this.sprite = unitsSprites[this.spriteName]['static']['_0']['s']
 
     // Specialized properties
     this.miningRate = 0.2 // Stone per second
@@ -816,7 +712,7 @@ class QuarryMiner extends WorkerUnit {
     // If task has changed, clear path to force recalculation
     if(previousTask !== this.task) {
       this.path = null
-      this.lastPathUpdate = 0 // Force immediate path recalculation
+      this.lastPathUpdate = -Infinity // Force immediate path recalculation
     }
 
     switch(this.task) {
@@ -855,7 +751,7 @@ class QuarryMiner extends WorkerUnit {
   mine(delay) {
     // Calculate how much to mine
     const amountToMine = Math.min(
-      this.miningRate * delay / 1000,
+      this.miningRate * this.assignedBuilding.miningSpeed * delay / 1000,
       this.maxResources - this.resources
     )
 
@@ -865,21 +761,14 @@ class QuarryMiner extends WorkerUnit {
     // Update progress for indicator
     this.progress = this.resources / this.maxResources
 
-    // Add mining particles (occasionally, not every frame)
-    if (Math.random() < 0.15) { // 15% chance per frame
-      createParticleEmitter(ParticleEffect.STONE_MINE, {
-        x: this.goal.x * getTileSize() + getTileSize() / 2,
-        y: this.goal.y * getTileSize() + getTileSize() / 2,
-        duration: 800
-      })
-    }
+    gameState.events.emit('worker-gathering', { resource: 'stone', x: this.goal.x, y: this.goal.y })
   }
 
   /**
    * Deposit collected resources at quarry building
    */
   async findNearestTent() {
-    const time = performance.now() | 0
+    const time = getGameTime()
 
     // If cached value is still valid, return it
     if (this.nearestTentCache && (time - this.lastTentReevaluationTime < TENT_REEVALUATION_COOLDOWN)) {
@@ -963,7 +852,6 @@ class WaterCarrier extends WorkerUnit {
   constructor(x, y, owner) {
     super(x, y, owner)
     this.spriteName = 'human-worker'
-    this.sprite = unitsSprites[this.spriteName]['static']['_0']['s']
 
     // Specialized properties
     this.collectionRate = 0.2 // Water per second
@@ -994,7 +882,7 @@ class WaterCarrier extends WorkerUnit {
     // If task has changed, clear path to force recalculation
     if(previousTask !== this.task) {
       this.path = null
-      this.lastPathUpdate = 0 // Force immediate path recalculation
+      this.lastPathUpdate = -Infinity // Force immediate path recalculation
     }
 
     switch(this.task) {
@@ -1063,14 +951,7 @@ class WaterCarrier extends WorkerUnit {
     // Update progress for indicator
     this.progress = this.resources / this.maxResources
 
-    // Add collection particles (occasionally)
-    if (Math.random() < 0.15) { // 15% chance per frame
-      createParticleEmitter(ParticleEffect.WATER_COLLECT, {
-        x: this.goal.x * getTileSize() + getTileSize() / 2,
-        y: this.goal.y * getTileSize() + getTileSize() / 2,
-        duration: 800
-      })
-    }
+    gameState.events.emit('worker-gathering', { resource: 'water', x: this.goal.x, y: this.goal.y })
   }
 
   /**
@@ -1078,7 +959,7 @@ class WaterCarrier extends WorkerUnit {
    * @returns {Object|null} The nearest tent or null if none found
    */
   async findNearestTent() {
-    const time = performance.now() | 0
+    const time = getGameTime()
 
     // If cached value is still valid, return it
     if (this.nearestTentCache && (time - this.lastTentReevaluationTime < TENT_REEVALUATION_COOLDOWN)) {
@@ -1156,7 +1037,6 @@ class GoldMiner extends WorkerUnit {
   constructor(x, y, owner) {
     super(x, y, owner)
     this.spriteName = 'human-worker'
-    this.sprite = unitsSprites[this.spriteName]['static']['_0']['s']
 
     // Specialized properties
     this.miningRate = 0.2 // Gold per second
@@ -1189,7 +1069,7 @@ class GoldMiner extends WorkerUnit {
     // If task has changed, clear path to force recalculation
     if(previousTask !== this.task) {
       this.path = null
-      this.lastPathUpdate = 0 // Force immediate path recalculation
+      this.lastPathUpdate = -Infinity // Force immediate path recalculation
     }
 
     switch(this.task) {
@@ -1228,7 +1108,7 @@ class GoldMiner extends WorkerUnit {
   mine(delay) {
     // Calculate how much to mine (gold never gets depleted)
     const amountToMine = Math.min(
-      this.miningRate * delay / 1000,
+      this.miningRate * this.assignedBuilding.miningSpeed * delay / 1000,
       this.maxResources - this.resources
     )
 
@@ -1238,14 +1118,7 @@ class GoldMiner extends WorkerUnit {
     // Update progress for indicator
     this.progress = this.resources / this.maxResources
 
-    // Add mining particles (occasionally, not every frame)
-    if (Math.random() < 0.15) { // 15% chance per frame
-      createParticleEmitter(ParticleEffect.GOLD_SPARKLE, {
-        x: this.goal.x * getTileSize() + getTileSize() / 2,
-        y: this.goal.y * getTileSize() + getTileSize() / 2,
-        duration: 800
-      })
-    }
+    gameState.events.emit('worker-gathering', { resource: 'gold', x: this.goal.x, y: this.goal.y })
   }
 
   /**
@@ -1253,7 +1126,7 @@ class GoldMiner extends WorkerUnit {
    * @returns {Object|null} The nearest tent or null if none found
    */
   async findNearestTent() {
-    const time = performance.now() | 0
+    const time = getGameTime()
 
     // If cached value is still valid, return it
     if (this.nearestTentCache && (time - this.lastTentReevaluationTime < TENT_REEVALUATION_COOLDOWN)) {
@@ -1344,7 +1217,9 @@ class CombatUnit extends Unit {
     this.level = 1
 
     this.task = 'idle' // 'idle', 'attack', 'explore'
-    this.lastExplorationUpdate = 0 // Track when exploration path was last updated
+    this.lastExplorationUpdate = -Infinity // Track when exploration path was last updated
+    this.deadTargetPos = null // Where the last target died, until another one is searched
+    this.isExplorationPlanned = false // Whether a search for a place to explore is planned or running
   }
 
   async handleTasks(delay, time) {
@@ -1352,12 +1227,24 @@ class CombatUnit extends Unit {
 
     // If current goal is dead or invalid, try to find a nearby enemy quickly
     if (this.goal && this.goal.life <= 0) {
-      const deadTargetPos = this.goal.currentNode ?? { x: this.goal.x, y: this.goal.y }
+      this.deadTargetPos = this.goal.currentNode ?? { x: this.goal.x, y: this.goal.y }
       this.goal = null
       this.path = null
+      this.task = 'idle'
+    }
 
+    // Many units may be without a goal at the same tick (their target has died, they have finished
+    // exploring...). In a big army they search in turn, a few at each tick: the game would freeze
+    // while all their paths are calculated
+    if (this.task === 'idle' && !this.goal) {
+      const turns = Math.min(MAX_SEARCH_TURNS, Math.ceil(this.owner.units.length / SEARCHES_PER_TURN))
+      if ((getTick() + this.uid) % turns !== 0) return
+    }
+
+    if (this.deadTargetPos) {
       // Quick scan: find enemies near the dead target without pathfinding
-      const nearbyEnemy = this.findNearbyEnemy(deadTargetPos, 15) // Within 15 tiles
+      const nearbyEnemy = this.findNearbyEnemy(this.deadTargetPos, 15) // Within 15 tiles
+      this.deadTargetPos = null
       if (nearbyEnemy) {
         // Set goal directly, pathfinding will happen in normal update cycle
         this.goal = nearbyEnemy
@@ -1418,19 +1305,23 @@ class CombatUnit extends Unit {
 
         // Add randomized delay (0-1000ms) to spread out exploration pathfinding requests
         // This prevents spikes when many units transition to explore mode simultaneously
-        const explorationDelay = Math.random() * 1000
-        setTimeout(() => {
-          this.findPathToUnexploredTile().then(newExplorePath => {
+        // While it waits, the unit comes back here at every tick: plan one search only
+        if (!this.isExplorationPlanned) {
+          this.isExplorationPlanned = true
+          after(random() * 1000, async () => {
+            // An enemy may have been found in the meantime
+            const newExplorePath = this.goal ? null : await this.findPathToUnexploredTile()
+            this.isExplorationPlanned = false
             if (newExplorePath) {
               this.path = newExplorePath
               this.lastPathUpdate = time
               this.lastExplorationUpdate = time // Track when exploration path was updated
               this.task = 'explore' // Set task to explore
-            } else {
+            } else if (!this.goal) {
               this.task = 'idle' // No enemies and no unexplored areas, remain idle
             }
           })
-        }, explorationDelay)
+        }
       }
     }
 
@@ -1493,6 +1384,7 @@ class CombatUnit extends Unit {
     let path, pathLength = MAP_WIDTH * MAP_HEIGHT
     this.goal = null
     const enemies = this.owner.getVisibleEnemies()
+      .filter(enemy => enemy.life > 0) // The list is only refreshed from time to time: it may hold dead enemies
       //.filter(enemy => distance(this.currentNode, enemy.currentNode ?? { x: enemy.x, y: enemy.y }) < this.visibilityRange * 2) // Only consider enemies within 2x visibility range
       .map(enemy => {
         return { enemy, distance: distance(this.currentNode, enemy.currentNode ?? { x: enemy.x, y: enemy.y }) || 1 }
@@ -1510,10 +1402,9 @@ class CombatUnit extends Unit {
         tempPath = await searchPath(this.nextNextNode?.x ?? (this.nextNode?.x ?? this.currentNode.x), this.nextNextNode?.y ?? (this.nextNode?.y ?? this.currentNode.y), nearestEnemy.x, nearestEnemy.y)
       }
 
-      if (tempPath) {
-        path = tempPath
-        this.goal = nearestEnemy
-      }
+      if (!tempPath) return null // This enemy cannot be reached
+      path = tempPath
+      this.goal = nearestEnemy
 
       if(this.nextNode) return [this.currentNode, this.nextNode, ...path]
       if(this.currentNode) return [this.currentNode, ...path]
@@ -1566,7 +1457,7 @@ class CombatUnit extends Unit {
       }
     }
 
-    if (bestUnexploredTile) {
+    if (bestUnexploredTile && !this.goal) { // An enemy found during the search comes first
       this.goal = bestUnexploredTile
       return shortestPath
     }
@@ -1632,7 +1523,7 @@ class CombatUnit extends Unit {
       this.maxLife = 1
     } else {
       this.life *= 1.1
-      this.maxLife = this.life // Update maxLife when life increases
+      this.maxLife *= 1.1
     }
 
     this.experience = 0
@@ -1664,21 +1555,9 @@ class MeleeUnit extends CombatUnit {
       this.attackTimer -= this.attackCooldown
       if (this.goal?.life > 0) {
         this.goal.life -= this.attack
+        this.goal.lastHitBy = this.owner
 
-        const SPRITE_SIZE = getTileSize()
-        let targetX, targetY
-        if (this.goal.currentNode) {
-          targetX = this.goal.x
-          targetY = this.goal.y
-        } else {
-          targetX = this.goal.x * SPRITE_SIZE
-          targetY = this.goal.y * SPRITE_SIZE
-        }
-        createParticleEmitter(ParticleEffect.UNIT_ATTACK, {
-          x: targetX + SPRITE_SIZE / 2,
-          y: targetY + SPRITE_SIZE / 2,
-          duration: 500,
-        })
+        gameState.events.emit('target-hit', { target: this.goal })
       }
     }
 
@@ -1711,7 +1590,6 @@ class PeonSoldier extends MeleeUnit {
   constructor(x, y, owner) {
     super(x, y, owner)
     this.spriteName = 'human-worker'
-    this.sprite = unitsSprites[this.spriteName]['static']['_0']['s']
     this.life = 5
     this.maxLife = this.life // Set maxLife to match life
     applyGameModeModifiers(this)
@@ -1729,7 +1607,6 @@ class Mage extends RangedUnit {
   constructor(x, y, owner) {
     super(x, y, owner)
     this.spriteName = 'mage'
-    this.sprite = unitsSprites[this.spriteName]['static']['_0']['s']
     this.life = 8
     this.maxLife = this.life // Set maxLife to match life
     applyGameModeModifiers(this)
@@ -1749,7 +1626,7 @@ class Mage extends RangedUnit {
       this.attackTimer -= this.attackCooldown
       if (this.goal?.life > 0) {
         const SPRITE_SIZE = getTileSize()
-        new FireballProjectile(this.x + SPRITE_SIZE / 2, this.y + SPRITE_SIZE / 2, this.goal, this.attack)
+        new FireballProjectile(this.x + SPRITE_SIZE / 2, this.y + SPRITE_SIZE / 2, this.goal, this.attack, this.owner)
       }
     }
     // Credit kill/XP when the target dies (from a previous fireball hit)
@@ -1767,7 +1644,6 @@ class Archer extends RangedUnit {
   constructor(x, y, owner) {
     super(x, y, owner)
     this.spriteName = 'archer'
-    this.sprite = unitsSprites[this.spriteName]['static']['_0']['s']
     this.life = 10
     this.maxLife = this.life
     applyGameModeModifiers(this)
@@ -1788,7 +1664,7 @@ class Archer extends RangedUnit {
       this.attackTimer -= this.attackCooldown
       if (this.goal?.life > 0) {
         const SPRITE_SIZE = getTileSize()
-        new Projectile(this.x + SPRITE_SIZE / 2, this.y + SPRITE_SIZE / 2, this.goal, this.attack)
+        new Projectile(this.x + SPRITE_SIZE / 2, this.y + SPRITE_SIZE / 2, this.goal, this.attack, this.owner)
       }
     }
     // Credit kill/XP when the target dies (from a previous arrow hit)
@@ -1806,7 +1682,6 @@ class Soldier extends MeleeUnit {
   constructor(x, y, owner) {
     super(x, y, owner)
     this.spriteName = 'human-soldier'
-    this.sprite = unitsSprites[this.spriteName]['static']['_0']['s']
     this.life = 12
     this.maxLife = this.life // Set maxLife to match life
     applyGameModeModifiers(this)
@@ -1824,7 +1699,6 @@ class HeavyInfantry extends MeleeUnit {
   constructor(x, y, owner) {
     super(x, y, owner)
     this.spriteName = 'soldier'
-    this.sprite = unitsSprites[this.spriteName]['static']['_0']['s']
     this.life = 40
     this.maxLife = this.life // Set maxLife to match life
     applyGameModeModifiers(this)
@@ -1841,7 +1715,6 @@ class EliteWarrior extends MeleeUnit {
   constructor(x, y, owner) {
     super(x, y, owner)
     this.spriteName = 'warrior'
-    this.sprite = unitsSprites[this.spriteName]['static']['_0']['s']
     this.life = 25
     this.maxLife = this.life // Set maxLife to match life
     applyGameModeModifiers(this)

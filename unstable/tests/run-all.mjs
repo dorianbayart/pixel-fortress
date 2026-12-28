@@ -21,14 +21,12 @@
  * Add/remove test imports here to control which tests run
  */
 
-console.log('Running Pixel Fortress test suite...\n')
-
-// Active tests
 import './utils.test.mjs'
 import './seed.test.mjs'
-
-// Disabled tests
-// import './map-generation.test.mjs'      // Requires Node.js loader for import maps
-// import './playerColorFilter.test.mjs'   // Requires Node.js loader for import maps (imports pixijs)
-
-console.log('\n✓ All tests completed successfully')
+import './playerColorFilter.test.mjs'
+import './worker.test.mjs'
+import './map-generation.test.mjs'
+import './tick.test.mjs'
+import './separation.test.mjs'
+import './gameplay.test.mjs'
+import './ui.test.mjs' // Last: the interface keeps listening to the game

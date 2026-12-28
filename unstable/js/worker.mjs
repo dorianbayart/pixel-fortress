@@ -88,7 +88,7 @@ function aStar(startX, startY, endX, endY) {
   // Check cache first
   const cacheKey = getCacheKey(startX, startY, endX, endY)
   if (pathCache.has(cacheKey)) {
-    return [...pathCache.get(cacheKey)] // Return a copy to prevent modification
+    return pathCache.get(cacheKey)?.slice() ?? null // Return a copy to prevent modification
   }
 
   // Early exit
@@ -111,7 +111,9 @@ function aStar(startX, startY, endX, endY) {
     if (heap.length === 0) return
 
     const result = heap[0]
-    heap[0] = heap.pop()
+    const last = heap.pop()
+    if (heap.length === 0) return result // It was the only node: putting it back would never empty the heap
+    heap[0] = last
     let current = 0
 
     while (true) {
@@ -202,6 +204,7 @@ function aStar(startX, startY, endX, endY) {
     }
   }
 
+  pathCache.set(cacheKey, null) // The whole map has been searched for nothing: remember it
   return null // no path found
 }
 

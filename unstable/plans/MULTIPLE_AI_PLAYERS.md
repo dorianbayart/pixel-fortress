@@ -1,5 +1,7 @@
 # Multiple AI Players Support
 
+> **Status:** done, with 1 to 3 AIs. This is the original plan, kept for the reasoning; the code differs in places: tents go to the corners of the map rather than on a circle (`STARTING_ZONES` in `js/mapGeneration.mjs`), colours are hues spread evenly around the wheel, each AI has its own fog of war, and an eliminated player loses everything it owns. See "Players" in `CLAUDE.md`. Not done: more than 3 AIs, alliances, one difficulty per AI.
+
 ## Goal
 Extend the game from supporting only 1 AI opponent to supporting unlimited AI players (2-10+ AI opponents).
 

@@ -5,16 +5,20 @@ export { handleWindowResize, initializeGame }
 import { isMuted, musicManager, toggleMute } from 'audio'
 import { initCampaign, resetCampaign } from 'campaign'
 import { getTileSize, initMapDimensions } from 'dimensions'
+import { initEffects } from 'effects'
 import { initFogOfWar } from 'fogOfWar'
-import { gameLoop, initGame } from 'game'
+import { initGame } from 'game'
+import { startGameLoop } from 'gameLoop'
 import { init as initI18n } from 'i18n'
 import { initMapEditor } from 'map-editor'
 import { initHomeMenu } from 'menu'
+import { initCampaignDisplay } from 'objectivesPanel'
 import { initLevelStats, loadGameStats } from 'playerStats'
 import { app, containers, initCanvases, resizeCanvases } from 'renderer'
 import { resetNarratives } from 'narrative'
 import { loadSprites } from 'sprites'
 import gameState from 'state'
+import { prepareTerrain } from 'terrainSprites'
 import { initUI, showDebugMessage } from 'ui'
 import { viewportChange } from 'viewport'
 
@@ -39,6 +43,10 @@ async function initializeGame() {
 
   // Initialize map editor
   initMapEditor()
+
+  // Display what happens in the simulation
+  initEffects()
+  initCampaignDisplay()
 
   // Get audio toggle button
   const audioToggleButton = document.getElementById('audioToggleButton')
@@ -161,23 +169,22 @@ async function initializeGame() {
         // Wait for essential assets to load
         await Promise.all([assetsPromise, fontPromise])
 
+        // Campaign: get the level before the game starts, so that it applies from the first tick
+        let campaignConfig = null
+        if (gameState.settings.gameMode === 'campaign' && gameState.campaignLevelId) {
+          // First launch: pre-fetched by menu.mjs. Restart after mission failed: re-fetch it
+          campaignConfig = gameState.pendingCampaignConfig
+            ?? await fetch(`campaigns/${gameState.campaignLevelId}.json`).then(r => r.json())
+          gameState.pendingCampaignConfig = null
+        }
+
         // Start game, then initialize campaign and stats (map exists after startGame resolves)
-        startGame().then(async () => {
+        startGame().then(() => {
           const mapWidth = gameState.map?.length || 0
           const mapHeight = gameState.map?.[0]?.length || 0
           initLevelStats(mapWidth * mapHeight)
 
-          if (gameState.settings.gameMode === 'campaign' && gameState.campaignLevelId) {
-            let config = gameState.pendingCampaignConfig
-            if (config) {
-              // First launch: config was pre-fetched by menu.mjs
-              gameState.pendingCampaignConfig = null
-            } else {
-              // Restart after mission failed: re-fetch the level config
-              config = await fetch(`campaigns/${gameState.campaignLevelId}.json`).then(r => r.json())
-            }
-            initCampaign(config)
-          }
+          if (campaignConfig) initCampaign(campaignConfig)
         })
       }, 40)
     } else if (status === 'playing') {
@@ -213,6 +220,7 @@ async function initializeGame() {
       // objectives, flags) so nothing bleeds into a subsequent skirmish.
       if (gameState.campaignLevelId) {
         resetCampaign()
+        resetNarratives()
         gameState.customMapId = null
         gameState.campaignLevelId = null
         gameState.pendingCampaignConfig = null
@@ -229,15 +237,17 @@ async function startGame() {
   const ready = await initGame()
 
   if(ready) {
+    await prepareTerrain()
+
     // Perform initial resize
     await handleWindowResize()
     
     // Set initial camera position
     gameState.UI.mouse.setInitialCameraPosition()
     
-    // Initialize fog of war
+    // Initialize the display of the fog of war
     if (gameState.settings.fogOfWar) {
-      await initFogOfWar()
+      initFogOfWar()
     }
     
     showDebugMessage('New map generated !')
@@ -246,7 +256,7 @@ async function startGame() {
     gameState.gameStatus = 'playing'
     
     // Start game loop
-    gameLoop()
+    startGameLoop()
 
     
   } else {

@@ -2,19 +2,13 @@ export { Arcana, Archery, Building, CombatBuilding, GoldMine, Quarry, Tent, Well
 
 'use strict'
 
-import { playBuildingSound } from 'audio'
 import CONSTANTS from 'constants'
 import { getMapDimensions, getTileSize } from 'dimensions'
-import { t } from 'i18n'
-import { isPositionVisible } from 'fogOfWar'
-import { ParticleEffect, createParticleEmitter } from 'particles'
 import { searchPath, updateMapInWorker } from 'pathfinding'
 import { Player } from 'players'
 import { Projectile } from 'projectile'
-import { indicatorMap, removeProgressIndicator, updateProgressIndicator } from 'renderer'
-import { sprites } from 'sprites'
+import { after, getGameTime, nextUid } from 'simulation'
 import gameState from 'state'
-import { showDebugMessage } from 'ui'
 import { GoldMiner, LumberjackWorker, Peon, QuarryMiner, WaterCarrier } from 'unit'
 import { distance } from 'utils'
 
@@ -425,7 +419,7 @@ class Building {
    * @param {Player} owner - Player who owns this building
    */
   constructor(x, y, color, owner) {
-    this.uid = Math.random() * 1000000 | 0
+    this.uid = nextUid()
     this.x = x
     this.y = y
     this.color = color
@@ -508,7 +502,7 @@ class Building {
 
   /**
    * Morph this building in-place into the target specialization.
-   * Inherits current HP. Replaces type, production behavior, and sprite.
+   * Inherits current HP. Replaces type and production behavior.
    * @param {string} targetTypeName - Key in Building.TYPES (e.g. 'BARRACKS')
    */
   specializeInPlace(targetTypeName) {
@@ -516,7 +510,6 @@ class Building {
     if (!targetType) return
 
     const currentLife = this.life
-    const SPRITE_SIZE = getTileSize()
 
     // Base max-life values per target type
     const baseMaxLifeMap = {
@@ -546,7 +539,6 @@ class Building {
         Building.prototype.update.call(this, delay)
         this.productionTimer += delay
         this.progress = this.productionTimer / this.productionCooldown
-        updateProgressIndicator(this, this.progress)
         if (this.productionTimer >= this.productionCooldown) {
           this.produceWarrior()
           this.productionTimer -= this.productionCooldown
@@ -581,32 +573,6 @@ class Building {
         }
       }
     }
-
-    // Update sprite on the map tile
-    const spriteX = targetType.sprite_coords['cyan'].x
-    const spriteY = targetType.sprite_coords['cyan'].y
-    const buildingSprite = sprites[`tile_${spriteX}_${spriteY}`]
-    gameState.map[this.x][this.y].sprite = buildingSprite
-    gameState.map[this.x][this.y].building = this
-    this.sprite = buildingSprite
-    this.tileX = spriteX
-    this.tileY = spriteY
-
-    createParticleEmitter(ParticleEffect.BUILDING_PLACE, {
-      x: this.x * SPRITE_SIZE + SPRITE_SIZE / 2,
-      y: this.y * SPRITE_SIZE + SPRITE_SIZE / 2,
-      duration: 1500
-    })
-
-    if (this.owner === gameState.humanPlayer) {
-      const specName = targetType.key ? t(`buildings.${targetType.key}.name`) : targetType.name
-      showDebugMessage(t('ui.specializedInto', { name: specName }))
-    }
-
-    // Refresh the info panel if this building is currently selected
-    if (gameState.selectedBuilding === this) {
-      gameState.events.emit('selected-building-changed', this)
-    }
   }
 
   /**
@@ -625,10 +591,7 @@ class Building {
       ([resource, amount]) => (this.owner.resources[resource] || 0) >= amount
     )
     if (!canAfford) {
-      if (this.owner === gameState.humanPlayer) {
-        const costText = Object.entries(costs).map(([r, a]) => `${r}: ${a}`).join(', ')
-        showDebugMessage(t('ui.cannotAffordSpec', { costs: costText }))
-      }
+      gameState.events.emit('action-refused', { reason: 'cannotAffordSpec', costs, player: this.owner })
       return false
     }
 
@@ -663,6 +626,10 @@ class Building {
       }
       if (benefits.productionSpeed) {
         this.productionCooldown *= (1 - benefits.productionSpeed / 100)
+        // Quarry and Gold Mine: their miners get the same bonus
+        if (this.miningSpeed) {
+          this.miningSpeed /= (1 - benefits.productionSpeed / 100)
+        }
       }
       if (benefits.maxWorkers) {
         this.maxWorkers += benefits.maxWorkers
@@ -692,12 +659,6 @@ class Building {
       this.level = nextLevel
       gameState.events.emit('building-upgraded', { building: this, level: this.level, player: this.owner })
 
-      createParticleEmitter(ParticleEffect.BUILDING_PLACE, {
-        x: this.x * getTileSize() + getTileSize()/2,
-        y: this.y * getTileSize() + getTileSize()/2,
-        duration: 1500
-      })
-
       return true
     }
     return false
@@ -710,7 +671,7 @@ class Building {
   async handleBuildingUpgrade() {
     const upgradeCosts = this.getUpgradeCosts()
     if (!upgradeCosts) {
-      showDebugMessage(t('ui.noMoreUpgrades'))
+      gameState.events.emit('action-refused', { reason: 'noMoreUpgrades', player: this.owner })
       return
     }
 
@@ -724,31 +685,11 @@ class Building {
 
       // Apply upgrade benefits
       this.applyUpgrade()
-
-      const upgradedName = this.type.key ? t(`buildings.${this.type.key}.name`) : this.type.name
-      showDebugMessage(t('ui.upgradedToLevel', { name: upgradedName, level: this.level }))
-
-      // Refresh the info panel if this building is currently selected
-      if (gameState.selectedBuilding === this) {
-        gameState.events.emit('selected-building-changed', this)
-      }
     } else {
-      const costText = Object.entries(upgradeCosts)
-        .map(([resource, amount]) => `${resource}: ${amount}`)
-        .join(', ')
-      showDebugMessage(t('ui.cannotAffordUpgrade', { costs: costText }))
+      gameState.events.emit('action-refused', { reason: 'cannotAffordUpgrade', costs: upgradeCosts, player: this.owner })
     }
   }
 
-  /**
-   * Properly cleanup object
-   */
-  async destroy() {
-    if (indicatorMap?.has(this.uid)) {
-      removeProgressIndicator(this.uid)
-    }
-  }
-  
   /**
    * Update building state
    * @param {number} delay - Time elapsed since last update (ms)
@@ -757,38 +698,16 @@ class Building {
     if(this.life <= 0) {
       const tile = gameState.map[this.x][this.y]
 
-      // Save reference to building sprite to destroy it later
-      const buildingSprite = tile.sprite
-
       // Restore original terrain
-      tile.sprite = tile.originalSprite
       tile.type = tile.originalType
       tile.weight = tile.originalWeight
-      tile.back = tile.originalBack
-
-      tile.originalSprite = undefined
       tile.originalType = undefined
       tile.originalWeight = undefined
-      tile.originalBack = undefined
-
-      // Destroy the building sprite after restoration is complete
       tile.building = undefined
-      if (buildingSprite && buildingSprite !== tile.sprite) {
-        buildingSprite.destroy()
-      }
-      // Emit destruction event before cleanup (owner reference still valid)
+
       gameState.events.emit('building-destroyed', { building: this, owner: this.owner })
-      // Cleanup
-      this.destroy()
 
       updateMapInWorker()
-
-      // Create destroyed particles
-      createParticleEmitter(ParticleEffect.UNIT_DEATH, {
-        x: this.x * getTileSize() + getTileSize()/2,
-        y: this.y * getTileSize() + getTileSize()/2,
-        duration: 1000
-      })
 
       return
     }
@@ -798,10 +717,8 @@ class Building {
     const tile = gameState.map[x][y]
 
     // Save original terrain
-    tile.originalSprite = tile.sprite
     tile.originalType = tile.type
     tile.originalWeight = tile.weight
-    tile.originalBack = tile.back
 
     let building
     switch (buildingType) {
@@ -847,26 +764,8 @@ class Building {
     gameState.map[x][y].building = building
     updateMapInWorker()
 
-    const spriteX = building.type.sprite_coords['cyan'].x
-    const spriteY = building.type.sprite_coords['cyan'].y
-    const buildingSprite = sprites[`tile_${spriteX}_${spriteY}`]
-    gameState.map[x][y].sprite = buildingSprite
-    building.sprite = buildingSprite
-    building.tileX = spriteX
-    building.tileY = spriteY
     building.name = building.type.name
 
-    // Add building placement particle effect
-    createParticleEmitter(ParticleEffect.BUILDING_PLACE, {
-      x: x * getTileSize() + getTileSize()/2,
-      y: y * getTileSize() + getTileSize()/2,
-      duration: 1500
-    })
-
-    if(owner === gameState.humanPlayer || isPositionVisible(x, y)) {
-      playBuildingSound()
-    }
-    
     return building
   }
 }
@@ -887,8 +786,63 @@ class WorkerBuilding extends Building {
     this.productionTimer = 0
     this.productionCooldown = 1000 // Small delay to convert a worker
     this.convertingWorker = null
+    this.searchingWorker = false // Whether the paths of possible workers are being searched
   }
-  
+
+  /**
+   * Find a nearby regular worker to convert
+   */
+  async findWorkerToConvert() {
+    if (!this.owner || this.searchingWorker) return
+
+    const regularWorker = this.assignedWorkers.find(unit => unit instanceof Peon)
+    if (regularWorker) {
+      if (distance(regularWorker.currentNode, this) < 2) {
+        this.convertingWorker = regularWorker
+      } else {
+        this.convertingWorker = null
+        this.productionTimer = 0
+      }
+      return
+    }
+
+    // Get all the owner's regular workers, and sort by geometric distance for initial filtering
+    const regularWorkers = this.owner.getUnits()
+      .filter(unit => unit instanceof Peon && unit.task !== 'assigned')
+      .map(worker => ({ worker, dist: distance(worker.currentNode, this) }))
+      .sort((a, b) => a.dist - b.dist)
+      .slice(0, 5) // Consider only the 5 closest peons for pathfinding
+      .map(item => item.worker)
+    if (regularWorkers.length === 0) return
+
+    // One search at a time: otherwise, a second one could call another worker for the same job
+    this.searchingWorker = true
+    const paths = await Promise.all(regularWorkers.map(worker =>
+      searchPath(worker.currentNode.x, worker.currentNode.y, this.x, this.y)
+    ))
+    this.searchingWorker = false
+    if (this.life <= 0) return
+
+    // Find the closest worker, still free
+    let closestWorker = null
+    let closestDistance = Infinity
+    let shortestPath = null
+
+    regularWorkers.forEach((worker, index) => {
+      const path = paths[index]
+      if (path?.length < closestDistance && worker.task !== 'assigned' && worker.life > 0) {
+        closestDistance = path.length
+        shortestPath = path
+        closestWorker = worker
+      }
+    })
+
+    if (closestWorker) {
+      // Move the worker to the building
+      closestWorker.assignPath(shortestPath)
+      this.assignedWorkers.push(closestWorker)
+    }
+  }
 }
 
 /**
@@ -916,8 +870,6 @@ class CombatBuilding extends Building {
     // Update progress for indicator
     this.progress = this.productionTimer / this.productionCooldown
 
-    updateProgressIndicator(this, this.progress)
-    
     // Check if it's time to produce a combat unit
     if (this.productionTimer >= this.productionCooldown) {
       this.produceWarrior()
@@ -993,8 +945,6 @@ class Tent extends WorkerBuilding {
     // Update progress for indicator
     this.progress = this.productionTimer / this.productionCooldown
 
-    updateProgressIndicator(this, this.progress)
-
     // Check if it's time to produce a worker
     if (this.productionTimer >= this.productionCooldown) {
       this.produceWorker()
@@ -1044,7 +994,7 @@ class Lumberjack extends WorkerBuilding {
         this.treeProcessingInProgress = false
         this.treeProcessingQueue = []
 
-        this.lastTreeReevaluationTime = performance.now()
+        this.lastTreeReevaluationTime = getGameTime()
 
         // Find and order nearby trees after construction
         this.findAndOrderNearbyTrees()
@@ -1053,7 +1003,7 @@ class Lumberjack extends WorkerBuilding {
     /**
      * Update building state and convert workers
      */
-    async update(delay) {
+    update(delay) {
         super.update(delay)
 
         this.assignedWorkers = this.assignedWorkers.filter(unit => unit.life > 0)
@@ -1061,7 +1011,7 @@ class Lumberjack extends WorkerBuilding {
         // If we're not at max capacity and not already converting
         if (this.assignedWorkers.filter(unit => unit instanceof LumberjackWorker).length < this.maxWorkers && !this.convertingWorker) {
             // Look for nearby workers to convert
-            await this.findWorkerToConvert()
+            this.findWorkerToConvert()
         }
 
         // If we're converting a worker
@@ -1081,7 +1031,7 @@ class Lumberjack extends WorkerBuilding {
             }
         }
 
-        if (this.lastTreeReevaluationTime + 20000 < performance.now()) {
+        if (this.lastTreeReevaluationTime + 20000 < getGameTime()) {
           // Refresh the list every 20 seconds
           this.findAndOrderNearbyTrees()
         }
@@ -1095,7 +1045,7 @@ class Lumberjack extends WorkerBuilding {
         if (this.treeProcessingInProgress) {
             return
         }
-        this.lastTreeReevaluationTime = performance.now()
+        this.lastTreeReevaluationTime = getGameTime()
 
         this.treeProcessingInProgress = true
         const { width, height } = getMapDimensions()
@@ -1207,7 +1157,7 @@ class Lumberjack extends WorkerBuilding {
         this.sortTreesByPathQuality()
 
         // Process next batch after a delay
-        setTimeout(() => this.processNextTreeInQueue(), TREE_PROCESSING_DELAY)
+        after(TREE_PROCESSING_DELAY, () => this.processNextTreeInQueue())
     }
 
 
@@ -1258,64 +1208,7 @@ class Lumberjack extends WorkerBuilding {
         )
 
         // Update the available trees in background
-        setTimeout(() => this.findAndOrderNearbyTrees(), 40)
-    }
-
-    /**
-     * Find a nearby regular worker to convert
-     */
-    async findWorkerToConvert() {
-        if (!this.owner) return
-
-        const regularWorker = this.assignedWorkers.find(unit => unit instanceof Peon)
-        if(regularWorker) {
-            const d = distance(
-                regularWorker.currentNode, this
-            )
-
-            if (d < 2) {
-                this.convertingWorker = regularWorker
-            } else {
-                this.convertingWorker = null
-                this.productionTimer = 0
-            }
-            return
-        }
-
-        // Get all the owner's regular workers, and sort by geometric distance for initial filtering
-        const regularWorkers = this.owner.getUnits()
-            .filter(unit => unit instanceof Peon && unit.task !== 'assigned' && !(unit instanceof LumberjackWorker))
-            .map(worker => ({ worker, dist: distance(worker.currentNode, this) }))
-            .sort((a, b) => a.dist - b.dist)
-            .slice(0, 5) // Consider only the 5 closest peons for pathfinding
-            .map(item => item.worker)
-
-        // Find the closest worker
-        let closestWorker = null
-        let closestDistance = Infinity
-        let shortestPath = null
-
-        for (const worker of regularWorkers) {
-            const path = await searchPath(
-                worker.currentNode.x, 
-                worker.currentNode.y,
-                this.x,
-                this.y
-              )
-            
-            if (path?.length < closestDistance && worker.task !== 'assigned') {
-                closestDistance = path.length
-                shortestPath = path
-                closestWorker = worker
-            }
-        }
-
-         // If we found a close worker
-        if(closestWorker && closestWorker.task !== 'assigned') {
-            // Move the worker to the building
-            closestWorker.assignPath(shortestPath)
-            this.assignedWorkers.push(closestWorker)
-        }
+        after(40, () => this.findAndOrderNearbyTrees())
     }
 
     /**
@@ -1357,12 +1250,13 @@ class Quarry extends WorkerBuilding {
       applyGameModeModifiers(this)
 
       this.maxWorkers = 1
+      this.miningSpeed = 1 // Multiplies the mining rate of its miners, grows with upgrades
   }
 
   /**
    * Update building state and convert workers
    */
-  async update(delay) {
+  update(delay) {
       super.update(delay)
 
       this.assignedWorkers = this.assignedWorkers.filter(unit => unit.life > 0)
@@ -1370,7 +1264,7 @@ class Quarry extends WorkerBuilding {
       // If we're not at max capacity and not already converting
       if (this.assignedWorkers.filter(unit => unit instanceof QuarryMiner).length < this.maxWorkers && !this.convertingWorker) {
           // Look for nearby workers to convert
-          await this.findWorkerToConvert()
+          this.findWorkerToConvert()
       }
 
       // If we're converting a worker
@@ -1383,63 +1277,6 @@ class Quarry extends WorkerBuilding {
               this.productionTimer = 0
               this.convertingWorker = null
           }
-      }
-  }
-
-  /**
-   * Find a nearby regular worker to convert
-   */
-  async findWorkerToConvert() {
-      if (!this.owner) return
-
-      const regularWorker = this.assignedWorkers.find(unit => unit instanceof Peon)
-      if(regularWorker) {
-          const d = distance(
-              regularWorker.currentNode, this
-          )
-
-          if (d < 2) {
-              this.convertingWorker = regularWorker
-          } else {
-              this.convertingWorker = null
-              this.productionTimer = 0
-          }
-          return
-      }
-
-      // Get all the owner's regular workers, and sort by geometric distance for initial filtering
-      const regularWorkers = this.owner.getUnits()
-          .filter(unit => unit instanceof Peon && unit.task !== 'assigned' && !(unit instanceof QuarryMiner))
-          .map(worker => ({ worker, dist: distance(worker.currentNode, this) }))
-          .sort((a, b) => a.dist - b.dist)
-          .slice(0, 5) // Consider only the 5 closest peons for pathfinding
-          .map(item => item.worker)
-
-      // Find the closest worker
-      let closestWorker = null
-      let closestDistance = Infinity
-      let shortestPath = null
-
-      for (const worker of regularWorkers) {
-          const path = await searchPath(
-              worker.currentNode.x, 
-              worker.currentNode.y,
-              this.x,
-              this.y
-            )
-          
-          if (path?.length < closestDistance && worker.task !== 'assigned') {
-              closestDistance = path.length
-              shortestPath = path
-              closestWorker = worker
-          }
-      }
-
-      // If we found a close worker
-      if(closestWorker && closestWorker.task !== 'assigned') {
-          // Move the worker to the building
-          closestWorker.assignPath(shortestPath)
-          this.assignedWorkers.push(closestWorker)
       }
   }
 
@@ -1487,7 +1324,7 @@ class Well extends WorkerBuilding {
   /**
    * Update building state and convert workers
    */
-  async update(delay) {
+  update(delay) {
     super.update(delay)
 
     this.assignedWorkers = this.assignedWorkers.filter(unit => unit.life > 0)
@@ -1495,7 +1332,7 @@ class Well extends WorkerBuilding {
     // If we're not at max capacity and not already converting
     if (this.assignedWorkers.filter(unit => unit instanceof WaterCarrier).length < this.maxWorkers && !this.convertingWorker) {
       // Look for nearby workers to convert
-      await this.findWorkerToConvert()
+      this.findWorkerToConvert()
     }
 
     // If we're converting a worker
@@ -1508,63 +1345,6 @@ class Well extends WorkerBuilding {
         this.productionTimer = 0
         this.convertingWorker = null
       }
-    }
-  }
-
-  /**
-   * Find a nearby regular worker to convert
-   */
-  async findWorkerToConvert() {
-    if (!this.owner) return
-
-    const regularWorker = this.assignedWorkers.find(unit => unit instanceof Peon)
-    if(regularWorker) {
-      const d = distance(
-        regularWorker.currentNode, this
-      )
-
-      if (d < 2) {
-        this.convertingWorker = regularWorker
-      } else {
-        this.convertingWorker = null
-        this.productionTimer = 0
-      }
-      return
-    }
-
-    // Get all the owner's regular workers, and sort by geometric distance for initial filtering
-    const regularWorkers = this.owner.getUnits()
-        .filter(unit => unit instanceof Peon && unit.task !== 'assigned' && !(unit instanceof WaterCarrier))
-        .map(worker => ({ worker, dist: distance(worker.currentNode, this) }))
-        .sort((a, b) => a.dist - b.dist)
-        .slice(0, 5) // Consider only the 5 closest peons for pathfinding
-        .map(item => item.worker)
-
-    // Find the closest worker
-    let closestWorker = null
-    let closestDistance = Infinity
-    let shortestPath = null
-
-    for (const worker of regularWorkers) {
-      const path = await searchPath(
-        worker.currentNode.x, 
-        worker.currentNode.y,
-        this.x,
-        this.y
-      )
-      
-      if (path?.length < closestDistance && worker.task !== 'assigned') {
-        closestDistance = path.length
-        shortestPath = path
-        closestWorker = worker
-      }
-    }
-
-    // If we found a close worker
-    if(closestWorker && closestWorker.task !== 'assigned') {
-      // Move the worker to the building
-      closestWorker.assignPath(shortestPath)
-      this.assignedWorkers.push(closestWorker)
     }
   }
 
@@ -1607,12 +1387,13 @@ class GoldMine extends WorkerBuilding {
     applyGameModeModifiers(this)
 
     this.maxWorkers = 1
+    this.miningSpeed = 1 // Multiplies the mining rate of its miners, grows with upgrades
   }
 
   /**
    * Update building state and convert workers
    */
-  async update(delay) {
+  update(delay) {
     super.update(delay)
 
     this.assignedWorkers = this.assignedWorkers.filter(unit => unit.life > 0)
@@ -1620,7 +1401,7 @@ class GoldMine extends WorkerBuilding {
     // If we're not at max capacity and not already converting
     if (this.assignedWorkers.filter(unit => unit instanceof GoldMiner).length < this.maxWorkers && !this.convertingWorker) {
       // Look for nearby workers to convert
-      await this.findWorkerToConvert()
+      this.findWorkerToConvert()
     }
 
     // If we're converting a worker
@@ -1633,63 +1414,6 @@ class GoldMine extends WorkerBuilding {
         this.productionTimer = 0
         this.convertingWorker = null
       }
-    }
-  }
-
-  /**
-   * Find a nearby regular worker to convert
-   */
-  async findWorkerToConvert() {
-    if (!this.owner) return
-
-    const regularWorker = this.assignedWorkers.find(unit => unit instanceof Peon)
-    if(regularWorker) {
-      const d = distance(
-        regularWorker.currentNode, this
-      )
-
-      if (d < 2) {
-        this.convertingWorker = regularWorker
-      } else {
-        this.convertingWorker = null
-        this.productionTimer = 0
-      }
-      return
-    }
-
-    // Get all the owner's regular workers, and sort by geometric distance for initial filtering
-    const regularWorkers = this.owner.getUnits()
-        .filter(unit => unit instanceof Peon && unit.task !== 'assigned' && !(unit instanceof GoldMiner))
-        .map(worker => ({ worker, dist: distance(worker.currentNode, this) }))
-        .sort((a, b) => a.dist - b.dist)
-        .slice(0, 5) // Consider only the 5 closest peons for pathfinding
-        .map(item => item.worker)
-
-    // Find the closest worker
-    let closestWorker = null
-    let closestDistance = Infinity
-    let shortestPath = null
-
-    for (const worker of regularWorkers) {
-      const path = await searchPath(
-        worker.currentNode.x, 
-        worker.currentNode.y,
-        this.x,
-        this.y
-      )
-      
-      if (path?.length < closestDistance && worker.task !== 'assigned') {
-        closestDistance = path.length
-        shortestPath = path
-        closestWorker = worker
-      }
-    }
-
-    // If we found a close worker
-    if(closestWorker && closestWorker.task !== 'assigned') {
-      // Move the worker to the building
-      closestWorker.assignPath(shortestPath)
-      this.assignedWorkers.push(closestWorker)
     }
   }
 
@@ -1918,8 +1642,6 @@ class Market extends Building {
     // Update progress for indicator
     this.progress = this.productionTimer / this.productionCooldown
 
-    updateProgressIndicator(this, this.progress)
-    
     // Check if it's time to sell resources
     if (this.productionTimer >= this.productionCooldown) {
       this.sellResources()
@@ -1940,6 +1662,7 @@ class Market extends Building {
     const validResources = this.getValidSellingResources()
     if (validResources.includes(resourceType)) {
       this.sellingResource = resourceType
+      gameState.events.emit('selling-resource-changed', { building: this })
       // // Adjust selling price based on resource type (example logic, can be refined)
       // switch (resourceType) {
       //   case 'wood':
@@ -2019,8 +1742,7 @@ class Tower extends Building {
     )
 
     if (!canAfford) {
-      const costText = Object.entries(costs).map(([r, a]) => `${r}: ${a}`).join(', ')
-      showDebugMessage(t('ui.cannotAffordSpec', { costs: costText }))
+      gameState.events.emit('action-refused', { reason: 'cannotAffordSpec', costs, player: this.owner })
       return false
     }
 
@@ -2053,19 +1775,7 @@ class Tower extends Building {
     this.level = 1
     applyGameModeModifiers(this)
 
-    createParticleEmitter(ParticleEffect.BUILDING_PLACE, {
-      x: this.x * SPRITE_SIZE + SPRITE_SIZE / 2,
-      y: this.y * SPRITE_SIZE + SPRITE_SIZE / 2,
-      duration: 1500
-    })
-
-    const branchName = branchType.key ? t(`buildings.${branchType.key}.name`) : branchType.name
-    showDebugMessage(t('ui.towerSpecialized', { name: branchName }))
-
-    // Refresh the info panel if this building is currently selected
-    if (gameState.selectedBuilding === this) {
-      gameState.events.emit('selected-building-changed', this)
-    }
+    gameState.events.emit('tower-specialized', { building: this, player: this.owner })
   }
 
   /**
@@ -2130,6 +1840,6 @@ class Tower extends Building {
     const SPRITE_SIZE = getTileSize()
     const towerCX = this.x * SPRITE_SIZE + SPRITE_SIZE / 2
     const towerCY = this.y * SPRITE_SIZE + SPRITE_SIZE / 2
-    new Projectile(towerCX, towerCY, target, this.attackDamage)
+    new Projectile(towerCX, towerCY, target, this.attackDamage, this.owner)
   }
 }

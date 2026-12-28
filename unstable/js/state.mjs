@@ -200,7 +200,16 @@ class GameState {
   clearHumanPlayer() {
     if(this._players.human) this._players.human.clear()
     this._players.human = null
+    this.selectedBuilding = null // It belonged to this player
     this.events.emit('human-player-changed', this._players.human)
+  }
+
+  /**
+   * Get all the players of the game: the human player, then the AIs
+   * @returns {Player[]} An array of players
+   */
+  get players() {
+    return [this._players.human, ...this._players.ais].filter(Boolean)
   }
 
   /**

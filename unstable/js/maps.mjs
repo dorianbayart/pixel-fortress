@@ -1,9 +1,10 @@
-export { getTile, loadPredefinedMap, exportMapToJSON, loadMapsManifest, getPredefinedMaps }
+export { getTile, findPredefinedMap, exportMapToJSON, loadMapsManifest, getPredefinedMaps }
 
 'use strict'
 
 import CONSTANTS from 'constants'
 import { getMapDimensions } from 'dimensions'
+import { random, seedRandom } from 'simulation'
 import gameState from 'state'
 
 /**
@@ -55,26 +56,12 @@ const getPredefinedMaps = async () => {
 }
 
 /**
- * Load a predefined map instead of generating one
- * @param {string|number} mapId - Identifier for the map to load
- * @returns {Promise<boolean>} Success status
+ * Find a predefined map in the manifest. It is either a file (type 'custom'),
+ * or a seed and a size to generate it (type 'seed').
+ * @param {string} mapId - Map identifier (e.g., "paths_734")
+ * @returns {Promise<Object|undefined>} The predefined map, if it exists
  */
-const loadPredefinedMap = async (mapId) => {
-    // Placeholder for future implementation
-    try {
-      // Example: This could later fetch a map definition from maps/seeds.json
-      const predefinedSeed = parseInt(mapId, 10)
-      if (!isNaN(predefinedSeed)) {
-        // If mapId is a number/string representing a seed, use it
-        gameState.mapSeed = predefinedSeed
-        return true
-      }
-      return false
-    } catch (error) {
-      console.error('Error loading predefined map:', error)
-      return false
-    }
-  }
+const findPredefinedMap = async (mapId) => (await getPredefinedMaps()).find(map => map.id === mapId)
 
 /**
  * Load a custom map from JSON file
@@ -116,6 +103,9 @@ const applyCustomMap = async (mapData) => {
     const { width: MAP_WIDTH, height: MAP_HEIGHT } = mapData.mapSize
     const TERRAIN_TYPES = CONSTANTS.TERRAIN.TYPES
 
+    // The same map always gives the same game
+    seedRandom(mapData.seed ?? 0)
+
     // Initialize the map array
     gameState.map = new Array(MAP_WIDTH)
 
@@ -133,23 +123,19 @@ const applyCustomMap = async (mapData) => {
           gameState.map[x][y] = {
             uid: y * MAP_WIDTH + x,
             type: TERRAIN_TYPES.GRASS.type,
-            weight: TERRAIN_TYPES.GRASS.weight,
-            sprite: null,
-            back: null
+            weight: TERRAIN_TYPES.GRASS.weight
           }
         } else {
           // Create tile with uid (same calculation as generateMap)
           gameState.map[x][y] = {
             uid: y * MAP_WIDTH + x,
             type: terrainDef.type,
-            weight: terrainDef.weight,
-            sprite: null,
-            back: null
+            weight: terrainDef.weight
           }
 
           // Add resource value for trees
           if (terrainDef.type === TERRAIN_TYPES.TREE.type) {
-            gameState.map[x][y].resource = Math.floor(Math.random() * 100) + 150 // 150-250 resources
+            gameState.map[x][y].resource = Math.floor(random() * 100) + 150 // 150-250 resources
           }
         }
       }
@@ -177,8 +163,19 @@ const applyCustomMap = async (mapData) => {
   }
 }
 
+/**
+ * Number of AIs a custom map has a starting position for
+ * @param {Object} mapData - Map data from JSON
+ * @returns {number} At least 1
+ */
+const countAiPositions = (mapData) => {
+  let count = 0
+  while (mapData.startingPositions.some(({ player }) => player === `ai_${count + 1}`)) count++
+  return Math.max(1, count)
+}
+
 // Export new functions
-export { applyCustomMap, loadCustomMap }
+export { applyCustomMap, countAiPositions, loadCustomMap }
 
 /**
  * Export the current game map to JSON format
@@ -212,28 +209,9 @@ const exportMapToJSON = (mapName = 'Custom Map', description = 'Exported from Pi
   // Find starting positions (tents)
   const startingPositions = []
 
-  // Human player tent
-  const humanTents = gameState.humanPlayer?.getTents() || []
-  if (humanTents.length > 0) {
-    const tent = humanTents[0]
-    startingPositions.push({
-      player: 'human',
-      x: tent.x,
-      y: tent.y
-    })
-  }
-
-  // AI player tents
-  gameState.aiPlayers?.forEach((ai, index) => {
-    const aiTents = ai.getTents() || []
-    if (aiTents.length > 0) {
-      const tent = aiTents[0]
-      startingPositions.push({
-        player: `ai_${index + 1}`,
-        x: tent.x,
-        y: tent.y
-      })
-    }
+  gameState.players.forEach(player => {
+    const tent = player.getTents()[0]
+    if (tent) startingPositions.push({ player: player.id, x: tent.x, y: tent.y })
   })
 
   // Get map size label
@@ -260,41 +238,3 @@ const exportMapToJSON = (mapName = 'Custom Map', description = 'Exported from Pi
 
   return mapData
 }
-
-/**
- * Download the exported map as a JSON file
- * @param {string} mapName - Optional name for the map (used in filename)
- * @param {string} description - Optional description for the map
- */
-const downloadMapJSON = (mapName = 'Custom Map', description = 'Exported from Pixel Fortress') => {
-  const mapData = exportMapToJSON(mapName, description)
-
-  // Create a blob from the JSON data
-  const jsonString = JSON.stringify(mapData, null, 2)
-  const blob = new Blob([jsonString], { type: 'application/json' })
-
-  // Create a download link
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-
-  // Generate filename
-  const sanitizedName = mapName.toLowerCase().replace(/[^a-z0-9]/g, '_')
-  const filename = `${sanitizedName}_${gameState.mapSeed || Date.now()}.json`
-  link.download = filename
-
-  // Trigger download
-  document.body.appendChild(link)
-  link.click()
-
-  // Cleanup
-  document.body.removeChild(link)
-  URL.revokeObjectURL(url)
-
-  console.log(`Map exported: ${filename}`)
-
-  return filename
-}
-
-// Export the download function as well
-export { downloadMapJSON }

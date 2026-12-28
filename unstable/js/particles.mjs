@@ -3,10 +3,10 @@ export { createParticleEmitter, ParticleEffect, updateAllParticles, drawParticle
 'use strict'
 
 import { getCanvasDimensions, getTileSize } from 'dimensions'
-import { isPositionVisible } from 'fogOfWar'
 import * as PIXI from 'pixijs'
 import { app, containers } from 'renderer'
 import gameState from 'state'
+import { isPositionVisible } from 'visibility'
 
 // Cache for particle textures to avoid re-creating them
 const particleTextureCache = {}

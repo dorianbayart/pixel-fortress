@@ -77,7 +77,8 @@ Custom maps allow you to create pre-designed terrain layouts for the game. Maps 
 
 - **`startingPositions`** (array): Starting positions for players.
   - Each position object contains:
-    - `player` (string): Player identifier (`"human"`, `"ai_1"`, `"ai_2"`, etc.)
+    - `player` (string): Player identifier (`"human"`, `"ai_1"`, `"ai_2"`, `"ai_3"`)
+    - The map can be played with as many AIs as it has positions for them
     - `x` (number): X coordinate (column)
     - `y` (number): Y coordinate (row)
 

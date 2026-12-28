@@ -5,6 +5,7 @@ export {
   createProgressIndicator,
   drawBackground,
   drawMain,
+  drawProjectiles,
   indicatorMap,
   initCanvases,
   removeProgressIndicator,
@@ -26,18 +27,21 @@ export {
 
 import CONSTANTS from 'constants'
 import { getCanvasDimensions, getMapDimensions, getTileSize } from 'dimensions'
-import { isPositionExplored, isPositionVisible, initFogOfWar, resetFogTexture } from 'fogOfWar'
-import { getCurrentWaterFrame } from 'game'
+import { initFogOfWar, resetFogTexture } from 'fogOfWar'
 import { DEBUG, backDrawn } from 'globals'
 import { handleWindowResize } from 'init'
 import { initMinimap, updateMinimap, resizeMinimap } from 'minimap'
 import { ParticleEffect, createParticleEmitter, initParticleSystem } from 'particles'
 import * as PIXI from 'pixijs'
 import { PlayerColorFilter } from 'playerColorFilter'
+import { getProjectiles } from 'projectile'
 import { UNIT_SPRITE_SIZE, sprites, unitsMaskTextures, buildingMaskSprites, updateAllTexturesScaleMode } from 'sprites'
 import gameState from 'state'
 import { isTerrainBitmapEnabled, updateTerrainBitmapDisplay, clearTerrainBitmaps } from 'terrainBitmaps'
+import { getCurrentWaterFrame, getTileSprites, regenerateGoldTextures } from 'terrainSprites'
 import { recreateUIElements } from 'ui'
+import { getBuildingSprite, getUnitSprite } from 'unitSprites'
+import { isPositionExplored, isPositionVisible } from 'visibility'
 
 const TERRAIN_TYPES = CONSTANTS.TERRAIN.TYPES
 
@@ -101,6 +105,15 @@ const unitSpriteMap = new Map()
 const unitFilterMap = new Map()  // entity.uid → PlayerColorFilter (one per entity, reused across sprite recreations)
 const backgroundSpriteMap = new Map()
 const worldObjectSpriteMap = new Map()
+const arrowMap = new Map() // Projectile → PIXI.Graphics
+let selectionSquare = null // Around the selected building
+
+// Position of the current frame between the last two simulation ticks (0 to 1)
+let tickProgress = 1
+
+/** Where to draw a unit: between its positions at the last two ticks */
+const getUnitDrawX = (unit) => unit.previousX + (unit.x - unit.previousX) * tickProgress
+const getUnitDrawY = (unit) => unit.previousY + (unit.y - unit.previousY) * tickProgress
 
 // Pre-allocated scratch array for drawMain — reused each frame to avoid allocations
 const _allEntitiesScratch = []
@@ -287,6 +300,7 @@ async function initCanvases() {
   healthBarMap.clear()
   // Clean up indicators
   indicatorMap.clear()
+  arrowMap.clear()
   // Reset viewport check state
   lastViewportCheck.x = 0
   lastViewportCheck.y = 0
@@ -349,6 +363,7 @@ async function recreateRenderer() {
     unitFilterMap.clear()
     healthBarMap.clear()
     indicatorMap.clear()
+    arrowMap.clear()
 
     for (const key in containers) {
       if (containers[key] && containers[key].destroy) {
@@ -464,8 +479,7 @@ async function recreateRenderer() {
 
   // Regenerate gold textures (RenderTextures invalid after renderer destruction)
   if (gameState.map) {
-    const { regenerateGoldTextures } = await import('game')
-    await regenerateGoldTextures()
+    regenerateGoldTextures()
   }
 
   if (CONSTANTS.BITMAP_RENDERING.ENABLED && gameState.map) {
@@ -475,9 +489,9 @@ async function recreateRenderer() {
     console.log('✓ Terrain bitmaps regenerated')
   }
 
-  // Initialize fog after view transform restored (preserveExplored=true)
+  // Initialize fog after view transform restored
   if (gameState.settings?.fogOfWar) {
-    initFogOfWar(true)
+    initFogOfWar()
   }
 
   recreateUIElements()
@@ -572,8 +586,10 @@ function updateViewport(viewTransform) {
  * Draw all game units
  * @param {Object} player - Human player
  * @param {Array} AIs - AI players
+ * @param {number} progress - Position of the frame between the last two ticks (0 to 1)
  */
-function drawMain(player, AIs) {
+function drawMain(player, AIs, progress = 1) {
+  tickProgress = progress
   const SPRITE_SIZE = getTileSize()
   if(gameState.debug) var start = performance.now()
 
@@ -654,6 +670,7 @@ function drawMain(player, AIs) {
     currentEntityIds.add(entity.uid)
 
     // --- Sprite Handling (for both units and buildings) ---
+    const texture = isUnit ? getUnitSprite(entity) : getBuildingSprite(entity)
     let sprite = unitSpriteMap.get(entity.uid)
 
     if (sprite && !sprite.texture) {
@@ -662,17 +679,17 @@ function drawMain(player, AIs) {
       sprite = null
     }
 
-    if (!sprite || sprite.texture !== entity.sprite) {
+    if (!sprite || sprite.texture !== texture) {
       if (sprite) {
         containers.world.removeChild(sprite)
       }
-      sprite = new PIXI.Sprite(entity.sprite)
+      sprite = new PIXI.Sprite(texture)
       unitSpriteMap.set(entity.uid, sprite)
 
       // Attach player colour filter (units and buildings)
-      const maskTex = entity.spriteName
+      const maskTex = isUnit
         ? unitsMaskTextures[entity.spriteName]
-        : buildingMaskSprites[`tile_${entity.tileX}_${entity.tileY}`]
+        : buildingMaskSprites[`tile_${entity.type.sprite_coords.cyan.x}_${entity.type.sprite_coords.cyan.y}`]
       if (maskTex && entity.owner) {
         let filter = unitFilterMap.get(entity.uid)
         if (!filter) {
@@ -683,7 +700,7 @@ function drawMain(player, AIs) {
         // full mask PNG. vTextureCoord spans the render texture (the rendered sprite
         // frame), while uMaskSampler is the full PNG source — so the UV must be offset
         // and scaled to the current frame's position within that source.
-        const frame  = entity.sprite.frame
+        const frame  = texture.frame
         const srcW   = maskTex.source.width
         const srcH   = maskTex.source.height
         // Half-pixel inset prevents sampling at exact tile boundaries in the mask
@@ -705,9 +722,10 @@ function drawMain(player, AIs) {
     sprite.visible = entity.visible !== false
 
     if (isUnit) {
-      sprite.x = entity.x - UNIT_SPRITE_SIZE/4
-      sprite.y = entity.y - UNIT_SPRITE_SIZE/4 - 2
-      sprite.zIndex = entity.y + UNIT_SPRITE_SIZE/2
+      const drawY = getUnitDrawY(entity)
+      sprite.x = getUnitDrawX(entity) - UNIT_SPRITE_SIZE/4
+      sprite.y = drawY - UNIT_SPRITE_SIZE/4 - 2
+      sprite.zIndex = drawY + UNIT_SPRITE_SIZE/2
     } else {
       sprite.x = entity.x * SPRITE_SIZE
       sprite.y = entity.y * SPRITE_SIZE
@@ -771,6 +789,8 @@ function drawMain(player, AIs) {
       removeHealthBar(entityId)
     }
   }
+
+  drawSelection()
   
   if(gameState.debug) {
     // Track performance
@@ -778,6 +798,37 @@ function drawMain(player, AIs) {
     drawMainTimings.shift()
 
     if(Math.random() > 0.9975) console.log('Drawing entities: ' + (drawMainTimings.reduce((res, curr) => res + curr, 0) / drawMainTimings.length).toFixed(2) + ' ms')
+  }
+}
+
+/**
+ * Draw the arrows in flight, pointing at their target.
+ * Fireballs and snowballs are made of particles only (see effects.mjs).
+ * @param {number} progress - Position of the frame between the last two ticks (0 to 1)
+ */
+function drawProjectiles(progress) {
+  const projectiles = getProjectiles()
+
+  for (const arrow of projectiles) {
+    if (arrow.kind !== 'arrow') continue
+
+    let graphics = arrowMap.get(arrow)
+    if (!graphics) {
+      graphics = new PIXI.Graphics().rect(-4, -1, 8, 2).fill({ color: 0x6D5226 })
+      containers.particles.addChild(graphics)
+      arrowMap.set(arrow, graphics)
+    }
+    graphics.position.set(
+      arrow.previousX + (arrow.x - arrow.previousX) * progress,
+      arrow.previousY + (arrow.y - arrow.previousY) * progress
+    )
+    graphics.rotation = Math.atan2(arrow.lastTargetPos.y - arrow.y, arrow.lastTargetPos.x - arrow.x)
+  }
+
+  for (const [arrow, graphics] of arrowMap) {
+    if (projectiles.has(arrow)) continue
+    graphics.destroy() // Also removes it from its container
+    arrowMap.delete(arrow)
   }
 }
 
@@ -811,13 +862,14 @@ function renderWorldObjects(map, viewport) {
       if (tileType === TERRAIN_TYPES.TREE.type && tile.resource > 0) {
         visibleWorldObjectSprites.add(tile.uid)
 
+        const texture = getTileSprites(x, y).sprite
         let worldSprite = worldObjectSpriteMap.get(tile.uid)
 
-        if (!worldSprite || worldSprite.texture !== tile.sprite) {
+        if (!worldSprite || worldSprite.texture !== texture) {
           if (worldSprite) {
             containers.world.removeChild(worldSprite)
           }
-          worldSprite = new PIXI.Sprite(tile.sprite)
+          worldSprite = new PIXI.Sprite(texture)
           worldSprite.x = x * SPRITE_SIZE
           worldSprite.y = y * SPRITE_SIZE
           worldSprite._tileX = x
@@ -971,20 +1023,21 @@ function drawBackground(map) {
 
       const tileKey = map[x][y].uid
       const tileType = map[x][y].type
+      const tileSprites = getTileSprites(x, y)
       const isWorldObject = ['TREE', 'DEPLETED_TREE', 'ROCK', 'GOLD'].includes(tileType)// || map[x][y].building
 
       // Draw background (grass under objects)
-      if (map[x][y].back) {
+      if (tileSprites.back) {
         const backKey = tileKey + (width * height) | 0
         visibleBackgroundSprites.add(backKey)
 
         let backSprite = backgroundSpriteMap.get(backKey)
 
-        if (!backSprite || backSprite.texture !== map[x][y].back) {
+        if (!backSprite || backSprite.texture !== tileSprites.back) {
           if (backSprite) {
               containers.background.removeChild(backSprite)
           }
-          backSprite = new PIXI.Sprite(map[x][y].back)
+          backSprite = new PIXI.Sprite(tileSprites.back)
           backSprite.x = x * SPRITE_SIZE
           backSprite.y = y * SPRITE_SIZE
           backSprite._tileX = x  // Store tile position for cleanup
@@ -997,32 +1050,22 @@ function drawBackground(map) {
 
       // Handle terrain sprites
       if (isWorldObject) {
-        // This is a tree, rock, or building - add it to the sortable world container
-        let worldObject = map[x][y]
-        let actualObject = null
+        // This is a tree, rock or gold - add it to the sortable world container
+        // (buildings are rendered by drawMain)
+        visibleWorldObjectSprites.add(tileKey)
+        let worldSprite = worldObjectSpriteMap.get(tileKey)
 
-        if (worldObject.building) {
-          actualObject = worldObject.building // Get the actual building object
-        } else if (['TREE', 'DEPLETED_TREE', 'ROCK', 'GOLD'].includes(worldObject.type)) {
-          actualObject = worldObject // It's a resource object directly on the tile
-        }
-        
-        if (!actualObject) continue // Should not happen if isWorldObject is true, but good for safety
-
-        visibleWorldObjectSprites.add(actualObject.uid)
-        let worldSprite = worldObjectSpriteMap.get(actualObject.uid)
-
-        if (!worldSprite || worldSprite.texture !== actualObject.sprite) {
+        if (!worldSprite || worldSprite.texture !== tileSprites.sprite) {
             if (worldSprite) {
                 containers.world.removeChild(worldSprite)
             }
-            worldSprite = new PIXI.Sprite(actualObject.sprite)
+            worldSprite = new PIXI.Sprite(tileSprites.sprite)
             worldSprite.x = x * SPRITE_SIZE
             worldSprite.y = y * SPRITE_SIZE
             worldSprite._tileX = x  // Store tile position for cleanup
             worldSprite._tileY = y
             worldSprite.zIndex = worldSprite.y + worldSprite.height // Set zIndex based on visual bottom
-            worldObjectSpriteMap.set(actualObject.uid, worldSprite)
+            worldObjectSpriteMap.set(tileKey, worldSprite)
             containers.world.addChild(worldSprite)
         }
         worldSprite.visible = true
@@ -1032,14 +1075,11 @@ function drawBackground(map) {
         let backSprite = backgroundSpriteMap.get(tileKey)
 
         // Get the appropriate sprite texture (animated water or static terrain).
-        // For building tiles, use the original terrain sprite saved before the building
-        // was placed — the entity renderer handles the building sprite (with player colour
-        // filter) in containers.world. Using originalSprite here prevents an unfiltered
-        // cyan building sprite from showing through the world-layer filtered sprite.
-        let spriteTexture = map[x][y].originalSprite ?? map[x][y].sprite
-        if (map[x][y].waterFrames && map[x][y].waterFrames.length === 4) {
+        // Under a building, it is the terrain: drawMain draws the building itself.
+        let spriteTexture = tileSprites.sprite
+        if (tileSprites.waterFrames?.length === 4) {
           // Use animated water frame (pre-calculated outside loop)
-          spriteTexture = map[x][y].waterFrames[currentWaterFrame]
+          spriteTexture = tileSprites.waterFrames[currentWaterFrame]
         }
 
         if (!backSprite || backSprite.texture !== spriteTexture) {
@@ -1055,25 +1095,6 @@ function drawBackground(map) {
             containers.background.addChild(backSprite)
         }
         backSprite.visible = true
-
-        if (map[x][y].building?.selected) {
-            // If selected, ensure the indicator is present
-            if (!backSprite.selectionIndicator) {
-              const selectionSquare = new PIXI.Graphics()
-                .rect(0, 0, SPRITE_SIZE, SPRITE_SIZE)
-                .stroke({ width: 0.25, color: 0xFFFF00 }) // Yellow square, 2px thick
-
-              backSprite.addChild(selectionSquare)
-              backSprite.selectionIndicator = selectionSquare
-            }
-            // Make sure it's visible
-            backSprite.selectionIndicator.visible = true
-          } else {
-            // If not selected, hide the indicator instead of destroying it
-            if (backSprite.selectionIndicator) {
-              backSprite.selectionIndicator.visible = false
-            }
-          }
       }
     }
   }
@@ -1277,6 +1298,25 @@ function createProgressIndicator(entity, width = 10, color = 0x00FF00) {
   return indicator
 }
 
+/** Draw a square around the selected building, if any */
+function drawSelection() {
+  const building = gameState.selectedBuilding
+  const isSelected = building?.life > 0 && building.owner === gameState.humanPlayer
+  const SPRITE_SIZE = getTileSize()
+
+  // The containers are emptied or replaced for a new game or a new renderer
+  if (isSelected && selectionSquare?.parent !== containers.indicators) {
+    selectionSquare = new PIXI.Graphics()
+      .rect(0, 0, SPRITE_SIZE, SPRITE_SIZE)
+      .stroke({ width: 0.25, color: 0xFFFF00 })
+    containers.indicators.addChild(selectionSquare)
+  }
+
+  if (!selectionSquare || selectionSquare.destroyed) return
+  selectionSquare.visible = isSelected
+  if (isSelected) selectionSquare.position.set(building.x * SPRITE_SIZE, building.y * SPRITE_SIZE)
+}
+
 /**
  * Update a progress indicator's position and value
  * @param {Object} entity - Unit or building the indicator belongs to
@@ -1297,8 +1337,8 @@ async function updateProgressIndicator(entity, progress) {
       indicator.y = entity.assignedBuilding.y * SPRITE_SIZE - 5
     } else {
       // Unit is visible, position indicator on the unit
-      indicator.x = entity.x + 3
-      indicator.y = entity.y - 8
+      indicator.x = getUnitDrawX(entity) + 3
+      indicator.y = getUnitDrawY(entity) - 8
     }
   } else {
     // Building
@@ -1403,8 +1443,8 @@ async function updateHealthBar(entity) {
   // Position above entity (different for units vs buildings)
   if (entity.currentNode) {
     // Unit
-    healthBar.x = entity.x + 3
-    healthBar.y = entity.y - 6
+    healthBar.x = getUnitDrawX(entity) + 3
+    healthBar.y = getUnitDrawY(entity) - 6
   } else {
     // Building
     healthBar.x = entity.x * SPRITE_SIZE + SPRITE_SIZE/4 - 1
