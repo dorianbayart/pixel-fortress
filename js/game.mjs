@@ -24,9 +24,9 @@ import { applyActions, clearActions } from 'actions'
 import { Building } from 'building'
 import { onGameLoop as campaignTick } from 'campaign'
 import CONSTANTS from 'constants'
-import { setMapDimensions } from 'dimensions'
+import { initMapDimensions, setMapDimensions } from 'dimensions'
 import { generateMap, placeTents } from 'mapGeneration'
-import { applyCustomMap, countAiPositions, loadCustomMap } from 'maps'
+import { applyCustomMap, countAiPositions, findPredefinedMap, loadCustomMap } from 'maps'
 import { deliverPaths, resetPaths, updateMapDimensionsInWorker, updateMapInWorker } from 'pathfinding'
 import { Player, PlayerType } from 'players'
 import { resetProjectiles, updateProjectiles } from 'projectile'
@@ -53,8 +53,17 @@ const initGame = async () => {
   resetProjectiles()
   gameNumber++
 
+  // A predefined map may only be a seed and a size: it is generated like a random map
+  const predefinedMap = gameState.customMapId ? await findPredefinedMap(gameState.customMapId) : null
+  const isSeedMap = predefinedMap?.type === 'seed'
+  if (isSeedMap) {
+    gameState.updateSettings({ mapSize: predefinedMap.size })
+    gameState.mapSeed = predefinedMap.seed
+    initMapDimensions()
+  }
+
   // Check if user wants to load a custom map
-  const customMapId = gameState.customMapId
+  const customMapId = isSeedMap ? null : gameState.customMapId
   if (customMapId) console.log(`Loading custom map: ${customMapId}`)
   const mapData = customMapId ? await loadCustomMap(customMapId) : null
 

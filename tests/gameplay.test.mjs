@@ -199,14 +199,31 @@ test('An action applies to the player it names', async () => {
   assertEqual(countOf(human, Building.TYPES.MARKET), 0, 'Markets of the human player:')
 })
 
-test('A custom map only takes as many AIs as it has starting positions', async () => {
+/** Start a game on a predefined map, whose files are read from the disk. */
+async function startPredefinedMap(customMapId, options) {
   const { fetch } = globalThis
   globalThis.fetch = async (path) => ({ ok: true, json: async () => JSON.parse(readFileSync(path)) })
   try {
-    await startGame({ aiCount: 3, customMapId: 'custom_4698963' })
+    return await startGame({ seed: null, customMapId, ...options })
   } finally {
     globalThis.fetch = fetch
   }
+}
+
+test('A predefined map made of a seed starts the map shown in the menu', async () => {
+  const { predefined_maps: maps } = JSON.parse(readFileSync('./maps/seeds.json'))
+  for (const { id, seed, size } of maps.filter(map => map.type === 'seed')) {
+    await startPredefinedMap(id)
+    const { width, height } = CONSTANTS.MAP_SIZES.getById(size)
+    assertEqual(gameState.mapSeed, seed, `Seed of ${id}:`)
+    assertEqual(`${gameState.map.length}x${gameState.map[0].length}`, `${width}x${height}`, `Size of ${id}:`)
+    assertEqual(gameState.settings.mapSize, size, `Size shown for ${id}:`)
+    assertEqual(gameState.players.every(player => player.getTents().length === 1), true, `Everyone should have a tent on ${id}.`)
+  }
+})
+
+test('A custom map only takes as many AIs as it has starting positions', async () => {
+  await startPredefinedMap('custom_4698963', { aiCount: 3 })
   assertEqual(gameState.players.map(player => `${player.id}:${player.getTents().length}`).join(' '), 'human:1 ai_1:1', 'Players and tents:')
 })
 

@@ -51,6 +51,13 @@ const anything = new Proxy(function () {}, {
 })
 globalThis.__anything = anything
 
+/** Keeps its options, so that they can be checked */
+globalThis.__Filter = class {
+  constructor(options) {
+    Object.assign(this, options)
+  }
+}
+
 /** What the game uses from PixiJS */
 function pixiNames() {
   const sources = readdirSync(new URL('js/', root)).filter(file => file.endsWith('.mjs')).map(file => read(`js/${file}`))
@@ -65,7 +72,7 @@ registerHooks({
   },
   load(url, context, nextLoad) {
     if (url !== pixiUrl) return nextLoad(url, context)
-    const source = [...pixiNames()].map(exported => `export const ${exported} = globalThis.__anything`).join('\n')
+    const source = [...pixiNames()].map(exported => `export const ${exported} = globalThis.${exported === 'Filter' ? '__Filter' : '__anything'}`).join('\n')
     return { format: 'module', source, shortCircuit: true }
   }
 })

@@ -1,4 +1,4 @@
-export { getTile, loadPredefinedMap, exportMapToJSON, loadMapsManifest, getPredefinedMaps }
+export { getTile, findPredefinedMap, exportMapToJSON, loadMapsManifest, getPredefinedMaps }
 
 'use strict'
 
@@ -56,26 +56,12 @@ const getPredefinedMaps = async () => {
 }
 
 /**
- * Load a predefined map instead of generating one
- * @param {string|number} mapId - Identifier for the map to load
- * @returns {Promise<boolean>} Success status
+ * Find a predefined map in the manifest. It is either a file (type 'custom'),
+ * or a seed and a size to generate it (type 'seed').
+ * @param {string} mapId - Map identifier (e.g., "paths_734")
+ * @returns {Promise<Object|undefined>} The predefined map, if it exists
  */
-const loadPredefinedMap = async (mapId) => {
-    // Placeholder for future implementation
-    try {
-      // Example: This could later fetch a map definition from maps/seeds.json
-      const predefinedSeed = parseInt(mapId, 10)
-      if (!isNaN(predefinedSeed)) {
-        // If mapId is a number/string representing a seed, use it
-        gameState.mapSeed = predefinedSeed
-        return true
-      }
-      return false
-    } catch (error) {
-      console.error('Error loading predefined map:', error)
-      return false
-    }
-  }
+const findPredefinedMap = async (mapId) => (await getPredefinedMaps()).find(map => map.id === mapId)
 
 /**
  * Load a custom map from JSON file

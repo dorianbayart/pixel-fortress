@@ -1400,6 +1400,10 @@ function followActions() {
     return t(`ui.${reason}`, { costs: costText })
   })
 
+  gameState.events.on('building-destroyed', ({ building }) => {
+    if (gameState.selectedBuilding === building) gameState.selectedBuilding = null
+  })
+
   gameState.events.on('player-eliminated', ({ player }) => {
     if (gameState.aiPlayers.every(ai => ai.isEliminated)) return // The end of the game tells it
     showDebugMessage(t('game.aiEliminated', { number: gameState.aiPlayers.indexOf(player) + 1 }))

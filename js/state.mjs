@@ -200,6 +200,7 @@ class GameState {
   clearHumanPlayer() {
     if(this._players.human) this._players.human.clear()
     this._players.human = null
+    this.selectedBuilding = null // It belonged to this player
     this.events.emit('human-player-changed', this._players.human)
   }
 

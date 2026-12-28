@@ -7,7 +7,7 @@ import CONSTANTS from 'constants'
 import { playClickSound, playCloseSound, playConfirmSound } from 'audio'
 import { t, setLanguage, getLanguage, getSupportedLanguages } from 'i18n'
 import { setupEventListeners } from 'ui'
-import { countAiPositions, getPredefinedMaps, loadCustomMap } from 'maps'
+import { countAiPositions, findPredefinedMap, getPredefinedMaps, loadCustomMap } from 'maps'
 import { renderCustomMapPreview, generateMapPreviewFromSeed } from 'map-preview'
 import { openMapEditor } from 'map-editor'
 import { isLevelCompleted } from 'playerStats'
@@ -466,7 +466,7 @@ const renderPredefinedMapsList = async () => {
 const updateAiCountLimit = async () => {
   const getMapId = () => predefinedMapTab.classList.contains('active') ? mapIdInput.value.trim() : ''
   const mapId = getMapId()
-  const isCustomMap = mapId && !(await getPredefinedMaps()).some(map => map.id === mapId && map.type !== 'custom')
+  const isCustomMap = mapId && (await findPredefinedMap(mapId))?.type !== 'seed'
   const mapData = isCustomMap ? await loadCustomMap(mapId) : null
   if (getMapId() !== mapId) return // Another map has been chosen in the meantime
 

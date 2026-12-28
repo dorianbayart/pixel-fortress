@@ -1,8 +1,11 @@
 # Known bugs and issues
 
-- **Predefined maps:** "Landscapes", "Roads", "Paths" and "Long Path" start a random map instead: the game looks for a file named after the map, but these maps are defined by a seed in `maps/seeds.json`
+No known bug at the moment.
 
 ## Recently Fixed
+- ✓ Player colours: No more wrong colours on units and buildings partly out of the screen
+- ✓ Predefined maps: "Landscapes", "Roads", "Paths" and "Long Path" no longer start a random map
+- ✓ Building panel: It closes when the building is destroyed, and at the end of the game
 - ✓ Big armies: The game no longer freezes when the target of many units dies (they kept going for the dead enemy, all at the same tick)
 - ✓ Building selection: The square around the selected building is back (lost with the new renderer)
 - ✓ Building panel: The production time, life and workers are updated continuously, not only when the resources change

@@ -114,6 +114,16 @@ test('The building panel stays open and up to date while the game goes on', asyn
     lumberjack.assignedWorkers.push({})
     updateUI({ fps: 60, ticksPerSecond: 30 })
     assertEqual(elements['building-info-panel'].textContent.includes(`1 / ${lumberjack.maxWorkers}`), true, 'The number of workers follows the building:')
+
+    const isPanelOpen = () => elements['building-info-panel'].classList.contains('visible')
+    assertEqual(isPanelOpen(), true, 'The panel is open:')
+    lumberjack.life = 0
+    lumberjack.update(33)
+    assertEqual(isPanelOpen(), false, 'It closes when the building is destroyed:')
+    gameState.selectedBuilding = tent
+    assertEqual(isPanelOpen(), true, 'The panel is open again:')
+    gameState.clearHumanPlayer()
+    assertEqual(isPanelOpen(), false, 'It closes at the end of the game:')
   } finally {
     for (const [name, descriptor] of previous) descriptor ? Object.defineProperty(globalThis, name, descriptor) : delete globalThis[name]
   }
