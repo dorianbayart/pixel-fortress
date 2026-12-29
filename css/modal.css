@@ -977,11 +977,6 @@ input[type='range']::-moz-range-thumb {
   cursor: pointer;
 }
 
-/* Initial hidden states */
-#audioToggleButton {
-  display: none;
-}
-
 /* Options modal specifics */
 #antialiasingStatus {
   opacity: 0.7;

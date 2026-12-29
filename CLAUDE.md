@@ -59,7 +59,8 @@ When making changes, refer to these core files to understand the game's architec
 ### Entry Points
 - **`index.html`**: Landing/marketing page with project information and links.
 - **`play.html`**: Game entry point. Contains the import map defining module paths, inline styles, and the game menu UI.
-- **`js/index.mjs`**: JavaScript entry point that bootstraps the game.
+- **`js/index.mjs`**: JavaScript entry point: shows the menu as soon as it is complete, then loads the game while it is displayed.
+- **`js/loading.mjs`**: The loader, and the loading of the game (`loadGame()`). Nothing the menu imports may need PixiJS or the game: use `import()` after `loadGame()`. `tests/loading.test.mjs` checks it, and the `modulepreload` list of `play.html`.
 
 ### Core Game Logic
 - **`js/game.mjs`**: The simulation: creates a game (`initGame`) and advances it by one step (`tick`). No display.
@@ -68,7 +69,7 @@ When making changes, refer to these core files to understand the game's architec
 - **`js/simulation.mjs`**: What the simulation uses instead of the clock, `setTimeout()` and `Math.random()`: `getGameTime()`, `after()`, `random()`, `nextUid()`.
 - **`js/actions.mjs`**: Queue of the player's actions, applied at the start of the next tick.
 - **`js/tick.mjs`**: Length of a tick, and how many ticks each frame has to run (`TickPacer`).
-- **`js/init.mjs`**: Game initialization logic.
+- **`js/init.mjs`**: Game initialization logic (loaded after the menu).
 - **`js/mapGeneration.mjs`**: Perlin-noise terrain, placement of the starting tents (2 to 4 players), path carving, choice of the sand/water tiles.
 - **`js/maps.mjs`**: Map manifest (`maps/seeds.json`), loading and exporting custom maps (`docs/MAP_FORMAT.md`).
 

@@ -2,196 +2,45 @@ export { handleWindowResize, initializeGame }
 
 'use strict'
 
-import { isMuted, musicManager, toggleMute } from 'audio'
 import { initCampaign, resetCampaign } from 'campaign'
 import { getTileSize, initMapDimensions } from 'dimensions'
 import { initEffects } from 'effects'
 import { initFogOfWar } from 'fogOfWar'
 import { initGame } from 'game'
 import { startGameLoop } from 'gameLoop'
-import { init as initI18n } from 'i18n'
-import { initMapEditor } from 'map-editor'
-import { initHomeMenu, setButtonLabel } from 'menu'
+import { Mouse } from 'mouse'
 import { initCampaignDisplay } from 'objectivesPanel'
-import { initLevelStats, loadGameStats } from 'playerStats'
+import { initLevelStats } from 'playerStats'
 import { app, containers, initCanvases, resizeCanvases } from 'renderer'
 import { resetNarratives } from 'narrative'
 import { loadSprites } from 'sprites'
 import gameState from 'state'
 import { prepareTerrain } from 'terrainSprites'
-import { initUI, showDebugMessage } from 'ui'
-import { viewportChange } from 'viewport'
+import { initUI, setupEventListeners, showDebugMessage } from 'ui'
+import { setupViewportHandling, viewportChange } from 'viewport'
 
 /**
- * Initialize the game
- * Sets up the core game components in the proper sequence:
- * 
- * This function is called when the page loads.
+ * Prepare everything a game needs. Called once, while the menu is displayed (see index.mjs)
  */
 async function initializeGame() {
-  // Set initial game state
-  gameState.gameStatus = 'menu'
-
-  // Initialize i18n before the menu
-  await initI18n()
-
-  // Load persistent game stats (campaign progression, achievements foundation)
-  await loadGameStats()
-
-  // Initialize home menu
-  initHomeMenu()
-
-  // Initialize map editor
-  initMapEditor()
+  // Keyboard shortcuts and in-game menu
+  setupEventListeners()
 
   // Display what happens in the simulation
   initEffects()
   initCampaignDisplay()
 
-  // Get audio toggle button
-  const audioToggleButton = document.getElementById('audioToggleButton')
-
-  // Attempt to play music immediately
-  // try {
-  //   musicManager()
-  //   audioToggleButton.style.display = 'none' // Hide button if music plays
-  // } catch (error) {
-  //   console.log(error)
-  //   if (error.name === 'NotAllowedError') {
-  //     console.warn('Autoplay prevented. User interaction required to play audio.')
-  //     if(!isMuted) toggleMute() // Set to muted if autoplay is prevented
-  //     audioToggleButton.style.display = 'block' // Show button
-  //     audioToggleButton.textContent = 'Unmute Audio'
-
-  //     // Add event listener for the audio toggle button
-  //     audioToggleButton.addEventListener('click', () => {
-  //       toggleMute()
-  //       audioToggleButton.textContent = isMuted ? 'Unmute Audio' : 'Mute Audio'
-  //     })
-  //   } else {
-  //     console.error('Error playing audio:', error)
-  //   }
-  // }
-
-  
-
-  // Initialize music manager (sets up event listeners)
-  musicManager()
-  audioToggleButton.style.display = 'none'
-
-  const showAudioState = () => {
-    audioToggleButton.classList.toggle('on', !isMuted)
-    setButtonLabel(audioToggleButton, isMuted ? 'menu.unmuteAudio' : 'menu.muteAudio')
-  }
-
-  setTimeout(async () => {
-    if(isMuted) {
-      audioToggleButton.style.display = 'block' // Show button
-      showAudioState()
-
-      // Add event listener for the audio toggle button
-      audioToggleButton.addEventListener('click', () => {
-        toggleMute()
-        showAudioState()
-      })
-    }
-  }, 250)
-
-  // Get fullscreen toggle button
-  const fullscreenToggleButton = document.getElementById('fullscreenToggleButton')
-
-  // Function to toggle fullscreen
-  const toggleFullscreen = () => {
-    if (!document.fullscreenElement) {
-      // Enter fullscreen
-      document.documentElement.requestFullscreen().then(() => {
-        gameState.fullscreen = true
-        setButtonLabel(fullscreenToggleButton, 'menu.windowed')
-      }).catch(err => {
-        console.error(`Error attempting to enable fullscreen: ${err.message}`)
-      })
-    } else {
-      // Exit fullscreen
-      document.exitFullscreen().then(() => {
-        gameState.fullscreen = false
-        setButtonLabel(fullscreenToggleButton, 'menu.fullscreen')
-      }).catch(err => {
-        console.error(`Error attempting to exit fullscreen: ${err.message}`)
-      })
-    }
-  }
-
-  // Add event listener for the fullscreen toggle button
-  fullscreenToggleButton.addEventListener('click', toggleFullscreen)
-
-  // Listen for fullscreen changes (e.g., user pressing F11 or Escape)
-  document.addEventListener('fullscreenchange', () => {
-    if (document.fullscreenElement) {
-      gameState.fullscreen = true
-      setButtonLabel(fullscreenToggleButton, 'menu.windowed')
-    } else {
-      gameState.fullscreen = false
-      setButtonLabel(fullscreenToggleButton, 'menu.fullscreen')
-    }
-  })
-  
-  // Initialize mouse handling
-  const mouseModule = await import('mouse')
-  
-  // Load the custom font
-  const fontPromise = loadGameFont()
+  // Follow the size of the window
+  window.addEventListener('rotate', handleWindowResize)
+  window.addEventListener('resize', handleWindowResize)
+  window.visualViewport?.addEventListener('resize', handleWindowResize)
+  window.visualViewport?.addEventListener('scroll', handleWindowResize)
+  setupViewportHandling()
 
   // Listen for state changes
   gameState.events.on('game-status-changed', async (status) => {
-
-    
     if (status === 'initialize') {
-      // Close the narrative box immediately so it doesn't linger during loading
-      resetNarratives()
-
-      // Small delay before reinitialization
-      setTimeout(async () => {
-        
-        // Load game sprites
-        const assetsPromise = loadSprites()
-        
-        // Clear game stateif any
-        gameState.map = null
-        gameState.clearHumanPlayer()
-        gameState.clearAiPlayers()
-        
-        // Initialize canvases
-        await initCanvases()
-
-        // Initialize map
-        await initMapDimensions()
-
-        // Initialize UI with mouse instance
-        const mouseInstance = new mouseModule.Mouse()
-        mouseInstance.initMouse(document.getElementById('canvas'), getTileSize())
-        await initUI(mouseInstance)
-
-        // Wait for essential assets to load
-        await Promise.all([assetsPromise, fontPromise])
-
-        // Campaign: get the level before the game starts, so that it applies from the first tick
-        let campaignConfig = null
-        if (gameState.settings.gameMode === 'campaign' && gameState.campaignLevelId) {
-          // First launch: pre-fetched by menu.mjs. Restart after mission failed: re-fetch it
-          campaignConfig = gameState.pendingCampaignConfig
-            ?? await fetch(`campaigns/${gameState.campaignLevelId}.json`).then(r => r.json())
-          gameState.pendingCampaignConfig = null
-        }
-
-        // Start game, then initialize campaign and stats (map exists after startGame resolves)
-        startGame().then(() => {
-          const mapWidth = gameState.map?.length || 0
-          const mapHeight = gameState.map?.[0]?.length || 0
-          initLevelStats(mapWidth * mapHeight)
-
-          if (campaignConfig) initCampaign(campaignConfig)
-        })
-      }, 40)
+      prepareGame()
     } else if (status === 'playing') {
 
       // Add the playing-mode class to the body
@@ -234,6 +83,63 @@ async function initializeGame() {
 
   })
 
+  // The player did not wait
+  if (gameState.gameStatus === 'initialize') prepareGame()
+}
+
+/**
+ * Create a new game with the current settings, then start it
+ */
+function prepareGame() {
+  // Close the narrative box immediately so it doesn't linger during loading
+  resetNarratives()
+
+  // Small delay before reinitialization
+  setTimeout(() => createGame().catch(error => {
+    console.error('The game could not be prepared:', error) // Connection lost, for example
+    gameState.gameStatus = 'menu'
+  }), 40)
+}
+
+async function createGame() {
+  // Load game sprites
+  const assetsPromise = loadSprites()
+
+  // Clear game state if any
+  gameState.map = null
+  gameState.clearHumanPlayer()
+  gameState.clearAiPlayers()
+
+  // Initialize canvases
+  await initCanvases()
+
+  // Initialize map
+  await initMapDimensions()
+
+  // Initialize UI with mouse instance
+  const mouseInstance = new Mouse()
+  mouseInstance.initMouse(document.getElementById('canvas'), getTileSize())
+  await initUI(mouseInstance)
+
+  // Wait for essential assets to load
+  await assetsPromise
+
+  // Campaign: get the level before the game starts, so that it applies from the first tick
+  let campaignConfig = null
+  if (gameState.settings.gameMode === 'campaign' && gameState.campaignLevelId) {
+    // First launch: pre-fetched by menu.mjs. Restart after mission failed: re-fetch it
+    campaignConfig = gameState.pendingCampaignConfig
+      ?? await fetch(`campaigns/${gameState.campaignLevelId}.json`).then(r => r.json())
+    gameState.pendingCampaignConfig = null
+  }
+
+  // Start game, then initialize campaign and stats (the map exists after startGame)
+  await startGame()
+  const mapWidth = gameState.map?.length || 0
+  const mapHeight = gameState.map?.[0]?.length || 0
+  initLevelStats(mapWidth * mapHeight)
+
+  if (campaignConfig) initCampaign(campaignConfig)
 }
 
 // Start the game
@@ -284,17 +190,4 @@ async function handleWindowResize() {
   resizeCanvases()
   
   return true
-}
-
-// Load the custom font
-async function loadGameFont() {
-  try {
-    const font = await document.fonts.values().next().value.loaded
-    console.log('Font loaded!')
-    
-    return font.family === 'Jacquarda-Bastarda-9'
-  } catch (err) {
-    console.error('Error loading font:', err)
-    return false
-  }
 }

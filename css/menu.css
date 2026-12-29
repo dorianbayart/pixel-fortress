@@ -51,34 +51,6 @@ body {
   position: relative;
 }
 
-body::before {
-  content: '';
-  position: absolute;
-  top: -10%;
-  left: -10%;
-  width: 120%;
-  height: 120%;
-  background-image: url('../assets/screenshots/wallpaper.png');
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  opacity: 0.25;
-  pointer-events: none;
-  animation: wallpaperDrift 35s ease-in-out infinite alternate;
-}
-
-@keyframes wallpaperDrift {
-  0%   { transform: translate(0, 0); }
-  25%  { transform: translate(-8%, 0); }
-  50%  { transform: translate(-8%, -8%); }
-  75%  { transform: translate(0, -8%); }
-  100% { transform: translate(0, 0); }
-}
-
-body.playing-mode::before {
-  display: none; /* Hide wallpaper during gameplay */
-}
-
 body.playing-mode {
   background: #1a1a1a;
   background-size: 100% 100%;
@@ -119,6 +91,7 @@ body.playing-mode #canvas {
   --fog: #1a1a1a;
   --fog-cell: 2.25rem;
   --fog-edge: calc(var(--fog-cell) * 8);
+  --fog-start: calc(32.5rem - 93vw); /* The fog covers the whole screen */
   position: absolute;
   inset: 0;
   z-index: 50;
@@ -148,17 +121,28 @@ body.playing-mode #canvas {
   inset: -100vh -100vw -100vh calc(var(--fog-edge) * -1);
   background:
     linear-gradient(var(--fog), var(--fog)) var(--fog-edge) 0 no-repeat,
-    url('../assets/ui/menu-fog-side.png') 0 0 / var(--fog-edge) auto repeat-y;
+    var(--fog-side) 0 0 / var(--fog-edge) auto repeat-y;
   image-rendering: pixelated;
-  animation: fogLiftsSide 0.9s steps(12) backwards;
+  animation: fogLiftsSide 1.2s steps(18) backwards;
+}
+
+/* Then the title and the buttons appear */
+#gameName,
+#mainMenuButtons,
+.home-icons {
+  animation: menuAppears 0.4s 0.4s ease-out backwards;
+}
+
+@keyframes menuAppears {
+  from { opacity: 0; }
 }
 
 @keyframes fogLiftsSide {
-  from { transform: translateX(-60vw); }
+  from { transform: translateX(var(--fog-start)); }
 }
 
 @keyframes fogLiftsBottom {
-  from { transform: translateY(-60vh); }
+  from { transform: translateY(-55vh); }
 }
 
 #gameName {
@@ -192,11 +176,6 @@ body.playing-mode #canvas {
   display: flex;
   flex-wrap: wrap;
   gap: 0.875rem;
-  transition: opacity 0.2s ease-out;
-}
-
-#mainMenuButtons[inert] {
-  opacity: 0.5;
 }
 
 .home-button {
@@ -331,7 +310,7 @@ body.playing-mode #canvas {
     inset: calc(var(--fog-edge) * -1) -100vw -100vh;
     background:
       linear-gradient(var(--fog), var(--fog)) 0 var(--fog-edge) no-repeat,
-      url('../assets/ui/menu-fog-bottom.png') 0 0 / auto var(--fog-edge) repeat-x;
+      var(--fog-bottom) 0 0 / auto var(--fog-edge) repeat-x;
     animation-name: fogLiftsBottom;
   }
 
@@ -347,7 +326,7 @@ body.playing-mode #canvas {
 
 /* Phone held sideways */
 @media (max-height: 520px) and (min-aspect-ratio: 1/1) {
-  #homeMenu { --fog-cell: 1.25rem; }
+  #homeMenu { --fog-cell: 1.25rem; --fog-start: calc(23.5rem - 100vw); }
   .home-panel { width: 22rem; right: calc(1.5rem + var(--sar)); }
   #gameName { margin-bottom: 0.875rem; font-size: 2.75rem; }
   .game-subtitle { margin-top: 0.15em; }
@@ -363,7 +342,10 @@ body.playing-mode #canvas {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .home-panel::before { animation: none; }
+  .home-panel::before,
+  #gameName,
+  #mainMenuButtons,
+  .home-icons { animation: none; }
 }
 
 .menu-button {
@@ -396,29 +378,8 @@ body.playing-mode #canvas {
   filter: brightness(0.9);
 }
 
-#progressBar {
-  z-index: 100;
-  position: absolute;
-  top: 60dvh;
-  left: 50dvw;
-  transform: translate(-50%, -50%);
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  min-width: max-content;
-  background: rgba(0, 0, 0, 0.7);
-  border: 2px solid var(--font-color);
-  border-radius: 0;
-  padding: 20px;
-  box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.8);
-}
-
-#progressBar label {
+#loader {
   font-family: var(--font-base);
-  font-size: x-large;
-  color: var(--font-color);
-  text-shadow: 0 0 5px forestgreen, 0 0 10px forestgreen, 0 0 15px forestgreen, 0 0 20px forestgreen, 0 0 25px forestgreen;
 }
 
 @media (max-width: 600px), (max-height: 600px) {

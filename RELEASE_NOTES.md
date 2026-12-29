@@ -7,12 +7,20 @@
 
 ### New Features
 - **New home menu**: Get into battle faster
+- **Quick start**: The menu opens in a flash, even on a slow connection
 
 ### Gameplay
+- **Smarter AI**: It saves its resources to train real soldiers, and the difficulty now makes a real difference
+- **Faster units**: Every unit walks 50% faster
+- **Faster start**: Workers bring back twice as much stone, water and gold
+- **A camp that defends itself**: The Tent you start with shoots arrows at the enemies nearby
+- **Weaker arrows**: An archer no longer kills a peon with a single arrow
 - **Work in progress**: Balancing games against 2 or 3 AIs
 
 ### Bug Fixes
 - The game can really be played offline once it has been opened or installed
+- Heavy infantry can strike an enemy next to it
+- Soldiers no longer stand still next to an archer without striking it
 
 ---
 

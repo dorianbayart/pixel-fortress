@@ -39,6 +39,7 @@ const CACHED_URLS = [
   'js/map-preview.mjs',
   'js/mapEditor.mjs',
   'js/mapGeneration.mjs',
+  'js/loading.mjs',
   'js/maps.mjs',
   'js/menu.mjs',
   'js/minimap.mjs',
@@ -96,9 +97,6 @@ const CACHED_URLS = [
   'assets/punyworld-overworld-tileset.png',
   'assets/punyworld-overworld-tileset-Mask.png',
   'assets/unitsSpritesDescription.json',
-
-  // Assets - Screenshots
-  'assets/screenshots/wallpaper.png',
 
   // Assets - Fonts
   'assets/fonts/Jacquarda-Bastarda-9.woff2',
@@ -177,8 +175,6 @@ const CACHED_URLS = [
 
   // Assets - UI
   'assets/ui/crosshair.png',
-  'assets/ui/menu-fog-bottom.png',
-  'assets/ui/menu-fog-side.png',
   'assets/ui/menu-scene.webp',
   'assets/ui/upgrade.png',
 
