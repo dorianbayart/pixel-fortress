@@ -46,8 +46,8 @@ let selectedBuildingType = null
 let selectedBuildingIndex = -1
 let currentSpecMode = false
 let panelUpdates = [] // What the building panel shows and changes while it is open: see keepUpToDate()
-let _resourcesChangedHandler = null
-let _selectedBuildingChangedHandler = null
+let playerWithResourcesShown = null
+let keptIcons = [] // See keepIcons()
 let _gameModeMenuBtnBound = null
 
 function getBuildingList() {
@@ -72,6 +72,7 @@ const RESOURCE_IMG = {
   water: 'assets/buildings/droplet.png',
   money: 'assets/buildings/coin.png',
 }
+const UPGRADE_IMG = 'assets/ui/upgrade.png'
 
 /**
  * What the units of a combat building are good and bad at
@@ -92,6 +93,19 @@ function _makeMatchupEl(type, isShort = false) {
     el.appendChild(line)
   }
   return el
+}
+
+/**
+ * Keep the icons of the building panel in memory. The panel is built again each time it opens:
+ * otherwise the browser forgets the icons once it is closed, and asks for them again.
+ */
+function keepIcons() {
+  const sources = new Set([...Object.values(Building.TYPES).map(type => type.sprite), ...Object.values(RESOURCE_IMG), UPGRADE_IMG])
+  keptIcons = [...sources].filter(Boolean).map(src => {
+    const img = document.createElement('img')
+    img.src = src
+    return img
+  })
 }
 
 /** Costs in words, for the messages: "wood: 10, stone: 5" in the language of the player */
@@ -593,7 +607,7 @@ function _makeUpgradeButton(building, benefits, costs) {
 
   const iconEl = document.createElement('img')
   iconEl.className = 'bi-btn-icon'
-  iconEl.src = 'assets/ui/upgrade.png'
+  iconEl.src = UPGRADE_IMG
   iconEl.alt = ''
   btn.appendChild(iconEl)
 
@@ -650,7 +664,9 @@ function hideBuildingInfoDOM() {
  */
 async function initUI(mouseInstance) {
   if(!mouse) {
-    // Subscribe to state changes
+    keepIcons()
+
+    // Subscribe to state changes, only once: 'playing' also comes back after each pause
     gameState.events.on('debug-changed', (value) => {
       statsText.visible = value
       if (statsBackground) statsBackground.visible = value
@@ -676,40 +692,18 @@ async function initUI(mouseInstance) {
           objPanel?.classList.remove('visible')
         }
 
-        // Re-render building slots when campaign phase changes (allowed buildings may change)
-        gameState.events.on('campaign-phase-changed', () => {
-          renderBuildingSlots()
-          if (gameState.selectedBuilding) renderBuildingInfo(gameState.selectedBuilding, currentSpecMode)
-        })
-
-        // Subscribe to resource changes
-        if (_resourcesChangedHandler) {
-          gameState.humanPlayer?.events.off?.('resources-changed', _resourcesChangedHandler)
-        }
-        _resourcesChangedHandler = () => {
-          updateResourceDisplay(gameState.humanPlayer.getResources())
-        }
-        if (gameState.humanPlayer) {
-          gameState.humanPlayer.events.on('resources-changed', _resourcesChangedHandler)
+        // Resources: each game has its own player
+        const human = gameState.humanPlayer
+        if (human) {
+          if (human !== playerWithResourcesShown) {
+            human.events.on('resources-changed', () => updateResourceDisplay(human.getResources()))
+            playerWithResourcesShown = human
+          }
           // Initial resource display
-          updateResourceDisplay(gameState.humanPlayer.getResources())
+          updateResourceDisplay(human.getResources())
         }
         // The language may have changed during the pause
         if (gameState.selectedBuilding) renderBuildingInfo(gameState.selectedBuilding, currentSpecMode)
-
-        // Subscribe to building selection
-        if (_selectedBuildingChangedHandler) {
-          gameState.events.off?.('selected-building-changed', _selectedBuildingChangedHandler)
-        }
-        _selectedBuildingChangedHandler = (building) => {
-          currentSpecMode = false
-          if (building) {
-            renderBuildingInfo(building)
-          } else {
-            hideBuildingInfoDOM()
-          }
-        }
-        gameState.events.on('selected-building-changed', _selectedBuildingChangedHandler)
 
         // Resize canvas for bars
         viewportChange()
@@ -751,6 +745,21 @@ async function initUI(mouseInstance) {
         hideGameUI()
         viewportChange()
         showEndOfGame(status)
+      }
+    })
+
+    // Re-render building slots when campaign phase changes (allowed buildings may change)
+    gameState.events.on('campaign-phase-changed', () => {
+      renderBuildingSlots()
+      if (gameState.selectedBuilding) renderBuildingInfo(gameState.selectedBuilding, currentSpecMode)
+    })
+
+    gameState.events.on('selected-building-changed', (building) => {
+      currentSpecMode = false
+      if (building) {
+        renderBuildingInfo(building)
+      } else {
+        hideBuildingInfoDOM()
       }
     })
 

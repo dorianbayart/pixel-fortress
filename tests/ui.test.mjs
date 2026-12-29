@@ -121,6 +121,14 @@ test('The building panel stays open and up to date while the game goes on', asyn
     assertEqual(elements['building-info-panel'].textContent.includes('▲') && elements['building-info-panel'].textContent.includes('▼'), true, 'Strong and weak points of heavy infantry:')
     gameState.selectedBuilding = lumberjack
 
+    const countListeners = () => [gameState, human].flatMap(({ events }) => Object.values(events.listeners).flat()).length
+    const listeners = countListeners()
+    for (let i = 0; i < 3; i++) {
+      gameState.gameStatus = 'paused'
+      gameState.gameStatus = 'playing'
+    }
+    assertEqual(countListeners(), listeners, 'A pause does not make the interface listen to the game once more:')
+
     const isPanelOpen = () => elements['building-info-panel'].classList.contains('visible')
     assertEqual(isPanelOpen(), true, 'The panel is open:')
     lumberjack.life = 0
