@@ -94,6 +94,11 @@ function _makeMatchupEl(type, isShort = false) {
   return el
 }
 
+/** Costs in words, for the messages: "wood: 10, stone: 5" in the language of the player */
+function getCostText(costs) {
+  return Object.entries(costs).map(([resource, amount]) => `${t(`resources.${resource}`)}: ${amount}`).join(', ')
+}
+
 function _makeCostEl(costs) {
   const el = document.createElement('div')
   el.className = 'bi-btn-cost'
@@ -396,7 +401,7 @@ function renderBuildingInfo(building, specMode = false) {
     sellingInfo.style.color = '#fff'
     sellingInfo.style.fontFamily = 'system-ui'
     sellingInfo.style.fontSize = '12px'
-    sellingInfo.textContent = t('ui.selling', { resource: building.sellingResource, price: building.sellingPrice })
+    sellingInfo.textContent = t('ui.selling', { resource: t(`resources.${building.sellingResource}`), price: building.sellingPrice })
     marketArea.appendChild(sellingInfo)
 
     infoPanel.appendChild(marketArea)
@@ -597,7 +602,7 @@ function _makeUpgradeButton(building, benefits, costs) {
 
   const titleEl3 = document.createElement('span')
   titleEl3.className = 'bi-btn-title'
-  titleEl3.textContent = 'Upgrade'
+  titleEl3.textContent = t('ui.upgrade')
   textEl.appendChild(titleEl3)
 
   // Benefits summary
@@ -1138,11 +1143,10 @@ function handleBuildingSelect(index) {
   _refreshSlotAffordability()
 
   const costs = gameState.humanPlayer.getBuildingCost(bt)
-  const costText = Object.entries(costs).map(([r, a]) => `${r}: ${a}`).join(', ')
   const slotName = bt.key ? t(`buildings.${bt.key}.name`) : bt.name
   const statusMessage = canAfford ?
     t('ui.selectedForPlacement', { name: slotName }) :
-    t('ui.cannotAfford', { name: slotName, costs: costText })
+    t('ui.cannotAfford', { name: slotName, costs: getCostText(costs) })
   showDebugMessage(statusMessage)
 
   if (!canAfford) {
@@ -1432,10 +1436,7 @@ function followActions() {
   tell('building-upgraded', ({ building, level }) => t('ui.upgradedToLevel', { name: nameOf(building), level }))
   tell('building-specialized', ({ building }) => t('ui.specializedInto', { name: nameOf(building) }))
   tell('tower-specialized', ({ building }) => t('ui.towerSpecialized', { name: nameOf(building) }))
-  tell('action-refused', ({ reason, costs = {} }) => {
-    const costText = Object.entries(costs).map(([resource, amount]) => `${resource}: ${amount}`).join(', ')
-    return t(`ui.${reason}`, { costs: costText })
-  })
+  tell('action-refused', ({ reason, costs = {} }) => t(`ui.${reason}`, { costs: getCostText(costs) }))
 
   gameState.events.on('building-destroyed', ({ building }) => {
     if (gameState.selectedBuilding === building) gameState.selectedBuilding = null

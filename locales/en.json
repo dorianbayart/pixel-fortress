@@ -199,6 +199,7 @@
     "selling": "Selling {resource} for {price} money.",
     "random": "Random",
     "level": "Level",
+    "upgrade": "Upgrade",
     "lifeUpgrade": "Life +{amount}",
     "maxWorkersUpgrade": "Max Workers +{amount}",
     "atkUpgrade": "Damage +{amount}",
@@ -212,6 +213,8 @@
     "selectedForPlacement": "{name} selected for placement",
     "healthBarsOn": "Health bars enabled",
     "healthBarsOff": "Health bars disabled",
+    "mapGenerated": "New map generated!",
+    "mapNotGenerated": "Could not generate a map.",
     "resettingMap": "Resetting map...",
     "returningToMenu": "Returning to main menu...",
     "mapExported": "Map exported: {filename}",
@@ -224,6 +227,13 @@
     "towerSpecialized": "Tower specialized to {name}!",
     "strongAgainst": "Strong against: {unit}",
     "weakAgainst": "Weak against: {unit}"
+  },
+  "resources": {
+    "wood": "wood",
+    "water": "water",
+    "stone": "stone",
+    "gold": "gold",
+    "money": "money"
   },
   "units": {
     "archers": "archers",

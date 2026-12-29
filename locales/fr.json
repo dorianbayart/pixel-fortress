@@ -196,9 +196,10 @@
     "spd": "Vit",
     "range": "Portée",
     "tiles": "cases",
-    "selling": "Vente de {resource} pour {price} pièces.",
+    "selling": "Vente de {resource}, prix : {price}",
     "random": "Aléatoire",
     "level": "Niveau",
+    "upgrade": "Améliorer",
     "lifeUpgrade": "Vie +{amount}",
     "maxWorkersUpgrade": "Ouvriers max +{amount}",
     "atkUpgrade": "Dégâts +{amount}",
@@ -212,6 +213,8 @@
     "selectedForPlacement": "{name} sélectionné pour placement",
     "healthBarsOn": "Barres de vie activées",
     "healthBarsOff": "Barres de vie désactivées",
+    "mapGenerated": "Nouvelle carte générée !",
+    "mapNotGenerated": "Impossible de générer une carte.",
     "resettingMap": "Réinitialisation de la carte...",
     "returningToMenu": "Retour au menu principal...",
     "mapExported": "Carte exportée : {filename}",
@@ -224,6 +227,13 @@
     "towerSpecialized": "Tour spécialisée en {name} !",
     "strongAgainst": "Fort contre : {unit}",
     "weakAgainst": "Faible contre : {unit}"
+  },
+  "resources": {
+    "wood": "bois",
+    "water": "eau",
+    "stone": "pierre",
+    "gold": "or",
+    "money": "pièces"
   },
   "units": {
     "archers": "archers",

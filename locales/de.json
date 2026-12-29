@@ -199,6 +199,7 @@
     "selling": "Verkaufe {resource} für {price} Geld.",
     "random": "Zufällig",
     "level": "Level",
+    "upgrade": "Upgrade",
     "lifeUpgrade": "Leben +{amount}",
     "maxWorkersUpgrade": "Max Arbeiter +{amount}",
     "atkUpgrade": "Schaden +{amount}",
@@ -212,6 +213,8 @@
     "selectedForPlacement": "{name} zur Platzierung ausgewählt",
     "healthBarsOn": "Lebensbalken aktiviert",
     "healthBarsOff": "Lebensbalken deaktiviert",
+    "mapGenerated": "Neue Karte erstellt!",
+    "mapNotGenerated": "Es konnte keine Karte erstellt werden.",
     "resettingMap": "Karte wird zurückgesetzt...",
     "returningToMenu": "Zurück zum Hauptmenü...",
     "mapExported": "Karte exportiert: {filename}",
@@ -224,6 +227,13 @@
     "towerSpecialized": "Turm auf {name} spezialisiert!",
     "strongAgainst": "Stark gegen: {unit}",
     "weakAgainst": "Schwach gegen: {unit}"
+  },
+  "resources": {
+    "wood": "Holz",
+    "water": "Wasser",
+    "stone": "Stein",
+    "gold": "Gold",
+    "money": "Geld"
   },
   "units": {
     "archers": "Bogenschützen",

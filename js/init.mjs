@@ -8,6 +8,7 @@ import { initEffects } from 'effects'
 import { initFogOfWar } from 'fogOfWar'
 import { initGame } from 'game'
 import { startGameLoop } from 'gameLoop'
+import { t } from 'i18n'
 import { Mouse } from 'mouse'
 import { initCampaignDisplay } from 'objectivesPanel'
 import { initLevelStats } from 'playerStats'
@@ -161,7 +162,7 @@ async function startGame() {
       initFogOfWar()
     }
     
-    showDebugMessage('New map generated !')
+    showDebugMessage(t('ui.mapGenerated'))
 
     // Set game state to playing
     gameState.gameStatus = 'playing'
@@ -171,7 +172,7 @@ async function startGame() {
 
     
   } else {
-    showDebugMessage('Cannot generate a valid map ... :(')
+    showDebugMessage(t('ui.mapNotGenerated'))
     // Set game state to menu
     gameState.gameStatus = 'menu'
   }
