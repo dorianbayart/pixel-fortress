@@ -1,6 +1,6 @@
 # Known bugs and issues
 
-No known bug at the moment.
+- **Offline play:** The game does not start without a connection: `sw.js` lists `favicon.ico`, which does not exist, so the service worker is never installed
 
 ## Recently Fixed
 - ✓ Player colours: No more wrong colours on units and buildings partly out of the screen
