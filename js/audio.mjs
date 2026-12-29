@@ -8,7 +8,8 @@ export {
   playHoverSound,
   playMenuMusic,
   toggleMute,
-  isMuted
+  isMuted,
+  isMutedByPlayer
 }
 
 'use strict'
@@ -18,6 +19,7 @@ import gameState from 'state'
 
 const NOT_ALLOWED_ERROR = CONSTANTS.AUDIO.NOT_ALLOWED_ERROR
 let isMuted = false
+let isMutedByPlayer = false // isMuted is also true when the browser did not allow the music to start
 
 /**
  * Nothing is downloaded until the sound is played, or loadSounds() is called
@@ -161,6 +163,7 @@ const playMenuMusic = async (status) => {
 
 const toggleMute = async () => {
   isMuted = !isMuted
+  isMutedByPlayer = isMuted
   if (isMuted) {
     sonatina_letsadventure_3ToArms.pause()
     forestDayAmbient.pause()

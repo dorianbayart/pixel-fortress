@@ -76,7 +76,7 @@ When making changes, refer to these core files to understand the game's architec
 ### Campaign
 - **`js/campaign.mjs`**: Runs a level from `campaigns/*.json`: phases, restrictions, timed AI script.
 - **`js/objectives.mjs`**: Goals of the current phase. **`js/objectivesPanel.mjs`**: Displays them, and the phase banner. **`js/narrative.mjs`**: Story text box.
-- **`js/playerStats.mjs`**: Per-level stats (goal evaluation) and persisted game stats.
+- **`js/playerStats.mjs`**: Stats of the current game (goal evaluation, summary at the end) and persisted game stats.
 
 ### Entities
 - **`js/unit.mjs`**: Class hierarchy for all units (e.g., `Unit`, `WorkerUnit`, `CombatUnit`, `Mage`). Start here for unit-related changes.
@@ -96,7 +96,7 @@ When making changes, refer to these core files to understand the game's architec
 - **`js/playerColorFilter.mjs`**: Shader recolouring units and buildings per player (`plans/PLAYER_COLOR_SHADER.md`).
 - **`js/i18n.mjs`**: Translations, `t(key, vars)`. Game strings live in `locales/{en,fr,de,es}.json`: add every new string to all four.
 - **`js/sprites.mjs`**: Sprite loading and management.
-- **`js/particles.mjs`**: Particle effects system. **`js/effects.mjs`**: Particles and sounds of what happens in the simulation.
+- **`js/particles.mjs`**: Particle effects system. **`js/effects.mjs`**: Particles and sounds of what happens in the simulation. **`js/gameSounds.mjs`**: List of these sounds, played according to what the screen shows. **`js/attackAlerts.mjs`**: Attacks on the player's base, shown on the minimap.
 
 ### Game Systems
 - **`js/pathfinding.mjs`**: Sends path requests to a pool of 1–5 Web Workers. The A* itself is in **`js/worker.mjs`**.

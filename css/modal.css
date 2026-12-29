@@ -208,6 +208,54 @@
   gap: 15px;
 }
 
+/* Summary at the end of a game */
+.summary-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0 32px;
+  margin: 20px 0;
+}
+
+.summary-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.summary-row dd {
+  margin: 0;
+  color: #fff;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary-title {
+  margin: 0 0 10px;
+  font-size: 1em;
+}
+
+.summary-resources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 22px;
+}
+
+.summary-resource {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #fff;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary-resource img {
+  width: 20px;
+  height: 20px;
+}
+
 /* GitHub links styling */
 .github-links {
   margin: 20px 0;

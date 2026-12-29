@@ -8,6 +8,9 @@
 ### New Features
 - **New home menu**: Get into battle faster
 - **Quick start**: The menu opens in a flash, even on a slow connection
+- **Sounds of battle**: Hear swords, arrows, fireballs, axes and pickaxes around what you are looking at
+- **Attack alert**: The minimap shows where your base is attacked, with a sound if you are looking elsewhere
+- **End of game summary**: Duration, kills, losses, buildings and resources gathered
 
 ### Gameplay
 - **Smarter AI**: It saves its resources to train real soldiers, and the difficulty now makes a real difference

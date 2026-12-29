@@ -2,6 +2,7 @@ export { initMinimap, updateMinimap, resizeMinimap }
 
 'use strict'
 
+import { getAttackAlerts } from 'attackAlerts'
 import CONSTANTS from 'constants'
 import { getCanvasDimensions, getMapDimensions, getTileSize } from 'dimensions'
 import gameState from 'state'
@@ -12,6 +13,9 @@ const MINIMAP_CONTENT_ALPHA = CONSTANTS.MINIMAP.CONTENT_ALPHA
 const MINIMAP_UPDATE_INTERVAL = CONSTANTS.MINIMAP.UPDATE_INTERVAL
 const COLORS = CONSTANTS.MINIMAP.COLORS
 const TERRAIN_TYPES = CONSTANTS.TERRAIN.TYPES
+const ALERT_COLOR = '#ff2d20'
+const ALERT_MARGIN = 8 // Smallest distance between an attack and the edge of the minimap
+const ALERT_PULSE_DURATION = 900 // Time for the ring to grow (ms)
 
 let mainCanvas = null
 let ctx = null
@@ -178,7 +182,7 @@ function updateMinimapContent() {
 }
 
 /**
- * Blit the offscreen canvas and draw the viewport indicator — called every frame.
+ * Blit the offscreen canvas, draw the viewport indicator and the attacks — called every frame.
  */
 function renderMinimap() {
   ctx.clearRect(0, 0, MINIMAP_SIZE, MINIMAP_SIZE)
@@ -224,6 +228,39 @@ function drawViewportIndicator() {
   ctx.lineWidth = 1.5
   ctx.strokeRect(vpX, vpY, vpW, vpH)
   ctx.globalAlpha = 1
+
+  drawAttackAlerts(startX, startY, pixelSize)
+}
+
+/**
+ * Draw a red dot and a growing ring where the base of the player is attacked.
+ * An attack outside the minimap is shown on its edge.
+ */
+function drawAttackAlerts(startX, startY, pixelSize) {
+  const zoom = Math.min(2, MINIMAP_SIZE / (mainCanvas.clientWidth || MINIMAP_SIZE)) // Still easy to see on a folded minimap
+  const clamp = (value) => Math.max(zoom * ALERT_MARGIN, Math.min(MINIMAP_SIZE - zoom * ALERT_MARGIN, value))
+
+  for (const { x, y, age } of getAttackAlerts()) {
+    const centerX = clamp((x + 0.5 - startX) * pixelSize)
+    const centerY = clamp((y + 0.5 - startY) * pixelSize)
+    const progress = age % ALERT_PULSE_DURATION / ALERT_PULSE_DURATION
+
+    ctx.globalAlpha = 1 - progress
+    ctx.strokeStyle = ALERT_COLOR
+    ctx.lineWidth = zoom * 3
+    ctx.beginPath()
+    ctx.arc(centerX, centerY, zoom * (5 + progress * 15), 0, 2 * Math.PI)
+    ctx.stroke()
+
+    ctx.globalAlpha = 1
+    ctx.fillStyle = ALERT_COLOR
+    ctx.strokeStyle = '#ffffff'
+    ctx.lineWidth = 1.5
+    ctx.beginPath()
+    ctx.arc(centerX, centerY, zoom * 4.5, 0, 2 * Math.PI)
+    ctx.fill()
+    ctx.stroke()
+  }
 }
 
 /**

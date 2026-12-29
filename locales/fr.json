@@ -108,6 +108,15 @@
     "winSeveralMsg": "Vous avez détruit la dernière tente de tous vos adversaires ! Félicitations !",
     "aiEliminated": "L'IA {number} est éliminée !"
   },
+  "summary": {
+    "duration": "Durée",
+    "enemiesKilled": "Ennemis tués",
+    "unitsLost": "Unités perdues",
+    "buildingsDestroyed": "Bâtiments détruits",
+    "buildingsBuilt": "Bâtiments construits",
+    "buildingsLost": "Bâtiments perdus",
+    "resourcesGathered": "Ressources récoltées"
+  },
   "campaign": {
     "title": "Campagne",
     "objectives": "Objectifs",

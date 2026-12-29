@@ -31,4 +31,5 @@ import './separation.test.mjs'
 import './sw.test.mjs'
 import './loading.test.mjs'
 import './gameplay.test.mjs'
+import './feedback.test.mjs'
 import './ui.test.mjs' // Last: the interface keeps listening to the game

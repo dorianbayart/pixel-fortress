@@ -108,6 +108,15 @@
     "winSeveralMsg": "¡Has destruido la última tienda de todos tus oponentes! ¡Felicitaciones!",
     "aiEliminated": "¡La IA {number} ha sido eliminada!"
   },
+  "summary": {
+    "duration": "Duración",
+    "enemiesKilled": "Enemigos eliminados",
+    "unitsLost": "Unidades perdidas",
+    "buildingsDestroyed": "Edificios destruidos",
+    "buildingsBuilt": "Edificios construidos",
+    "buildingsLost": "Edificios perdidos",
+    "resourcesGathered": "Recursos recolectados"
+  },
   "campaign": {
     "title": "Campaña",
     "objectives": "Objetivos",

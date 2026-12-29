@@ -108,6 +108,15 @@
     "winSeveralMsg": "Sie haben das letzte Zelt aller Ihrer Gegner zerstört! Glückwunsch!",
     "aiEliminated": "KI {number} wurde besiegt!"
   },
+  "summary": {
+    "duration": "Dauer",
+    "enemiesKilled": "Getötete Feinde",
+    "unitsLost": "Verlorene Einheiten",
+    "buildingsDestroyed": "Zerstörte Gebäude",
+    "buildingsBuilt": "Gebaute Gebäude",
+    "buildingsLost": "Verlorene Gebäude",
+    "resourcesGathered": "Gesammelte Rohstoffe"
+  },
   "campaign": {
     "title": "Kampagne",
     "objectives": "Ziele",

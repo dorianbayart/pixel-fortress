@@ -77,6 +77,15 @@ registerHooks({
   }
 })
 
+// ── Sounds ─────────────────────────────────────────────────────
+
+// The sounds of the interface are created as soon as their module is loaded
+globalThis.Audio = class {
+  play() { return Promise.resolve() }
+  pause() {}
+  load() {}
+}
+
 // ── Messages ───────────────────────────────────────────────────
 
 // Node's own MessageChannel would keep the process alive

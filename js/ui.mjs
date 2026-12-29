@@ -17,7 +17,8 @@ import { exportMapToJSON } from 'maps'
 import { resetNarratives } from 'narrative'
 import { ParticleEffect, createParticleEmitter } from 'particles'
 import * as PIXI from 'pixijs'
-import { recordLevelComplete, saveGameStats } from 'playerStats'
+import { getLevelStats, recordLevelComplete, saveGameStats } from 'playerStats'
+import { getGameTime } from 'simulation'
 import { sprites } from 'sprites'
 import { app, containers, indicatorMap, updateZoom, unitSpriteMap, backgroundSpriteMap, worldObjectSpriteMap, getRenderStats } from 'renderer'
 import gameState from 'state'
@@ -1477,11 +1478,55 @@ const showDebugMessage = async (message) => {
 
 // ── Generic modal ──────────────────────────────────────────────
 
+/** Show in the generic modal what the player did during the game */
+function showGameSummary() {
+  const stats = getLevelStats()
+  const format = (number) => number.toLocaleString(getLanguage())
+  const sum = (counts) => Object.values(counts).reduce((total, count) => total + count, 0)
+  const seconds = Math.floor(getGameTime() / 1000)
+
+  const details = document.getElementById('genericModalDetails')
+  details.innerHTML = ''
+  const add = (parent, tag, className, text = '') => {
+    const el = document.createElement(tag)
+    el.className = className
+    el.textContent = text
+    parent.appendChild(el)
+    return el
+  }
+
+  const list = add(details, 'dl', 'summary-list')
+  for (const [name, value] of [
+    ['duration', `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`],
+    ['enemiesKilled', format(sum(stats.unitsKilled))],
+    ['unitsLost', format(stats.unitsLost)],
+    ['buildingsDestroyed', format(stats.buildingsDestroyed)],
+    ['buildingsBuilt', format(sum(stats.buildingsBuilt))],
+    ['buildingsLost', format(stats.buildingsLost)],
+  ]) {
+    const row = add(list, 'div', 'summary-row')
+    add(row, 'dt', '', t(`summary.${name}`))
+    add(row, 'dd', '', value)
+  }
+
+  add(details, 'h3', 'summary-title', t('summary.resourcesGathered'))
+  const resources = add(details, 'div', 'summary-resources')
+  for (const resource of ['wood', 'stone', 'gold', 'water', 'money']) {
+    const amount = resource === 'money' ? stats.moneyEarned : stats.resourcesGathered[resource] ?? 0
+    const item = add(resources, 'span', 'summary-resource')
+    const img = add(item, 'img', '')
+    img.src = RESOURCE_IMG[resource]
+    img.alt = resource
+    add(item, 'span', '', format(amount))
+  }
+}
+
 /**
  * Tell the player that the game is over
  * @param {'win'|'gameOver'} status
  */
 function showEndOfGame(status) {
+  showGameSummary()
   const isCampaign = gameState.settings.gameMode === 'campaign'
 
   if (status === 'gameOver') {

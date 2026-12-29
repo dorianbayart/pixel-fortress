@@ -108,6 +108,15 @@
     "winSeveralMsg": "You destroyed the last tent of all your opponents! Congrats!",
     "aiEliminated": "AI {number} has been eliminated!"
   },
+  "summary": {
+    "duration": "Duration",
+    "enemiesKilled": "Enemies killed",
+    "unitsLost": "Units lost",
+    "buildingsDestroyed": "Buildings destroyed",
+    "buildingsBuilt": "Buildings built",
+    "buildingsLost": "Buildings lost",
+    "resourcesGathered": "Resources gathered"
+  },
   "campaign": {
     "title": "Campaign",
     "objectives": "Objectives",

@@ -18,7 +18,7 @@ import gameState from 'state'
 const STORAGE_KEY = 'pixelFortress.gameStats'
 
 // ── Level stats ────────────────────────────────────────────────
-// Reset at the start of each campaign level. Used by objectives.mjs for goal evaluation.
+// Reset at the start of each game. Used by objectives.mjs for goal evaluation, and by the summary at the end of the game.
 
 let levelStats = _emptyLevelStats()
 let _unsubscribers = []
@@ -27,6 +27,9 @@ function _emptyLevelStats() {
   return {
     buildingsBuilt: {},    // { lumberjack: 2, tent: 1, ... }
     unitsKilled: {},       // { Soldier: 3, Archer: 1, ... }
+    unitsLost: 0,          // Killed by an enemy
+    buildingsLost: 0,
+    buildingsDestroyed: 0, // Of the enemies, by the player
     unitsProduced: {},     // { Peon: 5, Soldier: 2, ... }
     resourcesGathered: {}, // { wood: 450, stone: 200, ... }
     resourcesSpent: {},    // { wood: 300, stone: 150, ... }
@@ -75,10 +78,19 @@ function initLevelStats(totalTiles) {
 
   _unsubscribers.push(
     gameState.events.on('unit-killed', ({ unit, owner }) => {
+      // A peon that gets a job also leaves the game, but nobody hit it
+      if (owner === gameState.humanPlayer && unit.lastHitBy) levelStats.unitsLost++
       // Count kills of enemy units by the human player (the AIs also fight each other)
       if (owner === gameState.humanPlayer || unit.lastHitBy !== gameState.humanPlayer) return
       const name = unit.constructor.name
       levelStats.unitsKilled[name] = (levelStats.unitsKilled[name] || 0) + 1
+    })
+  )
+
+  _unsubscribers.push(
+    gameState.events.on('building-destroyed', ({ building, owner }) => {
+      if (owner === gameState.humanPlayer) levelStats.buildingsLost++
+      else if (building.lastHitBy === gameState.humanPlayer) levelStats.buildingsDestroyed++
     })
   )
 
