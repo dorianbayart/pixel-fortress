@@ -18,26 +18,47 @@
 
 'use strict'
 
-import { handleWindowResize, initializeGame } from 'init'
-import { setupViewportHandling } from 'viewport'
 import { initAnalytics } from 'analytics'
+import { loadSounds } from 'audio'
+import CONSTANTS from 'constants'
+import { init as initI18n } from 'i18n'
+import { hideLoader, initLoading, loadGame, loadMenuPictures } from 'loading'
+import { initHomeMenu, loadMenuExtras } from 'menu'
+import { initOptions } from 'options'
+import { loadGameStats } from 'playerStats'
+import gameState from 'state'
 
-// Initialize on load
-window.addEventListener('load', initializeGame)
 initAnalytics()
+initLoading()
+initOptions()
+start()
 
-// Set up window event handlers
-window.addEventListener('rotate', handleWindowResize)
-window.addEventListener('resize', handleWindowResize)
+/**
+ * Show the menu as soon as it is complete, then load the game while it is displayed.
+ * Nothing imported here may need PixiJS: see tests/loading.test.mjs
+ */
+async function start() {
+  await Promise.all([
+    initI18n(),
+    loadGameStats(), // Campaign progression
+    loadMenuPictures(),
+    document.fonts.load('1em Jacquarda-Bastarda-9').catch(error => console.error('Error loading font:', error)),
+  ])
 
-if (window.visualViewport) {
-    window.visualViewport.addEventListener('resize', handleWindowResize)
-    window.visualViewport.addEventListener('scroll', handleWindowResize)
+  initHomeMenu()
+  document.getElementById('homeMenu').style.display = ''
+  gameState.gameStatus = 'menu'
+  hideLoader()
+
+  loadSounds()
+  await loadMenuExtras()
+  if (!await loadGame()) return
+  const { preloadSprites } = await import('sprites')
+  await preloadSprites()
+
+  // Last, as it downloads everything needed to play offline
+  // Not in dev mode: a modified file would only be used at the second reload
+  if ('serviceWorker' in navigator && !CONSTANTS.DEV_MODE.isEnabled()) {
+    navigator.serviceWorker.register('sw.js')
   }
-
-setupViewportHandling()
-
-// Register service worker for PWA support
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js')
 }

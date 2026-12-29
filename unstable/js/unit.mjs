@@ -127,6 +127,7 @@ class Unit {
     this.attack = null
     this.spriteName = null
     this.visibilityRange = getTileSize() * 5
+    this.damageFactors = {} // By kind of projectile: 0.5 halves its damage, 2 doubles it
 
     // Progress indicator properties
     this.showProgressIndicator = false
@@ -297,7 +298,8 @@ class Unit {
       prependNodes = [this.currentNode];
     }
 
-    const newPath = await searchPath(startNodeX, startNodeY, this.goal.x, this.goal.y);
+    const { x: goalX, y: goalY } = this.goal.currentNode ?? this.goal // The x and y of a unit are pixels, not tiles
+    const newPath = await searchPath(startNodeX, startNodeY, goalX, goalY);
 
     if (newPath) {
       this.path = [...prependNodes, ...newPath];
@@ -381,7 +383,7 @@ class Unit {
     const directionX = distanceToNode === 0 ? 1 : devX / distanceToNode
     const directionY = distanceToNode === 0 ? 0 : devY / distanceToNode
     const nodeForSpeedFactor = { x: Math.round(this.x / SPRITE_SIZE), y: Math.round(this.y / SPRITE_SIZE) }
-    const speedModulation = 1.2 // Used to balance unit walking speed
+    const speedModulation = 1.8 // Used to balance unit walking speed
     const speedFactor = Math.max(1/gameState.map[nodeForSpeedFactor.x][nodeForSpeedFactor.y].weight, 1/8) * speedModulation
     let vx = this.speed * (delay/1000) * directionX * speedFactor * SPRITE_SIZE
     let vy = this.speed * (delay/1000) * directionY * speedFactor * SPRITE_SIZE
@@ -682,8 +684,8 @@ class QuarryMiner extends WorkerUnit {
     this.spriteName = 'human-worker'
 
     // Specialized properties
-    this.miningRate = 0.2 // Stone per second
-    this.maxResources = 1
+    this.miningRate = 0.4 // Stone per second
+    this.maxResources = 2
     this.assignedBuilding = null // Reference to quarry building
 
     this.showProgressIndicator = true
@@ -854,8 +856,8 @@ class WaterCarrier extends WorkerUnit {
     this.spriteName = 'human-worker'
 
     // Specialized properties
-    this.collectionRate = 0.2 // Water per second
-    this.maxResources = 1
+    this.collectionRate = 0.4 // Water per second
+    this.maxResources = 2
     this.assignedBuilding = null // Reference to well building
 
     this.showProgressIndicator = true
@@ -1039,8 +1041,8 @@ class GoldMiner extends WorkerUnit {
     this.spriteName = 'human-worker'
 
     // Specialized properties
-    this.miningRate = 0.2 // Gold per second
-    this.maxResources = 1
+    this.miningRate = 0.4 // Gold per second
+    this.maxResources = 2
     this.assignedBuilding = null // Reference to gold mine building
 
     this.showProgressIndicator = true
@@ -1396,7 +1398,10 @@ class CombatUnit extends Unit {
       const nearestEnemy = enemies[0].enemy
       let tempPath
       if (nearestEnemy instanceof Unit) {
-        tempPath = await searchPath(this.nextNextNode?.x ?? (this.nextNode?.x ?? this.currentNode.x), this.nextNextNode?.y ?? (this.nextNode?.y ?? this.currentNode.y), nearestEnemy.nextNode?.x ?? nearestEnemy.currentNode.x, nearestEnemy.nextNode?.y ?? nearestEnemy.currentNode.y)
+        // Where it is going if it walks, otherwise where it is: it keeps its next node when it stops to attack
+        const isWalking = nearestEnemy.animation === 'walk' && nearestEnemy.nextNode?.x !== undefined
+        const { x, y } = isWalking ? nearestEnemy.nextNode : nearestEnemy.currentNode
+        tempPath = await searchPath(this.nextNextNode?.x ?? (this.nextNode?.x ?? this.currentNode.x), this.nextNextNode?.y ?? (this.nextNode?.y ?? this.currentNode.y), x, y)
       } else {
         // Buildings are not using CurrentNode
         tempPath = await searchPath(this.nextNextNode?.x ?? (this.nextNode?.x ?? this.currentNode.x), this.nextNextNode?.y ?? (this.nextNode?.y ?? this.currentNode.y), nearestEnemy.x, nearestEnemy.y)
@@ -1647,7 +1652,7 @@ class Archer extends RangedUnit {
     this.life = 10
     this.maxLife = this.life
     applyGameModeModifiers(this)
-    this.attack = 8
+    this.attack = 4 // Less than the life of a PeonSoldier: it never dies from a single arrow
     this.speed = 1.0
     this.range = 5 * getTileSize()
     this.attackCooldown = 1500 // ms between arrow shots
@@ -1703,8 +1708,9 @@ class HeavyInfantry extends MeleeUnit {
     this.maxLife = this.life // Set maxLife to match life
     applyGameModeModifiers(this)
     this.attack = 5
-    this.range = 0.5 * getTileSize()
+    this.range = 0.7 * getTileSize() // Shorter than the others, but at least 0.65: below, it cannot strike the next tile
     this.speed = 0.8
+    this.damageFactors = { arrow: 0.5, fireball: 2 } // The armour stops arrows, not fire
   }
 }
 
@@ -1720,5 +1726,6 @@ class EliteWarrior extends MeleeUnit {
     applyGameModeModifiers(this)
     this.attack = 12
     this.speed = 0.85
+    this.damageFactors = { fireball: 1 / 3 }
   }
 }

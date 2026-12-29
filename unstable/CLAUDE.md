@@ -21,7 +21,7 @@ The project can run:
 - **Deploy workflow & stable vs. unstable:** The `deploy.yml` CI workflow deploys to two locations on the `gh-pages` branch:
   - **`/unstable/`** — always updated on every push to `main` (reflects the current state of the repo regardless of version).
   - **`/` (root, stable)** — only updated when `package.json` version has **no pre-release suffix** (e.g. `0.0.4`, not `0.0.5-unstable`). Game files (`play.html`, `js/`, `assets/`, `css/game-*.css`, etc.) at root are intentionally frozen at the last stable release.
-  - **Landing/static pages** (`index.html`, translated pages, `release-notes.html`, `sitemap.xml`, `css/landing.css`, `css/release-notes.css`) are deployed to root on **every** push, so they always stay current even between stable releases.
+  - **Landing/static pages** (`index.html`, translated pages, `release-notes.html`, `sitemap.xml`, `css/landing.css`, `css/release-notes.css`, `js/landing.js`, `js/release-notes.js`, `assets/screenshots/`) are deployed to root on **every** push, so they always stay current even between stable releases.
   - **Consequence:** changes to landing page templates, locale files, or release notes are immediately visible on the live site after any push. Changes to game code only reach the stable root when a version without a `-` suffix is released.
 - **Releasing a stable version:** pushing a version without suffix updates the stable site, builds the Electron apps and publishes the GitHub release.
   1. Fill the `{{version}}` section of `RELEASE_NOTES.md`; set the new number in `package.json`, `index.template.html` (footer) and `sw.js` (`CACHE_NAME`); rebuild the landing and release notes pages; run the tests (the deployment does not wait for them).
@@ -59,7 +59,8 @@ When making changes, refer to these core files to understand the game's architec
 ### Entry Points
 - **`index.html`**: Landing/marketing page with project information and links.
 - **`play.html`**: Game entry point. Contains the import map defining module paths, inline styles, and the game menu UI.
-- **`js/index.mjs`**: JavaScript entry point that bootstraps the game.
+- **`js/index.mjs`**: JavaScript entry point: shows the menu as soon as it is complete, then loads the game while it is displayed.
+- **`js/loading.mjs`**: The loader, and the loading of the game (`loadGame()`). Nothing the menu imports may need PixiJS or the game: use `import()` after `loadGame()`. `tests/loading.test.mjs` checks it, and the `modulepreload` list of `play.html`.
 
 ### Core Game Logic
 - **`js/game.mjs`**: The simulation: creates a game (`initGame`) and advances it by one step (`tick`). No display.
@@ -68,14 +69,15 @@ When making changes, refer to these core files to understand the game's architec
 - **`js/simulation.mjs`**: What the simulation uses instead of the clock, `setTimeout()` and `Math.random()`: `getGameTime()`, `after()`, `random()`, `nextUid()`.
 - **`js/actions.mjs`**: Queue of the player's actions, applied at the start of the next tick.
 - **`js/tick.mjs`**: Length of a tick, and how many ticks each frame has to run (`TickPacer`).
-- **`js/init.mjs`**: Game initialization logic.
+- **`js/init.mjs`**: Game initialization logic (loaded after the menu).
 - **`js/mapGeneration.mjs`**: Perlin-noise terrain, placement of the starting tents (2 to 4 players), path carving, choice of the sand/water tiles.
 - **`js/maps.mjs`**: Map manifest (`maps/seeds.json`), loading and exporting custom maps (`docs/MAP_FORMAT.md`).
 
 ### Campaign
 - **`js/campaign.mjs`**: Runs a level from `campaigns/*.json`: phases, restrictions, timed AI script.
 - **`js/objectives.mjs`**: Goals of the current phase. **`js/objectivesPanel.mjs`**: Displays them, and the phase banner. **`js/narrative.mjs`**: Story text box.
-- **`js/playerStats.mjs`**: Per-level stats (goal evaluation) and persisted game stats.
+- **`js/options.mjs`**: Keeps the options from one visit to the next: add every new option to its list.
+- **`js/playerStats.mjs`**: Stats of the current game (goal evaluation, summary at the end) and persisted game stats.
 
 ### Entities
 - **`js/unit.mjs`**: Class hierarchy for all units (e.g., `Unit`, `WorkerUnit`, `CombatUnit`, `Mage`). Start here for unit-related changes.
@@ -95,7 +97,7 @@ When making changes, refer to these core files to understand the game's architec
 - **`js/playerColorFilter.mjs`**: Shader recolouring units and buildings per player (`plans/PLAYER_COLOR_SHADER.md`).
 - **`js/i18n.mjs`**: Translations, `t(key, vars)`. Game strings live in `locales/{en,fr,de,es}.json`: add every new string to all four.
 - **`js/sprites.mjs`**: Sprite loading and management.
-- **`js/particles.mjs`**: Particle effects system. **`js/effects.mjs`**: Particles and sounds of what happens in the simulation.
+- **`js/particles.mjs`**: Particle effects system. **`js/effects.mjs`**: Particles and sounds of what happens in the simulation. **`js/gameSounds.mjs`**: List of these sounds, played according to what the screen shows. **`js/attackAlerts.mjs`**: Attacks on the player's base, shown on the minimap.
 
 ### Game Systems
 - **`js/pathfinding.mjs`**: Sends path requests to a pool of 1–5 Web Workers. The A* itself is in **`js/worker.mjs`**.

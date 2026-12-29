@@ -1,19 +1,16 @@
 {
   "menu": {
-    "play": "Jouer",
     "mapEditor": "Éditeur de carte",
     "options": "Options",
     "about": "À propos",
     "back": "Retour",
     "campaign": "Campagne",
     "skirmish": "Escarmouche",
-    "unmuteAudio": "🎵 Activer l'Audio",
-    "muteAudio": "🎵 Couper l'Audio",
-    "fullscreen": "🖥️ Plein écran",
-    "windowed": "🖥️ Fenêtré",
-    "loadingAssets": "Chargement des ressources...",
-    "welcome": "Bienvenue",
-    "to": "dans"
+    "unmuteAudio": "Activer le son",
+    "muteAudio": "Couper le son",
+    "fullscreen": "Plein écran",
+    "windowed": "Fenêtré",
+    "loadingAssets": "Chargement des ressources..."
   },
   "skirmish": {
     "title": "Configuration de la partie",
@@ -111,6 +108,15 @@
     "winSeveralMsg": "Vous avez détruit la dernière tente de tous vos adversaires ! Félicitations !",
     "aiEliminated": "L'IA {number} est éliminée !"
   },
+  "summary": {
+    "duration": "Durée",
+    "enemiesKilled": "Ennemis tués",
+    "unitsLost": "Unités perdues",
+    "buildingsDestroyed": "Bâtiments détruits",
+    "buildingsBuilt": "Bâtiments construits",
+    "buildingsLost": "Bâtiments perdus",
+    "resourcesGathered": "Ressources récoltées"
+  },
   "campaign": {
     "title": "Campagne",
     "objectives": "Objectifs",
@@ -190,9 +196,10 @@
     "spd": "Vit",
     "range": "Portée",
     "tiles": "cases",
-    "selling": "Vente de {resource} pour {price} pièces.",
+    "selling": "Vente de {resource}, prix : {price}",
     "random": "Aléatoire",
     "level": "Niveau",
+    "upgrade": "Améliorer",
     "lifeUpgrade": "Vie +{amount}",
     "maxWorkersUpgrade": "Ouvriers max +{amount}",
     "atkUpgrade": "Dégâts +{amount}",
@@ -206,6 +213,8 @@
     "selectedForPlacement": "{name} sélectionné pour placement",
     "healthBarsOn": "Barres de vie activées",
     "healthBarsOff": "Barres de vie désactivées",
+    "mapGenerated": "Nouvelle carte générée !",
+    "mapNotGenerated": "Impossible de générer une carte.",
     "resettingMap": "Réinitialisation de la carte...",
     "returningToMenu": "Retour au menu principal...",
     "mapExported": "Carte exportée : {filename}",
@@ -215,7 +224,22 @@
     "noMoreUpgrades": "Aucune amélioration disponible.",
     "upgradedToLevel": "{name} amélioré au Niveau {level} !",
     "cannotAffordUpgrade": "Pas assez pour l'amélioration (Besoin de {costs})",
-    "towerSpecialized": "Tour spécialisée en {name} !"
+    "towerSpecialized": "Tour spécialisée en {name} !",
+    "strongAgainst": "Fort contre : {unit}",
+    "weakAgainst": "Faible contre : {unit}"
+  },
+  "resources": {
+    "wood": "bois",
+    "water": "eau",
+    "stone": "pierre",
+    "gold": "or",
+    "money": "pièces"
+  },
+  "units": {
+    "archers": "archers",
+    "mages": "mages",
+    "heavyInfantry": "inf. lourde",
+    "eliteWarriors": "élites"
   },
   "buildings": {
     "tent": {

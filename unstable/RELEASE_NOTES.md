@@ -3,10 +3,30 @@
 ## Version {{version}}
 
 ### Try the Next Version — May Be Unstable
-- **Online preview**: [https://dorianbayart.github.io/pixel-fortress/unstable/play.html](https://dorianbayart.github.io/pixel-fortress/unstable/play.html) — updated on every commit to `main`
+- **Online preview**: [play the next version in your browser](https://dorianbayart.github.io/pixel-fortress/unstable/play.html) — updated on every commit to `main`
+
+### New Features
+- **New home menu**: Get into battle faster
+- **Quick start**: The menu opens in a flash, even on a slow connection
+- **Sounds of battle**: Hear swords, arrows, fireballs, axes and pickaxes around what you are looking at
+- **Attack alert**: The minimap shows where your base is attacked, with a sound if you are looking elsewhere
+- **End of game summary**: Duration, kills, losses, buildings and resources gathered
 
 ### Gameplay
+- **Smarter AI**: It saves its resources to train real soldiers, and the difficulty now makes a real difference
+- **Stronger AI armies**: After a few minutes the AI trains archers, mages, heavy infantry and elite warriors, and chooses them according to the enemies it has seen
+- **AI towers**: The AI defends its base with towers, and makes them evolve into Bullet, Rapidfire and Farstrike
+- **Faster units**: Every unit walks 50% faster
+- **Faster start**: Workers bring back twice as much stone, water and gold
+- **A camp that defends itself**: The Tent you start with shoots arrows at the enemies nearby
+- **Weaker arrows**: An archer no longer kills a peon with a single arrow
+- **Strong and weak points**: Archers beat elite warriors, who beat mages, who beat heavy infantry, who beats archers — select a building to see them
 - **Work in progress**: Balancing games against 2 or 3 AIs
+
+### Bug Fixes
+- The game can really be played offline once it has been opened or installed
+- Heavy infantry can strike an enemy next to it
+- Soldiers no longer stand still next to an archer without striking it
 
 ---
 

@@ -20,8 +20,10 @@ export { initEffects, updateEffects }
 
 'use strict'
 
+import { initAttackAlerts } from 'attackAlerts'
 import { playBuildingSound } from 'audio'
 import { getTileSize } from 'dimensions'
+import { loadGameSounds, playSoundAt } from 'gameSounds'
 import { ParticleEffect, createParticleEmitter } from 'particles'
 import { getProjectiles } from 'projectile'
 import { getGameTime } from 'simulation'
@@ -42,9 +44,11 @@ const GATHERING_EFFECTS = {
   gold: ParticleEffect.GOLD_SPARKLE
 }
 
+const GATHERING_SOUNDS = { wood: 'chop', stone: 'mine', gold: 'mine' }
+
 const PROJECTILE_EFFECTS = {
-  arrow: { impact: ParticleEffect.ARROW_IMPACT, impactDuration: 600, trail: ParticleEffect.ARROW_TRAIL, trailDuration: 300, trailInterval: 50, isExtra: true },
-  fireball: { impact: ParticleEffect.FIREBALL_IMPACT, impactDuration: 1500, trail: ParticleEffect.FIREBALL_TRAIL, trailDuration: 800, trailInterval: 20 },
+  arrow: { sound: 'arrow', impact: ParticleEffect.ARROW_IMPACT, impactDuration: 600, trail: ParticleEffect.ARROW_TRAIL, trailDuration: 300, trailInterval: 50, isExtra: true },
+  fireball: { sound: 'fireball', impact: ParticleEffect.FIREBALL_IMPACT, impactDuration: 1500, trail: ParticleEffect.FIREBALL_TRAIL, trailDuration: 800, trailInterval: 20 },
   snowball: { impact: ParticleEffect.SNOWBALL_IMPACT, impactDuration: 1000, trail: ParticleEffect.SNOWBALL_TRAIL, trailDuration: 600, trailInterval: 25 }
 }
 
@@ -58,20 +62,26 @@ const WALK_EFFECTS = {
 const WALK_INTERVAL = 250 // Time of game between two particle bursts of a walking unit (ms)
 
 const timers = new WeakMap() // Unit or projectile → time since its last particle burst (ms)
+const shot = new WeakSet() // Projectiles whose sound has been played
 
 /** Follow the events of the simulation. Call once, when the page loads. */
 function initEffects() {
   const on = (event, callback) => gameState.events.on(event, callback)
 
+  initAttackAlerts()
+  on('game-status-changed', (status) => { if (status === 'playing') loadGameSounds() })
+
   on('unit-died', ({ unit }) => emitOn(unit, ParticleEffect.UNIT_DEATH, 1000))
   on('target-hit', ({ target, continuous }) => {
     if (continuous && Math.random() >= 0.36) return // Hit at each tick: 36% of them are enough
     emitOn(target, ParticleEffect.UNIT_ATTACK, 500)
+    if (!continuous) playSoundOn(target, 'melee')
   })
   on('projectile-hit', ({ projectile: { kind, x, y } }) => {
     createParticleEmitter(PROJECTILE_EFFECTS[kind].impact, { x, y, duration: PROJECTILE_EFFECTS[kind].impactDuration })
   })
   on('worker-gathering', ({ resource, x, y }) => {
+    if (GATHERING_SOUNDS[resource]) playSoundOnTile(x, y, GATHERING_SOUNDS[resource])
     if (Math.random() < 0.28) emitOnTile(x, y, GATHERING_EFFECTS[resource], 800) // Occasionally, not every tick
   })
   on('tree-depleted', ({ x, y }) => showDepletedTree(x, y))
@@ -81,9 +91,15 @@ function initEffects() {
     if (player === gameState.humanPlayer || isPositionVisible(building.x, building.y)) playBuildingSound()
   })
   for (const event of ['building-upgraded', 'building-specialized', 'tower-specialized']) {
-    on(event, ({ building }) => emitOn(building, ParticleEffect.BUILDING_PLACE, 1500))
+    on(event, ({ building, player }) => {
+      emitOn(building, ParticleEffect.BUILDING_PLACE, 1500)
+      if (player === gameState.humanPlayer) playBuildingSound()
+    })
   }
-  on('building-destroyed', ({ building }) => emitOn(building, ParticleEffect.UNIT_DEATH, 1000))
+  on('building-destroyed', ({ building }) => {
+    emitOn(building, ParticleEffect.UNIT_DEATH, 1000)
+    playSoundOn(building, 'collapse')
+  })
 }
 
 /** Particles of what lasts: units walking, projectiles in flight. Call after each tick. */
@@ -91,7 +107,11 @@ function updateEffects() {
   const { extraParticles } = gameState.settings
 
   for (const projectile of getProjectiles()) {
-    const { trail, trailDuration, trailInterval, isExtra } = PROJECTILE_EFFECTS[projectile.kind]
+    const { sound, trail, trailDuration, trailInterval, isExtra } = PROJECTILE_EFFECTS[projectile.kind]
+    if (sound && !shot.has(projectile)) {
+      shot.add(projectile)
+      playSoundOnTile(Math.floor(projectile.x / getTileSize()), Math.floor(projectile.y / getTileSize()), sound)
+    }
     if (isExtra && !extraParticles) continue
     for (let bursts = countBursts(projectile, trailInterval); bursts > 0; bursts--) {
       createParticleEmitter(trail, { x: projectile.x, y: projectile.y, duration: trailDuration })
@@ -129,4 +149,16 @@ function emitOn(entity, effect, duration) {
 function emitOnTile(x, y, effect, duration) {
   const SPRITE_SIZE = getTileSize()
   createParticleEmitter(effect, { x: x * SPRITE_SIZE + SPRITE_SIZE / 2, y: y * SPRITE_SIZE + SPRITE_SIZE / 2, duration })
+}
+
+/** Sound of a unit or building */
+function playSoundOn(entity, name) {
+  if (!entity.currentNode) return playSoundOnTile(entity.x, entity.y, name) // Building
+  const SPRITE_SIZE = getTileSize()
+  playSoundOnTile(Math.round(entity.x / SPRITE_SIZE), Math.round(entity.y / SPRITE_SIZE), name)
+}
+
+/** Sound of a tile, unless the fog of war hides it */
+function playSoundOnTile(x, y, name) {
+  if (!gameState.settings.fogOfWar || isPositionVisible(x, y)) playSoundAt(name, x, y)
 }

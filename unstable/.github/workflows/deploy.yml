@@ -80,6 +80,8 @@ jobs:
           rsync -a es/ gh-pages-dir/es/
           cp css/landing.css gh-pages-dir/css/landing.css
           cp css/release-notes.css gh-pages-dir/css/release-notes.css
+          cp js/landing.js js/release-notes.js gh-pages-dir/js/
+          rsync -a assets/screenshots/ gh-pages-dir/assets/screenshots/
 
       - name: Deploy game files to root (stable release or first-time setup)
         if: steps.version.outputs.is_prerelease == 'false' || steps.gh_pages.outputs.exists == 'false'

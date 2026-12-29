@@ -1,0 +1,47 @@
+/*
+ * Pixel Fortress - A 2D real-time strategy game
+ * Copyright (C) 2026 Dorian Bayart
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+/**
+ * Tests for sw.js: one wrong address in its list, and the game is not installed at all
+ */
+
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { test, assertEqual } from './testRunner.mjs'
+
+const root = new URL('../', import.meta.url)
+const read = (path) => readFileSync(new URL(path, root), 'utf8')
+
+const [, list] = read('sw.js').match(/CACHED_URLS = \[([\s\S]*?)\n\]/)
+// As the browser does: relative to sw.js
+const urls = [...list.matchAll(/^\s*'([^']*)'/gm)].map(([, url]) => new URL(url, new URL('sw.js', root)).href)
+const missing = (paths) => paths.filter(path => !urls.includes(new URL(path, root).href)).join(', ')
+
+test('Every file to cache exists, and is listed once', () => {
+  assertEqual(urls.filter((url, index) => urls.indexOf(url) !== index).join(', '), '', 'Listed twice:')
+  const isFile = (url) => existsSync(new URL(url)) && statSync(new URL(url)).isFile()
+  assertEqual(urls.filter(url => !isFile(url.endsWith('/') ? `${url}index.html` : url)).join(', '), '', 'Not found:')
+})
+
+test('The game can be played offline: its modules, maps and levels are cached', () => {
+  const [, importMap] = read('play.html').match(/<script type="importmap">([\s\S]*?)<\/script>/)
+  assertEqual(missing(Object.values(JSON.parse(importMap).imports)), '', 'Modules not cached:')
+
+  const { predefined_maps: maps } = JSON.parse(read('maps/seeds.json'))
+  assertEqual(missing(maps.filter(map => map.type === 'custom').map(map => map.data_file)), '', 'Maps not cached:')
+  assertEqual(missing(readdirSync(new URL('campaigns/', root)).filter(file => file.endsWith('.json')).map(file => `campaigns/${file}`)), '', 'Levels not cached:')
+})

@@ -13,6 +13,7 @@ function initMobileNav() {
     navToggle.addEventListener('click', () => {
       navLinks.classList.toggle('active')
       navToggle.classList.toggle('active')
+      navToggle.setAttribute('aria-expanded', String(navToggle.classList.contains('active')))
 
       // Animate hamburger icon
       const spans = navToggle.querySelectorAll('span')
@@ -33,6 +34,7 @@ function initMobileNav() {
       link.addEventListener('click', () => {
         navLinks.classList.remove('active')
         navToggle.classList.remove('active')
+        navToggle.setAttribute('aria-expanded', 'false')
 
         const spans = navToggle.querySelectorAll('span')
         spans[0].style.transform = 'none'
@@ -46,6 +48,7 @@ function initMobileNav() {
       if (!navToggle.contains(e.target) && !navLinks.contains(e.target)) {
         navLinks.classList.remove('active')
         navToggle.classList.remove('active')
+        navToggle.setAttribute('aria-expanded', 'false')
 
         const spans = navToggle.querySelectorAll('span')
         spans[0].style.transform = 'none'
@@ -54,32 +57,6 @@ function initMobileNav() {
       }
     })
   }
-}
-
-// ============================================
-// FAQ Accordion
-// ============================================
-function initFAQ() {
-  const faqItems = document.querySelectorAll('.faq-item')
-
-  faqItems.forEach(item => {
-    const question = item.querySelector('.faq-question')
-
-    if (question) {
-      question.addEventListener('click', () => {
-        // Close other FAQ items (optional - remove if you want multiple open at once)
-        const wasActive = item.classList.contains('active')
-        faqItems.forEach(otherItem => {
-          otherItem.classList.remove('active')
-        })
-
-        // Toggle current item
-        if (!wasActive) {
-          item.classList.add('active')
-        }
-      })
-    }
-  })
 }
 
 // ============================================
@@ -143,38 +120,6 @@ function initNavbarScroll() {
 }
 
 // ============================================
-// Scroll Reveal Animations
-// ============================================
-function initScrollReveal() {
-  const revealElements = document.querySelectorAll('.feature-card, .pricing-card, .opensource-card, .platform-card, .faq-item')
-
-  const revealOnScroll = () => {
-    const windowHeight = window.innerHeight
-    const revealPoint = 100
-
-    revealElements.forEach(element => {
-      const elementTop = element.getBoundingClientRect().top
-
-      if (elementTop < windowHeight - revealPoint) {
-        element.style.opacity = '1'
-        element.style.transform = 'translateY(0)'
-      }
-    })
-  }
-
-  // Set initial state
-  revealElements.forEach(element => {
-    element.style.opacity = '0'
-    element.style.transform = 'translateY(30px)'
-    element.style.transition = 'opacity 0.6s ease, transform 0.6s ease'
-  })
-
-  // Reveal on scroll
-  window.addEventListener('scroll', revealOnScroll)
-  revealOnScroll() // Initial check
-}
-
-// ============================================
 // Hero Logo Animation
 // ============================================
 function initHeroAnimation() {
@@ -184,7 +129,7 @@ function initHeroAnimation() {
     // Add random floating particles effect (optional enhancement)
     const hero = document.querySelector('.hero')
 
-    if (hero && window.innerWidth > 768) {
+    if (hero && window.innerWidth > 768 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       // Create particle container
       const particleContainer = document.createElement('div')
       particleContainer.style.position = 'absolute'
@@ -228,51 +173,6 @@ function createParticle(container) {
     duration: duration * 1000,
     iterations: Infinity,
     easing: 'ease-in-out'
-  })
-}
-
-// ============================================
-// Analytics Event Tracking (Optional)
-// ============================================
-function trackEvent(category, action, label) {
-  // Placeholder for analytics tracking
-  // You can integrate with Google Analytics, Plausible, etc.
-  console.log('Event:', category, action, label)
-}
-
-function initAnalytics() {
-  // Track CTA clicks
-  const ctaButtons = document.querySelectorAll('.btn-primary, .btn-secondary, .btn-steam')
-  ctaButtons.forEach(button => {
-    button.addEventListener('click', () => {
-      const text = button.textContent.trim()
-      trackEvent('CTA', 'Click', text)
-    })
-  })
-
-  // Track external links
-  const externalLinks = document.querySelectorAll('a[target="_blank"]')
-  externalLinks.forEach(link => {
-    link.addEventListener('click', () => {
-      const href = link.href
-      trackEvent('External Link', 'Click', href)
-    })
-  })
-
-  // Track scroll depth
-  let maxScroll = 0
-  const milestones = [25, 50, 75, 100]
-  const reached = new Set()
-
-  window.addEventListener('scroll', () => {
-    const scrollPercent = (window.pageYOffset / (document.documentElement.scrollHeight - window.innerHeight)) * 100
-
-    milestones.forEach(milestone => {
-      if (scrollPercent >= milestone && !reached.has(milestone)) {
-        reached.add(milestone)
-        trackEvent('Scroll Depth', 'Reached', `${milestone}%`)
-      }
-    })
   })
 }
 
@@ -429,27 +329,21 @@ function savePageLanguage() {
 // Initialize on Page Load
 // ============================================
 function init() {
-  console.log('Pixel Fortress Landing Page - Initializing...')
-
   savePageLanguage()
 
   // Core functionality
   initLangDropdown()
   initMobileNav()
-  initFAQ()
   initSmoothScroll()
   initNavbarScroll()
 
   // Visual enhancements
-  initScrollReveal()
   initHeroAnimation()
   initButtonRipple()
 
   // Optional features
   initLazyLoad()
-  initAnalytics()
 
-  console.log('Pixel Fortress Landing Page - Ready!')
 }
 
 // Run initialization when DOM is ready

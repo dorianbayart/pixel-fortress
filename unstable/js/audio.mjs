@@ -1,4 +1,5 @@
 export {
+  loadSounds,
   musicManager,
   playBuildingSound,
   playClickSound,
@@ -7,7 +8,8 @@ export {
   playHoverSound,
   playMenuMusic,
   toggleMute,
-  isMuted
+  isMuted,
+  isMutedByPlayer
 }
 
 'use strict'
@@ -17,19 +19,30 @@ import gameState from 'state'
 
 const NOT_ALLOWED_ERROR = CONSTANTS.AUDIO.NOT_ALLOWED_ERROR
 let isMuted = false
+let isMutedByPlayer = false // isMuted is also true when the browser did not allow the music to start
+
+/**
+ * Nothing is downloaded until the sound is played, or loadSounds() is called
+ */
+function createAudio(src) {
+  const audio = new Audio()
+  audio.preload = 'none'
+  audio.src = src
+  return audio
+}
 
 /* Sounds */
-// const hoverSound = new Audio('assets/sounds/menu_hover.wav')
-const clickSound = new Audio('assets/sounds/button_fx_mid_002_02_cc0_avr.wav')
-const closeSound = new Audio('assets/sounds/button_fx_mid_002_01_cc0_avr.wav')
-const confirmSound = new Audio('assets/sounds/confirm_style_2_001.ogg')
-const buildingSound = new Audio('assets/sounds/Chest Close 2.ogg')
+// const hoverSound = createAudio('assets/sounds/menu_hover.wav')
+const clickSound = createAudio('assets/sounds/button_fx_mid_002_02_cc0_avr.wav')
+const closeSound = createAudio('assets/sounds/button_fx_mid_002_01_cc0_avr.wav')
+const confirmSound = createAudio('assets/sounds/confirm_style_2_001.ogg')
+const buildingSound = createAudio('assets/sounds/Chest Close 2.ogg')
 
 /* Ambient */
-const forestDayAmbient = new Audio('assets/sounds/Forest Day.ogg')
+const forestDayAmbient = createAudio('assets/sounds/Forest Day.ogg')
 
 /* Music */
-const sonatina_letsadventure_3ToArms = new Audio('assets/music/sonatina_letsadventure_3ToArms.ogg')
+const sonatina_letsadventure_3ToArms = createAudio('assets/music/sonatina_letsadventure_3ToArms.ogg')
 
 // Initialize volumes from gameState
 clickSound.volume = gameState.sfxVolume
@@ -40,7 +53,6 @@ forestDayAmbient.volume = gameState.sfxVolume
 forestDayAmbient.loop = true
 sonatina_letsadventure_3ToArms.volume = gameState.musicVolume
 sonatina_letsadventure_3ToArms.loop = true
-sonatina_letsadventure_3ToArms.autoplay = true
 
 // Subscribe to volume changes
 gameState.events.on('sfx-volume-changed', (volume) => {
@@ -54,6 +66,16 @@ gameState.events.on('sfx-volume-changed', (volume) => {
 gameState.events.on('music-volume-changed', (volume) => {
   sonatina_letsadventure_3ToArms.volume = volume
 })
+
+/**
+ * Load the short sounds. The music and the ambient sounds are long: they are downloaded while they play
+ */
+const loadSounds = () => {
+  for (const sound of [clickSound, closeSound, confirmSound, buildingSound]) {
+    sound.preload = 'auto'
+    sound.load()
+  }
+}
 
 /* Sounds */
 const playHoverSound = async () => {
@@ -141,6 +163,7 @@ const playMenuMusic = async (status) => {
 
 const toggleMute = async () => {
   isMuted = !isMuted
+  isMutedByPlayer = isMuted
   if (isMuted) {
     sonatina_letsadventure_3ToArms.pause()
     forestDayAmbient.pause()

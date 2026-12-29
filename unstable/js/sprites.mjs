@@ -1,4 +1,4 @@
-export { UNIT_SPRITE_SIZE, loadAndSplitImage, loadSprites, sprites, unitsSprites, unitsSpritesDescription, unitsMaskTextures, buildingMaskSprites, updateAllTexturesScaleMode, fireballTextures }
+export { UNIT_SPRITE_SIZE, loadAndSplitImage, loadSprites, preloadSprites, sprites, unitsSprites, unitsSpritesDescription, unitsMaskTextures, buildingMaskSprites, updateAllTexturesScaleMode, fireballTextures }
 
 'use strict'
 
@@ -28,7 +28,7 @@ let fireballTextures = []
  */
 function getScaleMode() {
   // Always use NEAREST to prevent texture bleeding and blur
-  // Antialiasing comes from 2x supersampling + WebGL MSAA, not texture filtering
+  // Antialiasing comes from 2x supersampling, not texture filtering
   return PIXI.SCALE_MODES.NEAREST
 }
 
@@ -87,6 +87,22 @@ function updateAllTexturesScaleMode() {
 
 
 /**
+ * Download all the pictures of the game at once, so that loadSprites() finds them ready
+ * @returns {Promise<Object>} Description of the units sprites
+ */
+const preloadSprites = async () => {
+  const description = await (await fetch('./assets/unitsSpritesDescription.json')).json()
+  await PIXI.Assets.load([
+    './assets/punyworld-overworld-tileset.png',
+    './assets/punyworld-overworld-tileset-Mask.png',
+    './assets/attacks/fireball.png',
+    'assets/ui/crosshair.png',
+    ...Object.values(description).flatMap(unit => [unit.relativeToRoot, unit.mask]).filter(Boolean),
+  ])
+  return description
+}
+
+/**
  * Sprite loader
  * 1. Store the terrain and building sprites in 'sprites'
  * 2. Load the units sprites descriptor file
@@ -100,6 +116,8 @@ const loadSprites = async () => {
   buildingMaskSprites = {}
   fireballTextures = []
   baseTextures.length = 0  // Clear previous base textures
+
+  unitsSpritesDescription = await preloadSprites()
 
   const baseTexture = await PIXI.Assets.load('./assets/punyworld-overworld-tileset.png')
   baseTexture.source.scaleMode = getScaleMode()
@@ -155,9 +173,6 @@ const loadSprites = async () => {
   })
   await maskSpritesheet.parse()
   buildingMaskSprites = maskSpritesheet.textures
-  unitsSpritesDescription = await (
-    await fetch('./assets/unitsSpritesDescription.json')
-  ).json()
 
   unitsSprites = {}
   for (const spriteName in unitsSpritesDescription) {

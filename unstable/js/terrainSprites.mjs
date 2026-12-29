@@ -28,7 +28,7 @@ import * as PIXI from 'pixijs'
 import { app, containers } from 'renderer'
 import { sprites } from 'sprites'
 import gameState from 'state'
-import { generateTerrainBitmaps, regenerateTerrainRegion } from 'terrainBitmaps'
+import { generateTerrainBitmaps } from 'terrainBitmaps'
 
 /**
  * The sprites of the terrain, tile by tile. The map only knows the type of each tile.
@@ -171,7 +171,5 @@ const regenerateGoldTextures = () => {
 const showDepletedTree = (x, y) => {
   const { spriteRange } = TERRAIN_TYPES.DEPLETED_TREE
   tileSprites[x][y].sprite = sprites[`tile_${spriteRange.x[0]}_${spriteRange.y[0]}`]
-
-  if (CONSTANTS.BITMAP_RENDERING.ENABLED) regenerateTerrainRegion(x, y, 1, 1, app)
   drawBack()
 }

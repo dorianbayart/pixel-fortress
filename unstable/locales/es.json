@@ -1,19 +1,16 @@
 {
   "menu": {
-    "play": "Jugar",
     "mapEditor": "Editor de mapas",
     "options": "Opciones",
     "about": "Acerca de",
     "back": "Atrás",
     "campaign": "Campaña",
     "skirmish": "Escaramuza",
-    "unmuteAudio": "🎵 Activar Audio",
-    "muteAudio": "🎵 Silenciar Audio",
-    "fullscreen": "🖥️ Pantalla completa",
-    "windowed": "🖥️ Ventana",
-    "loadingAssets": "Cargando recursos del juego...",
-    "welcome": "Bienvenido",
-    "to": "a"
+    "unmuteAudio": "Activar el sonido",
+    "muteAudio": "Silenciar el sonido",
+    "fullscreen": "Pantalla completa",
+    "windowed": "Ventana",
+    "loadingAssets": "Cargando recursos del juego..."
   },
   "skirmish": {
     "title": "Configuración de escaramuza",
@@ -111,6 +108,15 @@
     "winSeveralMsg": "¡Has destruido la última tienda de todos tus oponentes! ¡Felicitaciones!",
     "aiEliminated": "¡La IA {number} ha sido eliminada!"
   },
+  "summary": {
+    "duration": "Duración",
+    "enemiesKilled": "Enemigos eliminados",
+    "unitsLost": "Unidades perdidas",
+    "buildingsDestroyed": "Edificios destruidos",
+    "buildingsBuilt": "Edificios construidos",
+    "buildingsLost": "Edificios perdidos",
+    "resourcesGathered": "Recursos recolectados"
+  },
   "campaign": {
     "title": "Campaña",
     "objectives": "Objetivos",
@@ -190,9 +196,10 @@
     "spd": "Vel",
     "range": "Alcance",
     "tiles": "casillas",
-    "selling": "Vendiendo {resource} por {price} monedas.",
+    "selling": "Vendiendo {resource}, precio: {price}",
     "random": "Aleatorio",
     "level": "Nivel",
+    "upgrade": "Mejorar",
     "lifeUpgrade": "Vida +{amount}",
     "maxWorkersUpgrade": "Trab. máx +{amount}",
     "atkUpgrade": "Daño +{amount}",
@@ -206,6 +213,8 @@
     "selectedForPlacement": "{name} seleccionado para colocar",
     "healthBarsOn": "Barras de vida activadas",
     "healthBarsOff": "Barras de vida desactivadas",
+    "mapGenerated": "¡Nuevo mapa generado!",
+    "mapNotGenerated": "No se pudo generar un mapa.",
     "resettingMap": "Reiniciando mapa...",
     "returningToMenu": "Volviendo al menú principal...",
     "mapExported": "Mapa exportado: {filename}",
@@ -215,7 +224,22 @@
     "noMoreUpgrades": "No hay más mejoras disponibles.",
     "upgradedToLevel": "¡{name} mejorado al Nivel {level}!",
     "cannotAffordUpgrade": "No puedes permitirte la mejora (Necesitas {costs})",
-    "towerSpecialized": "¡Torre especializada en {name}!"
+    "towerSpecialized": "¡Torre especializada en {name}!",
+    "strongAgainst": "Fuerte contra: {unit}",
+    "weakAgainst": "Débil contra: {unit}"
+  },
+  "resources": {
+    "wood": "madera",
+    "water": "agua",
+    "stone": "piedra",
+    "gold": "oro",
+    "money": "monedas"
+  },
+  "units": {
+    "archers": "arqueros",
+    "mages": "magos",
+    "heavyInfantry": "inf. pesada",
+    "eliteWarriors": "élites"
   },
   "buildings": {
     "tent": {

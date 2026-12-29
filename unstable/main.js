@@ -22,21 +22,25 @@ const fs = require('fs');
 
 const SETTINGS_PATH = path.join(app.getPath('userData'), 'settings.json')
 
-ipcMain.handle('load-settings', async () => {
+// { language, gameStats }
+function readSettings() {
   try {
     if (fs.existsSync(SETTINGS_PATH)) {
-      const raw = fs.readFileSync(SETTINGS_PATH, 'utf8')
-      return JSON.parse(raw)
+      const settings = JSON.parse(fs.readFileSync(SETTINGS_PATH, 'utf8'))
+      if (settings && typeof settings === 'object') return settings // Old versions could write a mere text
     }
   } catch (e) {
     console.error('Failed to load settings:', e)
   }
   return {}
-})
+}
 
+ipcMain.handle('load-settings', async () => readSettings())
+
+// Only replaces the settings received: each module saves its own
 ipcMain.handle('save-settings', async (_event, data) => {
   try {
-    fs.writeFileSync(SETTINGS_PATH, JSON.stringify(data, null, 2), 'utf8')
+    fs.writeFileSync(SETTINGS_PATH, JSON.stringify({ ...readSettings(), ...data }, null, 2), 'utf8')
     return true
   } catch (e) {
     console.error('Failed to save settings:', e)

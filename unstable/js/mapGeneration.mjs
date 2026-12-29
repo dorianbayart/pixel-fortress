@@ -41,6 +41,7 @@ export {
 import { Building } from 'building'
 import CONSTANTS from 'constants'
 import { getMapDimensions } from 'dimensions'
+import { getTerrainType } from 'maps'
 import { clearPathCache, searchPathNow, updateMapInWorker } from 'pathfinding'
 import { random, seedRandom } from 'simulation'
 import gameState from 'state'
@@ -69,32 +70,9 @@ const generateMap = async () => {
 
   const noise = new PerlinNoise(gameState.mapSeed)
 
-  const NOISE_SCALE = CONSTANTS.TERRAIN.NOISE_SCALE
-  const TERRAIN_THRESHOLD = CONSTANTS.TERRAIN.THRESHOLD
-
   for (let x = 0; x < MAP_WIDTH; x++) {
     for (let y = 0; y < MAP_HEIGHT; y++) {
-        const noiseValue = (noise.noise(x * NOISE_SCALE, y * NOISE_SCALE) + 1) / 2
-
-        let terrainType = TERRAIN_TYPES.GRASS
-
-        if (noiseValue < TERRAIN_THRESHOLD.WATER) terrainType = TERRAIN_TYPES.WATER
-        else if (noiseValue < TERRAIN_THRESHOLD.ROCK) terrainType = TERRAIN_TYPES.ROCK
-        else if (noiseValue < TERRAIN_THRESHOLD.TREE_NEXT_TO_WATER) terrainType = TERRAIN_TYPES.TREE
-        else if (noiseValue < TERRAIN_THRESHOLD.GRASS_NEXT_TO_WATER) terrainType = TERRAIN_TYPES.GRASS
-        else if (noiseValue < TERRAIN_THRESHOLD.SAND) terrainType = TERRAIN_TYPES.SAND
-        else if (noiseValue < TERRAIN_THRESHOLD.GRASS) terrainType = TERRAIN_TYPES.GRASS
-        else if (noiseValue < TERRAIN_THRESHOLD.TREE) terrainType = TERRAIN_TYPES.TREE
-
-        if (terrainType.type === 'GRASS') {  // Only place on grass to avoid confusion with actual sand
-          // Use a different offset and scale for secondary noise to get different distribution
-          const goldNoise = (noise.noise((x + 500) * NOISE_SCALE * 3, (y + 500) * NOISE_SCALE * 3) + 1) / 2
-
-          // Only place gold if secondary noise is above threshold (making it rare)
-          if (goldNoise > TERRAIN_THRESHOLD.GOLD) {
-            terrainType = TERRAIN_TYPES.GOLD
-          }
-        }
+        const terrainType = getTerrainType(noise, x, y)
 
         if (terrainType.type === 'TREE') {
           gameState.map[x][y] = {

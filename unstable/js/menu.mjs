@@ -1,15 +1,13 @@
-export { initHomeMenu }
+export { initHomeMenu, loadMenuExtras }
 
 'use strict'
 
 import gameState from 'state'
 import CONSTANTS from 'constants'
-import { playClickSound, playCloseSound, playConfirmSound } from 'audio'
+import { isMuted, musicManager, playClickSound, playCloseSound, playConfirmSound, toggleMute } from 'audio'
 import { t, setLanguage, getLanguage, getSupportedLanguages } from 'i18n'
-import { setupEventListeners } from 'ui'
 import { countAiPositions, findPredefinedMap, getPredefinedMaps, loadCustomMap } from 'maps'
-import { renderCustomMapPreview, generateMapPreviewFromSeed } from 'map-preview'
-import { openMapEditor } from 'map-editor'
+import { renderCustomMapPreview, renderSeedPreview } from 'map-preview'
 import { isLevelCompleted } from 'playerStats'
 
 /**
@@ -22,36 +20,34 @@ function applyI18n() {
   document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
     el.placeholder = t(el.dataset.i18nPlaceholder)
   })
-}
-
-
-// Function to simulate a typewriter effect
-function typewriterEffect(element, text, delay = 200) {
-  let i = 0
-  element.textContent = '' // Clear existing text
-  element.style.opacity = 1 // Make sure the element is visible
-
-  return new Promise(resolve => {
-    function type() {
-      if (i < text.length) {
-        element.textContent += text.charAt(i)
-        i++
-        setTimeout(type, delay)
-      } else {
-        resolve() // Resolve the promise when typing is complete
-      }
-    }
-    type()
+  // Buttons with only an icon
+  document.querySelectorAll('[data-i18n-label]').forEach(el => {
+    setButtonLabel(el, el.dataset.i18nLabel)
   })
 }
 
+
+/**
+ * Change the name of a button with only an icon
+ * @param {HTMLElement} button
+ * @param {string} key - Translation key
+ */
+function setButtonLabel(button, key) {
+  button.dataset.i18nLabel = key
+  button.title = t(key)
+  button.setAttribute('aria-label', button.title)
+}
+
 // Initialize all menu functions
-async function initHomeMenu() {
+function initHomeMenu() {
   setupAboutSection()
   setupOptionsSection()
   setupSkirmishSection()
 
-  showMainMenu()
+  drawFog()
+  setupMainMenu()
+  setupAudioButton()
+  setupFullscreenButton()
 
   // Apply translations to all static elements
   applyI18n()
@@ -61,28 +57,42 @@ async function initHomeMenu() {
     applyI18n()
   })
 
-  // Typewriter effect for the game title
-  const gameNameElement = document.getElementById('gameName')
-  const originalTitle = gameNameElement.textContent
-  gameNameElement.textContent = '' // Clear title for typewriter effect
+  fetchGameVersion().then(version => {
+    if (version) document.getElementById('gameVersion').textContent = `v${version}`
+  })
+}
 
-  // Add a class for the blinking caret
-  gameNameElement.classList.add('typewriter-caret')
+/**
+ * Prepare what the buttons of the menu open, so that nobody has to wait
+ */
+async function loadMenuExtras() {
+  getPredefinedMaps() // Not the maps themselves: they are heavy, and would delay the game
+  await loadMapEditor().catch(error => console.error('The map editor could not be loaded:', error))
+}
 
-  const welcomeWord = t('menu.welcome')
-  const toWord = t('menu.to')
-  let delay = 500
-  const typingSpeed = 200
-  setTimeout(() => typewriterEffect(gameNameElement, welcomeWord, typingSpeed), delay)
-  delay += typingSpeed * welcomeWord.length + 1000
-  setTimeout(() => typewriterEffect(gameNameElement, toWord, typingSpeed), delay)
-  delay += typingSpeed * toWord.length + 1000
-  setTimeout(() => typewriterEffect(gameNameElement, originalTitle, typingSpeed), delay)
-  delay += typingSpeed * originalTitle.length + 3000
-  setTimeout(() => gameNameElement.classList.remove('typewriter-caret'), delay)
+/**
+ * Fog of war between the scene and the menu: a few steps of darker and darker tiles, never twice
+ * the same. Its long side can be repeated.
+ */
+function drawFog() {
+  const LENGTH = 24, DEPTH = 8
+  const tiles = {} // Opacity → [along the edge, towards the menu]
+  for (let i = 0; i < LENGTH; i++) {
+    for (let j = 0; j < DEPTH; j++) {
+      const density = (j + 0.8) / DEPTH + Math.sin(i / LENGTH * 4 * Math.PI) * 0.13 + (Math.random() - 0.5) * 0.3
+      const opacity = density > 0.88 ? 1 : Math.max(0, Math.round(density * 4) / 5)
+      if (opacity) (tiles[opacity] ??= []).push([i, j])
+    }
+  }
 
-
-  setupEventListeners()
+  const svg = (width, height, toXY) => {
+    const paths = Object.entries(tiles).map(([opacity, list]) =>
+      `<path fill-opacity="${opacity}" d="${list.map(tile => `M${toXY(tile)}h1v1h-1z`).join('')}"/>`)
+    return `url('data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" fill="#1a1a1a" shape-rendering="crispEdges">${paths.join('')}</svg>`)}')`
+  }
+  const { style } = document.getElementById('homeMenu')
+  style.setProperty('--fog-side', svg(DEPTH, LENGTH, ([i, j]) => `${j} ${i}`))
+  style.setProperty('--fog-bottom', svg(LENGTH, DEPTH, ([i, j]) => `${i} ${j}`))
 }
 
 // Function to fetch the game version from manifest.json
@@ -360,13 +370,41 @@ const updateSelection = (buttons, value, datasetKey) => {
   })
 }
 
-// Function to render the predefined maps list
+// Function to highlight the chosen map in the list
+const highlightSelectedMap = () => {
+  predefinedMapsList.querySelectorAll('.predefined-map-item').forEach(item => {
+    item.classList.toggle('selected', item.dataset.mapId === mapIdInput.value)
+  })
+}
+
+/** Draw the previews of the list. The ones that fail (connection lost...) try again while the window is open */
+const drawMapPreviews = (maps) => {
+  clearTimeout(previewsRetry)
+  predefinedMapsList.querySelectorAll('.map-preview-canvas').forEach(async (canvas, index) => {
+    const { id, seed, size, type } = maps[index]
+    if (type === 'seed') return renderSeedPreview(canvas, seed, size, 80)
+
+    if (await renderCustomMapPreview(canvas, id, 80)) return // Drawn once its file is loaded
+    clearTimeout(previewsRetry)
+    previewsRetry = setTimeout(() => {
+      if (skirmishSetupSection.classList.contains('show')) drawMapPreviews(maps)
+    }, 2000)
+  })
+}
+
+let previewsRetry = null
+let isMapsListReady = false
+
+// Function to render the predefined maps list: only once, except the previews
 const renderPredefinedMapsList = async () => {
   try {
     const maps = await getPredefinedMaps()
+    if (isMapsListReady) return drawMapPreviews(maps) // The browser may have lost the pictures
+    isMapsListReady = true
 
     if (!maps || maps.length === 0) {
       predefinedMapsList.innerHTML = '<p class="maps-list-empty">No predefined maps available</p>'
+      isMapsListReady = false // Try again next time
       return
     }
 
@@ -403,44 +441,6 @@ const renderPredefinedMapsList = async () => {
     html += '</div>'
     predefinedMapsList.innerHTML = html
 
-    // Render map previews sequentially to avoid gameState conflicts
-    const canvases = predefinedMapsList.querySelectorAll('.map-preview-canvas')
-
-    // Show loading state for all canvases first
-    canvases.forEach((canvas, index) => {
-      const ctx = canvas.getContext('2d')
-      canvas.width = 80
-      canvas.height = 80
-      ctx.fillStyle = '#1a1a1a'
-      ctx.fillRect(0, 0, 80, 80)
-      ctx.fillStyle = '#ffffff'
-      ctx.font = '10px monospace'
-      ctx.textAlign = 'center'
-      ctx.fillText('Loading...', 40, 40)
-    })
-
-    // Generate previews sequentially to prevent gameState race conditions
-    for (let index = 0; index < canvases.length; index++) {
-      const canvas = canvases[index]
-      const map = maps[index]
-
-      try {
-        // Render preview based on map type
-        if (map.type === 'custom') {
-          await renderCustomMapPreview(canvas, map.id, 80)
-        } else if (map.type === 'seed') {
-          await generateMapPreviewFromSeed(canvas, map.seed, map.size || 'medium', 80)
-        }
-      } catch (error) {
-        console.error(`Error rendering preview for ${map.name}:`, error)
-        // Show error state on canvas
-        const ctx = canvas.getContext('2d')
-        ctx.fillStyle = '#dc143c'
-        ctx.font = '9px monospace'
-        ctx.fillText('Error', 40, 40)
-      }
-    }
-
     // Add click handlers to map items
     const mapItems = predefinedMapsList.querySelectorAll('.predefined-map-item')
     mapItems.forEach(item => {
@@ -449,13 +449,12 @@ const renderPredefinedMapsList = async () => {
         const mapId = item.dataset.mapId
         mapIdInput.value = mapId
         updateAiCountLimit()
-
-        // Highlight selected map
-        mapItems.forEach(mi => mi.classList.remove('selected'))
-        item.classList.add('selected')
+        highlightSelectedMap()
       })
     })
+    highlightSelectedMap()
 
+    drawMapPreviews(maps)
   } catch (error) {
     console.error('Error rendering predefined maps:', error)
     predefinedMapsList.innerHTML = '<p class="maps-list-error">Error loading maps</p>'
@@ -504,7 +503,7 @@ const switchTab = (tabName) => {
 }
 
 // Function to open the Skirmish Setup modal
-const openSkirmishSetupModal = async () => {
+const openSkirmishSetupModal = () => {
   playClickSound()
 
   // Restore saved hue and redraw wheel
@@ -531,8 +530,8 @@ const openSkirmishSetupModal = async () => {
   // Always clear seed input when opening the modal so a new random map is generated
   mapSeedInput.value = ''
 
-  // Load and render predefined maps list
-  await renderPredefinedMapsList()
+  renderPredefinedMapsList()
+  highlightSelectedMap()
 
   // Always default to predefined map tab when opening the modal
   switchTab('predefinedMap')
@@ -1025,29 +1024,63 @@ async function startCampaignLevel(levelId) {
   }
 }
 
-// Function to show the main menu buttons
-function showMainMenu() {
-  document.getElementById('mainMenuButtons').style.display = 'block'
-  document.getElementById('playOptionsButtons').style.display = 'none'
-  document.getElementById('playButton').addEventListener('click', showPlayOptions)
-  document.getElementById('mapEditorButton').addEventListener('click', openMapEditor)
+let mapEditor = null
+
+/** Load the map editor, only once */
+function loadMapEditor() {
+  mapEditor ??= import('map-editor').then(module => {
+    module.initMapEditor()
+    return module
+  }).catch(error => {
+    mapEditor = null // Try again next time
+    throw error
+  })
+  return mapEditor
 }
 
-// Function to show the play options (Campaign, Skirmish, Back)
-function showPlayOptions() {
-  playClickSound()
-  document.getElementById('mainMenuButtons').style.display = 'none'
-  document.getElementById('playOptionsButtons').style.display = 'block'
-  document.getElementById('backButton').addEventListener('click', () => {
-    playCloseSound()
-    showMainMenu()
-  })
+// Function to set up the buttons of the main menu (Options and About have their own function)
+function setupMainMenu() {
+  document.getElementById('skirmishButton').addEventListener('click', openSkirmishSetupModal)
   document.getElementById('campaignButton').addEventListener('click', () => {
     playClickSound()
     openCampaignModal()
   })
-  document.getElementById('skirmishButton').addEventListener('click', () => {
-    openSkirmishSetupModal()
+  document.getElementById('mapEditorButton').addEventListener('click', async () => {
+    const { openMapEditor } = await loadMapEditor()
+    openMapEditor()
   })
 }
 
+// Function to set up the button that turns the sound on and off
+function setupAudioButton() {
+  const button = document.getElementById('audioToggleButton')
+  const showState = () => {
+    button.classList.toggle('on', !isMuted)
+    setButtonLabel(button, isMuted ? 'menu.unmuteAudio' : 'menu.muteAudio')
+  }
+
+  button.addEventListener('click', () => {
+    toggleMute()
+    showState()
+  })
+
+  // Most browsers refuse to play the music before the first click: they answer right away
+  musicManager()
+  setTimeout(showState, 250)
+}
+
+// Function to set up the fullscreen button
+function setupFullscreenButton() {
+  const button = document.getElementById('fullscreenToggleButton')
+
+  button.addEventListener('click', () => {
+    const change = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()
+    change.catch(err => console.error(`Error attempting to change fullscreen: ${err.message}`))
+  })
+
+  // Also when the user presses F11 or Escape
+  document.addEventListener('fullscreenchange', () => {
+    gameState.fullscreen = !!document.fullscreenElement
+    setButtonLabel(button, gameState.fullscreen ? 'menu.windowed' : 'menu.fullscreen')
+  })
+}

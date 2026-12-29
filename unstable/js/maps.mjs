@@ -47,6 +47,28 @@ const loadMapsManifest = async () => {
 }
 
 /**
+ * Terrain of a tile of a generated map, before the paths are carved
+ * @param {PerlinNoise} noise - Made from the seed of the map
+ * @param {number} x
+ * @param {number} y
+ * @returns {{type: string, weight: number}}
+ */
+const getTerrainType = (noise, x, y) => {
+  const { NOISE_SCALE, THRESHOLD, TYPES } = CONSTANTS.TERRAIN
+  const value = (noise.noise(x * NOISE_SCALE, y * NOISE_SCALE) + 1) / 2
+
+  if (value < THRESHOLD.WATER) return TYPES.WATER
+  if (value < THRESHOLD.ROCK) return TYPES.ROCK
+  if (value < THRESHOLD.TREE_NEXT_TO_WATER) return TYPES.TREE
+  if (value >= THRESHOLD.GRASS_NEXT_TO_WATER && value < THRESHOLD.SAND) return TYPES.SAND
+  if (value >= THRESHOLD.GRASS && value < THRESHOLD.TREE) return TYPES.TREE
+
+  // Gold is only on grass. A different offset and scale give it another distribution, and make it rare
+  const gold = (noise.noise((x + 500) * NOISE_SCALE * 3, (y + 500) * NOISE_SCALE * 3) + 1) / 2
+  return gold > THRESHOLD.GOLD ? TYPES.GOLD : TYPES.GRASS
+}
+
+/**
  * Get the list of predefined maps from the manifest
  * @returns {Promise<Array>} Array of predefined map objects
  */
@@ -175,7 +197,7 @@ const countAiPositions = (mapData) => {
 }
 
 // Export new functions
-export { applyCustomMap, countAiPositions, loadCustomMap }
+export { applyCustomMap, countAiPositions, getTerrainType, loadCustomMap }
 
 /**
  * Export the current game map to JSON format

@@ -58,17 +58,17 @@
 .scenarii-item-title {
   font-weight: bold;
   color: var(--font-color);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 .scenarii-item-difficulty {
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: rgba(255, 215, 0, 0.8);
   text-transform: capitalize;
 }
 
 .scenarii-item-description {
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: rgba(255, 255, 255, 0.75);
   text-align: left;
   line-height: 1.4;
@@ -81,6 +81,7 @@
   border-radius: 0;
   padding: 5px 15px;
   cursor: pointer;
+  font-size: 0.8333rem;
   font-family: var(--font-base);
   margin-top: 10px;
   transition: all 0.2s ease-in-out;
@@ -118,7 +119,11 @@
   opacity: 0;
   transition: opacity 0.4s ease-in-out, visibility 0.4s ease-in-out;
   visibility: hidden; /* Hidden by default */
-  font-size: max(1.75dvh, 13px);
+  font-size: 0.9375rem;
+}
+
+@media (max-height: 700px) and (pointer: coarse) {
+  .modal { font-size: 0.8125rem; }
 }
 
 .modal.show {
@@ -167,9 +172,9 @@
 .close {
   color: var(--font-color);
   float: right;
-  font-size: 28px;
-  height: 28px;
-  width: 28px;
+  font-size: 1.75rem;
+  height: 1.75rem;
+  width: 1.75rem;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -206,6 +211,54 @@
   justify-content: space-between;
   align-items: center;
   gap: 15px;
+}
+
+/* Summary at the end of a game */
+.summary-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0 32px;
+  margin: 20px 0;
+}
+
+.summary-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.summary-row dd {
+  margin: 0;
+  color: #fff;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary-title {
+  margin: 0 0 10px;
+  font-size: 1em;
+}
+
+.summary-resources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 22px;
+}
+
+.summary-resource {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #fff;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary-resource img {
+  width: 1.25rem;
+  height: 1.25rem;
 }
 
 /* GitHub links styling */
@@ -257,14 +310,14 @@
 }
 
 .github-logo {
-  width: 24px;
-  height: 24px;
+  width: 1.5rem;
+  height: 1.5rem;
   flex-shrink: 0;
   filter: invert(83%) sepia(53%) saturate(765%) hue-rotate(359deg) brightness(103%) contrast(105%);
 }
 
 .kofi-logo {
-  height: 20px;
+  height: 1.25rem;
   flex-shrink: 0;
   image-rendering: pixelated;
   filter: sepia(100%) saturate(800%);
@@ -321,6 +374,7 @@
   padding: 8px 16px;
   border-radius: 0;
   cursor: pointer;
+  font-size: 0.8333rem;
   /* font-family: var(--font-base); */
   transition: background-color 0.1s, box-shadow 0.1s, filter 0.1s;
 }
@@ -384,8 +438,8 @@ input {
 }
 
 #hueWheelCanvas {
-  width: 92px;
-  height: 92px;
+  width: 5.75rem;
+  height: 5.75rem;
   cursor: pointer;
   flex-shrink: 0;
   touch-action: none;
@@ -400,8 +454,8 @@ input {
 }
 
 .color-swatch {
-  width: 32px;
-  height: 32px;
+  width: 2rem;
+  height: 2rem;
   border: 3px solid #ffd700;
   border-radius: 0;
   image-rendering: pixelated;
@@ -426,8 +480,8 @@ input {
   appearance: none;
   -webkit-appearance: none;
   flex: 0 0 auto;
-  width: 18px;
-  height: 18px;
+  width: 1.125rem;
+  height: 1.125rem;
   background: rgba(34, 139, 34, 0.2);
   border: 2px solid #ffd700;
   border-radius: 0;
@@ -441,8 +495,8 @@ input {
 .toggle-label input[type='checkbox']:checked::after {
   content: '';
   display: block;
-  width: 10px;
-  height: 10px;
+  width: 0.625rem;
+  height: 0.625rem;
   background: #ffd700;
   position: absolute;
   top: 50%;
@@ -459,6 +513,7 @@ input {
   border: 2px solid var(--font-color);
   border-radius: 0;
   cursor: pointer;
+  font-size: 0.8333rem;
   font-family: var(--font-base);
   transition: background-color 0.1s, box-shadow 0.1s, filter 0.1s;
 }
@@ -598,13 +653,13 @@ input {
   background-color: rgba(255, 215, 0, 0.15);
   border: 2px solid rgba(255, 215, 0, 0.6);
   color: rgba(255, 215, 0, 0.95);
-  font-size: 13px;
+  font-size: 0.8125rem;
   line-height: 1.4;
 }
 
 .scenarii-item-check {
   color: limegreen;
-  font-size: 16px;
+  font-size: 1rem;
   margin-right: 6px;
 }
 
@@ -766,8 +821,8 @@ input {
 
 .map-preview-canvas {
   display: block;
-  width: 80px;
-  height: 80px;
+  width: 5rem;
+  height: 5rem;
   background: rgba(0, 0, 0, 0.3);
   border: 2px solid rgba(255, 215, 0, 0.6);
   border-radius: 0;
@@ -923,7 +978,7 @@ input {
   flex: 1;
   max-width: 250px;
   padding: 8px;
-  font-size: 14px;
+  font-size: 0.875rem;
   background: rgba(34, 139, 34, 0.2);
   color: var(--font-color);
   border: 2px solid #ffd700;
@@ -949,7 +1004,7 @@ input[type='range'] {
   width: 100%;
   appearance: none;
   -webkit-appearance: none;
-  height: 8px;
+  height: 0.5rem;
   background: rgba(34, 139, 34, 0.3);
   border: 2px solid #ffd700;
   border-radius: 0;
@@ -959,8 +1014,8 @@ input[type='range'] {
 
 input[type='range']::-webkit-slider-thumb {
   -webkit-appearance: none;
-  width: 16px;
-  height: 20px;
+  width: 1rem;
+  height: 1.25rem;
   background: #ffd700;
   border: 2px solid #114611;
   border-radius: 0;
@@ -969,21 +1024,12 @@ input[type='range']::-webkit-slider-thumb {
 }
 
 input[type='range']::-moz-range-thumb {
-  width: 16px;
-  height: 20px;
+  width: 1rem;
+  height: 1.25rem;
   background: #ffd700;
   border: 2px solid #114611;
   border-radius: 0;
   cursor: pointer;
-}
-
-/* Initial hidden states */
-#playOptionsButtons {
-  display: none;
-}
-
-#audioToggleButton {
-  display: none;
 }
 
 /* Options modal specifics */

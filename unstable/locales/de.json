@@ -1,19 +1,16 @@
 {
   "menu": {
-    "play": "Spielen",
     "mapEditor": "Karteneditor",
     "options": "Optionen",
     "about": "Über das Spiel",
     "back": "Zurück",
     "campaign": "Kampagne",
     "skirmish": "Gefecht",
-    "unmuteAudio": "🎵 Audio einschalten",
-    "muteAudio": "🎵 Audio ausschalten",
-    "fullscreen": "🖥️ Vollbild",
-    "windowed": "🖥️ Fenstermodus",
-    "loadingAssets": "Lade Spielressourcen...",
-    "welcome": "Willkommen",
-    "to": "bei"
+    "unmuteAudio": "Ton einschalten",
+    "muteAudio": "Ton ausschalten",
+    "fullscreen": "Vollbild",
+    "windowed": "Fenstermodus",
+    "loadingAssets": "Lade Spielressourcen..."
   },
   "skirmish": {
     "title": "Gefecht-Einstellungen",
@@ -111,6 +108,15 @@
     "winSeveralMsg": "Sie haben das letzte Zelt aller Ihrer Gegner zerstört! Glückwunsch!",
     "aiEliminated": "KI {number} wurde besiegt!"
   },
+  "summary": {
+    "duration": "Dauer",
+    "enemiesKilled": "Getötete Feinde",
+    "unitsLost": "Verlorene Einheiten",
+    "buildingsDestroyed": "Zerstörte Gebäude",
+    "buildingsBuilt": "Gebaute Gebäude",
+    "buildingsLost": "Verlorene Gebäude",
+    "resourcesGathered": "Gesammelte Rohstoffe"
+  },
   "campaign": {
     "title": "Kampagne",
     "objectives": "Ziele",
@@ -193,6 +199,7 @@
     "selling": "Verkaufe {resource} für {price} Geld.",
     "random": "Zufällig",
     "level": "Level",
+    "upgrade": "Upgrade",
     "lifeUpgrade": "Leben +{amount}",
     "maxWorkersUpgrade": "Max Arbeiter +{amount}",
     "atkUpgrade": "Schaden +{amount}",
@@ -206,6 +213,8 @@
     "selectedForPlacement": "{name} zur Platzierung ausgewählt",
     "healthBarsOn": "Lebensbalken aktiviert",
     "healthBarsOff": "Lebensbalken deaktiviert",
+    "mapGenerated": "Neue Karte erstellt!",
+    "mapNotGenerated": "Es konnte keine Karte erstellt werden.",
     "resettingMap": "Karte wird zurückgesetzt...",
     "returningToMenu": "Zurück zum Hauptmenü...",
     "mapExported": "Karte exportiert: {filename}",
@@ -215,7 +224,22 @@
     "noMoreUpgrades": "Keine weiteren Upgrades verfügbar.",
     "upgradedToLevel": "{name} auf Level {level} aufgerüstet!",
     "cannotAffordUpgrade": "Nicht genug für Upgrade (Benötigt {costs})",
-    "towerSpecialized": "Turm auf {name} spezialisiert!"
+    "towerSpecialized": "Turm auf {name} spezialisiert!",
+    "strongAgainst": "Stark gegen: {unit}",
+    "weakAgainst": "Schwach gegen: {unit}"
+  },
+  "resources": {
+    "wood": "Holz",
+    "water": "Wasser",
+    "stone": "Stein",
+    "gold": "Gold",
+    "money": "Geld"
+  },
+  "units": {
+    "archers": "Bogenschützen",
+    "mages": "Magier",
+    "heavyInfantry": "schwere Inf.",
+    "eliteWarriors": "Elite"
   },
   "buildings": {
     "tent": {

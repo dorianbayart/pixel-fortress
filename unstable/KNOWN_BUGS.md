@@ -1,8 +1,9 @@
 # Known bugs and issues
 
-- **Offline play:** The game does not start without a connection: `sw.js` lists `favicon.ico`, which does not exist, so the service worker is never installed
+No known bug at the moment.
 
 ## Recently Fixed
+- ✓ Offline play: The game starts without a connection once it has been opened (the service worker was never installed)
 - ✓ Player colours: No more wrong colours on units and buildings partly out of the screen
 - ✓ Predefined maps: "Landscapes", "Roads", "Paths" and "Long Path" no longer start a random map
 - ✓ Building panel: It closes when the building is destroyed, and at the end of the game

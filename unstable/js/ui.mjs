@@ -17,7 +17,8 @@ import { exportMapToJSON } from 'maps'
 import { resetNarratives } from 'narrative'
 import { ParticleEffect, createParticleEmitter } from 'particles'
 import * as PIXI from 'pixijs'
-import { recordLevelComplete, saveGameStats } from 'playerStats'
+import { getLevelStats, recordLevelComplete, saveGameStats } from 'playerStats'
+import { getGameTime } from 'simulation'
 import { sprites } from 'sprites'
 import { app, containers, indicatorMap, updateZoom, unitSpriteMap, backgroundSpriteMap, worldObjectSpriteMap, getRenderStats } from 'renderer'
 import gameState from 'state'
@@ -45,8 +46,8 @@ let selectedBuildingType = null
 let selectedBuildingIndex = -1
 let currentSpecMode = false
 let panelUpdates = [] // What the building panel shows and changes while it is open: see keepUpToDate()
-let _resourcesChangedHandler = null
-let _selectedBuildingChangedHandler = null
+let playerWithResourcesShown = null
+let keptIcons = [] // See keepIcons()
 let _gameModeMenuBtnBound = null
 
 function getBuildingList() {
@@ -70,6 +71,46 @@ const RESOURCE_IMG = {
   gold: 'assets/buildings/gold-ore.png',
   water: 'assets/buildings/droplet.png',
   money: 'assets/buildings/coin.png',
+}
+const UPGRADE_IMG = 'assets/ui/upgrade.png'
+
+/**
+ * What the units of a combat building are good and bad at
+ * @param {object} type - The building type
+ * @param {boolean} isShort - Symbols only, for the buttons
+ * @returns {HTMLElement|null} Null if its units have no strong and weak point
+ */
+function _makeMatchupEl(type, isShort = false) {
+  if (!type.matchup) return null
+  const el = document.createElement('div')
+  el.className = isShort ? 'bi-matchup bi-matchup-short' : 'bi-matchup'
+  for (const [side, symbol] of [['strongAgainst', '▲'], ['weakAgainst', '▼']]) {
+    const unit = t(`units.${type.matchup[side]}`)
+    const line = document.createElement('span')
+    line.className = side === 'strongAgainst' ? 'bi-strong' : 'bi-weak'
+    line.textContent = `${symbol} ${isShort ? unit : t(`ui.${side}`, { unit })}`
+    line.title = t(`ui.${side}`, { unit })
+    el.appendChild(line)
+  }
+  return el
+}
+
+/**
+ * Keep the icons of the building panel in memory. The panel is built again each time it opens:
+ * otherwise the browser forgets the icons once it is closed, and asks for them again.
+ */
+function keepIcons() {
+  const sources = new Set([...Object.values(Building.TYPES).map(type => type.sprite), ...Object.values(RESOURCE_IMG), UPGRADE_IMG])
+  keptIcons = [...sources].filter(Boolean).map(src => {
+    const img = document.createElement('img')
+    img.src = src
+    return img
+  })
+}
+
+/** Costs in words, for the messages: "wood: 10, stone: 5" in the language of the player */
+function getCostText(costs) {
+  return Object.entries(costs).map(([resource, amount]) => `${t(`resources.${resource}`)}: ${amount}`).join(', ')
 }
 
 function _makeCostEl(costs) {
@@ -332,6 +373,9 @@ function renderBuildingInfo(building, specMode = false) {
 
   infoPanel.appendChild(main)
 
+  const matchupEl = _makeMatchupEl(building.type)
+  if (matchupEl) infoPanel.appendChild(matchupEl)
+
   // Market UI
   if (building.type === Building.TYPES.MARKET) {
     const marketArea = document.createElement('div')
@@ -371,7 +415,7 @@ function renderBuildingInfo(building, specMode = false) {
     sellingInfo.style.color = '#fff'
     sellingInfo.style.fontFamily = 'system-ui'
     sellingInfo.style.fontSize = '12px'
-    sellingInfo.textContent = t('ui.selling', { resource: building.sellingResource, price: building.sellingPrice })
+    sellingInfo.textContent = t('ui.selling', { resource: t(`resources.${building.sellingResource}`), price: building.sellingPrice })
     marketArea.appendChild(sellingInfo)
 
     infoPanel.appendChild(marketArea)
@@ -465,6 +509,12 @@ function renderBuildingInfo(building, specMode = false) {
         t2.textContent = choiceDesc
         textEl.appendChild(t2)
 
+        const matchupEl = _makeMatchupEl(choice.type, true)
+        if (matchupEl) {
+          textEl.className += ' bi-btn-text-dense'
+          textEl.appendChild(matchupEl)
+        }
+
         textEl.appendChild(_makeCostEl(choice.costs))
         btn.appendChild(textEl)
 
@@ -527,6 +577,12 @@ function renderBuildingInfo(building, specMode = false) {
       t2.textContent = choiceDesc
       textEl.appendChild(t2)
 
+      const matchupEl = _makeMatchupEl(choice.type, true)
+      if (matchupEl) {
+        textEl.className += ' bi-btn-text-dense'
+        textEl.appendChild(matchupEl)
+      }
+
       textEl.appendChild(_makeCostEl(choice.costs))
       btn.appendChild(textEl)
 
@@ -551,7 +607,7 @@ function _makeUpgradeButton(building, benefits, costs) {
 
   const iconEl = document.createElement('img')
   iconEl.className = 'bi-btn-icon'
-  iconEl.src = 'assets/ui/upgrade.png'
+  iconEl.src = UPGRADE_IMG
   iconEl.alt = ''
   btn.appendChild(iconEl)
 
@@ -560,7 +616,7 @@ function _makeUpgradeButton(building, benefits, costs) {
 
   const titleEl3 = document.createElement('span')
   titleEl3.className = 'bi-btn-title'
-  titleEl3.textContent = 'Upgrade'
+  titleEl3.textContent = t('ui.upgrade')
   textEl.appendChild(titleEl3)
 
   // Benefits summary
@@ -608,7 +664,9 @@ function hideBuildingInfoDOM() {
  */
 async function initUI(mouseInstance) {
   if(!mouse) {
-    // Subscribe to state changes
+    keepIcons()
+
+    // Subscribe to state changes, only once: 'playing' also comes back after each pause
     gameState.events.on('debug-changed', (value) => {
       statsText.visible = value
       if (statsBackground) statsBackground.visible = value
@@ -634,40 +692,18 @@ async function initUI(mouseInstance) {
           objPanel?.classList.remove('visible')
         }
 
-        // Re-render building slots when campaign phase changes (allowed buildings may change)
-        gameState.events.on('campaign-phase-changed', () => {
-          renderBuildingSlots()
-          if (gameState.selectedBuilding) renderBuildingInfo(gameState.selectedBuilding, currentSpecMode)
-        })
-
-        // Subscribe to resource changes
-        if (_resourcesChangedHandler) {
-          gameState.humanPlayer?.events.off?.('resources-changed', _resourcesChangedHandler)
-        }
-        _resourcesChangedHandler = () => {
-          updateResourceDisplay(gameState.humanPlayer.getResources())
-        }
-        if (gameState.humanPlayer) {
-          gameState.humanPlayer.events.on('resources-changed', _resourcesChangedHandler)
+        // Resources: each game has its own player
+        const human = gameState.humanPlayer
+        if (human) {
+          if (human !== playerWithResourcesShown) {
+            human.events.on('resources-changed', () => updateResourceDisplay(human.getResources()))
+            playerWithResourcesShown = human
+          }
           // Initial resource display
-          updateResourceDisplay(gameState.humanPlayer.getResources())
+          updateResourceDisplay(human.getResources())
         }
         // The language may have changed during the pause
         if (gameState.selectedBuilding) renderBuildingInfo(gameState.selectedBuilding, currentSpecMode)
-
-        // Subscribe to building selection
-        if (_selectedBuildingChangedHandler) {
-          gameState.events.off?.('selected-building-changed', _selectedBuildingChangedHandler)
-        }
-        _selectedBuildingChangedHandler = (building) => {
-          currentSpecMode = false
-          if (building) {
-            renderBuildingInfo(building)
-          } else {
-            hideBuildingInfoDOM()
-          }
-        }
-        gameState.events.on('selected-building-changed', _selectedBuildingChangedHandler)
 
         // Resize canvas for bars
         viewportChange()
@@ -709,6 +745,21 @@ async function initUI(mouseInstance) {
         hideGameUI()
         viewportChange()
         showEndOfGame(status)
+      }
+    })
+
+    // Re-render building slots when campaign phase changes (allowed buildings may change)
+    gameState.events.on('campaign-phase-changed', () => {
+      renderBuildingSlots()
+      if (gameState.selectedBuilding) renderBuildingInfo(gameState.selectedBuilding, currentSpecMode)
+    })
+
+    gameState.events.on('selected-building-changed', (building) => {
+      currentSpecMode = false
+      if (building) {
+        renderBuildingInfo(building)
+      } else {
+        hideBuildingInfoDOM()
       }
     })
 
@@ -883,6 +934,7 @@ function openOptionsModal() {
   const optionsSection = document.getElementById('optionsSection')
   const debugToggle = document.getElementById('debugToggle')
   const healthBarsToggle = document.getElementById('healthBarsToggle')
+  const extraParticlesToggle = document.getElementById('extraParticlesToggle')
   const fullscreenToggle = document.getElementById('fullscreenToggle')
   const antialiasingToggle = document.getElementById('antialiasingToggle')
   const antialiasingStatus = document.getElementById('antialiasingStatus')
@@ -894,6 +946,7 @@ function openOptionsModal() {
   // Set current values based on game settings
   debugToggle.checked = gameState.settings?.debugMode === true
   healthBarsToggle.checked = gameState.settings?.showHealthBars === true
+  extraParticlesToggle.checked = gameState.settings?.extraParticles ?? true
   fullscreenToggle.checked = gameState.settings?.fullscreen ?? false
   antialiasingToggle.checked = gameState.settings?.antialiasing ?? false
   fpsCapSelect.value = gameState.settings?.fpsCap ?? 0
@@ -1101,11 +1154,10 @@ function handleBuildingSelect(index) {
   _refreshSlotAffordability()
 
   const costs = gameState.humanPlayer.getBuildingCost(bt)
-  const costText = Object.entries(costs).map(([r, a]) => `${r}: ${a}`).join(', ')
   const slotName = bt.key ? t(`buildings.${bt.key}.name`) : bt.name
   const statusMessage = canAfford ?
     t('ui.selectedForPlacement', { name: slotName }) :
-    t('ui.cannotAfford', { name: slotName, costs: costText })
+    t('ui.cannotAfford', { name: slotName, costs: getCostText(costs) })
   showDebugMessage(statusMessage)
 
   if (!canAfford) {
@@ -1395,10 +1447,7 @@ function followActions() {
   tell('building-upgraded', ({ building, level }) => t('ui.upgradedToLevel', { name: nameOf(building), level }))
   tell('building-specialized', ({ building }) => t('ui.specializedInto', { name: nameOf(building) }))
   tell('tower-specialized', ({ building }) => t('ui.towerSpecialized', { name: nameOf(building) }))
-  tell('action-refused', ({ reason, costs = {} }) => {
-    const costText = Object.entries(costs).map(([resource, amount]) => `${resource}: ${amount}`).join(', ')
-    return t(`ui.${reason}`, { costs: costText })
-  })
+  tell('action-refused', ({ reason, costs = {} }) => t(`ui.${reason}`, { costs: getCostText(costs) }))
 
   gameState.events.on('building-destroyed', ({ building }) => {
     if (gameState.selectedBuilding === building) gameState.selectedBuilding = null
@@ -1441,11 +1490,55 @@ const showDebugMessage = async (message) => {
 
 // ── Generic modal ──────────────────────────────────────────────
 
+/** Show in the generic modal what the player did during the game */
+function showGameSummary() {
+  const stats = getLevelStats()
+  const format = (number) => number.toLocaleString(getLanguage())
+  const sum = (counts) => Object.values(counts).reduce((total, count) => total + count, 0)
+  const seconds = Math.floor(getGameTime() / 1000)
+
+  const details = document.getElementById('genericModalDetails')
+  details.innerHTML = ''
+  const add = (parent, tag, className, text = '') => {
+    const el = document.createElement(tag)
+    el.className = className
+    el.textContent = text
+    parent.appendChild(el)
+    return el
+  }
+
+  const list = add(details, 'dl', 'summary-list')
+  for (const [name, value] of [
+    ['duration', `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`],
+    ['enemiesKilled', format(sum(stats.unitsKilled))],
+    ['unitsLost', format(stats.unitsLost)],
+    ['buildingsDestroyed', format(stats.buildingsDestroyed)],
+    ['buildingsBuilt', format(sum(stats.buildingsBuilt))],
+    ['buildingsLost', format(stats.buildingsLost)],
+  ]) {
+    const row = add(list, 'div', 'summary-row')
+    add(row, 'dt', '', t(`summary.${name}`))
+    add(row, 'dd', '', value)
+  }
+
+  add(details, 'h3', 'summary-title', t('summary.resourcesGathered'))
+  const resources = add(details, 'div', 'summary-resources')
+  for (const resource of ['wood', 'stone', 'gold', 'water', 'money']) {
+    const amount = resource === 'money' ? stats.moneyEarned : stats.resourcesGathered[resource] ?? 0
+    const item = add(resources, 'span', 'summary-resource')
+    const img = add(item, 'img', '')
+    img.src = RESOURCE_IMG[resource]
+    img.alt = resource
+    add(item, 'span', '', format(amount))
+  }
+}
+
 /**
  * Tell the player that the game is over
  * @param {'win'|'gameOver'} status
  */
 function showEndOfGame(status) {
+  showGameSummary()
   const isCampaign = gameState.settings.gameMode === 'campaign'
 
   if (status === 'gameOver') {

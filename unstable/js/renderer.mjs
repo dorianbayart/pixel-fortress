@@ -165,17 +165,25 @@ function getRenderStats() {
 }
 
 /**
+ * Pixels drawn for each CSS pixel: as many as the screen has, and twice as many with antialiasing (supersampling)
+ * @returns {number}
+ */
+function getRenderResolution() {
+  const { dpr } = getCanvasDimensions()
+  return gameState.settings?.antialiasing ? dpr * 2 : dpr
+}
+
+/**
  * Initialize Pixi.js application and containers
  */
 async function initCanvases() {
   // Get canvas dimensions from centralized system
-  const { width, height, dpr } = getCanvasDimensions()
+  const { width, height } = getCanvasDimensions()
 
   // Create Pixi Application
   if(!app) {
     const useAntialiasing = gameState.settings?.antialiasing ?? false
-    // Use supersampling when antialiasing is enabled: render at 2x resolution
-    const renderResolution = useAntialiasing ? (dpr > 1 ? dpr : 2) : 1
+    const renderResolution = getRenderResolution()
 
     app = new PIXI.Application()
     await app.init({
@@ -185,7 +193,7 @@ async function initCanvases() {
       backgroundAlpha: 0,
       resolution: renderResolution,  // Higher resolution for antialiasing
       autoDensity: true, // This adjusts the CSS size automatically
-      antialias: useAntialiasing,  // WebGL multisampling antialiasing
+      antialias: false,  // Multisampling: slow, and it adds nothing to the higher resolution
       canvas: document.getElementById('canvas'),
       roundPixels: true,  // Always keep true to prevent gaps between tiles
       preference: 'webgl',  // Force WebGL for best performance
@@ -209,6 +217,20 @@ async function initCanvases() {
     
   
     setupFocusPause()
+
+    // Listen for antialiasing setting changes (only once, not at each new game)
+    gameState.events.on('settings-changed', async ({ newSettings, oldSettings }) => {
+      if (newSettings.antialiasing !== undefined && newSettings.antialiasing !== oldSettings?.antialiasing) {
+        // Recreate the entire renderer with new settings
+        await recreateRenderer()
+
+        // Trigger a full redraw
+        if (gameState.gameStatus === 'playing') {
+          // Force redraw on next frame
+          console.log('Antialiasing toggled - renderer recreated')
+        }
+      }
+    })
   } else {
     // Clear terrain bitmaps before clearing containers
     clearTerrainBitmaps()
@@ -232,7 +254,7 @@ async function initCanvases() {
     // Clear the renderer to reset the canvas
     app.renderer.clear()
 
-    app.renderer.resolution = dpr
+    app.renderer.resolution = getRenderResolution()
     app.renderer.antialias = false
   }
 
@@ -267,20 +289,6 @@ async function initCanvases() {
 
   // Apply initial canvas rendering mode
   updateCanvasRendering(gameState.settings?.antialiasing ?? false)
-
-  // Listen for antialiasing setting changes
-  gameState.events.on('settings-changed', async ({ newSettings, oldSettings }) => {
-    if (newSettings.antialiasing !== undefined && newSettings.antialiasing !== oldSettings?.antialiasing) {
-      // Recreate the entire renderer with new settings
-      await recreateRenderer()
-
-      // Trigger a full redraw
-      if (gameState.gameStatus === 'playing') {
-        // Force redraw on next frame
-        console.log('Antialiasing toggled - renderer recreated')
-      }
-    }
-  })
 
   // Reset cached sprite maps
   backgroundSpriteMap.clear()
@@ -340,8 +348,7 @@ async function recreateRenderer() {
   const useAntialiasing = gameState.settings?.antialiasing ?? false
   const { width, height, dpr } = getCanvasDimensions()
 
-  // Use supersampling when antialiasing is enabled
-  const renderResolution = useAntialiasing ? (dpr > 1 ? dpr : 2) : 1
+  const renderResolution = getRenderResolution()
 
   // Store canvas parent for re-insertion
   const oldCanvas = document.getElementById('canvas')
@@ -396,7 +403,7 @@ async function recreateRenderer() {
     backgroundAlpha: 0,
     resolution: renderResolution,
     autoDensity: true,
-    antialias: useAntialiasing,
+    antialias: false,
     roundPixels: true,  // Always keep true to prevent gaps between tiles
     preference: 'webgl',  // Force WebGL for best performance
     // Garbage collection configuration (PixiJS 8.15.0+)
@@ -510,12 +517,12 @@ async function recreateRenderer() {
  */
 function resizeCanvases() {
   // Get updated dimensions
-  const { width, height, dpr } = getCanvasDimensions()
+  const { width, height } = getCanvasDimensions()
 
   if(!app?.renderer) return
 
-  // Set renderer resolution based on device pixel ratio
-  app.renderer.resolution = dpr
+  // The device pixel ratio may have changed (other screen, zoom of the browser)
+  app.renderer.resolution = getRenderResolution()
 
   // Resize the renderer
   app.renderer.resize(width, height)
@@ -849,7 +856,7 @@ function renderWorldObjects(map, viewport) {
   const endX = viewport.endX || width
   const endY = viewport.endY || height
 
-  // Render only living trees in viewport
+  // Render only trees and stumps in viewport
   for (let x = startX; x < endX; x++) {
     for (let y = startY; y < endY; y++) {
       const tile = map[x][y]
@@ -858,8 +865,9 @@ function renderWorldObjects(map, viewport) {
       // Skip unexplored tiles entirely for performance
       if (gameState.settings.fogOfWar && !isPositionExplored(x, y)) continue
 
-      // Render living trees (trees with resources) - these need depth sorting
-      if (tileType === TERRAIN_TYPES.TREE.type && tile.resource > 0) {
+      // Render living trees (trees with resources) - these need depth sorting - and the stumps of the others
+      const isStump = tileType === TERRAIN_TYPES.DEPLETED_TREE.type
+      if (isStump || (tileType === TERRAIN_TYPES.TREE.type && tile.resource > 0)) {
         visibleWorldObjectSprites.add(tile.uid)
 
         const texture = getTileSprites(x, y).sprite
@@ -874,7 +882,7 @@ function renderWorldObjects(map, viewport) {
           worldSprite.y = y * SPRITE_SIZE
           worldSprite._tileX = x
           worldSprite._tileY = y
-          worldSprite.zIndex = worldSprite.y + worldSprite.height
+          worldSprite.zIndex = isStump ? worldSprite.y : worldSprite.y + worldSprite.height // Units walk over a stump
           worldObjectSpriteMap.set(tile.uid, worldSprite)
           containers.world.addChild(worldSprite)
         }

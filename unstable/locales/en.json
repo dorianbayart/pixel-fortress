@@ -1,19 +1,16 @@
 {
   "menu": {
-    "play": "Play",
     "mapEditor": "Map Editor",
     "options": "Options",
     "about": "About",
     "back": "Back",
     "campaign": "Campaign",
     "skirmish": "Skirmish",
-    "unmuteAudio": "🎵 Unmute Audio",
-    "muteAudio": "🎵 Mute Audio",
-    "fullscreen": "🖥️ Fullscreen",
-    "windowed": "🖥️ Windowed",
-    "loadingAssets": "Loading game assets...",
-    "welcome": "Welcome",
-    "to": "to"
+    "unmuteAudio": "Unmute Audio",
+    "muteAudio": "Mute Audio",
+    "fullscreen": "Fullscreen",
+    "windowed": "Windowed",
+    "loadingAssets": "Loading game assets..."
   },
   "skirmish": {
     "title": "Skirmish Setup",
@@ -111,6 +108,15 @@
     "winSeveralMsg": "You destroyed the last tent of all your opponents! Congrats!",
     "aiEliminated": "AI {number} has been eliminated!"
   },
+  "summary": {
+    "duration": "Duration",
+    "enemiesKilled": "Enemies killed",
+    "unitsLost": "Units lost",
+    "buildingsDestroyed": "Buildings destroyed",
+    "buildingsBuilt": "Buildings built",
+    "buildingsLost": "Buildings lost",
+    "resourcesGathered": "Resources gathered"
+  },
   "campaign": {
     "title": "Campaign",
     "objectives": "Objectives",
@@ -193,6 +199,7 @@
     "selling": "Selling {resource} for {price} money.",
     "random": "Random",
     "level": "Level",
+    "upgrade": "Upgrade",
     "lifeUpgrade": "Life +{amount}",
     "maxWorkersUpgrade": "Max Workers +{amount}",
     "atkUpgrade": "Damage +{amount}",
@@ -206,6 +213,8 @@
     "selectedForPlacement": "{name} selected for placement",
     "healthBarsOn": "Health bars enabled",
     "healthBarsOff": "Health bars disabled",
+    "mapGenerated": "New map generated!",
+    "mapNotGenerated": "Could not generate a map.",
     "resettingMap": "Resetting map...",
     "returningToMenu": "Returning to main menu...",
     "mapExported": "Map exported: {filename}",
@@ -215,7 +224,22 @@
     "noMoreUpgrades": "No more upgrades available.",
     "upgradedToLevel": "{name} upgraded to Level {level}!",
     "cannotAffordUpgrade": "Cannot afford upgrade (Needs {costs})",
-    "towerSpecialized": "Tower specialized to {name}!"
+    "towerSpecialized": "Tower specialized to {name}!",
+    "strongAgainst": "Strong against: {unit}",
+    "weakAgainst": "Weak against: {unit}"
+  },
+  "resources": {
+    "wood": "wood",
+    "water": "water",
+    "stone": "stone",
+    "gold": "gold",
+    "money": "money"
+  },
+  "units": {
+    "archers": "archers",
+    "mages": "mages",
+    "heavyInfantry": "heavy infantry",
+    "eliteWarriors": "elites"
   },
   "buildings": {
     "tent": {

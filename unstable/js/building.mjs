@@ -207,6 +207,7 @@ class Building {
         },
         ARCANA: {
           key: 'arcana',
+          matchup: { strongAgainst: 'heavyInfantry', weakAgainst: 'eliteWarriors' }, // Of its units
           name: 'Arcana',
           icon: '🔮',
           costs: { wood: 20, stone: 15, water: 10, gold: 25 },
@@ -223,6 +224,7 @@ class Building {
         },
         ARCHERY: {
           key: 'archery',
+          matchup: { strongAgainst: 'eliteWarriors', weakAgainst: 'heavyInfantry' }, // Of its units
           name: 'Archery',
           icon: '🏹',
           costs: { wood: 20, stone: 10, water: 15, gold: 10 },
@@ -256,6 +258,7 @@ class Building {
         },
         ARMORY: {
           key: 'armory',
+          matchup: { strongAgainst: 'archers', weakAgainst: 'mages' }, // Of its units
           name: "Armory",
           icon: "🛡️",
           costs: { wood: 25, water: 20, money: 10, gold: 20 },
@@ -272,6 +275,7 @@ class Building {
         },
         CITADEL: {
           key: 'citadel',
+          matchup: { strongAgainst: 'mages', weakAgainst: 'archers' }, // Of its units
           name: "Citadel",
           icon: "🏰",
           costs: { wood: 40, water: 40, money: 20, gold: 50 },
@@ -768,6 +772,69 @@ class Building {
 
     return building
   }
+
+  /**
+   * Shoot at the nearest enemy each time the cooldown is over (towers, and the starting Tent)
+   * @param {number} delay - Time elapsed since last update (ms)
+   */
+  shoot(delay) {
+    this.attackTimer += delay
+
+    if (this.attackTimer >= this.attackCooldown) {
+      this.attackTimer -= this.attackCooldown
+      const enemy = this.findNearestEnemy()
+      if (enemy) {
+        this.fireProjectile(enemy)
+      }
+    }
+  }
+
+  /**
+   * Find the nearest visible enemy within attack range.
+   * @returns {Object|null} The closest enemy unit or building, or null if none in range
+   */
+  findNearestEnemy() {
+    const SPRITE_SIZE = getTileSize()
+    const centerX = this.x * SPRITE_SIZE + SPRITE_SIZE / 2
+    const centerY = this.y * SPRITE_SIZE + SPRITE_SIZE / 2
+
+    const enemies = this.owner.getVisibleEnemies()
+    let nearest = null
+    let nearestDist = Infinity
+
+    for (const enemy of enemies) {
+      if (enemy.life <= 0) continue
+
+      const enemyX = enemy.currentNode
+        ? enemy.x + SPRITE_SIZE / 2
+        : enemy.x * SPRITE_SIZE + SPRITE_SIZE / 2
+      const enemyY = enemy.currentNode
+        ? enemy.y + SPRITE_SIZE / 2
+        : enemy.y * SPRITE_SIZE + SPRITE_SIZE / 2
+
+      const dx = enemyX - centerX
+      const dy = enemyY - centerY
+      const dist = Math.sqrt(dx * dx + dy * dy)
+
+      if (dist <= this.attackRange && dist < nearestDist) {
+        nearestDist = dist
+        nearest = enemy
+      }
+    }
+
+    return nearest
+  }
+
+  /**
+   * Create and launch an arrow projectile toward the given target.
+   * @param {Object} target - Enemy unit or building to attack
+   */
+  fireProjectile(target) {
+    const SPRITE_SIZE = getTileSize()
+    const centerX = this.x * SPRITE_SIZE + SPRITE_SIZE / 2
+    const centerY = this.y * SPRITE_SIZE + SPRITE_SIZE / 2
+    new Projectile(centerX, centerY, target, this.attackDamage, this.owner)
+  }
 }
 
 /**
@@ -902,11 +969,25 @@ class Tent extends WorkerBuilding {
   }
 
   /**
+   * Make it the Tent a player starts with: it cannot specialize, and it defends itself.
+   * Without this, whoever loses the first fight between peon soldiers never recovers.
+   */
+  becomeStartingTent() {
+    this.isInitialTent = true
+    this.attackRange = 5 * getTileSize()
+    this.attackDamage = 3
+    this.attackCooldown = 1000
+    this.attackTimer = 0
+  }
+
+  /**
    * Update building and produce workers
    * @param {number} delay - Time elapsed since last update (ms)
    */
   update(delay) {
     super.update(delay)
+
+    if (this.isInitialTent) this.shoot(delay)
 
     // Campaign restrictions: check production limits for the human player
     let campaignLocked = false
@@ -940,7 +1021,7 @@ class Tent extends WorkerBuilding {
     this.showProgressIndicator = this.owner === gameState.humanPlayer
 
     // Update production timer
-    this.productionTimer += delay
+    this.productionTimer += delay * this.owner.peonProductionSpeed
 
     // Update progress for indicator
     this.progress = this.productionTimer / this.productionCooldown
@@ -1785,61 +1866,6 @@ class Tower extends Building {
   update(delay) {
     super.update(delay)
 
-    this.attackTimer += delay
-
-    if (this.attackTimer >= this.attackCooldown) {
-      this.attackTimer -= this.attackCooldown
-      const enemy = this.findNearestEnemy()
-      if (enemy) {
-        this.fireProjectile(enemy)
-      }
-    }
-  }
-
-  /**
-   * Find the nearest visible enemy within attack range.
-   * @returns {Object|null} The closest enemy unit or building, or null if none in range
-   */
-  findNearestEnemy() {
-    const SPRITE_SIZE = getTileSize()
-    const towerCX = this.x * SPRITE_SIZE + SPRITE_SIZE / 2
-    const towerCY = this.y * SPRITE_SIZE + SPRITE_SIZE / 2
-
-    const enemies = this.owner.getVisibleEnemies()
-    let nearest = null
-    let nearestDist = Infinity
-
-    for (const enemy of enemies) {
-      if (enemy.life <= 0) continue
-
-      const enemyX = enemy.currentNode
-        ? enemy.x + SPRITE_SIZE / 2
-        : enemy.x * SPRITE_SIZE + SPRITE_SIZE / 2
-      const enemyY = enemy.currentNode
-        ? enemy.y + SPRITE_SIZE / 2
-        : enemy.y * SPRITE_SIZE + SPRITE_SIZE / 2
-
-      const dx = enemyX - towerCX
-      const dy = enemyY - towerCY
-      const dist = Math.sqrt(dx * dx + dy * dy)
-
-      if (dist <= this.attackRange && dist < nearestDist) {
-        nearestDist = dist
-        nearest = enemy
-      }
-    }
-
-    return nearest
-  }
-
-  /**
-   * Create and launch an arrow projectile toward the given target.
-   * @param {Object} target - Enemy unit or building to attack
-   */
-  fireProjectile(target) {
-    const SPRITE_SIZE = getTileSize()
-    const towerCX = this.x * SPRITE_SIZE + SPRITE_SIZE / 2
-    const towerCY = this.y * SPRITE_SIZE + SPRITE_SIZE / 2
-    new Projectile(towerCX, towerCY, target, this.attackDamage, this.owner)
+    this.shoot(delay)
   }
 }

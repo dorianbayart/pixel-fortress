@@ -1,11 +1,15 @@
 'use strict'
 
+// Same condition in the stylesheets. Zooming in the browser also makes the page less high: only touch screens count
+const MOBILE_QUERY = '(max-width: 600px), (max-height: 600px) and (pointer: coarse)'
+
 export default {
     // ===== UI CONSTANTS =====
     UI: {
         TOP_BAR_HEIGHT: 32,
         BOTTOM_BAR_HEIGHT: 72,
         BOTTOM_BAR_HEIGHT_MOBILE: 56,
+        MOBILE_QUERY,
         FONTS: {
             PRIMARY: "system-ui, 'Open Sans', Arial, sans-serif",
             MONOSPACE: "monospace, 'Courier New', Courier",
@@ -31,7 +35,7 @@ export default {
         },
         // Mouse/Camera zoom (for viewport control)
         CAMERA: {
-            TILES: typeof window !== 'undefined' && (window.innerWidth <= 600 || window.innerHeight <= 600) ? 10 : 16,
+            TILES: globalThis.matchMedia?.(MOBILE_QUERY).matches ? 10 : 16,
             FACTOR: 0.05,
             MAX: 6,
             MIN: 1,

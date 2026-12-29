@@ -16,7 +16,7 @@
    ============================================ */
 :root {
   /* Color Palette */
-  --color-primary: #228b22;
+  --color-primary: #1f801f;
   --color-primary-dark: #1a6b1a;
   --color-primary-light: #2db92d;
   --color-accent: #ffd700;
@@ -118,6 +118,12 @@ a {
 
 a:hover {
   color: var(--color-accent-dark);
+}
+
+/* Keyboard focus */
+:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 3px;
 }
 
 /* Container */
@@ -333,6 +339,11 @@ a:hover {
   100% { transform: translateY(20px); }
 }
 
+/* Long German and Spanish words on the smallest phones */
+main {
+  overflow-wrap: anywhere;
+}
+
 .hero-content {
   position: relative;
   z-index: 1;
@@ -368,6 +379,26 @@ a:hover {
   letter-spacing: 2px;
 }
 
+.hero-name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.42em;
+  margin-top: 0.3em;
+  font-size: 0.56em;
+  line-height: 1;
+  color: #fff4c2;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.6);
+}
+
+.hero-name::before,
+.hero-name::after {
+  content: '';
+  width: 1.6em;
+  height: 3px;
+  background: var(--color-accent);
+}
+
 .hero-tagline {
   font-size: 2rem;
   color: var(--color-text-light);
@@ -377,7 +408,7 @@ a:hover {
 
 .hero-subtitle {
   font-size: 1.5rem;
-  color: var(--color-primary-light);
+  color: #a6f0a6;
   margin-bottom: var(--spacing-xs);
   font-weight: 500;
 }
@@ -415,17 +446,18 @@ a:hover {
 .hero-release-link {
   margin-top: var(--spacing-sm);
   font-size: 0.85rem;
-  color: rgba(255, 255, 255, 0.5);
+  color: rgba(255, 255, 255, 0.85);
 }
 
 .hero-release-link a {
-  color: rgba(255, 255, 255, 0.55);
-  text-decoration: none;
+  color: rgba(255, 255, 255, 0.85);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
   transition: color 0.2s;
 }
 
 .hero-release-link a:hover {
-  color: rgba(255, 255, 255, 0.9);
+  color: var(--color-text-light);
 }
 
 .github-star-link {
@@ -433,7 +465,7 @@ a:hover {
   align-items: center;
   gap: 0.5rem;
   padding: 0.75rem 1.5rem;
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(0, 0, 0, 0.35);
   border: 2px solid var(--color-accent);
   border-radius: var(--radius-md);
   color: var(--color-accent);
@@ -457,7 +489,7 @@ a:hover {
   align-items: center;
   gap: 0.5rem;
   padding: 0.75rem 1.5rem;
-  background: rgba(255, 215, 0, 0.1);
+  background: rgba(0, 0, 0, 0.35);
   border: 2px solid var(--color-accent);
   border-radius: var(--radius-md);
   color: var(--color-accent);
@@ -786,7 +818,7 @@ a:hover {
 }
 
 .pricing-features li.limited {
-  color: rgba(255, 255, 255, 0.5);
+  color: rgba(255, 255, 255, 0.7);
 }
 
 .pricing-card .btn {
@@ -1007,7 +1039,16 @@ a:hover {
   justify-content: space-between;
   align-items: center;
   transition: all var(--transition-fast);
-  font-family: var(--font-body);
+  list-style: none;
+}
+
+.faq-question::-webkit-details-marker {
+  display: none;
+}
+
+.faq-question h3 {
+  margin: 0;
+  font: inherit;
 }
 
 .faq-question:hover {
@@ -1021,22 +1062,13 @@ a:hover {
   transition: transform var(--transition-normal);
 }
 
-.faq-item.active .faq-question::after {
+.faq-item[open] .faq-question::after {
   transform: rotate(45deg);
 }
 
 .faq-answer {
-  max-height: 0;
-  overflow: hidden;
-  transition: max-height var(--transition-slow);
-}
-
-.faq-item.active .faq-answer {
-  max-height: 500px;
-}
-
-.faq-answer p {
-  padding: var(--spacing-md);
+  padding: 0 var(--spacing-md) var(--spacing-md);
+  margin: 0;
   color: rgba(255, 255, 255, 0.85);
   line-height: 1.8;
 }
