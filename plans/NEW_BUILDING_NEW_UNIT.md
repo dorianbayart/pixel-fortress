@@ -2,6 +2,11 @@
 
 This guide documents every step required to add a new combat building (like Barracks, Archery) paired with a new unit (like Soldier, Archer). It was written after the Archery/Archer implementation and reflects the actual codebase patterns.
 
+> **Since then, combat buildings are no longer in the build menu:** players get them by specializing a Tent or a Barracks. For a new combat building:
+> - add its key to `canSpecializeInto` of the parent type, and to `baseMaxLifeMap`, `cooldownMap` and `unitMethodMap` in `specializeInPlace()` (`js/building.mjs`);
+> - have the AI choose it in `decideSpecialization()` instead of step 5c (`js/players.mjs`);
+> - skip step 6, unless the building must be placed directly.
+
 ---
 
 ## Overview of files to touch
@@ -103,7 +108,6 @@ class MyUnit extends MeleeUnit {
   constructor(x, y, owner) {
     super(x, y, owner)
     this.spriteName = 'my-unit'
-    this.sprite = unitsSprites[this.spriteName]['static']['_0']['s']
     this.life = 12
     this.maxLife = this.life
     applyGameModeModifiers(this)   // ← must come AFTER setting life/maxLife
@@ -120,7 +124,6 @@ class MyUnit extends RangedUnit {
   constructor(x, y, owner) {
     super(x, y, owner)
     this.spriteName = 'my-unit'
-    this.sprite = unitsSprites[this.spriteName]['static']['_0']['s']
     this.life = 10
     this.maxLife = this.life
     applyGameModeModifiers(this)   // ← must come AFTER setting life/maxLife
@@ -138,7 +141,7 @@ class MyUnit extends RangedUnit {
       if (this.goal?.life > 0) {
         const SPRITE_SIZE = getTileSize()
         // unit x/y are pixel positions; add half tile to center the shot
-        new Projectile(this.x + SPRITE_SIZE / 2, this.y + SPRITE_SIZE / 2, this.goal, this.attack)
+        new Projectile(this.x + SPRITE_SIZE / 2, this.y + SPRITE_SIZE / 2, this.goal, this.attack, this.owner)
       }
     }
     // Award kill/XP when a previously-fired arrow kills the target
@@ -151,7 +154,11 @@ class MyUnit extends RangedUnit {
 ```
 
 > **Why override `attackEnemy` for ranged?**
-> The default `CombatUnit.attackEnemy` applies `attack * delay / 1000` damage every frame (continuous DPS). Projectile-based units must use a cooldown to fire discrete shots instead.
+> The default `CombatUnit.attackEnemy` applies `attack * delay / 1000` damage every tick (continuous DPS). Projectile-based units must use a cooldown to fire discrete shots instead.
+>
+> Never use `performance.now()`, `setTimeout()` or `Math.random()` for what changes the game: see "Simulation timing" in `CLAUDE.md`.
+>
+> Never create particles, sounds or messages here either: emit an event, and display it in `js/effects.mjs`. See "Simulation and display" in `CLAUDE.md`.
 
 > **`applyGameModeModifiers` placement**: always call it after `this.life = X` / `this.maxLife = X`, and before any post-modifier stat overrides (like `this.attack`, `this.speed`). The modifier may override `life` to 1 in One Shot mode.
 
@@ -280,10 +287,10 @@ Then add `canBuild` checks in the appropriate difficulty blocks. Place them at a
 
 ```js
 // medium difficulty
-if (canBuild(Building.TYPES.MY_BUILDING, myBuildings, 2) && this.findBuildingPlacement(Building.TYPES.MY_BUILDING)) return Building.TYPES.MY_BUILDING
+if (await canBuild(Building.TYPES.MY_BUILDING, myBuildings, 2)) return { type: Building.TYPES.MY_BUILDING, placement }
 
 // hard difficulty
-if (canBuild(Building.TYPES.MY_BUILDING, myBuildings, 2) && this.findBuildingPlacement(Building.TYPES.MY_BUILDING)) return Building.TYPES.MY_BUILDING
+if (await canBuild(Building.TYPES.MY_BUILDING, myBuildings, 2)) return { type: Building.TYPES.MY_BUILDING, placement }
 ```
 
 Omit from `easy` difficulty unless the unit is intentionally part of the easy AI strategy.
@@ -359,7 +366,7 @@ The **Archery + Archer** pair (commit history, branch `main`) is the canonical r
 | Concept | Location |
 |---------|----------|
 | Projectile-based ranged unit | `js/unit.mjs` — `class Archer` |
-| Melee continuous-damage unit | `js/unit.mjs` — `class Soldier` |
+| Melee unit (one strike per second) | `js/unit.mjs` — `class Soldier` |
 | Combat building pattern | `js/building.mjs` — `class Archery` / `class Barracks` |
 | AI build priorities | `js/players.mjs` — `decideNextBuildingType()` |
 | Sprite frame layout (archer) | `assets/unitsSpritesDescription.json` — `"archer"` entry |

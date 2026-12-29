@@ -4,8 +4,8 @@ export { initMinimap, updateMinimap, resizeMinimap }
 
 import CONSTANTS from 'constants'
 import { getCanvasDimensions, getMapDimensions, getTileSize } from 'dimensions'
-import { isPositionExplored, isPositionVisible } from 'fogOfWar'
 import gameState from 'state'
+import { isPositionExplored, isPositionVisible } from 'visibility'
 
 const MINIMAP_SIZE = CONSTANTS.MINIMAP.SIZE
 const MINIMAP_CONTENT_ALPHA = CONSTANTS.MINIMAP.CONTENT_ALPHA
@@ -18,6 +18,8 @@ let ctx = null
 let offscreenCanvas = null
 let offCtx = null
 let lastContentUpdate = 0
+let _minimapToggleHandler = null
+let _minimapContainerHandler = null
 
 function hexToRgba(hex, alpha = 1) {
   const r = (hex >> 16) & 0xff
@@ -47,6 +49,35 @@ function initMinimap() {
   offCtx.scale(dpr, dpr)
 
   lastContentUpdate = 0
+
+  // Toggle button (all devices) — stopPropagation prevents double-firing with container handler
+  const toggleBtn = document.getElementById('minimap-toggle')
+  if (toggleBtn) {
+    if (_minimapToggleHandler) toggleBtn.removeEventListener('click', _minimapToggleHandler)
+    _minimapToggleHandler = (e) => {
+      e.stopPropagation()
+      document.body.classList.toggle('minimap-minimized')
+    }
+    toggleBtn.addEventListener('click', _minimapToggleHandler)
+  }
+
+  // Mobile only: click anywhere on the minimap container to minimize/expand
+  const container = document.getElementById('minimap-container')
+  if (container) {
+    if (_minimapContainerHandler) container.removeEventListener('click', _minimapContainerHandler)
+    _minimapContainerHandler = () => {
+      if (window.matchMedia('(max-width: 600px), (max-height: 600px)').matches) {
+        document.body.classList.toggle('minimap-minimized')
+      }
+    }
+    container.addEventListener('click', _minimapContainerHandler)
+  }
+
+  // Default to minimized on mobile
+  if (window.matchMedia('(max-width: 600px), (max-height: 600px)').matches) {
+    document.body.classList.add('minimap-minimized')
+  }
+
   console.log('Minimap initialized')
 }
 
@@ -128,55 +159,22 @@ function updateMinimapContent() {
     }
   }
 
-  // Draw buildings
-  if (gameState.humanPlayer) {
-    offCtx.fillStyle = hexToRgba(gameState.humanPlayer.color)
-    gameState.humanPlayer.getBuildings().forEach(building => {
-      if (building.x >= startX && building.x < endX && building.y >= startY && building.y < endY) {
-        offCtx.fillRect((building.x - startX) * pixelSize, (building.y - startY) * pixelSize, pixelSize, pixelSize)
-      }
-    })
+  const isVisible = (x, y) => !gameState.settings.fogOfWar || isPositionVisible(x, y)
+  const drawEntity = (player, x, y) => {
+    if (x < startX || x >= endX || y < startY || y >= endY) return
+    if (player !== gameState.humanPlayer && !isVisible(x, y)) return
+    offCtx.fillRect((x - startX) * pixelSize, (y - startY) * pixelSize, pixelSize, pixelSize)
   }
 
-  if (gameState.aiPlayers) {
-    gameState.aiPlayers.forEach(ai => {
-      offCtx.fillStyle = hexToRgba(ai.color)
-      ai.getBuildings().forEach(building => {
-        if (building.x >= startX && building.x < endX && building.y >= startY && building.y < endY) {
-          if (!gameState.settings.fogOfWar || isPositionVisible(building.x, building.y)) {
-            offCtx.fillRect((building.x - startX) * pixelSize, (building.y - startY) * pixelSize, pixelSize, pixelSize)
-          }
-        }
-      })
-    })
-  }
-
-  // Draw units
-  if (gameState.humanPlayer) {
-    offCtx.fillStyle = hexToRgba(gameState.humanPlayer.color)
-    gameState.humanPlayer.getUnits().forEach(unit => {
-      const tileX = Math.floor(unit.x / tileSize)
-      const tileY = Math.floor(unit.y / tileSize)
-      if (tileX >= startX && tileX < endX && tileY >= startY && tileY < endY) {
-        offCtx.fillRect((tileX - startX) * pixelSize, (tileY - startY) * pixelSize, pixelSize, pixelSize)
-      }
-    })
-  }
-
-  if (gameState.aiPlayers) {
-    gameState.aiPlayers.forEach(ai => {
-      offCtx.fillStyle = hexToRgba(ai.color)
-      ai.getUnits().forEach(unit => {
-        const tileX = Math.floor(unit.x / tileSize)
-        const tileY = Math.floor(unit.y / tileSize)
-        if (tileX >= startX && tileX < endX && tileY >= startY && tileY < endY) {
-          if (!gameState.settings.fogOfWar || isPositionVisible(tileX, tileY)) {
-            offCtx.fillRect((tileX - startX) * pixelSize, (tileY - startY) * pixelSize, pixelSize, pixelSize)
-          }
-        }
-      })
-    })
-  }
+  // Draw buildings, then units
+  gameState.players.forEach(player => {
+    offCtx.fillStyle = hexToRgba(player.color)
+    player.getBuildings().forEach(({ x, y }) => drawEntity(player, x, y))
+  })
+  gameState.players.forEach(player => {
+    offCtx.fillStyle = hexToRgba(player.color)
+    player.getUnits().forEach(({ x, y }) => drawEntity(player, Math.floor(x / tileSize), Math.floor(y / tileSize)))
+  })
 }
 
 /**

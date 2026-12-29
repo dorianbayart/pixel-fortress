@@ -1,6 +1,6 @@
 'use strict'
 
-const CACHE_NAME = 'PixelFortress_Cache_0.0.4'
+const CACHE_NAME = 'PixelFortress_Cache_0.0.5'
 
 const CACHED_URLS = [
   '',

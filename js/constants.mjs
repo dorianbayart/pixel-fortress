@@ -4,7 +4,8 @@ export default {
     // ===== UI CONSTANTS =====
     UI: {
         TOP_BAR_HEIGHT: 32,
-        BOTTOM_BAR_HEIGHT: 80,
+        BOTTOM_BAR_HEIGHT: 72,
+        BOTTOM_BAR_HEIGHT_MOBILE: 56,
         FONTS: {
             PRIMARY: "system-ui, 'Open Sans', Arial, sans-serif",
             MONOSPACE: "monospace, 'Courier New', Courier",
@@ -30,7 +31,7 @@ export default {
         },
         // Mouse/Camera zoom (for viewport control)
         CAMERA: {
-            TILES: 16,
+            TILES: typeof window !== 'undefined' && (window.innerWidth <= 600 || window.innerHeight <= 600) ? 10 : 16,
             FACTOR: 0.05,
             MAX: 6,
             MIN: 1,
@@ -153,7 +154,9 @@ export default {
     // ===== PATHFINDING =====
     PATHFINDING: {
         NUM_WORKERS: Math.max(1, Math.min(navigator.hardwareConcurrency - 1 || 2, 5)), // Dynamic: 1-5 workers based on CPU cores
-        MAX_CONCURRENT_PER_WORKER: 4 // Max concurrent pathfinding requests per worker
+        MAX_CONCURRENT_PER_WORKER: 4, // Max concurrent pathfinding requests per worker
+        ANSWER_DELAY_TICKS: 1, // Ticks between a path request of the simulation and its answer. With 2, units often walk back when their path is refreshed
+        MAP_UPDATE_INTERVAL: 2500 // ms between two updates of the units' positions in the workers
     },
 
     // ===== AUDIO =====

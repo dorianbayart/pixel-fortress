@@ -1,0 +1,130 @@
+/*
+ * Pixel Fortress - A 2D real-time strategy game
+ * Copyright (C) 2026 Dorian Bayart
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+import { test, assertDeepEqual, assertEqual } from './testRunner.mjs'
+
+/** Just enough of a page element for the interface to build its panels */
+class FakeElement {
+  constructor() {
+    this.children = []
+    this.style = {}
+    this.dataset = {}
+    this.listeners = {}
+    this.text = ''
+    const classes = new Set()
+    this.classList = { add: (name) => classes.add(name), remove: (name) => classes.delete(name), toggle: (name, isOn) => isOn ? classes.add(name) : classes.delete(name), contains: (name) => classes.has(name) }
+  }
+  set innerHTML(html) { this.children = [] }
+  set textContent(text) { this.text = text }
+  get textContent() { return this.text + this.children.map(child => child.textContent).join(' ') }
+  appendChild(child) { this.children.push(child) }
+  addEventListener(name, listener) { this.listeners[name] = listener }
+  removeEventListener(name) { delete this.listeners[name] }
+  querySelector() { return new FakeElement() }
+  querySelectorAll() { return [] }
+  click() { this.listeners.click({ stopPropagation() {} }) }
+}
+
+test('The building panel stays open and up to date while the game goes on', async () => {
+  const elements = {}
+  const page = {
+    body: new FakeElement(),
+    createElement: () => new FakeElement(),
+    querySelector: () => new FakeElement(),
+    querySelectorAll: () => [],
+    addEventListener: () => {},
+    createTextNode: (text) => Object.assign(new FakeElement(), { textContent: String(text) }),
+    getElementById: (id) => elements[id] ??= new FakeElement(),
+  }
+  const replaced = { document: page, window: globalThis, location: new URL('http://localhost/'), Audio: class { play() { return Promise.resolve() } }, addEventListener: () => {}, requestAnimationFrame: () => 0, setTimeout: () => 0 }
+  const previous = Object.keys(replaced).map(name => [name, Object.getOwnPropertyDescriptor(globalThis, name)])
+  for (const [name, value] of Object.entries(replaced)) Object.defineProperty(globalThis, name, { value, configurable: true, writable: true })
+
+  try {
+    await import('gameLoop') // Same loading order as the game: the display modules import each other
+    const { default: gameState } = await import('state')
+    const { Building } = await import('building')
+    const { getMapDimensions, initMapDimensions } = await import('dimensions')
+    const { Player, PlayerType } = await import('players')
+    const { containers } = await import('renderer')
+    const { initUI, updateUI } = await import('ui')
+    containers.ui = globalThis.__anything // Drawn by PixiJS
+
+    gameState.gameStatus = 'initialize'
+    gameState.updateSettings({ gameMode: 'classic' })
+    gameState.clearHumanPlayer()
+    gameState.clearAiPlayers()
+    const human = new Player(PlayerType.HUMAN)
+    await initUI({ getViewTransform: () => ({ scale: 1, x: 0, y: 0 }) })
+    gameState.gameStatus = 'playing'
+
+    const buttons = () => elements['building-info-panel'].children.at(-1).children
+    initMapDimensions()
+    const { width, height } = getMapDimensions()
+    gameState.map = Array.from({ length: width }, () => Array.from({ length: height }, () => ({ type: 'GRASS', weight: 1 })))
+    const tent = Building.create(Building.TYPES.TENT, 0, 0, human.color, human)
+    gameState.selectedBuilding = tent
+    assertEqual(buttons().length, 2, 'Specialize and upgrade:')
+
+    tent.productionTimer = 4200
+    updateUI({ fps: 60, ticksPerSecond: 30 })
+    assertEqual(elements['building-info-panel'].textContent.includes('4.2s / 10.0s'), true, 'The production time follows the building, even if the resources do not change:')
+    tent.life = 123
+    updateUI({ fps: 60, ticksPerSecond: 30 })
+    assertEqual(elements['building-info-panel'].textContent.includes(`123/${tent.maxLife}`), true, 'So does its life:')
+
+    buttons()[0].click()
+    const choices = buttons().map(button => button.textContent)
+    assertEqual(choices.length, 1 + tent.getSpecializationChoices().length, 'Back, and each specialization:')
+
+    human.addResource('wood', 1)
+    assertDeepEqual(buttons().map(button => button.textContent), choices, 'After a change of resources:')
+
+    // A button replaced while it is pressed would lose the click
+    const pressed = buttons()[1]
+    human.updateResources({ wood: 0 })
+    updateUI({ fps: 60, ticksPerSecond: 30 })
+    assertEqual(buttons()[1], pressed, 'The button is still the same one:')
+    assertEqual(pressed.disabled && pressed.classList.contains('unaffordable'), true, 'Without enough wood, it cannot be used:')
+    human.updateResources({ wood: 500, stone: 500, water: 500, gold: 500, money: 500 })
+    updateUI({ fps: 60, ticksPerSecond: 30 })
+    assertEqual(pressed.disabled || pressed.classList.contains('unaffordable'), false, 'With enough resources, it can be used again:')
+
+    buttons()[0].click()
+    human.addResource('wood', 1)
+    assertEqual(buttons().length, 2, 'The back button closes the choices for good:')
+
+    const lumberjack = Building.create(Building.TYPES.LUMBERJACK, 1, 0, human.color, human)
+    gameState.selectedBuilding = lumberjack
+    lumberjack.assignedWorkers.push({})
+    updateUI({ fps: 60, ticksPerSecond: 30 })
+    assertEqual(elements['building-info-panel'].textContent.includes(`1 / ${lumberjack.maxWorkers}`), true, 'The number of workers follows the building:')
+
+    const isPanelOpen = () => elements['building-info-panel'].classList.contains('visible')
+    assertEqual(isPanelOpen(), true, 'The panel is open:')
+    lumberjack.life = 0
+    lumberjack.update(33)
+    assertEqual(isPanelOpen(), false, 'It closes when the building is destroyed:')
+    gameState.selectedBuilding = tent
+    assertEqual(isPanelOpen(), true, 'The panel is open again:')
+    gameState.clearHumanPlayer()
+    assertEqual(isPanelOpen(), false, 'It closes at the end of the game:')
+  } finally {
+    for (const [name, descriptor] of previous) descriptor ? Object.defineProperty(globalThis, name, descriptor) : delete globalThis[name]
+  }
+})

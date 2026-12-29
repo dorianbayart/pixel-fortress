@@ -148,5 +148,3 @@ test('Seed range supports billions of unique maps', () => {
   assertEqual(totalUniqueMaps, (MAX_SEED + 1) * mapSizes, `Should support ${(MAX_SEED + 1) * mapSizes} unique maps (seed × size)`)
   assertEqual(totalUniqueMaps > MAX_SEED, true, `Total maps should exceed ${MAX_SEED}`)
 })
-
-console.log('\n✓ All seed tests completed')

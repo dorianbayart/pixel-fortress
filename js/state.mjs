@@ -72,6 +72,7 @@ class GameState {
     this._map = null
     this.customMapId = null // Custom map identifier (e.g., "custom_4698963")
     this.customMapData = null // Custom map metadata
+    this.goldTiles = []     // Pre-computed list of {x, y} for GOLD tiles — used by renderer for sparkle effects
 
     // Campaign state (set by campaign.mjs; defaults ensure no skirmish behavior change)
     this.campaignLevelId = null           // e.g. '01_tutorial' — null in skirmish
@@ -199,7 +200,16 @@ class GameState {
   clearHumanPlayer() {
     if(this._players.human) this._players.human.clear()
     this._players.human = null
+    this.selectedBuilding = null // It belonged to this player
     this.events.emit('human-player-changed', this._players.human)
+  }
+
+  /**
+   * Get all the players of the game: the human player, then the AIs
+   * @returns {Player[]} An array of players
+   */
+  get players() {
+    return [this._players.human, ...this._players.ais].filter(Boolean)
   }
 
   /**

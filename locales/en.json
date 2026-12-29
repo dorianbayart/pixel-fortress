@@ -27,6 +27,7 @@
     "seedHint": "Leave empty for random generation",
     "gameMode": "Game Mode",
     "aiOpponents": "AI Opponents",
+    "aiCountLimited": "This map has room for {count} AI",
     "playerColor": "Player Color",
     "difficultyLabel": "Difficulty",
     "gameSpeed": "Game Speed",
@@ -106,7 +107,9 @@
     "gameOver": "Game Over",
     "gameOverMsg": "Your main building has been destroyed !",
     "win": "You Win !",
-    "winMsg": "You destroyed your opponent's main building ! Congrats !"
+    "winMsg": "You destroyed your opponent's main building ! Congrats !",
+    "winSeveralMsg": "You destroyed the last tent of all your opponents! Congrats!",
+    "aiEliminated": "AI {number} has been eliminated!"
   },
   "campaign": {
     "title": "Campaign",

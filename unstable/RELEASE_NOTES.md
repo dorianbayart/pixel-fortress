@@ -2,19 +2,31 @@
 
 ## Version {{version}}
 
-### Try the Next Version — May Be Unstable
-- **Online preview**: [https://dorianbayart.github.io/pixel-fortress/unstable/play.html](https://dorianbayart.github.io/pixel-fortress/unstable/play.html) — updated on every commit to `main`
-
 ### New Features
-- **Analytics:** Cookie-free, privacy-friendly game session tracking via self-hosted Umami — no consent banner required
+- **Play against 2 or 3 AIs**: Choose 1, 2 or 3 opponents in Skirmish — every player for itself, the AIs fight each other too
+- **Analytics**: Cookie-free, privacy-friendly game session tracking via self-hosted Umami — no consent banner required
 
 ### Gameplay
+- **Same speed on every screen**: The game now runs at a fixed pace, whatever your display and frame rate, with smooth movements
+- **Better AI**: The AI no longer stays stuck with a single tent or waits forever for a building it cannot place, and the easy AI can build more gold mines
+- **Less crowding**: Units avoid walking onto each other
+- **Balance**: Upgrading a Quarry or a Gold Mine now speeds up mining, and a wounded unit that levels up no longer loses maximum health
 
-### Visuals
+### Interface
+- **Mobile**: Interface adapted to small screens, with a minimap that can be folded
+- **Building panel**: Production time, life and workers are updated continuously
 
 ### Performance
+- Big armies no longer freeze the game when their target dies
+- Lighter sparkle effect on gold
 
 ### Bug Fixes
+- Predefined maps "Landscapes", "Roads", "Paths" and "Long Path" start the right map instead of a random one
+- The game no longer stops when a unit looks for a path to a place that cannot be reached
+- The building panel closes when the building is destroyed, and no longer stays open in the next game
+- Specialization choices no longer close by themselves
+- Player colours are right on units and buildings partly out of the screen
+- Leaving a campaign level no longer affects the next game
 
 ---
 

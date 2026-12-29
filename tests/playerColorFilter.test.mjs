@@ -18,14 +18,14 @@
 
 /**
  * Tests for playerColorFilter.mjs
- * NOTE: PlayerColorFilter class itself requires a WebGL context (PixiJS) and
- * cannot be tested in Node.js. Only the pure hexToHue helper is tested here.
+ * NOTE: the shader of PlayerColorFilter requires a WebGL context (PixiJS) and
+ * cannot be tested in Node.js. Only its options and the pure hexToHue helper are tested here.
  *
- * To run: requires Node.js loader for import maps (disabled in run-all.mjs)
+ * PixiJS is replaced by a stand-in (see setup.mjs)
  */
 
 import { test, assertEqual } from './testRunner.mjs'
-import { hexToHue } from '#playerColorFilter'
+import { hexToHue, PlayerColorFilter } from 'playerColorFilter'
 
 const approxEqual = (a, b, epsilon = 1) => Math.abs(a - b) < epsilon
 
@@ -90,4 +90,11 @@ test('hexToHue result is always in [0, 360)', () => {
     const hue = hexToHue(hex)
     assertEqual(hue >= 0 && hue < 360, true, `Hue ${hue} out of range for 0x${hex.toString(16)}`)
   })
+})
+
+// The mask is read across the whole sprite: a filter limited to the part on the screen shifts the colours
+test('The colour filter covers the whole sprite, even partly out of the screen', () => {
+  const filter = new PlayerColorFilter({ source: {} }, 0x00bfbf)
+  assertEqual(filter.clipToViewport, false, 'Limited to the screen:')
+  assertEqual(filter.padding, 0, 'Padding:')
 })

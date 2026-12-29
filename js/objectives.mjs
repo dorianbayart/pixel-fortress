@@ -7,16 +7,13 @@ export {
   getGoals,
   areAllGoalsComplete,
   setWaveUnits,
-  showPhaseBanner,
-  renderObjectivesPanel,
   setOnPhaseComplete
 }
 
 'use strict'
 
-import { getExplorationPercent } from 'fogOfWar'
 import gameState from 'state'
-import { t } from 'i18n'
+import { getExplorationPercent } from 'visibility'
 
 // ── Runtime state ──────────────────────────────────────────────
 
@@ -47,7 +44,7 @@ function initPhaseGoals(goalConfigs) {
   }))
 
   _goals.forEach(goal => _setupEvaluator(goal))
-  renderObjectivesPanel()
+  gameState.events.emit('objectives-changed', _goals)
 }
 
 function resetGoals() {
@@ -74,84 +71,13 @@ function setWaveUnits(waveTag, units) {
   _waveUnits.set(waveTag, new Set(units))
 }
 
-// ── Phase banner ───────────────────────────────────────────────
-
-function showPhaseBanner(text) {
-  const banner = document.getElementById('phase-banner')
-  const bannerText = document.getElementById('phase-banner-text')
-  if (!banner || !bannerText) return
-  bannerText.textContent = text
-  banner.classList.add('visible')
-  setTimeout(() => banner.classList.remove('visible'), 4500)
-}
-
-// ── Objectives panel rendering ─────────────────────────────────
-
-function renderObjectivesPanel() {
-  const panel = document.getElementById('objectives-panel')
-  const list = document.getElementById('objectives-list')
-  const header = document.getElementById('objectives-header')
-  if (!panel || !list) return
-
-  if (_goals.length === 0) {
-    panel.classList.remove('visible')
-    return
-  }
-
-  if (header) header.textContent = 'Objectives'
-
-  list.innerHTML = ''
-  _goals.forEach(goal => {
-    const item = document.createElement('div')
-    item.className = 'objective-item' + (goal.completed ? ' completed' : '')
-
-    const check = document.createElement('span')
-    check.className = 'objective-checkmark'
-    check.textContent = goal.completed ? '✓' : '○'
-
-    const textWrap = document.createElement('div')
-    textWrap.style.flex = '1'
-
-    const title = document.createElement('div')
-    title.style.fontWeight = goal.completed ? 'normal' : 'bold'
-    title.style.fontSize = '11px'
-    title.textContent = goal.title ? t(goal.title) : goal.id
-
-    const desc = document.createElement('div')
-    desc.style.fontSize = '10px'
-    desc.style.opacity = '0.8'
-    desc.style.lineHeight = '1.3'
-    desc.textContent = goal.description ? t(goal.description) : ''
-
-    textWrap.appendChild(title)
-    if (goal.description) textWrap.appendChild(desc)
-
-    // Progress bar for incomplete goals with partial progress
-    if (!goal.completed && goal.progress > 0) {
-      const bar = document.createElement('div')
-      bar.className = 'objective-progress'
-      const fill = document.createElement('div')
-      fill.className = 'objective-progress-fill'
-      fill.style.width = `${Math.round(goal.progress * 100)}%`
-      bar.appendChild(fill)
-      textWrap.appendChild(bar)
-    }
-
-    item.appendChild(check)
-    item.appendChild(textWrap)
-    list.appendChild(item)
-  })
-
-  panel.classList.add('visible')
-}
-
 // ── Goal evaluators ────────────────────────────────────────────
 
 function _complete(goal) {
   if (goal.completed) return
   goal.completed = true
   goal.progress = 1
-  renderObjectivesPanel()
+  gameState.events.emit('objectives-changed', _goals)
   if (areAllGoalsComplete() && _onPhaseComplete) {
     _onPhaseComplete()
   }
@@ -190,7 +116,7 @@ function _evalHasBuildings(goal) {
     const count = _countBuildings(goal.buildingKey)
     goal.progress = Math.min(1, count / goal.count)
     if (count >= goal.count) _complete(goal)
-    else renderObjectivesPanel()
+    else gameState.events.emit('objectives-changed', _goals)
   }
   check() // initial check
   _unsubscribers.push(
@@ -217,7 +143,7 @@ function _evalHasResources(goal) {
     const amount = gameState.humanPlayer?.getResources()?.[goal.resource] || 0
     goal.progress = Math.min(1, amount / goal.amount)
     if (amount >= goal.amount) _complete(goal)
-    else renderObjectivesPanel()
+    else gameState.events.emit('objectives-changed', _goals)
   }
   check()
   _unsubscribers.push(
@@ -241,7 +167,7 @@ function _evalHasUnits(goal) {
     const count = (gameState.humanPlayer?.getUnits() || []).filter(u => u.constructor.name === goal.unitClass).length
     goal.progress = Math.min(1, count / goal.count)
     if (count >= goal.count) _complete(goal)
-    else renderObjectivesPanel()
+    else gameState.events.emit('objectives-changed', _goals)
   }
   check()
   _unsubscribers.push(gameState.events.on('unit-produced', ({ player }) => {
@@ -260,7 +186,7 @@ function _evalHasSpecialized(goal) {
     const count = _countBuildings(goal.buildingKey)
     goal.progress = Math.min(1, count / goal.count)
     if (count >= goal.count) _complete(goal)
-    else renderObjectivesPanel()
+    else gameState.events.emit('objectives-changed', _goals)
   }
   check()
   _unsubscribers.push(gameState.events.on('building-specialized', ({ player }) => {
@@ -278,7 +204,7 @@ function _evalSellResources(goal) {
       earned += amount
       goal.progress = Math.min(1, earned / goal.amount)
       if (earned >= goal.amount) _complete(goal)
-      else renderObjectivesPanel()
+      else gameState.events.emit('objectives-changed', _goals)
     })
   )
 }
@@ -307,7 +233,7 @@ function _evalExplorePercent(goal) {
     const pct = getExplorationPercent()
     goal.progress = Math.min(1, pct / goal.percent)
     if (pct >= goal.percent) _complete(goal)
-    else renderObjectivesPanel()
+    else gameState.events.emit('objectives-changed', _goals)
   }
   check()
   _unsubscribers.push(gameState.events.on('tile-explored', ({ teamId }) => {
@@ -330,7 +256,7 @@ function _evalKillUnits(goal) {
       const killed = goal._totalCount - waveSet.size
       goal.progress = Math.min(1, killed / goal._totalCount)
       if (waveSet.size === 0) _complete(goal)
-      else renderObjectivesPanel()
+      else gameState.events.emit('objectives-changed', _goals)
     })
   )
 }

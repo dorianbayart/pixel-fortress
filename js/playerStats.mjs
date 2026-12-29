@@ -75,8 +75,8 @@ function initLevelStats(totalTiles) {
 
   _unsubscribers.push(
     gameState.events.on('unit-killed', ({ unit, owner }) => {
-      // Count kills of enemy units (owned by non-human players)
-      if (owner === gameState.humanPlayer) return
+      // Count kills of enemy units by the human player (the AIs also fight each other)
+      if (owner === gameState.humanPlayer || unit.lastHitBy !== gameState.humanPlayer) return
       const name = unit.constructor.name
       levelStats.unitsKilled[name] = (levelStats.unitsKilled[name] || 0) + 1
     })

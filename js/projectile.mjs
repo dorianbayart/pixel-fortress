@@ -16,14 +16,11 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-export { Projectile, FireballProjectile, SnowballProjectile, updateProjectiles, resetProjectiles }
+export { FireballProjectile, Projectile, SnowballProjectile, getProjectiles, resetProjectiles, updateProjectiles }
 
 'use strict'
 
 import { getTileSize } from 'dimensions'
-import { createParticleEmitter, ParticleEffect } from 'particles'
-import * as PIXI from 'pixijs'
-import { containers } from 'renderer'
 import gameState from 'state'
 
 const activeProjectiles = new Set()
@@ -37,15 +34,18 @@ class Projectile {
    * @param {number} y - Start pixel Y position
    * @param {Object} target - Enemy unit or building to fly toward
    * @param {number} damage - Damage dealt on hit
+   * @param {Player} owner - Player who fired it
    * @param {number} speed - Travel speed in pixels per second
    */
-  constructor(x, y, target, damage, speed = getTileSize() * 6) {
+  constructor(x, y, target, damage, owner, speed = getTileSize() * 6) {
     this.x = x
     this.y = y
     this.target = target
     this.damage = damage
+    this.owner = owner
     this.speed = speed
     this.alive = true
+    this.kind = 'arrow' // 'arrow', 'fireball' or 'snowball': how it is displayed
 
     // Offset start position toward target so projectile spawns at the shooter's edge
     this.lastTargetPos = this.getTargetPixelPos()
@@ -58,13 +58,9 @@ class Projectile {
       this.y = y + (dy / dist) * offset
     }
 
-    // Draw the arrow shape once; only position/rotation change each frame
-    this.graphics = new PIXI.Graphics()
-    this.graphics.rect(-4, -1, 8, 2).fill({ color: 0x6D5226 })
-    containers.particles?.addChild(this.graphics)
-
-    this.trailTimer = 0
-    this.trailInterval = 50 // ms between arrow trail bursts
+    // Position at the previous tick, to draw smooth movements
+    this.previousX = this.x
+    this.previousY = this.y
 
     activeProjectiles.add(this)
   }
@@ -87,7 +83,7 @@ class Projectile {
   }
 
   /**
-   * Advance projectile position, check for hit, update graphics.
+   * Advance projectile position, check for hit.
    * @param {number} delay - Time elapsed since last update (ms)
    */
   update(delay) {
@@ -105,174 +101,47 @@ class Projectile {
     const hitRadius = getTileSize() * 0.6
 
     if (dist <= hitRadius) {
-      if (this.target.life > 0) this.target.life -= this.damage
-      createParticleEmitter(ParticleEffect.ARROW_IMPACT, { x: this.x, y: this.y, duration: 600 })
-      this.destroy()
-      return
-    }
-
-    const moveDistance = this.speed * delay / 1000
-    const ratio = Math.min(moveDistance / dist, 1)
-    this.x += dx * ratio
-    this.y += dy * ratio
-
-    this.graphics.position.set(this.x, this.y)
-    this.graphics.rotation = Math.atan2(dy, dx)
-
-    // Subtle arrow trail, gated on extra particles setting
-    if (gameState.settings.extraParticles) {
-      this.trailTimer += delay
-      while (this.trailTimer >= this.trailInterval) {
-        this.trailTimer -= this.trailInterval
-        createParticleEmitter(ParticleEffect.ARROW_TRAIL, { x: this.x, y: this.y, duration: 300 })
+      if (this.target.life > 0) {
+        this.target.life -= this.damage
+        this.target.lastHitBy = this.owner
       }
+      this.alive = false
+      gameState.events.emit('projectile-hit', { projectile: this })
+      return
     }
-  }
 
-  /** Remove this projectile from the stage and mark it dead */
-  destroy() {
-    this.alive = false
-    if (this.graphics?.parent) {
-      this.graphics.parent.removeChild(this.graphics)
-    }
-    this.graphics?.destroy()
-    this.graphics = null
+    const moveDistance = this.speed * delay / 1000
+    const ratio = Math.min(moveDistance / dist, 1)
+    this.x += dx * ratio
+    this.y += dy * ratio
   }
 }
 
-/**
- * A pure-particle fireball projectile fired by a Mage unit.
- * No sprite — the fireball is entirely made of particles.
- */
+/** Fireball fired by a Mage. Slower than an arrow. */
 class FireballProjectile extends Projectile {
-  /**
-   * @param {number} x - Start pixel X position
-   * @param {number} y - Start pixel Y position
-   * @param {Object} target - Enemy unit or building to fly toward
-   * @param {number} damage - Damage dealt on hit
-   */
-  constructor(x, y, target, damage) {
-    super(x, y, target, damage, getTileSize() * 3)
-
-    // Remove the arrow graphics — fireball is pure particles
-    if (this.graphics?.parent) {
-      this.graphics.parent.removeChild(this.graphics)
-    }
-    this.graphics?.destroy()
-    this.graphics = null
-
-    this.trailTimer = 0
-    this.trailInterval = 20 // ms between trail particle bursts (dense emission)
-  }
-
-  update(delay) {
-    if (!this.alive) return
-
-    // Keep tracking the target position while it's alive
-    if (this.target.life > 0) {
-      this.lastTargetPos = this.getTargetPixelPos()
-    }
-
-    const targetPos = this.lastTargetPos
-    const dx = targetPos.x - this.x
-    const dy = targetPos.y - this.y
-    const dist = Math.sqrt(dx * dx + dy * dy)
-    const hitRadius = getTileSize() * 0.6
-
-    if (dist <= hitRadius) {
-      if (this.target.life > 0) this.target.life -= this.damage
-      createParticleEmitter(ParticleEffect.FIREBALL_IMPACT, { x: this.x, y: this.y, duration: 1500 })
-      this.destroy()
-      return
-    }
-
-    const moveDistance = this.speed * delay / 1000
-    const ratio = Math.min(moveDistance / dist, 1)
-    this.x += dx * ratio
-    this.y += dy * ratio
-
-    // Emit trail particles — dense enough to form a visible fireball
-    this.trailTimer += delay
-    while (this.trailTimer >= this.trailInterval) {
-      this.trailTimer -= this.trailInterval
-      createParticleEmitter(ParticleEffect.FIREBALL_TRAIL, { x: this.x, y: this.y, duration: 800 })
-    }
-  }
-
-  destroy() {
-    this.alive = false
+  constructor(x, y, target, damage, owner) {
+    super(x, y, target, damage, owner, getTileSize() * 3)
+    this.kind = 'fireball'
   }
 }
 
-/**
- * A pure-particle snowball projectile.
- * Slower than an arrow, leaves a snow dust trail, and bursts into snow on impact.
- */
+/** Snowball. Slower than an arrow. */
 class SnowballProjectile extends Projectile {
-  /**
-   * @param {number} x - Start pixel X position
-   * @param {number} y - Start pixel Y position
-   * @param {Object} target - Enemy unit or building to fly toward
-   * @param {number} damage - Damage dealt on hit
-   */
-  constructor(x, y, target, damage) {
-    super(x, y, target, damage, getTileSize() * 4)
-
-    // Remove the arrow graphics — snowball is pure particles
-    if (this.graphics?.parent) {
-      this.graphics.parent.removeChild(this.graphics)
-    }
-    this.graphics?.destroy()
-    this.graphics = null
-
-    this.trailTimer = 0
-    this.trailInterval = 25 // ms between trail bursts
-  }
-
-  update(delay) {
-    if (!this.alive) return
-
-    if (this.target.life > 0) {
-      this.lastTargetPos = this.getTargetPixelPos()
-    }
-
-    const targetPos = this.lastTargetPos
-    const dx = targetPos.x - this.x
-    const dy = targetPos.y - this.y
-    const dist = Math.sqrt(dx * dx + dy * dy)
-    const hitRadius = getTileSize() * 0.6
-
-    if (dist <= hitRadius) {
-      if (this.target.life > 0) this.target.life -= this.damage
-      createParticleEmitter(ParticleEffect.SNOWBALL_IMPACT, { x: this.x, y: this.y, duration: 1000 })
-      this.destroy()
-      return
-    }
-
-    const moveDistance = this.speed * delay / 1000
-    const ratio = Math.min(moveDistance / dist, 1)
-    this.x += dx * ratio
-    this.y += dy * ratio
-
-    this.trailTimer += delay
-    while (this.trailTimer >= this.trailInterval) {
-      this.trailTimer -= this.trailInterval
-      createParticleEmitter(ParticleEffect.SNOWBALL_TRAIL, { x: this.x, y: this.y, duration: 600 })
-    }
-  }
-
-  destroy() {
-    this.alive = false
+  constructor(x, y, target, damage, owner) {
+    super(x, y, target, damage, owner, getTileSize() * 4)
+    this.kind = 'snowball'
   }
 }
 
 /**
  * Advance all active projectiles.
- * Call once per game loop tick with the scaled delay.
+ * Call once per simulation tick.
  * @param {number} delay - Time elapsed since last update (ms)
  */
 function updateProjectiles(delay) {
   for (const projectile of activeProjectiles) {
+    projectile.previousX = projectile.x
+    projectile.previousY = projectile.y
     projectile.update(delay)
     if (!projectile.alive) {
       activeProjectiles.delete(projectile)
@@ -280,13 +149,12 @@ function updateProjectiles(delay) {
   }
 }
 
-/**
- * Destroy all active projectiles.
- * Call when starting or resetting a game session.
- */
+/** The projectiles in flight */
+function getProjectiles() {
+  return activeProjectiles
+}
+
+/** Remove all projectiles. Call when starting a new game. */
 function resetProjectiles() {
-  for (const projectile of activeProjectiles) {
-    projectile.destroy()
-  }
   activeProjectiles.clear()
 }

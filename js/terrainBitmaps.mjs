@@ -21,6 +21,7 @@ import * as PIXI from 'pixijs'
 import CONSTANTS from 'constants'
 import { getMapDimensions, getTileSize } from 'dimensions'
 import gameState from 'state'
+import { getTileSprites } from 'terrainSprites'
 
 const TERRAIN_TYPES = CONSTANTS.TERRAIN.TYPES
 const GOLD_TINT = 0xFFEA7D
@@ -85,11 +86,12 @@ async function generateTerrainBitmaps(map, app, containers) {
     for (let x = 0; x < MAP_WIDTH; x++) {
       for (let y = 0; y < MAP_HEIGHT; y++) {
         const tile = map[x][y]
-        const tileType = tile.type
+        const tileType = tile.originalType ?? tile.type // Under a building, the terrain
+        const { back, sprite: terrain, waterFrames } = getTileSprites(x, y)
 
         // Render grass/sand background first
-        if (tile.back) {
-          const backSprite = new PIXI.Sprite(tile.back)
+        if (back) {
+          const backSprite = new PIXI.Sprite(back)
           backSprite.x = x * TILE_SIZE
           backSprite.y = y * TILE_SIZE
           tempContainer.addChild(backSprite)
@@ -101,10 +103,10 @@ async function generateTerrainBitmaps(map, app, containers) {
         }
 
         let texture = null
-        if (tileType === TERRAIN_TYPES.WATER.type && tile.waterFrames) {
-          texture = tile.waterFrames[waterFrame]
-        } else if (tile.sprite) {
-          texture = tile.sprite  // Gold, rocks, depleted trees
+        if (tileType === TERRAIN_TYPES.WATER.type && waterFrames) {
+          texture = waterFrames[waterFrame]
+        } else if (terrain) {
+          texture = terrain  // Gold, rocks, depleted trees
         }
 
         if (texture) {
@@ -219,11 +221,12 @@ function regenerateTerrainRegion(x, y, width, height, app) {
     for (let rx = startX; rx < endX; rx++) {
       for (let ry = startY; ry < endY; ry++) {
         const tile = gameState.map[rx][ry]
-        const tileType = tile.type
+        const tileType = tile.originalType ?? tile.type // Under a building, the terrain
+        const { back, sprite: terrain, waterFrames } = getTileSprites(rx, ry)
 
         // Render grass/sand background first
-        if (tile.back) {
-          const backSprite = new PIXI.Sprite(tile.back)
+        if (back) {
+          const backSprite = new PIXI.Sprite(back)
           backSprite.x = (rx - startX) * TILE_SIZE
           backSprite.y = (ry - startY) * TILE_SIZE
           regionContainer.addChild(backSprite)
@@ -235,10 +238,10 @@ function regenerateTerrainRegion(x, y, width, height, app) {
         }
 
         let texture = null
-        if (tileType === TERRAIN_TYPES.WATER.type && tile.waterFrames) {
-          texture = tile.waterFrames[waterFrame]
-        } else if (tile.sprite) {
-          texture = tile.sprite
+        if (tileType === TERRAIN_TYPES.WATER.type && waterFrames) {
+          texture = waterFrames[waterFrame]
+        } else if (terrain) {
+          texture = terrain
         }
 
         if (texture) {
