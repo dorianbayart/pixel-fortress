@@ -2,6 +2,16 @@
 
 ## Version {{version}}
 
+### Try the Next Version — May Be Unstable
+- **Online preview**: [https://dorianbayart.github.io/pixel-fortress/unstable/play.html](https://dorianbayart.github.io/pixel-fortress/unstable/play.html) — updated on every commit to `main`
+
+### Gameplay
+- **Work in progress**: Balancing games against 2 or 3 AIs
+
+---
+
+## Version 0.0.5
+
 ### New Features
 - **Play against 2 or 3 AIs**: Choose 1, 2 or 3 opponents in Skirmish — every player for itself, the AIs fight each other too
 - **Analytics**: Cookie-free, privacy-friendly game session tracking via self-hosted Umami — no consent banner required
