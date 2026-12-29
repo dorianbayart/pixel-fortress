@@ -44,17 +44,8 @@
   <script>
     // Font loading first
     const font = new FontFace('Jacquarda-Bastarda-9', `url('assets/fonts/Jacquarda-Bastarda-9.woff2')`)
-    font.load().then(f => document.fonts.add(f)).catch(e => console.log(e))
-    font.load().then((f) => {
-      // Add Font to document
-      document.fonts.add(f)
-      // Hide loader when fonts are ready
-      if(document.getElementById('progressBar')) document.getElementById('progressBar').style.opacity = 0
-      setTimeout(() => {
-        document.getElementById('progressBar').style.display = 'none'
-        document.getElementById('mainMenuButtons').style.opacity = 1
-      }, 500)
-    }).catch(e => console.log('Error loading font:', e))
+    document.fonts.add(font)
+    font.load().catch(e => console.log('Error loading font:', e))
   </script>
 
   <link rel="stylesheet" href="css/modal.css">
@@ -121,26 +112,25 @@
 <body>
   
   <div id="homeMenu">
-    <h1 id="gameName">Pixel Fortress</h1>
+    <div class="home-panel">
+      <h1 id="gameName">Pixel Fortress <span class="game-subtitle">Laissez-Faire</span></h1>
 
-    <div id="gameLogo">
-      <img src="assets/base_512_pixelated.png" alt="Game Logo" width="48" height="48">
+      <!-- Inert until the game is ready to answer -->
+      <div id="mainMenuButtons" inert>
+        <button id="skirmishButton" class="home-button home-button-primary"><img src="assets/buildings/crossed-swords.png" alt=""><span data-i18n="menu.skirmish">Skirmish</span></button>
+        <button id="campaignButton" class="home-button"><img src="assets/buildings/shield.png" alt=""><span data-i18n="menu.campaign">Campaign</span></button>
+        <button id="mapEditorButton" class="home-button"><img src="assets/buildings/pick.png" alt=""><span data-i18n="menu.mapEditor">Map Editor</span></button>
+        <button id="options" class="home-button home-button-small" data-i18n="menu.options">Options</button>
+        <button id="about" class="home-button home-button-small" data-i18n="menu.about">About</button>
+      </div>
     </div>
 
-    <div id="mainMenuButtons" class="menu-options">
-      <button id="playButton" class="menu-button" data-i18n="menu.play">Play</button>
-      <button id="mapEditorButton" class="menu-button" data-i18n="menu.mapEditor">Map Editor</button>
-      <button id="options" class="menu-button" data-i18n="menu.options">Options</button>
-      <button id="about" class="menu-button" data-i18n="menu.about">About</button>
+    <div class="home-icons">
+      <button id="audioToggleButton" class="home-icon" data-i18n-label="menu.unmuteAudio" aria-label="Unmute Audio"></button>
+      <button id="fullscreenToggleButton" class="home-icon" data-i18n-label="menu.fullscreen" aria-label="Fullscreen"></button>
     </div>
 
-    <div id="playOptionsButtons" class="menu-options">
-      <button id="campaignButton" class="menu-button" data-i18n="menu.campaign">Campaign</button>
-      <button id="skirmishButton" class="menu-button" data-i18n="menu.skirmish">Skirmish</button>
-      <button id="backButton" class="menu-button cancelButton" data-i18n="menu.back">Back</button>
-    </div>
-    <button id="audioToggleButton" class="menu-button cancelButton" data-i18n="menu.unmuteAudio">🎵 Unmute Audio</button>
-    <button id="fullscreenToggleButton" class="menu-button" data-i18n="menu.fullscreen">🖥️ Fullscreen</button>
+    <p id="gameVersion"></p>
   </div>
 
   

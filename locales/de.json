@@ -1,19 +1,16 @@
 {
   "menu": {
-    "play": "Spielen",
     "mapEditor": "Karteneditor",
     "options": "Optionen",
     "about": "Über das Spiel",
     "back": "Zurück",
     "campaign": "Kampagne",
     "skirmish": "Gefecht",
-    "unmuteAudio": "🎵 Audio einschalten",
-    "muteAudio": "🎵 Audio ausschalten",
-    "fullscreen": "🖥️ Vollbild",
-    "windowed": "🖥️ Fenstermodus",
-    "loadingAssets": "Lade Spielressourcen...",
-    "welcome": "Willkommen",
-    "to": "bei"
+    "unmuteAudio": "Ton einschalten",
+    "muteAudio": "Ton ausschalten",
+    "fullscreen": "Vollbild",
+    "windowed": "Fenstermodus",
+    "loadingAssets": "Lade Spielressourcen..."
   },
   "skirmish": {
     "title": "Gefecht-Einstellungen",

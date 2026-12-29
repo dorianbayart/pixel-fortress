@@ -1,19 +1,16 @@
 {
   "menu": {
-    "play": "Play",
     "mapEditor": "Map Editor",
     "options": "Options",
     "about": "About",
     "back": "Back",
     "campaign": "Campaign",
     "skirmish": "Skirmish",
-    "unmuteAudio": "🎵 Unmute Audio",
-    "muteAudio": "🎵 Mute Audio",
-    "fullscreen": "🖥️ Fullscreen",
-    "windowed": "🖥️ Windowed",
-    "loadingAssets": "Loading game assets...",
-    "welcome": "Welcome",
-    "to": "to"
+    "unmuteAudio": "Unmute Audio",
+    "muteAudio": "Mute Audio",
+    "fullscreen": "Fullscreen",
+    "windowed": "Windowed",
+    "loadingAssets": "Loading game assets..."
   },
   "skirmish": {
     "title": "Skirmish Setup",

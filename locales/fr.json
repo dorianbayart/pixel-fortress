@@ -1,19 +1,16 @@
 {
   "menu": {
-    "play": "Jouer",
     "mapEditor": "Éditeur de carte",
     "options": "Options",
     "about": "À propos",
     "back": "Retour",
     "campaign": "Campagne",
     "skirmish": "Escarmouche",
-    "unmuteAudio": "🎵 Activer l'Audio",
-    "muteAudio": "🎵 Couper l'Audio",
-    "fullscreen": "🖥️ Plein écran",
-    "windowed": "🖥️ Fenêtré",
-    "loadingAssets": "Chargement des ressources...",
-    "welcome": "Bienvenue",
-    "to": "dans"
+    "unmuteAudio": "Activer le son",
+    "muteAudio": "Couper le son",
+    "fullscreen": "Plein écran",
+    "windowed": "Fenêtré",
+    "loadingAssets": "Chargement des ressources..."
   },
   "skirmish": {
     "title": "Configuration de la partie",

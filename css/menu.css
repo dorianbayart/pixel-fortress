@@ -79,11 +79,6 @@ body.playing-mode::before {
   display: none; /* Hide wallpaper during gameplay */
 }
 
-@keyframes backgroundPan {
-  0%   { background-position: 0% 0%; }
-  100% { background-position: 200% 200%; }
-}
-
 body.playing-mode {
   background: #1a1a1a;
   background-size: 100% 100%;
@@ -117,84 +112,258 @@ body.playing-mode #canvas {
   font-size: smaller;
 }
 
+/* ============================================
+   Home menu: the menu is written in the fog of war, next to a base in full light
+   ============================================ */
 #homeMenu {
+  --fog: #1a1a1a;
+  --fog-cell: 2.25rem;
+  --fog-edge: calc(var(--fog-cell) * 8);
   position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  height: 100dvh;
-  width: 100dvw;
+  inset: 0;
   z-index: 50;
-  text-align: center;
-  padding: 0;
+  overflow: hidden;
+  display: block;
   font-family: var(--font-base);
   font-weight: 400;
   color: var(--font-color);
-  text-shadow: 0 0 5px forestgreen, 0 0 10px forestgreen, 0 0 15px forestgreen, 0 0 20px forestgreen, 0 0 25px forestgreen;
+  background: var(--fog) url('../assets/ui/menu-scene.webp') left center / cover no-repeat;
+  image-rendering: pixelated;
+  transition: opacity 0.5s ease-out;
+}
+
+.home-panel {
+  position: absolute;
+  top: 50%;
+  right: 7vw;
+  width: 32.5rem;
+  transform: translateY(-50%);
+}
+
+/* The fog follows the panel: its stepped edge, then solid */
+.home-panel::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -100vh -100vw -100vh calc(var(--fog-edge) * -1);
+  background:
+    linear-gradient(var(--fog), var(--fog)) var(--fog-edge) 0 no-repeat,
+    url('../assets/ui/menu-fog-side.png') 0 0 / var(--fog-edge) auto repeat-y;
+  image-rendering: pixelated;
+  animation: fogLiftsSide 0.9s steps(12) backwards;
+}
+
+@keyframes fogLiftsSide {
+  from { transform: translateX(-60vw); }
+}
+
+@keyframes fogLiftsBottom {
+  from { transform: translateY(-60vh); }
+}
+
+#gameName {
+  margin: 0 0 2.75rem;
+  font-size: 4.375rem;
+  font-weight: 400;
+  line-height: 1;
+  text-align: center;
+  white-space: nowrap;
+  text-shadow: 0 0.06em 0 #000;
+}
+
+.game-subtitle {
   display: flex;
-  flex-flow: column;
   align-items: center;
-  justify-content: center;
+  gap: 0.42em;
+  margin-top: 0.35em;
+  font-size: 0.54em;
+  color: #fff4c2;
 }
 
-/* Subtle animation for the game logo */
-@keyframes pulse {
-  0%   { transform: scale(1); }
-  50%  { transform: scale(1.1); }
-  100% { transform: scale(1); }
-}
-
-@keyframes blink-caret {
-  from, to { border-color: transparent }
-  50%       { border-color: var(--font-color); }
-}
-
-/* Blinking caret for typewriter effect */
-.typewriter-caret {
-  border-right: 0.15em solid var(--font-color);
-  animation: blink-caret 1s step-end infinite;
-}
-
-#gameLogo {
-  margin: max(4dvh, 1.5rem);
-}
-
-#gameLogo img {
-  animation: pulse 3s infinite ease-in-out;
-  filter: drop-shadow(0 0 30px var(--font-color)) drop-shadow(0 0 15px var(--font-color));
-}
-
-#homeMenu h1 {
-  opacity: 0;
-  font-size: clamp(2rem, 5vw, 3rem);
-  margin: 1.5dvh;
-  text-shadow: 0 0 15px forestgreen, 0 0 25px forestgreen, 0 0 35px forestgreen;
-  filter: drop-shadow(0 0 5px var(--font-color));
-}
-
-#homeMenu h2 {
-  cursor: pointer;
-  margin: 1.5dvh;
-  padding: 0.75dvh 4dvw;
-}
-
-#homeMenu h2:first-of-type {
-  margin-top: 3.5dvh;
-}
-
-#homeMenu h2:hover {
-  text-decoration: underline;
-}
-
-#mainMenuButtons,
-#playOptionsButtons {
-  display: flex;
-  flex-flow: column;
-  width: min(95%, 400px);
+.game-subtitle::before,
+.game-subtitle::after {
+  content: '';
+  flex: 1;
+  height: 4px;
+  background: var(--font-color);
 }
 
 #mainMenuButtons {
-  opacity: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.875rem;
+  transition: opacity 0.2s ease-out;
+}
+
+#mainMenuButtons[inert] {
+  opacity: 0.5;
+}
+
+.home-button {
+  flex: 1 1 100%;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-height: 3.75rem;
+  padding: 0 1.25rem;
+  background: #17351a;
+  border: 2px solid #b89a1c;
+  border-radius: 0;
+  color: var(--font-color);
+  font-family: var(--font-base);
+  font-size: 1.875rem;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease-out, border-color 0.15s ease-out, transform 0.15s ease-out;
+}
+
+.home-button img {
+  width: 1em;
+  height: 1em;
+}
+
+.home-button-primary {
+  min-height: 5.25rem;
+  background: #1f801f;
+  border: 3px solid var(--font-color);
+  color: #fff;
+  font-size: 2.625rem;
+}
+
+.home-button-small {
+  flex: 1 1 auto;
+  justify-content: center;
+  min-height: 3.25rem;
+  background: #0d0d0d;
+  font-size: 1.5625rem;
+}
+
+.home-button:hover {
+  background: #22552a;
+  border-color: var(--font-color);
+}
+
+.home-button-primary:hover {
+  background: #187018;
+}
+
+.home-button-small:hover,
+.home-icon:hover {
+  background: #2b2b2b;
+  border-color: var(--font-color);
+}
+
+.home-button:active,
+.home-icon:active {
+  transform: translateY(2px);
+}
+
+.home-button:focus-visible,
+.home-icon:focus-visible {
+  outline: 3px solid #fff4c2;
+  outline-offset: 3px;
+}
+
+.home-icons {
+  position: absolute;
+  top: calc(1.25rem + var(--sat));
+  right: calc(1.25rem + var(--sar));
+  display: flex;
+  gap: 0.625rem;
+}
+
+.home-icon {
+  --icon: url('../assets/icons/fullscreen.svg');
+  position: relative;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  background: #0d0d0d;
+  border: 2px solid #b89a1c;
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.home-icon::before {
+  content: '';
+  position: absolute;
+  inset: 9px;
+  background: var(--font-color);
+  -webkit-mask: var(--icon) center / contain no-repeat;
+  mask: var(--icon) center / contain no-repeat;
+}
+
+#audioToggleButton {
+  --icon: url('../assets/icons/sound-mute.svg');
+}
+
+#audioToggleButton.on {
+  --icon: url('../assets/icons/sound-on.svg');
+}
+
+#gameVersion {
+  position: absolute;
+  right: calc(1.25rem + var(--sar));
+  bottom: calc(0.75rem + var(--sab));
+  margin: 0;
+  font-size: 1rem;
+  color: #b9b08a;
+}
+
+/* Narrow or portrait screens: the fog comes from the bottom */
+@media (max-width: 900px) and (min-height: 521px), (max-aspect-ratio: 1/1) {
+  #homeMenu {
+    --fog-cell: 1.5rem;
+    background-position: -30px top;
+    background-size: auto 65%;
+  }
+
+  .home-panel {
+    top: auto;
+    right: max(1.5rem, calc(50vw - 16.25rem));
+    left: max(1.5rem, calc(50vw - 16.25rem));
+    bottom: calc(2.75rem + var(--sab));
+    width: auto;
+    transform: none;
+  }
+
+  .home-panel::before {
+    inset: calc(var(--fog-edge) * -1) -100vw -100vh;
+    background:
+      linear-gradient(var(--fog), var(--fog)) 0 var(--fog-edge) no-repeat,
+      url('../assets/ui/menu-fog-bottom.png') 0 0 / auto var(--fog-edge) repeat-x;
+    animation-name: fogLiftsBottom;
+  }
+
+  #gameName {
+    margin-bottom: 1.5rem;
+    font-size: min(4.375rem, 11.8vw);
+  }
+
+  .home-button { min-height: 3.375rem; font-size: 1.625rem; }
+  .home-button-primary { min-height: 4.5rem; font-size: 2.125rem; }
+  .home-button-small { min-height: 3rem; font-size: 1.375rem; padding: 0 0.75rem; }
+}
+
+/* Phone held sideways */
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) {
+  #homeMenu { --fog-cell: 1.25rem; }
+  .home-panel { width: 22rem; right: calc(1.5rem + var(--sar)); }
+  #gameName { margin-bottom: 0.875rem; font-size: 2.75rem; }
+  .game-subtitle { margin-top: 0.15em; }
+  .home-icons { top: calc(0.75rem + var(--sat)); right: auto; left: calc(0.75rem + var(--sal)); }
+  #mainMenuButtons { gap: 0.5rem; }
+  .home-button { min-height: 2.75rem; padding: 0 0.75rem; font-size: 1.25rem; gap: 0.5rem; }
+  .home-button-primary { min-height: 3.25rem; font-size: 1.75rem; }
+}
+
+/* No room left under the buttons */
+@media (max-height: 360px) {
+  #gameVersion { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-panel::before { animation: none; }
 }
 
 .menu-button {
@@ -225,26 +394,6 @@ body.playing-mode #canvas {
   transform: translateY(2px) translateX(2px);
   box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.8);
   filter: brightness(0.9);
-}
-
-#audioToggleButton {
-  position: absolute;
-  top: 20px;
-  right: 275px;
-  font-size: 1.25rem;
-  width: 240px;
-  padding: 0.85dvh 0;
-  margin: 0;
-}
-
-#fullscreenToggleButton {
-  position: absolute;
-  top: 20px;
-  right: 20px;
-  font-size: 1.25rem;
-  width: 240px;
-  padding: 0.85dvh 0;
-  margin: 0;
 }
 
 #progressBar {

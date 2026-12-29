@@ -1,19 +1,16 @@
 {
   "menu": {
-    "play": "Jugar",
     "mapEditor": "Editor de mapas",
     "options": "Opciones",
     "about": "Acerca de",
     "back": "Atrás",
     "campaign": "Campaña",
     "skirmish": "Escaramuza",
-    "unmuteAudio": "🎵 Activar Audio",
-    "muteAudio": "🎵 Silenciar Audio",
-    "fullscreen": "🖥️ Pantalla completa",
-    "windowed": "🖥️ Ventana",
-    "loadingAssets": "Cargando recursos del juego...",
-    "welcome": "Bienvenido",
-    "to": "a"
+    "unmuteAudio": "Activar el sonido",
+    "muteAudio": "Silenciar el sonido",
+    "fullscreen": "Pantalla completa",
+    "windowed": "Ventana",
+    "loadingAssets": "Cargando recursos del juego..."
   },
   "skirmish": {
     "title": "Configuración de escaramuza",

@@ -1,4 +1,4 @@
-export { initHomeMenu }
+export { initHomeMenu, setButtonLabel }
 
 'use strict'
 
@@ -22,27 +22,22 @@ function applyI18n() {
   document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
     el.placeholder = t(el.dataset.i18nPlaceholder)
   })
+  // Buttons with only an icon
+  document.querySelectorAll('[data-i18n-label]').forEach(el => {
+    setButtonLabel(el, el.dataset.i18nLabel)
+  })
 }
 
 
-// Function to simulate a typewriter effect
-function typewriterEffect(element, text, delay = 200) {
-  let i = 0
-  element.textContent = '' // Clear existing text
-  element.style.opacity = 1 // Make sure the element is visible
-
-  return new Promise(resolve => {
-    function type() {
-      if (i < text.length) {
-        element.textContent += text.charAt(i)
-        i++
-        setTimeout(type, delay)
-      } else {
-        resolve() // Resolve the promise when typing is complete
-      }
-    }
-    type()
-  })
+/**
+ * Change the name of a button with only an icon
+ * @param {HTMLElement} button
+ * @param {string} key - Translation key
+ */
+function setButtonLabel(button, key) {
+  button.dataset.i18nLabel = key
+  button.title = t(key)
+  button.setAttribute('aria-label', button.title)
 }
 
 // Initialize all menu functions
@@ -51,7 +46,7 @@ async function initHomeMenu() {
   setupOptionsSection()
   setupSkirmishSection()
 
-  showMainMenu()
+  setupMainMenu()
 
   // Apply translations to all static elements
   applyI18n()
@@ -61,28 +56,15 @@ async function initHomeMenu() {
     applyI18n()
   })
 
-  // Typewriter effect for the game title
-  const gameNameElement = document.getElementById('gameName')
-  const originalTitle = gameNameElement.textContent
-  gameNameElement.textContent = '' // Clear title for typewriter effect
-
-  // Add a class for the blinking caret
-  gameNameElement.classList.add('typewriter-caret')
-
-  const welcomeWord = t('menu.welcome')
-  const toWord = t('menu.to')
-  let delay = 500
-  const typingSpeed = 200
-  setTimeout(() => typewriterEffect(gameNameElement, welcomeWord, typingSpeed), delay)
-  delay += typingSpeed * welcomeWord.length + 1000
-  setTimeout(() => typewriterEffect(gameNameElement, toWord, typingSpeed), delay)
-  delay += typingSpeed * toWord.length + 1000
-  setTimeout(() => typewriterEffect(gameNameElement, originalTitle, typingSpeed), delay)
-  delay += typingSpeed * originalTitle.length + 3000
-  setTimeout(() => gameNameElement.classList.remove('typewriter-caret'), delay)
-
-
   setupEventListeners()
+
+  fetchGameVersion().then(version => {
+    if (version) document.getElementById('gameVersion').textContent = `v${version}`
+  })
+
+  // The buttons now answer
+  document.getElementById('progressBar').style.display = 'none'
+  document.getElementById('mainMenuButtons').inert = false
 }
 
 // Function to fetch the game version from manifest.json
@@ -1025,29 +1007,12 @@ async function startCampaignLevel(levelId) {
   }
 }
 
-// Function to show the main menu buttons
-function showMainMenu() {
-  document.getElementById('mainMenuButtons').style.display = 'block'
-  document.getElementById('playOptionsButtons').style.display = 'none'
-  document.getElementById('playButton').addEventListener('click', showPlayOptions)
-  document.getElementById('mapEditorButton').addEventListener('click', openMapEditor)
-}
-
-// Function to show the play options (Campaign, Skirmish, Back)
-function showPlayOptions() {
-  playClickSound()
-  document.getElementById('mainMenuButtons').style.display = 'none'
-  document.getElementById('playOptionsButtons').style.display = 'block'
-  document.getElementById('backButton').addEventListener('click', () => {
-    playCloseSound()
-    showMainMenu()
-  })
+// Function to set up the buttons of the main menu (Options and About have their own function)
+function setupMainMenu() {
+  document.getElementById('skirmishButton').addEventListener('click', openSkirmishSetupModal)
   document.getElementById('campaignButton').addEventListener('click', () => {
     playClickSound()
     openCampaignModal()
   })
-  document.getElementById('skirmishButton').addEventListener('click', () => {
-    openSkirmishSetupModal()
-  })
+  document.getElementById('mapEditorButton').addEventListener('click', openMapEditor)
 }
-

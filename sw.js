@@ -91,6 +91,7 @@ const CACHED_URLS = [
 
   // Assets - Icons
   'assets/icons/external-link.svg',
+  'assets/icons/fullscreen.svg',
   'assets/icons/github.svg',
   'assets/icons/kofi_symbol.png',
   'assets/icons/music.svg',
@@ -156,6 +157,9 @@ const CACHED_URLS = [
 
   // Assets - UI
   'assets/ui/crosshair.png',
+  'assets/ui/menu-fog-bottom.png',
+  'assets/ui/menu-fog-side.png',
+  'assets/ui/menu-scene.webp',
 
   // Assets - Sounds
   'assets/sounds/button_fx_mid_002_01_cc0_avr.wav',

@@ -11,7 +11,7 @@ import { initGame } from 'game'
 import { startGameLoop } from 'gameLoop'
 import { init as initI18n } from 'i18n'
 import { initMapEditor } from 'map-editor'
-import { initHomeMenu } from 'menu'
+import { initHomeMenu, setButtonLabel } from 'menu'
 import { initCampaignDisplay } from 'objectivesPanel'
 import { initLevelStats, loadGameStats } from 'playerStats'
 import { app, containers, initCanvases, resizeCanvases } from 'renderer'
@@ -79,15 +79,20 @@ async function initializeGame() {
   musicManager()
   audioToggleButton.style.display = 'none'
 
+  const showAudioState = () => {
+    audioToggleButton.classList.toggle('on', !isMuted)
+    setButtonLabel(audioToggleButton, isMuted ? 'menu.unmuteAudio' : 'menu.muteAudio')
+  }
+
   setTimeout(async () => {
     if(isMuted) {
       audioToggleButton.style.display = 'block' // Show button
-      audioToggleButton.textContent = '🎵 Unmute Audio'
+      showAudioState()
 
       // Add event listener for the audio toggle button
       audioToggleButton.addEventListener('click', () => {
         toggleMute()
-        audioToggleButton.textContent = isMuted ? '🎵 Unmute Audio' : '🎵 Mute Audio'
+        showAudioState()
       })
     }
   }, 250)
@@ -101,7 +106,7 @@ async function initializeGame() {
       // Enter fullscreen
       document.documentElement.requestFullscreen().then(() => {
         gameState.fullscreen = true
-        fullscreenToggleButton.textContent = '🖥️ Windowed'
+        setButtonLabel(fullscreenToggleButton, 'menu.windowed')
       }).catch(err => {
         console.error(`Error attempting to enable fullscreen: ${err.message}`)
       })
@@ -109,7 +114,7 @@ async function initializeGame() {
       // Exit fullscreen
       document.exitFullscreen().then(() => {
         gameState.fullscreen = false
-        fullscreenToggleButton.textContent = '🖥️ Fullscreen'
+        setButtonLabel(fullscreenToggleButton, 'menu.fullscreen')
       }).catch(err => {
         console.error(`Error attempting to exit fullscreen: ${err.message}`)
       })
@@ -123,10 +128,10 @@ async function initializeGame() {
   document.addEventListener('fullscreenchange', () => {
     if (document.fullscreenElement) {
       gameState.fullscreen = true
-      fullscreenToggleButton.textContent = '🖥️ Windowed'
+      setButtonLabel(fullscreenToggleButton, 'menu.windowed')
     } else {
       gameState.fullscreen = false
-      fullscreenToggleButton.textContent = '🖥️ Fullscreen'
+      setButtonLabel(fullscreenToggleButton, 'menu.fullscreen')
     }
   })
   

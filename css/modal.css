@@ -978,10 +978,6 @@ input[type='range']::-moz-range-thumb {
 }
 
 /* Initial hidden states */
-#playOptionsButtons {
-  display: none;
-}
-
 #audioToggleButton {
   display: none;
 }
