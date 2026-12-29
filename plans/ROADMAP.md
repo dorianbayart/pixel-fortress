@@ -19,11 +19,12 @@ Details: Combat units automatically engage and attack enemy units and buildings.
 - [x] **Game Over Condition:** Handling game over scenarios (base health reaches zero).
 - [x] **Win Condition:** Handling win scenarios (enemy base health reaches zero).
 - [x] **AI Opponent:** Implement AI opponent with automated unit management.  
-Details: The AI builds structures and manages units similarly to the player. It never builds towers. After some time (5, 8 or 12 min depending on the difficulty) it trains every advanced unit, and the medium and hard AIs prefer those that beat the enemies they have seen in the last 2 min. It never knows what is in the fog of war. It gathers first what it lacks the most.
+Details: The AI builds structures and manages units similarly to the player. It builds towers next to its Tents, a first one as soon as a group of enemy soldiers threatens its base, on the side they come from; it makes them evolve into different types, then levels them up. After some time (5, 8 or 12 min depending on the difficulty) it trains every advanced unit, and the medium and hard AIs prefer those that beat the enemies they have seen in the last 2 min. It never knows what is in the fog of war. It gathers first what it lacks the most.
 - [x] **Multiple AI Opponents:** Play against 1, 2 or 3 AIs, every player for itself. *(Done)*  
 Details: a custom map only takes as many AIs as it has starting positions. See `MULTIPLE_AI_PLAYERS.md`.
-- [ ] **AI upgrades and towers:** The AI upgrades its buildings and defends its base with towers. *(Planned)*  
-Details: it does neither today, only the player can.
+- [x] **AI towers:** The AI defends its base with towers of different types. *(Done)*
+- [ ] **AI upgrades:** The AI upgrades its other buildings. *(Planned)*  
+Details: today it only levels up its towers.
 - [ ] **Balance with 2 or 3 AIs:** Test and tune the games against several AIs. *(Planned for 0.0.6)*
 - [x] **Market:** Market sells ressources against Money.
 - [x] **Tower Placement:** Allow players to strategically place towers.

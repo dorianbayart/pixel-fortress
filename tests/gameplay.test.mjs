@@ -452,8 +452,8 @@ test('The easy AI goes past 3 gold mines when the map has enough gold', async ()
   ai.goldTiles = Array.from({ length: 40 }, (_, i) => ({ x: i, y: 0 }))
   // Every spot is valid, and everything it wants before that gold mine is built
   ai.findBuildingPlacement = async () => ({ x: 1, y: 1 })
-  const built = { TENT: 5, LUMBERJACK: 8, QUARRY: 7, WELL: 6, GOLD_MINE: 3, MARKET: 4, BARRACKS: 8 }
-  ai.buildings = Object.entries(built).flatMap(([type, count]) => Array.from({ length: count }, () => ({ type: Building.TYPES[type], life: 1, destroy() {} })))
+  const built = { TENT: 5, LUMBERJACK: 8, QUARRY: 7, WELL: 6, GOLD_MINE: 3, MARKET: 4, BARRACKS: 8, BULLET_TOWER: 4 }
+  ai.buildings = Object.entries(built).flatMap(([type, count]) => Array.from({ length: count }, () => ({ type: Building.TYPES[type], level: 1, life: 1, destroy() {} })))
   const decision = await ai.decideNextBuildingType()
   assertEqual(decision?.type.key, 'goldMine', 'The easy AI should want a fourth Gold Mine.')
 })
@@ -603,6 +603,101 @@ test('The easy AI does not adapt to the enemies it has seen', async () => {
     ai.seenUnits = new Map([[1, { name, time: getGameTime() }]])
     assertEqual(ai.chooseSpecialization().typeName, before, `After seeing ${name}:`)
   }
+})
+
+/** Enemy soldiers around a tile, and the AI looks around */
+function attack(human, ai, { x, y }, count) {
+  const army = Array.from({ length: count }, () => new Soldier(x, y, human))
+  human.units.push(...army)
+  advanceGameTime(2000)
+  updateVisibility(0, true)
+  ai.rememberEnemies()
+}
+
+test('The AI builds a tower on the side its base is attacked from, not against a lone soldier', async () => {
+  for (const side of [-1, 1]) {
+    const { human, ai } = await startGame({ fogOfWar: true })
+    const [tent] = ai.getTents()
+    ai.buildings.push(...Array.from({ length: 2 }, () => ({ type: Building.TYPES.LUMBERJACK, x: 0, y: 0, life: 1, destroy() {} })))
+    ai.updateResources({ wood: 15, stone: 25, water: 0, gold: 0, money: 0 })
+    // Only towers look for a real spot: the paths to the others would need the game to run
+    ai.findBuildingPlacement = async type => type === Building.TYPES.TOWER ? ai.findTowerPlacement() : { x: 1, y: 1 }
+    const front = { x: tent.x + 4 * side, y: tent.y }
+
+    attack(human, ai, front, 1)
+    assertEqual(ai.isThreatened(), false, 'Threatened by one soldier:')
+    assertEqual((await ai.decideNextBuildingType())?.type.key === 'tower', false, 'A tower against one soldier:')
+
+    attack(human, ai, front, 2)
+    const { type, placement } = await ai.decideNextBuildingType()
+    assertEqual(type.key, 'tower', 'Against three soldiers:')
+    assertEqual(Math.sign(placement.x - tent.x), side, 'Side of the tower:')
+
+    advanceGameTime(121000)
+    assertEqual(ai.isThreatened(), false, 'Threatened two minutes later:')
+  }
+})
+
+test('The AI does not know about an army in the fog of war near its base', async () => {
+  const { human, ai } = await startGame({ fogOfWar: true })
+  const [{ x, y }] = human.getTents()
+  // One of its buildings is 5 tiles away from them, but only sees one tile around it
+  const outpost = { type: Building.TYPES.LUMBERJACK, x: x + (x > 5 ? -5 : 5), y, visibilityRange: 16, life: 1, destroy() {} }
+  ai.buildings.push(outpost)
+  attack(human, ai, { x, y }, 10)
+  assertEqual(ai.lastThreat, null, 'Without seeing them:')
+  outpost.visibilityRange = 8 * 16
+  attack(human, ai, { x, y }, 1)
+  assertEqual(ai.lastThreat !== null, true, 'Once it sees them:')
+})
+
+/** An AI with real base towers, on free tiles */
+async function startWithTowers(count) {
+  const game = await startGame()
+  const { ai } = game
+  giveResources(ai, 5000)
+  for (let i = 0; i < count; i++) {
+    const { x, y } = await ai.findBuildingPlacement(Building.TYPES.TOWER)
+    ai.addBuilding(x, y, Building.TYPES.TOWER)
+  }
+  return { ...game, towers: ai.getTowers() }
+}
+
+test('The AI makes its towers evolve into different types, then levels them up', async () => {
+  const { ai, towers } = await startWithTowers(3)
+  assertEqual(towers.length, 3, 'Towers:')
+  const improve = async () => {
+    const improvement = ai.chooseTowerImprovement()
+    ai.decideNextBuildingType = async () => ({ improvement })
+    await ai.buildNextBuilding()
+  }
+  for (let i = 0; i < 3; i++) await improve()
+  assertEqual(towers.map(({ type }) => type.key).sort().join(), 'bulletTower,rapidTower,sniperTower', 'Types:')
+  for (let i = 0; i < 3; i++) await improve()
+  assertEqual(towers.map(({ level }) => level).join(), '2,2,2', 'Levels:')
+})
+
+test('The AI shares its gold between its army and its towers', async () => {
+  const { ai } = await startWithTowers(1)
+  ai.findBuildingPlacement = async () => ({ x: 1, y: 1 })
+  ai.rockTiles = ai.goldTiles = Array.from({ length: 40 }, (_, i) => ({ x: i, y: 0 }))
+  const add = (type, count = 1) => ai.buildings.push(...Array.from({ length: count }, () => ({ type: Building.TYPES[type], canSpecialize: type === 'TENT', handleSpecialization: () => true, life: 1, destroy() {} })))
+  add('LUMBERJACK', 6), add('QUARRY', 3), add('WELL', 2), add('GOLD_MINE', 2), add('BARRACKS'), add('TENT')
+
+  ai.updateResources({ wood: 500, stone: 500, water: 500, gold: 19, money: 0 })
+  assertEqual(ai.decideSpecialization(), true, 'With one Barracks, its army comes first:')
+  add('BARRACKS')
+  assertEqual(ai.decideSpecialization(), false, 'With two, it saves for its tower:')
+  assertEqual((await ai.decideNextBuildingType())?.improvement, undefined, 'Without enough gold:')
+  ai.updateResources({ gold: 20 })
+  assertEqual((await ai.decideNextBuildingType()).improvement?.branch.typeName, 'BULLET_TOWER', 'With enough gold:')
+  ai.updateResources({ gold: 100 })
+  assertEqual(ai.decideSpecialization(), true, 'With enough for both, its army does not wait:')
+
+  // Without a gold mine, it would wait forever
+  ai.buildings = ai.buildings.filter(({ type }) => type !== Building.TYPES.GOLD_MINE)
+  ai.updateResources({ gold: 19 })
+  assertEqual(ai.decideSpecialization(), true, 'Without a gold mine:')
 })
 
 test('The Markets of the AI sell what it has the most of, never gold', async () => {
