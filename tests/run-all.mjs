@@ -30,6 +30,8 @@ import './tick.test.mjs'
 import './separation.test.mjs'
 import './sw.test.mjs'
 import './loading.test.mjs'
+import './styles.test.mjs'
 import './gameplay.test.mjs'
 import './feedback.test.mjs'
+import './camera.test.mjs'
 import './ui.test.mjs' // Last: the interface keeps listening to the game

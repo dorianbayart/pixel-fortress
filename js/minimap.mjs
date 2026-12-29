@@ -70,7 +70,7 @@ function initMinimap() {
   if (container) {
     if (_minimapContainerHandler) container.removeEventListener('click', _minimapContainerHandler)
     _minimapContainerHandler = () => {
-      if (window.matchMedia('(max-width: 600px), (max-height: 600px)').matches) {
+      if (window.matchMedia(CONSTANTS.UI.MOBILE_QUERY).matches) {
         document.body.classList.toggle('minimap-minimized')
       }
     }
@@ -78,7 +78,7 @@ function initMinimap() {
   }
 
   // Default to minimized on mobile
-  if (window.matchMedia('(max-width: 600px), (max-height: 600px)').matches) {
+  if (window.matchMedia(CONSTANTS.UI.MOBILE_QUERY).matches) {
     document.body.classList.add('minimap-minimized')
   }
 

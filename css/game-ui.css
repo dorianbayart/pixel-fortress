@@ -157,7 +157,10 @@
   align-items: center;
   padding: 4px 10px;
   gap: 10px;
-  overflow: hidden;
+  /* Slides sideways when there is not enough room for all the buttons */
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
 }
 
 #building-info-panel.visible {
@@ -176,8 +179,8 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  min-width: 0;
-  flex-shrink: 1;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .bi-name {
@@ -482,7 +485,7 @@ body.playing-mode #minimap-container {
   display: inline-block;
   transform: rotate(45deg);
   line-height: 1;
-  font-size: 1.25rem;
+  font-size: 20px;
   pointer-events: none;
   transition: transform .5s ease-in-out;
 }
@@ -563,7 +566,7 @@ body.minimap-minimized #objectives-panel {
   background: none;
   border: none;
   color: #FFD700;
-  font-size: 1.15rem;
+  font-size: 18px;
   cursor: pointer;
   padding: 0 2px;
   line-height: 1;
@@ -688,7 +691,8 @@ body.minimap-minimized #objectives-panel {
 
 /* ── Mobile ───────────────────────────────────────────────────── */
 
-@media (max-width: 600px), (max-height: 600px) {
+/* Same condition as CONSTANTS.UI.MOBILE_QUERY. Zooming also makes the page less high: only touch screens count */
+@media (max-width: 600px), (max-height: 600px) and (pointer: coarse) {
   #game-bottom-bar {
     height: 56px;
   }
@@ -696,11 +700,23 @@ body.minimap-minimized #objectives-panel {
   #building-slots-panel {
     padding: 4px;
     gap: 4px;
+    flex-wrap: nowrap;
+    min-width: 0;
   }
 
+  /* Narrower when they do not all fit */
   .building-slot {
+    flex-shrink: 1;
+    min-width: 0;
     width: 48px;
     height: 48px;
+    padding-inline: 0;
+  }
+
+  /* Long names may use the space between two buildings */
+  .slot-name {
+    max-width: none;
+    overflow: visible;
   }
 
   .building-slot img {
@@ -708,13 +724,41 @@ body.minimap-minimized #objectives-panel {
     height: 24px;
   }
 
-  .bi-btn-text-dense {
-    gap: 0;
+  /* Four lines in the 55px of the bar */
+  #building-info-panel {
+    padding: 0 6px;
+    gap: 8px;
   }
 
-  .bi-btn-text-dense .bi-btn-title { font-size: 14px; line-height: 15px; }
-  .bi-btn-text-dense .bi-btn-sub { font-size: 11px; line-height: 12px; }
-  .bi-btn-text-dense .bi-btn-cost { line-height: 13px; }
+  .bi-icon {
+    width: 32px;
+    height: 32px;
+  }
+
+  .bi-main { gap: 0; line-height: 12px; }
+  .bi-name { font-size: 13px; line-height: 15px; }
+  .bi-life { font-size: 11px; }
+  .bi-actions { padding: 0; }
+
+  .bi-btn,
+  .bi-back-btn {
+    flex-shrink: 0;
+    height: 52px;
+    padding: 0 8px;
+    white-space: nowrap;
+  }
+
+  .bi-btn {
+    gap: 6px;
+    min-width: 0;
+    max-width: none;
+  }
+
+  .bi-btn-text { gap: 0; }
+  .bi-btn-cost { flex-wrap: nowrap; }
+  .bi-btn-title, .bi-btn-text-dense .bi-btn-title { font-size: 14px; line-height: 14px; }
+  .bi-btn-sub, .bi-btn-text-dense .bi-btn-sub { font-size: 11px; line-height: 11px; }
+  .bi-btn-cost, .bi-btn-text-dense .bi-btn-cost { line-height: 13px; }
 
   .resource-item img {
     width: 16px;
@@ -752,6 +796,11 @@ body.minimap-minimized #objectives-panel {
   #narrative-box {
     bottom: 64px; /* 56px bottom bar + 8px gap */
   }
+}
+
+/* Seven buildings side by side on the narrowest phones */
+@media (max-width: 380px) {
+  .slot-name { font-size: 9px; letter-spacing: -0.2px; }
 }
 
 /* No room for everything on a phone held upright */

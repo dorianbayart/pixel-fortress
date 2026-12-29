@@ -39,7 +39,9 @@ html {
   background: linear-gradient(0deg, #228b22, #1a1a1a);
   background-size: 100% 125%;
   font-family: var(--font-base);
-  font-size: max(1.75dvh, 16px);
+  /* Grows with the screen, and always with the zoom of the browser: dvh alone cancels it.
+     Sizes in the menus are in rem, so that texts and icons keep their proportions */
+  font-size: max(16px, calc(10px + 0.7dvh));
   display: flex;
   justify-content: center;
   cursor: crosshair;
@@ -168,7 +170,7 @@ body.playing-mode #canvas {
 .game-subtitle::after {
   content: '';
   flex: 1;
-  height: 4px;
+  height: 0.25rem;
   background: var(--font-color);
 }
 
@@ -254,8 +256,8 @@ body.playing-mode #canvas {
 .home-icon {
   --icon: url('../assets/icons/fullscreen.svg');
   position: relative;
-  width: 48px;
-  height: 48px;
+  width: 3rem;
+  height: 3rem;
   padding: 0;
   background: #0d0d0d;
   border: 2px solid #b89a1c;
@@ -266,7 +268,7 @@ body.playing-mode #canvas {
 .home-icon::before {
   content: '';
   position: absolute;
-  inset: 9px;
+  inset: 0.5625rem;
   background: var(--font-color);
   -webkit-mask: var(--icon) center / contain no-repeat;
   mask: var(--icon) center / contain no-repeat;
@@ -324,16 +326,30 @@ body.playing-mode #canvas {
   .home-button-small { min-height: 3rem; font-size: 1.375rem; padding: 0 0.75rem; }
 }
 
-/* Phone held sideways */
+/* The title would be under the icons */
+@media (max-height: 600px) and (min-width: 901px) {
+  .home-icons { right: auto; left: calc(1.25rem + var(--sal)); }
+}
+
+/* Phone held sideways, or strong zoom: the menu takes the height available */
 @media (max-height: 520px) and (min-aspect-ratio: 1/1) {
-  #homeMenu { --fog-cell: 1.25rem; --fog-start: calc(23.5rem - 100vw); }
-  .home-panel { width: 22rem; right: calc(1.5rem + var(--sar)); }
-  #gameName { margin-bottom: 0.875rem; font-size: 2.75rem; }
+  #homeMenu {
+    --unit: min(1.5rem, 100dvh / 21);
+    --fog-cell: 1.25rem;
+    --fog-start: calc(22 * var(--unit) + 1.5rem - 100vw);
+  }
+  .home-panel { width: calc(22 * var(--unit)); right: calc(1.5rem + var(--sar)); }
+  #gameName { margin-bottom: calc(0.875 * var(--unit)); font-size: calc(2.75 * var(--unit)); }
   .game-subtitle { margin-top: 0.15em; }
   .home-icons { top: calc(0.75rem + var(--sat)); right: auto; left: calc(0.75rem + var(--sal)); }
-  #mainMenuButtons { gap: 0.5rem; }
-  .home-button { min-height: 2.75rem; padding: 0 0.75rem; font-size: 1.25rem; gap: 0.5rem; }
-  .home-button-primary { min-height: 3.25rem; font-size: 1.75rem; }
+  #gameVersion { bottom: calc(0.25rem + var(--sab)); }
+  #mainMenuButtons { gap: calc(0.5 * var(--unit)); }
+  .home-button { min-height: calc(2.75 * var(--unit)); padding: 0 calc(0.75 * var(--unit)); font-size: calc(1.25 * var(--unit)); gap: calc(0.5 * var(--unit)); }
+  .home-button-primary { min-height: calc(3.25 * var(--unit)); font-size: calc(1.75 * var(--unit)); }
+}
+
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) and (pointer: coarse) {
+  #homeMenu { --unit: min(1rem, 100dvh / 21); }
 }
 
 /* No room left under the buttons */
@@ -382,7 +398,8 @@ body.playing-mode #canvas {
   font-family: var(--font-base);
 }
 
-@media (max-width: 600px), (max-height: 600px) {
+/* Same condition as CONSTANTS.UI.MOBILE_QUERY. Zooming also makes the page less high: only touch screens count */
+@media (max-width: 600px), (max-height: 600px) and (pointer: coarse) {
   body.playing-mode #canvas {
     height: calc(100dvh - 32px - 56px);
   }

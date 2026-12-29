@@ -67,6 +67,9 @@ class Mouse {
       y: 0
     }
 
+    // What was displayed after the last move: see applyBoundaryConstraints()
+    this.lastView = null
+
     // Track if initial position has been set
     this.initialPositionSet = false
   }
@@ -594,16 +597,40 @@ class Mouse {
   }
 
   /**
+   * Size of the canvas, in CSS pixels
+   * @returns {{width: number, height: number}}
+   */
+  getCanvasSize() {
+    return { width: app.renderer.width, height: app.renderer.height }
+  }
+
+  /**
    * Apply constraints to keep the map within view bounds
    * This prevents the user from scrolling beyond the edges of the map
    * Centers the map when zoomed out enough to see the entire width/height
+   * When the canvas changes size (window, zoom of the browser, phone turned), the center of the view stays the same
    */
   applyBoundaryConstraints() {
     const { width, height } = getMapDimensions()
     const mapWidth = width * getTileSize()
     const mapHeight = height * getTileSize()
-    const viewWidth = app.renderer.width / this.viewTransform.scale
-    const viewHeight = app.renderer.height / this.viewTransform.scale
+    const canvas = this.getCanvasSize()
+    const { scale } = this.viewTransform
+    const viewWidth = canvas.width / scale
+    const viewHeight = canvas.height / scale
+
+    // The center is the one chosen by the player, not the one imposed by the edges of the map at another size
+    const last = this.lastView
+    let center = last?.center
+    if (!last || last.scale !== scale) {
+      center = { x: this.viewTransform.x + viewWidth / 2, y: this.viewTransform.y + viewHeight / 2 }
+    } else if (last.width !== canvas.width || last.height !== canvas.height) {
+      this.viewTransform.x = center.x - viewWidth / 2
+      this.viewTransform.y = center.y - viewHeight / 2
+    } else {
+      if (this.viewTransform.x !== last.x) center = { ...center, x: this.viewTransform.x + viewWidth / 2 }
+      if (this.viewTransform.y !== last.y) center = { ...center, y: this.viewTransform.y + viewHeight / 2 }
+    }
 
     // If zoomed out enough to see entire map width, center it
     if (viewWidth >= mapWidth) {
@@ -626,6 +653,8 @@ class Mouse {
         Math.min(this.viewTransform.y, mapHeight - viewHeight)
       )
     }
+
+    this.lastView = scale ? { ...canvas, scale, x: this.viewTransform.x, y: this.viewTransform.y, center } : null
   }
   
   /**
