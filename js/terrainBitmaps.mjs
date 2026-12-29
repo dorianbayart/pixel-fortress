@@ -20,7 +20,6 @@
 import * as PIXI from 'pixijs'
 import CONSTANTS from 'constants'
 import { getMapDimensions, getTileSize } from 'dimensions'
-import gameState from 'state'
 import { getTileSprites } from 'terrainSprites'
 
 const TERRAIN_TYPES = CONSTANTS.TERRAIN.TYPES
@@ -97,8 +96,8 @@ async function generateTerrainBitmaps(map, app, containers) {
           tempContainer.addChild(backSprite)
         }
 
-        // Skip living trees - they render in world objects layer for depth sorting
-        if (tileType === TERRAIN_TYPES.TREE.type && tile.resource > 0) {
+        // Skip living trees and stumps - they render in world objects layer, as they change during the game
+        if (tileType === TERRAIN_TYPES.DEPLETED_TREE.type || (tileType === TERRAIN_TYPES.TREE.type && tile.resource > 0)) {
           continue
         }
 
@@ -123,8 +122,8 @@ async function generateTerrainBitmaps(map, app, containers) {
       }
     }
 
-    // "Bake" container into static bitmap
-    const canvas = app.renderer.extract.canvas(tempContainer)
+    // "Bake" container into static bitmap. The resolution of the display would only make it heavier
+    const canvas = app.renderer.extract.canvas({ target: tempContainer, resolution: 1 })
 
     // Use regular Texture (not RenderTexture) to avoid renderer lifecycle issues
     const texture = PIXI.Texture.from(canvas, {
@@ -132,7 +131,6 @@ async function generateTerrainBitmaps(map, app, containers) {
     })
 
     if (texture.baseTexture) {
-      texture.baseTexture.resolution = app.renderer.resolution
       texture.baseTexture.destroyable = false
     }
 
@@ -149,10 +147,6 @@ async function generateTerrainBitmaps(map, app, containers) {
     terrainBitmapSprite = new PIXI.Sprite(terrainBitmaps[0])
     terrainBitmapSprite.x = 0
     terrainBitmapSprite.y = 0
-
-    // Compensate for high DPI renderer extraction
-    const renderResolution = app.renderer.resolution
-    terrainBitmapSprite.scale.set(1 / renderResolution, 1 / renderResolution)
 
     terrainBitmapSprite.destroyable = false
     containers.background.addChild(terrainBitmapSprite)
@@ -195,83 +189,6 @@ function updateTerrainBitmapDisplay(waterFrame, containers) {
 }
 
 /**
- * Regenerate a small region of all terrain bitmaps
- * Used when terrain changes (e.g., tree becomes depleted)
- *
- * @param {number} x - Starting X tile coordinate
- * @param {number} y - Starting Y tile coordinate
- * @param {number} width - Width in tiles
- * @param {number} height - Height in tiles
- * @param {PIXI.Application} app - The PixiJS application
- */
-function regenerateTerrainRegion(x, y, width, height, app) {
-  if (terrainBitmaps.length !== 4 || !app?.renderer) return
-
-  const { width: MAP_WIDTH, height: MAP_HEIGHT } = getMapDimensions()
-  const TILE_SIZE = getTileSize()
-
-  const startX = Math.max(0, x)
-  const startY = Math.max(0, y)
-  const endX = Math.min(MAP_WIDTH, x + width)
-  const endY = Math.min(MAP_HEIGHT, y + height)
-
-  for (let waterFrame = 0; waterFrame < 4; waterFrame++) {
-    const regionContainer = new PIXI.Container()
-
-    for (let rx = startX; rx < endX; rx++) {
-      for (let ry = startY; ry < endY; ry++) {
-        const tile = gameState.map[rx][ry]
-        const tileType = tile.originalType ?? tile.type // Under a building, the terrain
-        const { back, sprite: terrain, waterFrames } = getTileSprites(rx, ry)
-
-        // Render grass/sand background first
-        if (back) {
-          const backSprite = new PIXI.Sprite(back)
-          backSprite.x = (rx - startX) * TILE_SIZE
-          backSprite.y = (ry - startY) * TILE_SIZE
-          regionContainer.addChild(backSprite)
-        }
-
-        // Skip living trees - they render in world objects layer
-        if (tileType === TERRAIN_TYPES.TREE.type && tile.resource > 0) {
-          continue
-        }
-
-        let texture = null
-        if (tileType === TERRAIN_TYPES.WATER.type && waterFrames) {
-          texture = waterFrames[waterFrame]
-        } else if (terrain) {
-          texture = terrain
-        }
-
-        if (texture) {
-          const sprite = new PIXI.Sprite(texture)
-          sprite.x = (rx - startX) * TILE_SIZE
-          sprite.y = (ry - startY) * TILE_SIZE
-
-          if (tileType === TERRAIN_TYPES.GOLD.type) {
-            sprite.tint = GOLD_TINT
-          }
-
-          regionContainer.addChild(sprite)
-        }
-      }
-    }
-
-    regionContainer.x = startX * TILE_SIZE
-    regionContainer.y = startY * TILE_SIZE
-
-    // Update region only, don't clear entire bitmap
-    app.renderer.render(regionContainer, {
-      renderTexture: terrainBitmaps[waterFrame],
-      clear: false
-    })
-
-    regionContainer.destroy({ children: true, texture: false, baseTexture: false })
-  }
-}
-
-/**
  * Clear all terrain bitmaps and sprites
  */
 function clearTerrainBitmaps() {
@@ -304,7 +221,6 @@ function isTerrainBitmapEnabled() {
 export {
   generateTerrainBitmaps,
   updateTerrainBitmapDisplay,
-  regenerateTerrainRegion,
   clearTerrainBitmaps,
   isTerrainBitmapEnabled
 }

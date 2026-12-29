@@ -28,7 +28,7 @@ let fireballTextures = []
  */
 function getScaleMode() {
   // Always use NEAREST to prevent texture bleeding and blur
-  // Antialiasing comes from 2x supersampling + WebGL MSAA, not texture filtering
+  // Antialiasing comes from 2x supersampling, not texture filtering
   return PIXI.SCALE_MODES.NEAREST
 }
 
