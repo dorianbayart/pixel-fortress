@@ -212,7 +212,15 @@
     "noMoreUpgrades": "No hay más mejoras disponibles.",
     "upgradedToLevel": "¡{name} mejorado al Nivel {level}!",
     "cannotAffordUpgrade": "No puedes permitirte la mejora (Necesitas {costs})",
-    "towerSpecialized": "¡Torre especializada en {name}!"
+    "towerSpecialized": "¡Torre especializada en {name}!",
+    "strongAgainst": "Fuerte contra: {unit}",
+    "weakAgainst": "Débil contra: {unit}"
+  },
+  "units": {
+    "archers": "arqueros",
+    "mages": "magos",
+    "heavyInfantry": "inf. pesada",
+    "eliteWarriors": "élites"
   },
   "buildings": {
     "tent": {

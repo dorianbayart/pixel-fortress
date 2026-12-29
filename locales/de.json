@@ -212,7 +212,15 @@
     "noMoreUpgrades": "Keine weiteren Upgrades verfügbar.",
     "upgradedToLevel": "{name} auf Level {level} aufgerüstet!",
     "cannotAffordUpgrade": "Nicht genug für Upgrade (Benötigt {costs})",
-    "towerSpecialized": "Turm auf {name} spezialisiert!"
+    "towerSpecialized": "Turm auf {name} spezialisiert!",
+    "strongAgainst": "Stark gegen: {unit}",
+    "weakAgainst": "Schwach gegen: {unit}"
+  },
+  "units": {
+    "archers": "Bogenschützen",
+    "mages": "Magier",
+    "heavyInfantry": "schwere Inf.",
+    "eliteWarriors": "Elite"
   },
   "buildings": {
     "tent": {

@@ -19,7 +19,7 @@ Details: Combat units automatically engage and attack enemy units and buildings.
 - [x] **Game Over Condition:** Handling game over scenarios (base health reaches zero).
 - [x] **Win Condition:** Handling win scenarios (enemy base health reaches zero).
 - [x] **AI Opponent:** Implement AI opponent with automated unit management.  
-Details: The AI builds structures and manages units similarly to the player. It never builds towers.
+Details: The AI builds structures and manages units similarly to the player. It never builds towers. After some time (5, 8 or 12 min depending on the difficulty) it trains every advanced unit, and the medium and hard AIs prefer those that beat the enemies they have seen in the last 2 min. It never knows what is in the fog of war. It gathers first what it lacks the most.
 - [x] **Multiple AI Opponents:** Play against 1, 2 or 3 AIs, every player for itself. *(Done)*  
 Details: a custom map only takes as many AIs as it has starting positions. See `MULTIPLE_AI_PLAYERS.md`.
 - [ ] **Balance with 2 or 3 AIs:** Test and tune the games against several AIs. *(Planned for 0.0.6)*
@@ -50,7 +50,8 @@ Details: The price of a building is based on the amount of buildings already bui
 Details: loader, map IDs, previews and map editor are done; only one hand-exported map and four named seeds exist so far.
 - [ ] **Campaign Mode:** Add campaigns maps with scenarii. *(In progress)*  
 Details: the engine (phases, goals, narrative, AI script) and the first Tutorial level are done; the map of a second level exists without its scenario.
-- [ ] **Unit Resistance:** Implement unit resistance to certain types of damage. *(Not Planned)*
+- [x] **Unit Resistance:** Implement unit resistance to certain types of damage.
+Details: heavy infantry resists arrows and fears fireballs, elite warriors resist fireballs. Nothing between melee units yet.
 
 
 ## Game Modes

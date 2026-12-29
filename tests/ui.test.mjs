@@ -92,6 +92,8 @@ test('The building panel stays open and up to date while the game goes on', asyn
     const choices = buttons().map(button => button.textContent)
     assertEqual(choices.length, 1 + tent.getSpecializationChoices().length, 'Back, and each specialization:')
 
+    assertEqual(choices.map(text => text.includes('▲') && text.includes('▼')).join(), 'false,false,true,true', 'Strong and weak points of the archers and the mages:')
+
     human.addResource('wood', 1)
     assertDeepEqual(buttons().map(button => button.textContent), choices, 'After a change of resources:')
 
@@ -114,6 +116,10 @@ test('The building panel stays open and up to date while the game goes on', asyn
     lumberjack.assignedWorkers.push({})
     updateUI({ fps: 60, ticksPerSecond: 30 })
     assertEqual(elements['building-info-panel'].textContent.includes(`1 / ${lumberjack.maxWorkers}`), true, 'The number of workers follows the building:')
+
+    gameState.selectedBuilding = Building.create(Building.TYPES.ARMORY, 2, 0, human.color, human)
+    assertEqual(elements['building-info-panel'].textContent.includes('▲') && elements['building-info-panel'].textContent.includes('▼'), true, 'Strong and weak points of heavy infantry:')
+    gameState.selectedBuilding = lumberjack
 
     const isPanelOpen = () => elements['building-info-panel'].classList.contains('visible')
     assertEqual(isPanelOpen(), true, 'The panel is open:')

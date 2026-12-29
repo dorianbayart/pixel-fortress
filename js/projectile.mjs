@@ -45,7 +45,7 @@ class Projectile {
     this.owner = owner
     this.speed = speed
     this.alive = true
-    this.kind = 'arrow' // 'arrow', 'fireball' or 'snowball': how it is displayed
+    this.kind = 'arrow' // 'arrow', 'fireball' or 'snowball': how it is displayed, and what resists it
 
     // Offset start position toward target so projectile spawns at the shooter's edge
     this.lastTargetPos = this.getTargetPixelPos()
@@ -102,7 +102,7 @@ class Projectile {
 
     if (dist <= hitRadius) {
       if (this.target.life > 0) {
-        this.target.life -= this.damage
+        this.target.life -= this.damage * (this.target.damageFactors?.[this.kind] ?? 1)
         this.target.lastHitBy = this.owner
       }
       this.alive = false

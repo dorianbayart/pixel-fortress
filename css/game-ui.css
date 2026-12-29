@@ -212,6 +212,38 @@
   font-family: system-ui, sans-serif;
 }
 
+/* Strong and weak points of the units of a combat building */
+.bi-matchup {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-left: 14px;
+  color: #fff;
+  font-size: 12px;
+  font-family: system-ui, sans-serif;
+  white-space: nowrap;
+}
+
+.bi-matchup-short {
+  flex-direction: row;
+  gap: 8px;
+  margin-left: 0;
+  font-size: 11px;
+  line-height: 12px;
+}
+
+/* One line more than the other buttons */
+.bi-btn-text-dense {
+  gap: 1px;
+}
+
+.bi-btn-text-dense .bi-btn-title { line-height: 17px; }
+.bi-btn-text-dense .bi-btn-sub { line-height: 13px; }
+.bi-btn-text-dense .bi-btn-cost { line-height: 14px; }
+
+.bi-strong { color: #7CFC00; }
+.bi-weak { color: #FFA07A; }
+
 .bi-actions {
   display: flex;
   align-items: center;
@@ -676,6 +708,14 @@ body.minimap-minimized #objectives-panel {
     height: 24px;
   }
 
+  .bi-btn-text-dense {
+    gap: 0;
+  }
+
+  .bi-btn-text-dense .bi-btn-title { font-size: 14px; line-height: 15px; }
+  .bi-btn-text-dense .bi-btn-sub { font-size: 11px; line-height: 12px; }
+  .bi-btn-text-dense .bi-btn-cost { line-height: 13px; }
+
   .resource-item img {
     width: 16px;
     height: 16px;
@@ -711,5 +751,13 @@ body.minimap-minimized #objectives-panel {
 
   #narrative-box {
     bottom: 64px; /* 56px bottom bar + 8px gap */
+  }
+}
+
+/* No room for everything on a phone held upright */
+@media (max-width: 600px) {
+  .bi-main + .bi-matchup,
+  .bi-btn-text-dense .bi-btn-sub {
+    display: none;
   }
 }

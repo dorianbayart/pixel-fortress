@@ -11,10 +11,12 @@
 
 ### Gameplay
 - **Smarter AI**: It saves its resources to train real soldiers, and the difficulty now makes a real difference
+- **Stronger AI armies**: After a few minutes the AI trains archers, mages, heavy infantry and elite warriors, and chooses them according to the enemies it has seen
 - **Faster units**: Every unit walks 50% faster
 - **Faster start**: Workers bring back twice as much stone, water and gold
 - **A camp that defends itself**: The Tent you start with shoots arrows at the enemies nearby
 - **Weaker arrows**: An archer no longer kills a peon with a single arrow
+- **Strong and weak points**: Archers beat elite warriors, who beat mages, who beat heavy infantry, who beats archers — select a building to see them
 - **Work in progress**: Balancing games against 2 or 3 AIs
 
 ### Bug Fixes

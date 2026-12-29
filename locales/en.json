@@ -212,7 +212,15 @@
     "noMoreUpgrades": "No more upgrades available.",
     "upgradedToLevel": "{name} upgraded to Level {level}!",
     "cannotAffordUpgrade": "Cannot afford upgrade (Needs {costs})",
-    "towerSpecialized": "Tower specialized to {name}!"
+    "towerSpecialized": "Tower specialized to {name}!",
+    "strongAgainst": "Strong against: {unit}",
+    "weakAgainst": "Weak against: {unit}"
+  },
+  "units": {
+    "archers": "archers",
+    "mages": "mages",
+    "heavyInfantry": "heavy infantry",
+    "eliteWarriors": "elites"
   },
   "buildings": {
     "tent": {

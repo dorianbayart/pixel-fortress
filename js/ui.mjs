@@ -72,6 +72,27 @@ const RESOURCE_IMG = {
   money: 'assets/buildings/coin.png',
 }
 
+/**
+ * What the units of a combat building are good and bad at
+ * @param {object} type - The building type
+ * @param {boolean} isShort - Symbols only, for the buttons
+ * @returns {HTMLElement|null} Null if its units have no strong and weak point
+ */
+function _makeMatchupEl(type, isShort = false) {
+  if (!type.matchup) return null
+  const el = document.createElement('div')
+  el.className = isShort ? 'bi-matchup bi-matchup-short' : 'bi-matchup'
+  for (const [side, symbol] of [['strongAgainst', '▲'], ['weakAgainst', '▼']]) {
+    const unit = t(`units.${type.matchup[side]}`)
+    const line = document.createElement('span')
+    line.className = side === 'strongAgainst' ? 'bi-strong' : 'bi-weak'
+    line.textContent = `${symbol} ${isShort ? unit : t(`ui.${side}`, { unit })}`
+    line.title = t(`ui.${side}`, { unit })
+    el.appendChild(line)
+  }
+  return el
+}
+
 function _makeCostEl(costs) {
   const el = document.createElement('div')
   el.className = 'bi-btn-cost'
@@ -332,6 +353,9 @@ function renderBuildingInfo(building, specMode = false) {
 
   infoPanel.appendChild(main)
 
+  const matchupEl = _makeMatchupEl(building.type)
+  if (matchupEl) infoPanel.appendChild(matchupEl)
+
   // Market UI
   if (building.type === Building.TYPES.MARKET) {
     const marketArea = document.createElement('div')
@@ -465,6 +489,12 @@ function renderBuildingInfo(building, specMode = false) {
         t2.textContent = choiceDesc
         textEl.appendChild(t2)
 
+        const matchupEl = _makeMatchupEl(choice.type, true)
+        if (matchupEl) {
+          textEl.className += ' bi-btn-text-dense'
+          textEl.appendChild(matchupEl)
+        }
+
         textEl.appendChild(_makeCostEl(choice.costs))
         btn.appendChild(textEl)
 
@@ -526,6 +556,12 @@ function renderBuildingInfo(building, specMode = false) {
       t2.className = 'bi-btn-sub'
       t2.textContent = choiceDesc
       textEl.appendChild(t2)
+
+      const matchupEl = _makeMatchupEl(choice.type, true)
+      if (matchupEl) {
+        textEl.className += ' bi-btn-text-dense'
+        textEl.appendChild(matchupEl)
+      }
 
       textEl.appendChild(_makeCostEl(choice.costs))
       btn.appendChild(textEl)

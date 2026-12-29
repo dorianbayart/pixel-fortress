@@ -212,7 +212,15 @@
     "noMoreUpgrades": "Aucune amélioration disponible.",
     "upgradedToLevel": "{name} amélioré au Niveau {level} !",
     "cannotAffordUpgrade": "Pas assez pour l'amélioration (Besoin de {costs})",
-    "towerSpecialized": "Tour spécialisée en {name} !"
+    "towerSpecialized": "Tour spécialisée en {name} !",
+    "strongAgainst": "Fort contre : {unit}",
+    "weakAgainst": "Faible contre : {unit}"
+  },
+  "units": {
+    "archers": "archers",
+    "mages": "mages",
+    "heavyInfantry": "inf. lourde",
+    "eliteWarriors": "élites"
   },
   "buildings": {
     "tent": {
