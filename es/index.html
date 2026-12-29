@@ -4,9 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-  <title>Pixel Fortress - Auto-Battler de Código Abierto | Juega Gratis</title>
-  <meta name="description" content="Construcción estratégica de bases con guerra automatizada. Diseña tu fortaleza, establece la producción de recursos y despliega unidades autónomas. 100% código abierto, gratis en el navegador.">
-  <meta name="keywords" content="pixel fortress, auto-battler, base building, automated strategy, resource management, pixel art, open source game, browser game, idle strategy, autonomous units, GPL license">
+  <title>Pixel Fortress: juego de estrategia gratis en el navegador</title>
+  <meta name="description" content="Construye tu base, reúne recursos y deja que tus unidades luchen solas. Juego de estrategia pixel art, gratis y de código abierto, sin descargas.">
   <link rel="canonical" href="https://dorianbayart.github.io/pixel-fortress/es/">
 
   <!-- hreflang - all language versions -->
@@ -18,35 +17,54 @@
 
   <!-- Open Graph -->
   <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Pixel Fortress">
   <meta property="og:url" content="https://dorianbayart.github.io/pixel-fortress/es/">
-  <meta property="og:title" content="Pixel Fortress - Auto-Battler de Código Abierto">
-  <meta property="og:description" content="Construye con inteligencia. Deja que luchen. Construcción estratégica con guerra automatizada.">
+  <meta property="og:title" content="Pixel Fortress: juego gratis de construcción de bases">
+  <meta property="og:description" content="Construye con inteligencia. Deja que luchen. Tú colocas los edificios; tus unidades recolectan, exploran y luchan solas. Gratis en el navegador.">
   <meta property="og:image" content="https://dorianbayart.github.io/pixel-fortress/assets/og-image.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Logo de Pixel Fortress con el lema: Build Smart. Let Them Fight.">
   <meta property="og:locale" content="es_ES">
 
-  <!-- Twitter Card -->
+  <!-- Twitter Card (title, description and image come from Open Graph) -->
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:url" content="https://dorianbayart.github.io/pixel-fortress/es/">
-  <meta name="twitter:title" content="Pixel Fortress - Auto-Battler de Código Abierto">
-  <meta name="twitter:description" content="Construye con inteligencia. Deja que luchen. Construcción estratégica con guerra automatizada.">
-  <meta name="twitter:image" content="https://dorianbayart.github.io/pixel-fortress/assets/og-image.png">
 
   <!-- Structured Data -->
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
-    "@type": "VideoGame",
-    "name": "Pixel Fortress",
-    "description": "Construcción estratégica de bases con guerra automatizada. Diseña tu fortaleza, establece la producción de recursos y despliega unidades autónomas. 100% código abierto, gratis en el navegador.",
-    "genre": "Auto-battler, Strategy",
-    "url": "https://dorianbayart.github.io/pixel-fortress/",
-    "image": [
-      "https://dorianbayart.github.io/pixel-fortress/assets/screenshots/InGame_Screenshot_01_building-placement-paths.png",
-      "https://dorianbayart.github.io/pixel-fortress/assets/screenshots/InGame_Screenshot_02_big-maps.png",
-      "https://dorianbayart.github.io/pixel-fortress/assets/screenshots/InGame_Screenshot_03_lots-of-units-going-battle.png"
+    "@type": [
+      "VideoGame",
+      "WebApplication"
     ],
+    "@id": "https://dorianbayart.github.io/pixel-fortress/#game",
+    "name": "Pixel Fortress",
+    "alternateName": "Pixel Fortress: Laissez-Faire",
+    "description": "Construye tu base, reúne recursos y deja que tus unidades luchen solas. Juego de estrategia pixel art, gratis y de código abierto, sin descargas.",
+    "url": "https://dorianbayart.github.io/pixel-fortress/es/",
+    "inLanguage": [
+      "en",
+      "fr",
+      "de",
+      "es"
+    ],
+    "genre": [
+      "Auto-battler",
+      "Strategy",
+      "Base building"
+    ],
+    "playMode": "https://schema.org/SinglePlayer",
+    "gamePlatform": [
+      "Web browser",
+      "Windows",
+      "Linux"
+    ],
+    "applicationCategory": "GameApplication",
+    "operatingSystem": "Any (web browser), Windows, Linux",
+    "isAccessibleForFree": true,
+    "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+    "image": "https://dorianbayart.github.io/pixel-fortress/assets/og-image.png",
     "screenshot": [
       "https://dorianbayart.github.io/pixel-fortress/assets/screenshots/InGame_Screenshot_01_building-placement-paths.png",
       "https://dorianbayart.github.io/pixel-fortress/assets/screenshots/InGame_Screenshot_02_big-maps.png",
@@ -54,30 +72,32 @@
     ],
     "author": {
       "@type": "Person",
-      "name": "Dorian Bayart"
+      "name": "Dorian Bayart",
+      "url": "https://github.com/dorianbayart"
     },
-    "offers": [
-      {
-        "@type": "Offer",
-        "price": "0",
-        "priceCurrency": "USD",
-        "availability": "https://schema.org/InStock",
-        "url": "https://dorianbayart.github.io/pixel-fortress/play.html"
-      }
+    "sameAs": [
+      "https://github.com/dorianbayart/pixel-fortress"
     ],
-    "applicationCategory": "Game",
-    "operatingSystem": "Web Browser, Windows, Linux"
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD",
+      "availability": "https://schema.org/InStock",
+      "url": "https://dorianbayart.github.io/pixel-fortress/play.html"
+    }
   }
   </script>
+
+  <!-- Fonts -->
+  <link rel="preload" as="font" type="font/woff2" href="../assets/fonts/Jacquarda-Bastarda-9.woff2" crossorigin>
 
   <!-- Styles -->
   <link rel="stylesheet" href="../css/landing.css">
 
-  <!-- Fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-
   <!-- Favicon -->
-  <link rel="icon" type="image/png" href="../favicon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="../assets/base_192_pixelated.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="../favicon.png">
+  <link rel="apple-touch-icon" href="../assets/base_192_pixelated.png">
 
   <!-- Analytics -->
   <script defer src="https://pixelfortress-analytics.0xdba.dev/script.js" data-website-id="98186ad7-063c-4852-bc7e-7cb0b60de48f"></script>
@@ -87,7 +107,7 @@
   <nav class="navbar">
     <div class="nav-container">
       <div class="nav-logo">
-        <img src="../assets/base_512_pixelated.png" alt="Pixel Fortress Logo" width="32" height="32">
+        <img src="../assets/base_512_pixelated.png" alt="" width="32" height="32">
         <span>Pixel Fortress</span>
       </div>
       <div class="nav-links">
@@ -98,18 +118,18 @@
         <a href="../play.html" class="btn-play" target="_blank">Jugar</a>
       </div>
       <div class="nav-lang">
-        <button class="lang-btn" aria-haspopup="listbox" aria-expanded="false" data-lang="es">
+        <button class="lang-btn" aria-haspopup="true" aria-expanded="false" data-lang="es">
           <span class="lang-current">es</span>
           <span class="lang-arrow">▾</span>
         </button>
-        <div class="lang-dropdown" role="listbox">
-          <a href="https://dorianbayart.github.io/pixel-fortress/" hreflang="en" data-lang="en">EN</a>
-          <a href="https://dorianbayart.github.io/pixel-fortress/fr/" hreflang="fr" data-lang="fr">FR</a>
-          <a href="https://dorianbayart.github.io/pixel-fortress/de/" hreflang="de" data-lang="de">DE</a>
-          <a href="https://dorianbayart.github.io/pixel-fortress/es/" hreflang="es" data-lang="es">ES</a>
+        <div class="lang-dropdown">
+          <a href="https://dorianbayart.github.io/pixel-fortress/" hreflang="en" lang="en" data-lang="en">EN</a>
+          <a href="https://dorianbayart.github.io/pixel-fortress/fr/" hreflang="fr" lang="fr" data-lang="fr">FR</a>
+          <a href="https://dorianbayart.github.io/pixel-fortress/de/" hreflang="de" lang="de" data-lang="de">DE</a>
+          <a href="https://dorianbayart.github.io/pixel-fortress/es/" hreflang="es" lang="es" data-lang="es">ES</a>
         </div>
       </div>
-      <button class="nav-toggle" aria-label="Toggle navigation">
+      <button class="nav-toggle" aria-label="Menu" aria-expanded="false">
         <span></span>
         <span></span>
         <span></span>
@@ -117,14 +137,15 @@
     </div>
   </nav>
 
+  <main>
   <!-- Hero Section -->
   <section class="hero">
     <div class="hero-background"></div>
     <div class="hero-content">
-      <img src="../assets/base_512_pixelated.png" alt="Pixel Fortress" class="hero-logo">
-      <h1 class="hero-title">Pixel Fortress</h1>
+      <img src="../assets/base_512_pixelated.png" alt="" class="hero-logo" width="120" height="120" fetchpriority="high">
+      <h1 class="hero-title">Pixel Fortress <span class="hero-name">Laissez-Faire</span></h1>
       <p class="hero-tagline">Construye con inteligencia. Deja que luchen.</p>
-      <p class="hero-subtitle">Auto-Battler 100% de Código Abierto</p>
+      <p class="hero-subtitle">Un auto-battler de construcción de bases, gratis y de código abierto</p>
       <p class="hero-genre">Construcción de base • Estrategia automatizada • Pixel Art</p>
       <div class="hero-cta">
         <a href="../play.html" class="btn btn-primary btn-large" target="_blank">Jugar gratis ahora</a>
@@ -147,37 +168,41 @@
   <section class="preview">
     <div class="container">
       <h2>Estrategia sin lo tedioso</h2>
-      <p class="preview-intro">Diseña tu fortaleza. Deja que tus unidades hagan el resto.</p>
+      <p class="preview-intro">Tú eliges qué construir y dónde. Tus unidades reúnen recursos, exploran el mapa y luchan solas.</p>
       <div class="preview-gallery">
         <div class="preview-item">
           <picture class="preview-screenshot">
-            <img src="../assets/screenshots/InGame_Screenshot_01_building-placement-paths.png"
-                 alt="Construcción estratégica de base y búsqueda de rutas para unidades"
+            <img src="../assets/screenshots/pixel-fortress-base-building.webp"
+                 alt="Base en pixel art con tiendas, trabajadores y soldados al borde de un bosque"
                  width="1920"
                  height="1080"
                  loading="lazy">
           </picture>
-          <p class="preview-caption">Construcción estratégica de base y búsqueda de rutas para unidades</p>
+          <p class="preview-caption">Coloca tus edificios: los trabajadores y soldados encuentran su camino solos</p>
         </div>
         <div class="preview-item">
           <picture class="preview-screenshot">
-            <img src="../assets/screenshots/InGame_Screenshot_02_big-maps.png"
-                 alt="Exploración de enormes mapas generados proceduralmente con grandes bases y gestión de recursos"
+            <img src="../assets/screenshots/pixel-fortress-large-map.webp"
+                 srcset="../assets/screenshots/pixel-fortress-large-map-960.webp 960w, ../assets/screenshots/pixel-fortress-large-map.webp 1920w"
+                 sizes="(max-width: 1400px) calc(100vw - 4rem), 1336px"
+                 alt="Gran mapa en pixel art con lagos, bosques, caminos y una base, en parte oculto por la niebla de guerra"
                  width="1920"
                  height="1080"
                  loading="lazy">
           </picture>
-          <p class="preview-caption">Exploración de enormes mapas generados proceduralmente con grandes bases y gestión de recursos</p>
+          <p class="preview-caption">Explora enormes mapas generados, ocultos por la niebla de guerra</p>
         </div>
         <div class="preview-item">
           <picture class="preview-screenshot">
-            <img src="../assets/screenshots/InGame_Screenshot_03_lots-of-units-going-battle.png"
-                 alt="Batalla épica con numerosas unidades en combate automatizado"
+            <img src="../assets/screenshots/pixel-fortress-automated-battle.webp"
+                 srcset="../assets/screenshots/pixel-fortress-automated-battle-960.webp 960w, ../assets/screenshots/pixel-fortress-automated-battle.webp 1920w"
+                 sizes="(max-width: 1400px) calc(100vw - 4rem), 1336px"
+                 alt="Decenas de soldados en pixel art avanzan por un camino entre dos lagos"
                  width="1920"
                  height="1080"
                  loading="lazy">
           </picture>
-          <p class="preview-caption">Batalla épica con numerosas unidades en combate automatizado</p>
+          <p class="preview-caption">Ejércitos enteros avanzan y luchan sin recibir órdenes</p>
         </div>
       </div>
     </div>
@@ -196,7 +221,7 @@
         <div class="feature-card">
           <div class="feature-icon">⚔️</div>
           <h3>Combate totalmente automatizado</h3>
-          <p>Desplega tus unidades y déjalas luchar. Cero micro-gestión.</p>
+          <p>Despliega tus unidades y déjalas luchar. Cero micro-gestión.</p>
         </div>
         <div class="feature-card">
           <div class="feature-icon">🎯</div>
@@ -394,43 +419,39 @@
     <div class="container">
       <h2>Preguntas frecuentes</h2>
       <div class="faq-list">
-        <div class="faq-item">
-          <button class="faq-question">¿El juego es realmente gratuito?</button>
-          <div class="faq-answer">
-            <p>La versión gratuita es 100% gratis, para siempre. Sin anuncios. Sin pay-to-win. Toda la jugabilidad principal, mapas aleatorios ilimitados, diferentes modos de juego. Juega en el navegador o en escritorio. La versión Steam Premium añade más mapas, modos de juego exclusivos, guardado en la nube y logros.</p>
-          </div>
-        </div>
-
-        <div class="faq-item">
-          <button class="faq-question">¿Cuál es la diferencia entre la versión gratuita y la de Steam?</button>
-          <div class="faq-answer">
-            <p>La versión gratuita incluye el juego completo con una selección de mapas predefinidos y guardado local en apps de escritorio. La versión Steam prevista añadirá guardado en la nube, logros de Steam, extenso contenido premium adicional (mapas, modos de juego, campaña) y ayudará a financiar el desarrollo continuo.</p>
-          </div>
-        </div>
-
-        <div class="faq-item">
-          <button class="faq-question">¿Puedo compilar yo mismo la versión "premium"?</button>
-          <div class="faq-answer">
-            <p>¡Técnicamente sí! El código es 100% público. Sin embargo, no tendrás funciones de Steam como guardado en la nube y logros sin la API de Steam. La mayoría de los jugadores prefieren la comodidad de Steam.</p>
-          </div>
-        </div>
-
-        <div class="faq-item">
-          <button class="faq-question">¿Cómo puedo contribuir al proyecto?</button>
-          <div class="faq-answer">
-            <p>Haz fork del repositorio en GitHub, realiza tus cambios y envía un pull request. Consulta CONTRIBUTING.md para las pautas. ¡Las contribuciones a todas las funciones (incluidas las premium) son bienvenidas!</p>
-          </div>
-        </div>
-
-        <div class="faq-item">
-          <button class="faq-question">¿Se añadirá nuevo contenido?</button>
-          <div class="faq-answer">
-            <p>¡Sí! El juego está en desarrollo activo. La versión gratuita recibe actualizaciones principales, correcciones de errores y nuevas funciones. Cuando se lance, la versión Steam incluirá extenso contenido premium adicional: campañas, mapas exclusivos, modos de juego y actualizaciones continuas.</p>
-          </div>
-        </div>
+        <details class="faq-item" name="faq">
+          <summary class="faq-question"><h3>¿El juego es realmente gratuito?</h3></summary>
+          <p class="faq-answer">La versión gratuita es 100% gratis, para siempre. Sin anuncios. Sin pay-to-win. Toda la jugabilidad principal, mapas aleatorios ilimitados, diferentes modos de juego. Juega en el navegador o en escritorio. La versión Steam Premium añade más mapas, modos de juego exclusivos, guardado en la nube y logros.</p>
+        </details>
+        <details class="faq-item" name="faq">
+          <summary class="faq-question"><h3>¿Controlo yo las unidades?</h3></summary>
+          <p class="faq-answer">No. Tú decides qué construir y dónde, y qué edificios mejorar o especializar. Los trabajadores, soldados, arqueros y magos recolectan, exploran y luchan solos.</p>
+        </details>
+        <details class="faq-item" name="faq">
+          <summary class="faq-question"><h3>¿Puedo jugar en el móvil o la tableta?</h3></summary>
+          <p class="faq-answer">Sí. El juego funciona en cualquier navegador moderno y su interfaz se adapta a pantallas pequeñas. También puedes instalarlo desde el navegador, como una aplicación. Hay versiones de escritorio gratuitas para Windows y Linux.</p>
+        </details>
+        <details class="faq-item" name="faq">
+          <summary class="faq-question"><h3>¿Cuál es la diferencia entre la versión gratuita y la de Steam?</h3></summary>
+          <p class="faq-answer">La versión gratuita incluye el juego completo con una selección de mapas predefinidos y guardado local en apps de escritorio. La versión Steam prevista añadirá guardado en la nube, logros de Steam, extenso contenido premium adicional (mapas, modos de juego, campaña) y ayudará a financiar el desarrollo continuo.</p>
+        </details>
+        <details class="faq-item" name="faq">
+          <summary class="faq-question"><h3>¿Puedo compilar yo mismo la versión "premium"?</h3></summary>
+          <p class="faq-answer">¡Técnicamente sí! El código es 100% público. Sin embargo, no tendrás funciones de Steam como guardado en la nube y logros sin la API de Steam. La mayoría de los jugadores prefieren la comodidad de Steam.</p>
+        </details>
+        <details class="faq-item" name="faq">
+          <summary class="faq-question"><h3>¿Cómo puedo contribuir al proyecto?</h3></summary>
+          <p class="faq-answer">Haz fork del repositorio en GitHub, realiza tus cambios y envía un pull request. El README explica cómo empezar. ¡Las contribuciones a todas las funciones (incluidas las premium) son bienvenidas!</p>
+        </details>
+        <details class="faq-item" name="faq">
+          <summary class="faq-question"><h3>¿Se añadirá nuevo contenido?</h3></summary>
+          <p class="faq-answer">¡Sí! El juego está en desarrollo activo. La versión gratuita recibe actualizaciones principales, correcciones de errores y nuevas funciones. Cuando se lance, la versión Steam incluirá extenso contenido premium adicional: campañas, mapas exclusivos, modos de juego y actualizaciones continuas.</p>
+        </details>
       </div>
     </div>
   </section>
+
+  </main>
 
   <!-- Footer -->
   <footer class="footer">
@@ -458,8 +479,8 @@
           <h4>Recursos</h4>
           <ul>
             <li><a href="https://github.com/dorianbayart/pixel-fortress/blob/main/README.md" target="_blank">Documentación</a></li>
-            <li><a href="https://github.com/dorianbayart/pixel-fortress/blob/main/CONTRIBUTING.md" target="_blank">Contribuir</a></li>
-            <li><a href="https://github.com/dorianbayart/pixel-fortress/blob/main/CREDITS.md" target="_blank">Créditos</a></li>
+            <li><a href="https://github.com/dorianbayart/pixel-fortress#contributing" target="_blank">Contribuir</a></li>
+            <li><a href="https://github.com/dorianbayart/pixel-fortress#credits" target="_blank">Créditos</a></li>
             <li><a href="https://github.com/dorianbayart/pixel-fortress/issues" target="_blank">Reportar error</a></li>
           </ul>
         </div>
@@ -467,7 +488,6 @@
         <div class="footer-section">
           <h4>Comunidad</h4>
           <ul>
-            <li><a href="https://github.com/dorianbayart/pixel-fortress/discussions" target="_blank">Discusiones</a></li>
             <li><a href="https://github.com/dorianbayart" target="_blank">Desarrollador</a></li>
             <li><a href="https://ko-fi.com/0xdba" target="_blank" rel="noopener noreferrer">☕ Apoyar en Ko-fi</a></li>
           </ul>

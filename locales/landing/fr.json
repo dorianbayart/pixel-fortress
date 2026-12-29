@@ -1,12 +1,11 @@
 {
   "lang": "fr",
   "meta": {
-    "title": "Pixel Fortress - Auto-Battler Open Source | Jouez Gratuitement",
-    "description": "Construction stratégique de base avec guerre automatisée. Concevez votre forteresse, établissez la production de ressources et déployez des unités autonomes. 100% open source, gratuit en navigateur.",
-    "ogTitle": "Pixel Fortress - Auto-Battler Open Source",
-    "ogDescription": "Construisez intelligemment. Laissez-les se battre. Construction stratégique avec guerre automatisée.",
-    "twitterTitle": "Pixel Fortress - Auto-Battler Open Source",
-    "twitterDescription": "Construisez intelligemment. Laissez-les se battre. Construction stratégique avec guerre automatisée."
+    "title": "Pixel Fortress : jeu de stratégie gratuit sur navigateur",
+    "description": "Construisez votre base, récoltez des ressources : vos unités se battent toutes seules. Jeu de stratégie en pixel art, gratuit et sans téléchargement.",
+    "ogTitle": "Pixel Fortress : construisez, vos unités se battent",
+    "ogDescription": "Vous placez les bâtiments. Vos unités récoltent, explorent et se battent toutes seules. Gratuit, directement dans le navigateur.",
+    "ogImageAlt": "Logo de Pixel Fortress avec le slogan « Build Smart. Let Them Fight. »"
   },
   "nav": {
     "features": "Fonctionnalités",
@@ -18,7 +17,7 @@
   },
   "hero": {
     "tagline": "Construisez. Laissez-les combattre.",
-    "subtitle": "Auto-Battler 100% Open Source",
+    "subtitle": "Un auto-battler gratuit et open source où vous construisez votre base",
     "genre": "Construction de base • Stratégie automatisée • Pixel Art",
     "ctaPrimary": "Jouer gratuitement",
     "ctaSecondary": "Liste de souhaits Steam (bientôt)",
@@ -29,13 +28,13 @@
   },
   "preview": {
     "heading": "La stratégie sans la routine",
-    "intro": "Concevez votre forteresse. Regardez vos unités faire le reste.",
-    "caption1": "Construction stratégique de base et pathfinding des unités",
-    "caption2": "Exploration de grandes cartes générées procéduralement avec gestion des ressources",
-    "caption3": "Bataille épique avec de nombreuses unités en combat automatisé",
-    "alt1": "Construction stratégique de base et pathfinding des unités",
-    "alt2": "Exploration de grandes cartes générées procéduralement avec gestion des ressources",
-    "alt3": "Bataille épique avec de nombreuses unités en combat automatisé"
+    "intro": "Vous choisissez quoi construire et à quel endroit. Vos unités récoltent, explorent la carte et se battent toutes seules.",
+    "caption1": "Placez vos bâtiments : les ouvriers et les soldats trouvent leur chemin tout seuls",
+    "caption2": "Explorez d'immenses cartes générées, cachées par le brouillard de guerre",
+    "caption3": "Des armées entières avancent et se battent sans aucun ordre",
+    "alt1": "Base en pixel art avec des tentes, des ouvriers et des soldats au bord d'une forêt",
+    "alt2": "Grande carte en pixel art avec des lacs, des forêts, des chemins et une base, en partie cachée par le brouillard de guerre",
+    "alt3": "Des dizaines de soldats en pixel art avancent sur un chemin entre deux lacs"
   },
   "features": {
     "heading": "Fonctionnalités du jeu",
@@ -150,14 +149,18 @@
     "heading": "Foire aux questions",
     "q1": "Le jeu est-il vraiment gratuit ?",
     "a1": "La version gratuite est 100% gratuite, pour toujours. Pas de pub. Pas de pay-to-win. Le gameplay complet, cartes aléatoires illimitées, différents modes de jeu. Jouez dans le navigateur ou en version bureau. La version Steam Premium ajoute plus de cartes, des modes de jeu exclusifs, des sauvegardes cloud et des succès.",
-    "q2": "Quelle est la différence entre la version gratuite et la version Steam ?",
-    "a2": "La version gratuite comprend le jeu complet avec une sélection de cartes prédéfinies et des sauvegardes locales sur les applications bureau. La version Steam prévue ajoutera des sauvegardes cloud, des succès Steam, du contenu premium supplémentaire (cartes, modes de jeu, campagne) et contribuera à financer le développement.",
-    "q3": "Puis-je compiler moi-même la version « premium » ?",
-    "a3": "Techniquement oui ! Le code est 100% public. Cependant, vous n'aurez pas les fonctionnalités Steam comme les sauvegardes cloud et les succès sans l'API Steam. La plupart des joueurs préfèrent la commodité de Steam.",
-    "q4": "Comment contribuer au projet ?",
-    "a4": "Forkez le dépôt sur GitHub, apportez vos modifications et soumettez une pull request. Consultez CONTRIBUTING.md pour les directives. Les contributions à toutes les fonctionnalités (y compris premium) sont les bienvenues !",
-    "q5": "Du nouveau contenu sera-t-il ajouté ?",
-    "a5": "Oui ! Le jeu est en développement actif. La version gratuite reçoit des mises à jour, des correctifs et de nouvelles fonctionnalités. Lors de sa sortie, la version Steam inclura du contenu premium supplémentaire : campagnes, cartes exclusives, modes de jeu et mises à jour continues."
+    "q2": "Est-ce que je contrôle mes unités ?",
+    "a2": "Non. Vous décidez quoi construire et à quel endroit, et quels bâtiments améliorer ou spécialiser. Les ouvriers, soldats, archers et mages récoltent, explorent et se battent tout seuls.",
+    "q3": "Peut-on jouer sur téléphone ou tablette ?",
+    "a3": "Oui. Le jeu fonctionne dans tous les navigateurs récents et son interface s'adapte aux petits écrans. Vous pouvez aussi l'installer depuis le navigateur, comme une application. Des versions gratuites existent pour Windows et Linux.",
+    "q4": "Quelle est la différence entre la version gratuite et la version Steam ?",
+    "a4": "La version gratuite comprend le jeu complet avec une sélection de cartes prédéfinies et des sauvegardes locales sur les applications bureau. La version Steam prévue ajoutera des sauvegardes cloud, des succès Steam, du contenu premium supplémentaire (cartes, modes de jeu, campagne) et contribuera à financer le développement.",
+    "q5": "Puis-je compiler moi-même la version « premium » ?",
+    "a5": "Techniquement oui ! Le code est 100% public. Cependant, vous n'aurez pas les fonctionnalités Steam comme les sauvegardes cloud et les succès sans l'API Steam. La plupart des joueurs préfèrent la commodité de Steam.",
+    "q6": "Comment contribuer au projet ?",
+    "a6": "Forkez le dépôt sur GitHub, apportez vos modifications et soumettez une pull request. Le README explique comment démarrer. Les contributions à toutes les fonctionnalités (y compris premium) sont les bienvenues !",
+    "q7": "Du nouveau contenu sera-t-il ajouté ?",
+    "a7": "Oui ! Le jeu est en développement actif. La version gratuite reçoit des mises à jour, des correctifs et de nouvelles fonctionnalités. Lors de sa sortie, la version Steam inclura du contenu premium supplémentaire : campagnes, cartes exclusives, modes de jeu et mises à jour continues."
   },
   "footer": {
     "tagline": "Auto-Battler 100% Open Source",
@@ -175,7 +178,6 @@
     "credits": "Crédits",
     "reportBug": "Signaler un bug",
     "community": "Communauté",
-    "discussions": "Discussions",
     "developer": "Développeur",
     "copyright": "© 2026 Dorian Bayart. Sous licence GNU GPL v3.",
     "kofiSupport": "☕ Soutenir sur Ko-fi"

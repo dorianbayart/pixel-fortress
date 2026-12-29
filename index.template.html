@@ -6,7 +6,6 @@
 
   <title>{{meta.title}}</title>
   <meta name="description" content="{{meta.description}}">
-  <meta name="keywords" content="pixel fortress, auto-battler, base building, automated strategy, resource management, pixel art, open source game, browser game, idle strategy, autonomous units, GPL license">
   <link rel="canonical" href="{{canonical}}">
 
   <!-- hreflang - all language versions -->
@@ -18,35 +17,54 @@
 
   <!-- Open Graph -->
   <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Pixel Fortress">
   <meta property="og:url" content="{{canonical}}">
   <meta property="og:title" content="{{meta.ogTitle}}">
   <meta property="og:description" content="{{meta.ogDescription}}">
   <meta property="og:image" content="https://dorianbayart.github.io/pixel-fortress/assets/og-image.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="{{meta.ogImageAlt}}">
   <meta property="og:locale" content="{{ogLocale}}">
 
-  <!-- Twitter Card -->
+  <!-- Twitter Card (title, description and image come from Open Graph) -->
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:url" content="{{canonical}}">
-  <meta name="twitter:title" content="{{meta.twitterTitle}}">
-  <meta name="twitter:description" content="{{meta.twitterDescription}}">
-  <meta name="twitter:image" content="https://dorianbayart.github.io/pixel-fortress/assets/og-image.png">
 
   <!-- Structured Data -->
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
-    "@type": "VideoGame",
-    "name": "Pixel Fortress",
-    "description": "{{meta.description}}",
-    "genre": "Auto-battler, Strategy",
-    "url": "https://dorianbayart.github.io/pixel-fortress/",
-    "image": [
-      "https://dorianbayart.github.io/pixel-fortress/assets/screenshots/InGame_Screenshot_01_building-placement-paths.png",
-      "https://dorianbayart.github.io/pixel-fortress/assets/screenshots/InGame_Screenshot_02_big-maps.png",
-      "https://dorianbayart.github.io/pixel-fortress/assets/screenshots/InGame_Screenshot_03_lots-of-units-going-battle.png"
+    "@type": [
+      "VideoGame",
+      "WebApplication"
     ],
+    "@id": "https://dorianbayart.github.io/pixel-fortress/#game",
+    "name": "Pixel Fortress",
+    "alternateName": "Pixel Fortress: Laissez-Faire",
+    "description": "{{meta.description}}",
+    "url": "{{canonical}}",
+    "inLanguage": [
+      "en",
+      "fr",
+      "de",
+      "es"
+    ],
+    "genre": [
+      "Auto-battler",
+      "Strategy",
+      "Base building"
+    ],
+    "playMode": "https://schema.org/SinglePlayer",
+    "gamePlatform": [
+      "Web browser",
+      "Windows",
+      "Linux"
+    ],
+    "applicationCategory": "GameApplication",
+    "operatingSystem": "Any (web browser), Windows, Linux",
+    "isAccessibleForFree": true,
+    "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+    "image": "https://dorianbayart.github.io/pixel-fortress/assets/og-image.png",
     "screenshot": [
       "https://dorianbayart.github.io/pixel-fortress/assets/screenshots/InGame_Screenshot_01_building-placement-paths.png",
       "https://dorianbayart.github.io/pixel-fortress/assets/screenshots/InGame_Screenshot_02_big-maps.png",
@@ -54,30 +72,32 @@
     ],
     "author": {
       "@type": "Person",
-      "name": "Dorian Bayart"
+      "name": "Dorian Bayart",
+      "url": "https://github.com/dorianbayart"
     },
-    "offers": [
-      {
-        "@type": "Offer",
-        "price": "0",
-        "priceCurrency": "USD",
-        "availability": "https://schema.org/InStock",
-        "url": "https://dorianbayart.github.io/pixel-fortress/play.html"
-      }
+    "sameAs": [
+      "https://github.com/dorianbayart/pixel-fortress"
     ],
-    "applicationCategory": "Game",
-    "operatingSystem": "Web Browser, Windows, Linux"
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD",
+      "availability": "https://schema.org/InStock",
+      "url": "https://dorianbayart.github.io/pixel-fortress/play.html"
+    }
   }
   </script>
+
+  <!-- Fonts -->
+  <link rel="preload" as="font" type="font/woff2" href="{{root}}assets/fonts/Jacquarda-Bastarda-9.woff2" crossorigin>
 
   <!-- Styles -->
   <link rel="stylesheet" href="{{root}}css/landing.css">
 
-  <!-- Fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-
   <!-- Favicon -->
-  <link rel="icon" type="image/png" href="{{root}}favicon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="{{root}}assets/base_192_pixelated.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="{{root}}favicon.png">
+  <link rel="apple-touch-icon" href="{{root}}assets/base_192_pixelated.png">
 
   <!-- Analytics -->
   <script defer src="https://pixelfortress-analytics.0xdba.dev/script.js" data-website-id="98186ad7-063c-4852-bc7e-7cb0b60de48f"></script>
@@ -87,7 +107,7 @@
   <nav class="navbar">
     <div class="nav-container">
       <div class="nav-logo">
-        <img src="{{root}}assets/base_512_pixelated.png" alt="Pixel Fortress Logo" width="32" height="32">
+        <img src="{{root}}assets/base_512_pixelated.png" alt="" width="32" height="32">
         <span>Pixel Fortress</span>
       </div>
       <div class="nav-links">
@@ -98,18 +118,18 @@
         <a href="{{root}}play.html" class="btn-play" target="_blank">{{nav.playNow}}</a>
       </div>
       <div class="nav-lang">
-        <button class="lang-btn" aria-haspopup="listbox" aria-expanded="false" data-lang="{{lang}}">
+        <button class="lang-btn" aria-haspopup="true" aria-expanded="false" data-lang="{{lang}}">
           <span class="lang-current">{{lang}}</span>
           <span class="lang-arrow">▾</span>
         </button>
-        <div class="lang-dropdown" role="listbox">
-          <a href="https://dorianbayart.github.io/pixel-fortress/" hreflang="en" data-lang="en">EN</a>
-          <a href="https://dorianbayart.github.io/pixel-fortress/fr/" hreflang="fr" data-lang="fr">FR</a>
-          <a href="https://dorianbayart.github.io/pixel-fortress/de/" hreflang="de" data-lang="de">DE</a>
-          <a href="https://dorianbayart.github.io/pixel-fortress/es/" hreflang="es" data-lang="es">ES</a>
+        <div class="lang-dropdown">
+          <a href="https://dorianbayart.github.io/pixel-fortress/" hreflang="en" lang="en" data-lang="en">EN</a>
+          <a href="https://dorianbayart.github.io/pixel-fortress/fr/" hreflang="fr" lang="fr" data-lang="fr">FR</a>
+          <a href="https://dorianbayart.github.io/pixel-fortress/de/" hreflang="de" lang="de" data-lang="de">DE</a>
+          <a href="https://dorianbayart.github.io/pixel-fortress/es/" hreflang="es" lang="es" data-lang="es">ES</a>
         </div>
       </div>
-      <button class="nav-toggle" aria-label="Toggle navigation">
+      <button class="nav-toggle" aria-label="Menu" aria-expanded="false">
         <span></span>
         <span></span>
         <span></span>
@@ -117,12 +137,13 @@
     </div>
   </nav>
 
+  <main>
   <!-- Hero Section -->
   <section class="hero">
     <div class="hero-background"></div>
     <div class="hero-content">
-      <img src="{{root}}assets/base_512_pixelated.png" alt="Pixel Fortress" class="hero-logo">
-      <h1 class="hero-title">Pixel Fortress</h1>
+      <img src="{{root}}assets/base_512_pixelated.png" alt="" class="hero-logo" width="120" height="120" fetchpriority="high">
+      <h1 class="hero-title">Pixel Fortress <span class="hero-name">Laissez-Faire</span></h1>
       <p class="hero-tagline">{{hero.tagline}}</p>
       <p class="hero-subtitle">{{hero.subtitle}}</p>
       <p class="hero-genre">{{hero.genre}}</p>
@@ -151,7 +172,7 @@
       <div class="preview-gallery">
         <div class="preview-item">
           <picture class="preview-screenshot">
-            <img src="{{root}}assets/screenshots/InGame_Screenshot_01_building-placement-paths.png"
+            <img src="{{root}}assets/screenshots/pixel-fortress-base-building.webp"
                  alt="{{preview.alt1}}"
                  width="1920"
                  height="1080"
@@ -161,7 +182,9 @@
         </div>
         <div class="preview-item">
           <picture class="preview-screenshot">
-            <img src="{{root}}assets/screenshots/InGame_Screenshot_02_big-maps.png"
+            <img src="{{root}}assets/screenshots/pixel-fortress-large-map.webp"
+                 srcset="{{root}}assets/screenshots/pixel-fortress-large-map-960.webp 960w, {{root}}assets/screenshots/pixel-fortress-large-map.webp 1920w"
+                 sizes="(max-width: 1400px) calc(100vw - 4rem), 1336px"
                  alt="{{preview.alt2}}"
                  width="1920"
                  height="1080"
@@ -171,7 +194,9 @@
         </div>
         <div class="preview-item">
           <picture class="preview-screenshot">
-            <img src="{{root}}assets/screenshots/InGame_Screenshot_03_lots-of-units-going-battle.png"
+            <img src="{{root}}assets/screenshots/pixel-fortress-automated-battle.webp"
+                 srcset="{{root}}assets/screenshots/pixel-fortress-automated-battle-960.webp 960w, {{root}}assets/screenshots/pixel-fortress-automated-battle.webp 1920w"
+                 sizes="(max-width: 1400px) calc(100vw - 4rem), 1336px"
                  alt="{{preview.alt3}}"
                  width="1920"
                  height="1080"
@@ -394,43 +419,39 @@
     <div class="container">
       <h2>{{faq.heading}}</h2>
       <div class="faq-list">
-        <div class="faq-item">
-          <button class="faq-question">{{faq.q1}}</button>
-          <div class="faq-answer">
-            <p>{{faq.a1}}</p>
-          </div>
-        </div>
-
-        <div class="faq-item">
-          <button class="faq-question">{{faq.q2}}</button>
-          <div class="faq-answer">
-            <p>{{faq.a2}}</p>
-          </div>
-        </div>
-
-        <div class="faq-item">
-          <button class="faq-question">{{faq.q3}}</button>
-          <div class="faq-answer">
-            <p>{{faq.a3}}</p>
-          </div>
-        </div>
-
-        <div class="faq-item">
-          <button class="faq-question">{{faq.q4}}</button>
-          <div class="faq-answer">
-            <p>{{faq.a4}}</p>
-          </div>
-        </div>
-
-        <div class="faq-item">
-          <button class="faq-question">{{faq.q5}}</button>
-          <div class="faq-answer">
-            <p>{{faq.a5}}</p>
-          </div>
-        </div>
+        <details class="faq-item" name="faq">
+          <summary class="faq-question"><h3>{{faq.q1}}</h3></summary>
+          <p class="faq-answer">{{faq.a1}}</p>
+        </details>
+        <details class="faq-item" name="faq">
+          <summary class="faq-question"><h3>{{faq.q2}}</h3></summary>
+          <p class="faq-answer">{{faq.a2}}</p>
+        </details>
+        <details class="faq-item" name="faq">
+          <summary class="faq-question"><h3>{{faq.q3}}</h3></summary>
+          <p class="faq-answer">{{faq.a3}}</p>
+        </details>
+        <details class="faq-item" name="faq">
+          <summary class="faq-question"><h3>{{faq.q4}}</h3></summary>
+          <p class="faq-answer">{{faq.a4}}</p>
+        </details>
+        <details class="faq-item" name="faq">
+          <summary class="faq-question"><h3>{{faq.q5}}</h3></summary>
+          <p class="faq-answer">{{faq.a5}}</p>
+        </details>
+        <details class="faq-item" name="faq">
+          <summary class="faq-question"><h3>{{faq.q6}}</h3></summary>
+          <p class="faq-answer">{{faq.a6}}</p>
+        </details>
+        <details class="faq-item" name="faq">
+          <summary class="faq-question"><h3>{{faq.q7}}</h3></summary>
+          <p class="faq-answer">{{faq.a7}}</p>
+        </details>
       </div>
     </div>
   </section>
+
+  </main>
 
   <!-- Footer -->
   <footer class="footer">
@@ -458,8 +479,8 @@
           <h4>{{footer.resources}}</h4>
           <ul>
             <li><a href="https://github.com/dorianbayart/pixel-fortress/blob/main/README.md" target="_blank">{{footer.documentation}}</a></li>
-            <li><a href="https://github.com/dorianbayart/pixel-fortress/blob/main/CONTRIBUTING.md" target="_blank">{{footer.contribute}}</a></li>
-            <li><a href="https://github.com/dorianbayart/pixel-fortress/blob/main/CREDITS.md" target="_blank">{{footer.credits}}</a></li>
+            <li><a href="https://github.com/dorianbayart/pixel-fortress#contributing" target="_blank">{{footer.contribute}}</a></li>
+            <li><a href="https://github.com/dorianbayart/pixel-fortress#credits" target="_blank">{{footer.credits}}</a></li>
             <li><a href="https://github.com/dorianbayart/pixel-fortress/issues" target="_blank">{{footer.reportBug}}</a></li>
           </ul>
         </div>
@@ -467,7 +488,6 @@
         <div class="footer-section">
           <h4>{{footer.community}}</h4>
           <ul>
-            <li><a href="https://github.com/dorianbayart/pixel-fortress/discussions" target="_blank">{{footer.discussions}}</a></li>
             <li><a href="https://github.com/dorianbayart" target="_blank">{{footer.developer}}</a></li>
             <li><a href="https://ko-fi.com/0xdba" target="_blank" rel="noopener noreferrer">{{footer.kofiSupport}}</a></li>
           </ul>

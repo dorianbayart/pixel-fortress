@@ -21,7 +21,7 @@ The project can run:
 - **Deploy workflow & stable vs. unstable:** The `deploy.yml` CI workflow deploys to two locations on the `gh-pages` branch:
   - **`/unstable/`** — always updated on every push to `main` (reflects the current state of the repo regardless of version).
   - **`/` (root, stable)** — only updated when `package.json` version has **no pre-release suffix** (e.g. `0.0.4`, not `0.0.5-unstable`). Game files (`play.html`, `js/`, `assets/`, `css/game-*.css`, etc.) at root are intentionally frozen at the last stable release.
-  - **Landing/static pages** (`index.html`, translated pages, `release-notes.html`, `sitemap.xml`, `css/landing.css`, `css/release-notes.css`) are deployed to root on **every** push, so they always stay current even between stable releases.
+  - **Landing/static pages** (`index.html`, translated pages, `release-notes.html`, `sitemap.xml`, `css/landing.css`, `css/release-notes.css`, `js/landing.js`, `js/release-notes.js`, `assets/screenshots/`) are deployed to root on **every** push, so they always stay current even between stable releases.
   - **Consequence:** changes to landing page templates, locale files, or release notes are immediately visible on the live site after any push. Changes to game code only reach the stable root when a version without a `-` suffix is released.
 - **Releasing a stable version:** pushing a version without suffix updates the stable site, builds the Electron apps and publishes the GitHub release.
   1. Fill the `{{version}}` section of `RELEASE_NOTES.md`; set the new number in `package.json`, `index.template.html` (footer) and `sw.js` (`CACHE_NAME`); rebuild the landing and release notes pages; run the tests (the deployment does not wait for them).

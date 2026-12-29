@@ -9,7 +9,7 @@ const GITHUB_REPO = 'dorianbayart/pixel-fortress'
 // ============================================
 function initHeroParticles() {
   const hero = document.querySelector('.rn-hero')
-  if (!hero || window.innerWidth <= 768) return
+  if (!hero || window.innerWidth <= 768 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
 
   const container = document.createElement('div')
   container.style.cssText = 'position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;overflow:hidden;z-index:0;'
@@ -124,32 +124,6 @@ function initGithubReleases() {
 }
 
 // ============================================
-// Scroll Reveal for version blocks
-// ============================================
-function initScrollReveal() {
-  const blocks = document.querySelectorAll('.rn-version')
-
-  const reveal = () => {
-    const windowHeight = window.innerHeight
-    blocks.forEach(el => {
-      if (el.getBoundingClientRect().top < windowHeight - 80) {
-        el.style.opacity = '1'
-        el.style.transform = 'translateY(0)'
-      }
-    })
-  }
-
-  blocks.forEach(el => {
-    el.style.opacity = '0'
-    el.style.transform = 'translateY(24px)'
-    el.style.transition = 'opacity 0.5s ease, transform 0.5s ease'
-  })
-
-  window.addEventListener('scroll', reveal, { passive: true })
-  reveal() // Run immediately for content already in view
-}
-
-// ============================================
 // Localised Home link
 // Reads the language saved by landing.js and rewrites the Home
 // navbar link to the matching locale sub-path.
@@ -182,7 +156,6 @@ function initLocalisedHomeLink() {
 function init() {
   initHeroParticles()
   initLatestAnchor()
-  initScrollReveal()
   initGithubReleases()
   initLocalisedHomeLink()
 }
