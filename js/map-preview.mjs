@@ -98,8 +98,11 @@ function renderMapPreview(canvas, terrain, mapSize, maxSize = 256) {
   }
 }
 
+/** Custom maps already loaded, by ID */
+const customMaps = new Map()
+
 /**
- * Render preview for a custom map by loading its data
+ * Render preview for a custom map by loading its data (only once, unless it fails)
  * @param {HTMLCanvasElement} canvas - Canvas element to render to
  * @param {string} mapId - Custom map ID
  * @param {number} maxSize - Maximum canvas size in pixels
@@ -107,11 +110,12 @@ function renderMapPreview(canvas, terrain, mapSize, maxSize = 256) {
  */
 async function renderCustomMapPreview(canvas, mapId, maxSize = 256) {
   try {
-    const mapData = await loadCustomMap(mapId)
+    const mapData = customMaps.get(mapId) ?? await loadCustomMap(mapId)
     if (!mapData) {
       console.error('Failed to load custom map for preview:', mapId)
       return false
     }
+    customMaps.set(mapId, mapData)
 
     renderMapPreview(canvas, mapData.terrain, mapData.mapSize, maxSize)
     return true

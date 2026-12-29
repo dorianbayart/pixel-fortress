@@ -377,15 +377,30 @@ const highlightSelectedMap = () => {
   })
 }
 
+/** Draw the previews of the list. The ones that fail (connection lost...) try again while the window is open */
+const drawMapPreviews = (maps) => {
+  clearTimeout(previewsRetry)
+  predefinedMapsList.querySelectorAll('.map-preview-canvas').forEach(async (canvas, index) => {
+    const { id, seed, size, type } = maps[index]
+    if (type === 'seed') return renderSeedPreview(canvas, seed, size, 80)
+
+    if (await renderCustomMapPreview(canvas, id, 80)) return // Drawn once its file is loaded
+    clearTimeout(previewsRetry)
+    previewsRetry = setTimeout(() => {
+      if (skirmishSetupSection.classList.contains('show')) drawMapPreviews(maps)
+    }, 2000)
+  })
+}
+
+let previewsRetry = null
 let isMapsListReady = false
 
-// Function to render the predefined maps list, only once
+// Function to render the predefined maps list: only once, except the previews
 const renderPredefinedMapsList = async () => {
-  if (isMapsListReady) return
-  isMapsListReady = true
-
   try {
     const maps = await getPredefinedMaps()
+    if (isMapsListReady) return drawMapPreviews(maps) // The browser may have lost the pictures
+    isMapsListReady = true
 
     if (!maps || maps.length === 0) {
       predefinedMapsList.innerHTML = '<p class="maps-list-empty">No predefined maps available</p>'
@@ -439,12 +454,7 @@ const renderPredefinedMapsList = async () => {
     })
     highlightSelectedMap()
 
-    // Draw the previews
-    predefinedMapsList.querySelectorAll('.map-preview-canvas').forEach((canvas, index) => {
-      const { id, seed, size, type } = maps[index]
-      if (type === 'seed') renderSeedPreview(canvas, seed, size, 80)
-      else renderCustomMapPreview(canvas, id, 80) // Drawn once its file is loaded
-    })
+    drawMapPreviews(maps)
   } catch (error) {
     console.error('Error rendering predefined maps:', error)
     predefinedMapsList.innerHTML = '<p class="maps-list-error">Error loading maps</p>'
