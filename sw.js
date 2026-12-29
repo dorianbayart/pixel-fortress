@@ -1,14 +1,16 @@
 'use strict'
 
+const CACHE_PREFIX = 'PixelFortress_Cache_'
 const CACHE_NAME = 'PixelFortress_Cache_0.0.5'
 
+// All of them must exist, and only once: otherwise nothing is installed (see tests/sw.test.mjs)
 const CACHED_URLS = [
-  '',
+  './',
   'index.html',
   'play.html',
   'manifest.json',
   'sw.js',
-  'favicon.ico',
+  'favicon.png',
 
   // Styles
   'css/game-ui.css',
@@ -19,8 +21,10 @@ const CACHED_URLS = [
 
   // JavaScript modules
   'js/actions.mjs',
+  'js/analytics.mjs',
   'js/audio.mjs',
   'js/building.mjs',
+  'js/campaign.mjs',
   'js/constants.mjs',
   'js/dimensions.mjs',
   'js/effects.mjs',
@@ -39,11 +43,14 @@ const CACHED_URLS = [
   'js/menu.mjs',
   'js/minimap.mjs',
   'js/mouse.mjs',
+  'js/narrative.mjs',
+  'js/objectives.mjs',
   'js/objectivesPanel.mjs',
   'js/particles.mjs',
   'js/pathfinding.mjs',
   'js/playerColorFilter.mjs',
   'js/players.mjs',
+  'js/playerStats.mjs',
   'js/projectile.mjs',
   'js/renderer.mjs',
   'js/simulation.mjs',
@@ -72,6 +79,13 @@ const CACHED_URLS = [
 
   // Map data
   'maps/seeds.json',
+  'maps/custom_4698963.json',
+  'maps/campaigns/01_tutorial.json',
+  'maps/campaigns/02_tutorial.json',
+
+  // Campaigns
+  'campaigns/manifest.json',
+  'campaigns/01_tutorial.json',
 
   // Assets - General
   'assets/logo.png',
@@ -111,16 +125,22 @@ const CACHED_URLS = [
   'assets/buildings/axe.png',
   'assets/buildings/balance.png',
   'assets/buildings/bow-and-arrow.png',
+  'assets/buildings/busts-in-silhouette.png',
+  'assets/buildings/coin.png',
   'assets/buildings/crossed-swords.png',
   'assets/buildings/cristal-ball.png',
+  'assets/buildings/droplet.png',
   'assets/buildings/fleur-de-lis.png',
   'assets/buildings/gold-mine.png',
+  'assets/buildings/gold-ore.png',
   'assets/buildings/pick.png',
+  'assets/buildings/rock.png',
   'assets/buildings/shield.png',
   'assets/buildings/tent.png',
   'assets/buildings/tower.png',
   'assets/buildings/tower-2.png',
   'assets/buildings/well-1.png',
+  'assets/buildings/wood.png',
 
   // Assets - Unit sprites
   'assets/units/Archer-Green.png',
@@ -160,6 +180,7 @@ const CACHED_URLS = [
   'assets/ui/menu-fog-bottom.png',
   'assets/ui/menu-fog-side.png',
   'assets/ui/menu-scene.webp',
+  'assets/ui/upgrade.png',
 
   // Assets - Sounds
   'assets/sounds/button_fx_mid_002_01_cc0_avr.wav',
@@ -202,12 +223,12 @@ self.addEventListener('fetch', event => {
     )
 })
 
-// Clean up caches other than current
+// Clean up the caches of the other versions (other projects of the same site have their own)
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const cacheNames = await caches.keys()
     await Promise.all(cacheNames
-      .filter((cacheName) => cacheName !== CACHE_NAME)
+      .filter((cacheName) => cacheName.startsWith(CACHE_PREFIX) && cacheName !== CACHE_NAME)
       .map(cacheName => caches.delete(cacheName))
     )
   })())

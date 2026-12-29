@@ -18,6 +18,7 @@
 
 'use strict'
 
+import CONSTANTS from 'constants'
 import { handleWindowResize, initializeGame } from 'init'
 import { setupViewportHandling } from 'viewport'
 import { initAnalytics } from 'analytics'
@@ -38,6 +39,7 @@ if (window.visualViewport) {
 setupViewportHandling()
 
 // Register service worker for PWA support
-if ('serviceWorker' in navigator) {
+// Not in dev mode: a modified file would only be used at the second reload
+if ('serviceWorker' in navigator && !CONSTANTS.DEV_MODE.isEnabled()) {
   navigator.serviceWorker.register('sw.js')
 }

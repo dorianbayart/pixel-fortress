@@ -11,6 +11,9 @@
 ### Gameplay
 - **Work in progress**: Balancing games against 2 or 3 AIs
 
+### Bug Fixes
+- The game can really be played offline once it has been opened or installed
+
 ---
 
 ## Version 0.0.5
