@@ -76,6 +76,7 @@ When making changes, refer to these core files to understand the game's architec
 ### Campaign
 - **`js/campaign.mjs`**: Runs a level from `campaigns/*.json`: phases, restrictions, timed AI script.
 - **`js/objectives.mjs`**: Goals of the current phase. **`js/objectivesPanel.mjs`**: Displays them, and the phase banner. **`js/narrative.mjs`**: Story text box.
+- **`js/options.mjs`**: Keeps the options from one visit to the next: add every new option to its list.
 - **`js/playerStats.mjs`**: Stats of the current game (goal evaluation, summary at the end) and persisted game stats.
 
 ### Entities

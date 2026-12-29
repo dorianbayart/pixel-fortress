@@ -934,6 +934,7 @@ function openOptionsModal() {
   const optionsSection = document.getElementById('optionsSection')
   const debugToggle = document.getElementById('debugToggle')
   const healthBarsToggle = document.getElementById('healthBarsToggle')
+  const extraParticlesToggle = document.getElementById('extraParticlesToggle')
   const fullscreenToggle = document.getElementById('fullscreenToggle')
   const antialiasingToggle = document.getElementById('antialiasingToggle')
   const antialiasingStatus = document.getElementById('antialiasingStatus')
@@ -945,6 +946,7 @@ function openOptionsModal() {
   // Set current values based on game settings
   debugToggle.checked = gameState.settings?.debugMode === true
   healthBarsToggle.checked = gameState.settings?.showHealthBars === true
+  extraParticlesToggle.checked = gameState.settings?.extraParticles ?? true
   fullscreenToggle.checked = gameState.settings?.fullscreen ?? false
   antialiasingToggle.checked = gameState.settings?.antialiasing ?? false
   fpsCapSelect.value = gameState.settings?.fpsCap ?? 0

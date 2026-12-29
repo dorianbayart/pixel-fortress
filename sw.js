@@ -49,6 +49,7 @@ const CACHED_URLS = [
   'js/narrative.mjs',
   'js/objectives.mjs',
   'js/objectivesPanel.mjs',
+  'js/options.mjs',
   'js/particles.mjs',
   'js/pathfinding.mjs',
   'js/playerColorFilter.mjs',
