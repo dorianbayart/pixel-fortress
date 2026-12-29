@@ -159,7 +159,7 @@ async function loadGameStats() {
   try {
     let data = null
     if (window.electronAPI?.loadSettings) {
-      data = await window.electronAPI.loadSettings('gameStats')
+      data = (await window.electronAPI.loadSettings()).gameStats
     } else {
       const raw = localStorage.getItem(STORAGE_KEY)
       if (raw) data = JSON.parse(raw)
@@ -176,7 +176,7 @@ function saveGameStats() {
   try {
     const data = { ...gameStats }
     if (window.electronAPI?.saveSettings) {
-      window.electronAPI.saveSettings('gameStats', data)
+      window.electronAPI.saveSettings({ gameStats: data })
     } else {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
     }
