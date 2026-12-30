@@ -523,7 +523,7 @@ class Building {
 
     // Update production settings
     const cooldownMap = {
-      BARRACKS: 12000, ARCHERY: 16000, ARCANA: 20000, ARMORY: 20000, CITADEL: 30000
+      BARRACKS: 12000, ARCHERY: 16000, ARCANA: 20000, ARMORY: 20000, CITADEL: 25000
     }
     this.productionCooldown = cooldownMap[targetTypeName] || 15000
     this.productionTimer = 0
@@ -1539,7 +1539,7 @@ class Citadel extends CombatBuilding {
     this.life = 250
     this.maxLife = 250
     applyGameModeModifiers(this)
-    this.productionCooldown = 30000 // 30 seconds to train an elite warrior
+    this.productionCooldown = 25000 // 25 seconds to train an elite warrior
   }
 
   /**

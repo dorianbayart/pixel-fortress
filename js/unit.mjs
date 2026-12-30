@@ -1804,6 +1804,6 @@ class EliteWarrior extends MeleeUnit {
     applyGameModeModifiers(this)
     this.attack = 12
     this.speed = 0.85
-    this.damageFactors = { fireball: 1 / 3 }
+    this.damageFactors = { fireball: 1 / 4 }
   }
 }
