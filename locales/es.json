@@ -147,6 +147,7 @@
       "Mage": { "one": "mago", "other": "magos" },
       "HeavyInfantry": { "one": "infante pesado", "other": "infantes pesados" },
       "EliteWarrior": { "one": "guerrero de élite", "other": "guerreros de élite" },
+      "Knight": { "one": "caballero", "other": "caballeros" },
       "PeonSoldier": { "one": "peón armado", "other": "peones armados" }
     },
     "opponents": "Adversarios",
@@ -295,6 +296,7 @@
     "errorExportingMap": "Error al exportar el mapa",
     "specializedInto": "¡Especializado en {name}!",
     "cannotAffordSpec": "No puedes permitirte la especialización (Necesitas {costs})",
+    "needsFreeTile": "Necesita una casilla libre a la derecha o a la izquierda",
     "noMoreUpgrades": "No hay más mejoras disponibles.",
     "upgradedToLevel": "¡{name} mejorado al Nivel {level}!",
     "cannotAffordUpgrade": "No puedes permitirte la mejora (Necesitas {costs})",
@@ -324,7 +326,9 @@
     "archers": "arqueros",
     "mages": "magos",
     "heavyInfantry": "inf. pesada",
-    "eliteWarriors": "élites"
+    "eliteWarriors": "élites",
+    "knights": "caballeros",
+    "workers": "trabajadores"
   },
   "buildings": {
     "tent": {
@@ -376,6 +380,11 @@
       "name": "Ciudadela",
       "description": "Entrena guerreros de élite",
       "details": "Entrena unidades de combate de élite."
+    },
+    "stable": {
+      "name": "Establo",
+      "description": "Entrena caballeros, en dos casillas",
+      "details": "El caballero es rápido y ataca primero a los trabajadores. El establo ocupa la casilla libre a su derecha o a su izquierda."
     },
     "market": {
       "name": "Mercado",

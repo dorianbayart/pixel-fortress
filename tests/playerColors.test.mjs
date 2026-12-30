@@ -127,6 +127,13 @@ test('Each mask has the size of its image', () => {
   const units = Object.values(JSON.parse(readFileSync(new URL('assets/unitsSpritesDescription.json', root), 'utf8')))
   const images = [['assets/punyworld-overworld-tileset.png', 'assets/punyworld-overworld-tileset-Mask.png'], ...units.filter(unit => unit.mask).map(unit => [unit.relativeToRoot, unit.mask])]
   images.forEach(([image, mask]) => assertEqual(sizeOf(mask), sizeOf(image), `${mask}:`))
+
+  // Every frame is inside its image, even those of the riders, who are taller
+  for (const { relativeToRoot, height = 32, static: still, walk, attack, death, flee } of units) {
+    const [imageWidth, imageHeight] = sizeOf(relativeToRoot).split('x').map(Number)
+    const frames = [still, walk, attack, death, flee].filter(Boolean).flatMap(Object.values).flatMap(Object.values)
+    assertEqual(frames.every(({ x, y }) => (x + 1) * 32 <= imageWidth && (y + 1) * height <= imageHeight), true, `Frames of ${relativeToRoot}:`)
+  }
 })
 
 test('An image in shades of grey keeps its lightness', () => {

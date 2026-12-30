@@ -10,6 +10,7 @@
 
 - **University**: A new building that improves your whole side, in three levels: faster workers, sharper blades, stronger arrows and fireballs, sturdier buildings
 - **Fireblast**: A fourth kind of tower, which fires fireballs: strong against heavy infantry, weak against elite warriors
+- **Knights**: Turn a Barracks into a Stable to train these fast riders, who go for the enemy workers first — the AI trains them too
 - **Chests in the fog**: Explore the map to find them — the first unit to reach one takes what is inside
 
 ### Gameplay

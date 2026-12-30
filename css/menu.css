@@ -528,7 +528,7 @@ body.playing-mode #canvas {
 /* Twice the size of the image, so that its pixels stay sharp */
 .pause-list canvas {
   width: 32px;
-  height: 40px;
+  height: auto; /* A rider is taller */
   image-rendering: pixelated;
 }
 

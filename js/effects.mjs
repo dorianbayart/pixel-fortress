@@ -143,9 +143,11 @@ function initEffects() {
   on('building-destroyed', ({ building }) => {
     emitOn(building, ParticleEffect.BUILDING_COLLAPSE, 2500)
     const SPRITE_SIZE = getTileSize()
-    const place = { x: (building.x + 0.5) * SPRITE_SIZE, y: (building.y + 0.6) * SPRITE_SIZE }
-    addMark(MarkType.BURN, place)
-    addMark(MarkType.RUBBLE, place)
+    for (const { x, y } of [building, building.extraTile].filter(Boolean)) {
+      const place = { x: (x + 0.5) * SPRITE_SIZE, y: (y + 0.6) * SPRITE_SIZE }
+      addMark(MarkType.BURN, place)
+      addMark(MarkType.RUBBLE, place)
+    }
     playSoundOn(building, 'collapse')
   })
 }

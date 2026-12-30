@@ -147,6 +147,7 @@
       "Mage": { "one": "mage", "other": "mages" },
       "HeavyInfantry": { "one": "heavy infantryman", "other": "heavy infantrymen" },
       "EliteWarrior": { "one": "elite warrior", "other": "elite warriors" },
+      "Knight": { "one": "knight", "other": "knights" },
       "PeonSoldier": { "one": "armed peon", "other": "armed peons" }
     },
     "opponents": "Opponents",
@@ -295,6 +296,7 @@
     "errorExportingMap": "Error exporting map",
     "specializedInto": "Specialized into {name}!",
     "cannotAffordSpec": "Cannot afford specialization (Needs {costs})",
+    "needsFreeTile": "Needs a free tile on its right or left",
     "noMoreUpgrades": "No more upgrades available.",
     "upgradedToLevel": "{name} upgraded to Level {level}!",
     "cannotAffordUpgrade": "Cannot afford upgrade (Needs {costs})",
@@ -324,7 +326,9 @@
     "archers": "archers",
     "mages": "mages",
     "heavyInfantry": "heavy infantry",
-    "eliteWarriors": "elites"
+    "eliteWarriors": "elites",
+    "knights": "knights",
+    "workers": "workers"
   },
   "buildings": {
     "tent": {
@@ -376,6 +380,11 @@
       "name": "Citadel",
       "description": "Trains elite warriors",
       "details": "Trains elite combat units."
+    },
+    "stable": {
+      "name": "Stable",
+      "description": "Trains knights, on two tiles",
+      "details": "The knight is fast, and goes for the workers first. The Stable takes the free tile on its right, or on its left."
     },
     "market": {
       "name": "Market",

@@ -70,7 +70,7 @@ Add an entry for the new unit. The key is the `spriteName` you will assign in th
 
 - `x` = column index in the sprite sheet (0-based, left to right)
 - `y` = direction row (0=S, 1=SE, 2=E, 3=NE, 4=N, 5=NW, 6=W, 7=SW)
-- Each frame is `UNIT_SPRITE_SIZE × UNIT_SPRITE_SIZE` pixels (32×32 by default)
+- Each frame is `UNIT_SPRITE_SIZE × UNIT_SPRITE_SIZE` pixels (32×32 by default). A higher unit, like the knight, gives the `"height"` of its frames: its feet stay at the same distance from the bottom
 
 ### Animation sections
 
@@ -79,6 +79,10 @@ Add an entry for the new unit. The key is the `spriteName` you will assign in th
 | `static` | `_0`, `_1` | Idle/standing animation (2 frames) |
 | `walk` | `_0`–`_3` | Walking animation (4 frames) |
 | `attack` | `_0`–`_3` | Attack animation (4 frames) |
+| `death` | `_0`–`_3` | A white shape, also shown when the unit is hit, then its fall. Required |
+| `flee` | `_0`–`_3` | Only for a rider: its horse alone, which runs away once its rider is dead |
+
+`"walkFrameDuration"` (ms) makes a fast unit move its legs faster.
 
 The sprite sheet columns for each section depend on the source artwork. Inspect the actual PNG to map columns to frame indices. The `"archer"` entry uses attack frames at columns 8–11 because the bow-draw animation sits there in the Archer spritesheet.
 
@@ -173,7 +177,7 @@ MY_BUILDING: {
 },
 ```
 
-`sprite_coords` references the overworld tileset (`punyworld-overworld-tileset.png`). `x` is the column, `y` is the row of the tile to render in-world. Rows 40 and 41 hold the images made for the game. An image taller than 16 pixels also needs its `height`: `y` is then its bottom row, and it goes over the tile behind. `cyan` and `red` can point to different tiles if different colors are available; otherwise they can be the same.
+`sprite_coords` references the overworld tileset (`punyworld-overworld-tileset.png`). `x` is the column, `y` is the row of the tile to render in-world. Rows 40 and 41 hold the images made for the game. An image taller than 16 pixels also needs its `height`: `y` is then its bottom row, and it goes over the tile behind. A building on two tiles needs a `width` of 32, `isWide: true` in its type, and `mirrored`: the same image reversed, for when it takes the tile on its left (see the Stable). `cyan` and `red` can point to different tiles if different colors are available; otherwise they can be the same.
 
 ### 4b. Let a Tent or a Barracks become this building
 

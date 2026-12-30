@@ -92,6 +92,7 @@ The game cannot load a map without `terrain`, `mapSize` and `startingPositions`.
   - `type` (string): the `key` of the building in `Building.TYPES` (`"lumberjack"`, `"quarry"`, `"sniperTower"`...)
   - `owner` (string): as `player` in the starting positions. Without this player in the game, the building is left out
   - `x`, `y` (numbers): its tile. A building outside the map or on another one is ignored
+  - A Stable (`"stable"`) takes two tiles: its own, and the free one on its right, or else on its left. It is placed after the other buildings, and ignored without such a tile (`GRASS` or `SAND`)
   - They are free, and do not make the next ones more expensive
   - The game does not check the ground: put a Quarry on `ROCK`, a Gold Mine on `GOLD`, a Well next to `WATER`
 

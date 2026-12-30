@@ -96,7 +96,7 @@ When making changes, refer to these core files to understand the game's architec
 - **`js/terrainSprites.mjs`**, **`js/unitSprites.mjs`**: Sprite of each tile, unit and building.
 - **`js/terrainBitmaps.mjs`**: Terrain pre-rendered as one image, plus the chunks of the map with water for the other frames of its animation. **`js/fogBitmaps.mjs`**: Fog as an image of one pixel per tile, stretched over the map.
 - **`js/fogOfWar.mjs`**: Draws the fog of war.
-- **`js/remains.mjs`**: Dead units: they fall, then a sword marks the place for a few seconds.
+- **`js/remains.mjs`**: Dead units: they fall, then a sword marks the place for a few seconds. The horse of a knight runs away.
 - **`js/daylight.mjs`**: Light of each hour of the day (10 minutes of game time per day). **`js/lighting.mjs`**: Applies it, with the shadows of the clouds and what gives light: fires, fireballs, windows at night.
 - **`js/shadows.mjs`**: Shadows of the units, buildings and trees: `addShadow()` once per sprite, then they follow it.
 - **`js/viewPicture.mjs`**: A picture of the view drawn at each frame, for the light and the shadows. What follows a unit must be on the pixels of the screen, never rounded to those of the game: it would shake when the unit walks.
@@ -137,6 +137,10 @@ When making changes, refer to these core files to understand the game's architec
 - The simulation (`game`, `actions`, `campaign` and all they import) displays nothing and plays no sound. It must never import a display module: `tests/separation.test.mjs` checks it, and lists the modules of the simulation.
 - To show something new, the simulation only gives facts: plain data on units and buildings (`animation`, `directionX`, `kind`...), or an event (`gameState.events.emit('unit-died', { unit })`). The display listens to it (`effects.mjs` for particles and sounds, `ui.mjs` for messages, `objectivesPanel.mjs` for the campaign) or reads the state after each tick.
 - The interface never changes the game directly: it calls `requestAction()` with plain data (`build`, `upgrade`, `specialize`, `branch`, `sell`, `buy`, `research`; the building is identified by its tile, the player by its `id`, the human player by default).
+
+### Buildings on two tiles
+- A building whose type `isWide` (the Stable) takes a second tile, `extraTile`, on its right or else on its left. Its `x` and `y` never change, and both tiles of the map give it as their `building`.
+- To know whether a player sees a building, use `isBuildingVisible()`. To draw it, start from `getBuildingLeft()`.
 
 ### Players
 - What a University has found applies through `player.getBonus(topic)`, and damage through `takeDamage()` of the unit or building: never take life away directly.

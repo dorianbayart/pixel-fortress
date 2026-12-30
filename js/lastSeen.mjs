@@ -36,10 +36,10 @@ import { getGameTime } from 'simulation'
 import { ShadowKind, addShadow } from 'shadows'
 import gameState from 'state'
 import { showDepletedTree } from 'terrainSprites'
-import { getBuildingSprite, getLevelSprite } from 'unitSprites'
-import { isPositionVisible } from 'visibility'
+import { getBuildingLeft, getBuildingSprite, getLevelSprite } from 'unitSprites'
+import { isBuildingVisible, isPositionVisible } from 'visibility'
 
-const seenBuildings = new Map() // Enemy building → { texture, levelTexture, sprite }, as the player last saw it
+const seenBuildings = new Map() // Enemy building → { x, y, extraTile, texture, levelTexture, sprite }, as the player last saw it
 const hiddenStumps = new Set() // { x, y } of the trees felled out of its sight
 let lastStumpCheck = 0
 
@@ -50,9 +50,9 @@ function clearLastSeen() {
   lastStumpCheck = 0
 }
 
-/** The enemy buildings the player remembers but does not see. They may be gone. */
+/** The tiles { x, y, extraTile } of the enemy buildings the player remembers but does not see. They may be gone. */
 function getHiddenBuildings() {
-  return [...seenBuildings.keys()].filter(({ x, y }) => !isPositionVisible(x, y))
+  return [...seenBuildings.values()].filter(seen => !isBuildingVisible(seen))
 }
 
 /** The tiles of the trees that the player does not know to be felled */
@@ -72,15 +72,14 @@ function drawLastSeen() {
 
   for (const ai of gameState.aiPlayers) {
     for (const building of ai.getBuildings()) {
-      if (isPositionVisible(building.x, building.y)) remember(building)
+      if (isBuildingVisible(building)) remember(building)
     }
   }
 
   for (const [building, seen] of seenBuildings) {
-    const { x, y } = building
-    const isVisible = isPositionVisible(x, y)
-    if (isVisible && gameState.map[x][y].building !== building) forget(building) // The player sees that it is gone
-    else if (!isVisible) drawInGrey(building, seen)
+    const isVisible = isBuildingVisible(seen)
+    if (isVisible && gameState.map[seen.x][seen.y].building !== building) forget(building) // The player sees that it is gone
+    else if (!isVisible) drawInGrey(seen)
     else if (seen.sprite) seen.sprite.visible = false // The building itself is drawn
   }
 
@@ -96,7 +95,8 @@ function drawLastSeen() {
 
 function remember(building) {
   if (!seenBuildings.has(building)) seenBuildings.set(building, { sprite: null })
-  Object.assign(seenBuildings.get(building), { texture: getBuildingSprite(building), levelTexture: getLevelSprite(building.level) })
+  const { x, y, extraTile } = building
+  Object.assign(seenBuildings.get(building), { x, y, extraTile, texture: getBuildingSprite(building), levelTexture: getLevelSprite(building.level) })
 }
 
 function forget(building) {
@@ -105,7 +105,7 @@ function forget(building) {
   seenBuildings.delete(building)
 }
 
-function drawInGrey({ x, y }, seen) {
+function drawInGrey(seen) {
   const SPRITE_SIZE = getTileSize()
 
   // The containers are replaced with the renderer
@@ -114,10 +114,10 @@ function drawInGrey({ x, y }, seen) {
     addShadow(seen.sprite, ShadowKind.BUILDING, seen.texture.height)
   }
 
-  const { sprite, texture, levelTexture } = seen
+  const { y, sprite, texture, levelTexture } = seen
   sprite.visible = true
   sprite.texture = getGreyTexture(texture)
-  sprite.position.set(x * SPRITE_SIZE, (y + 1) * SPRITE_SIZE - texture.height)
+  sprite.position.set(getBuildingLeft(seen) * SPRITE_SIZE, (y + 1) * SPRITE_SIZE - texture.height)
   sprite.zIndex = (y + 1) * SPRITE_SIZE
   drawLevel(sprite, levelTexture && getGreyTexture(levelTexture))
 }
