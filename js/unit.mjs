@@ -1,5 +1,5 @@
 export {
-  Archer, CombatUnit, EliteWarrior, GoldMiner, HeavyInfantry, LumberjackWorker, Mage, MeleeUnit, Peon, PeonSoldier, QuarryMiner, RangedUnit, Soldier, Unit, WaterCarrier, WorkerUnit, isFreeTile, isHarvestable
+  Archer, CombatUnit, EliteWarrior, GoldMiner, HeavyInfantry, LumberjackWorker, Mage, MeleeUnit, Peon, PeonSoldier, QuarryMiner, RangedUnit, Repairer, Soldier, Unit, WaterCarrier, WorkerUnit, isFreeTile, isHarvestable
 }
 
 'use strict'
@@ -64,7 +64,8 @@ Unit (base class)
 │   ├── Peon
 │   ├── OutdoorWorker (stands on its own tile to work)
 │   │   ├── LumberjackWorker (wood)
-│   │   └── WaterCarrier (water)
+│   │   ├── WaterCarrier (water)
+│   │   └── Repairer (repairs a building, then becomes a PeonSoldier)
 │   ├── QuarryMiner (stone)
 │   └── GoldMiner (gold)
 ├── CombatUnit (fighting capabilities)
@@ -435,7 +436,7 @@ class Unit {
     if(this.task === 'attack') {
       type = 'attack'
     }
-    if(this.task === 'gathering') {
+    if(this.task === 'gathering' || this.task === 'repairing') {
       type = 'lumberjack'
     }
     // Walk
@@ -532,6 +533,8 @@ class OutdoorWorker extends WorkerUnit {
     super(x, y, owner)
     this.workplace = null // { tile }: the tile where it stands to work, kept from the other workers
     this.spot = null // Where it stands on this tile, rarely in the middle (tiles)
+    this.assignedBuilding = null
+    this.isChoosingTile = false // Whether the paths to the tiles beside its building are being searched
   }
 
   /**
@@ -596,6 +599,31 @@ class OutdoorWorker extends WorkerUnit {
     const from = this.currentNode
     if (Math.abs(x - from.x) !== 1 || Math.abs(y - from.y) !== 1) return false
     return [[x, y], [from.x, y], [x, from.y]].every(([x, y]) => isFreeTile(gameState.map[x][y]))
+  }
+
+  /**
+   * Choose where to stand to work on its building: the tile beside it with the shortest way from here,
+   * if possible one that no other worker has. On the building itself only if there is no room around.
+   */
+  async chooseTile() {
+    if (this.isChoosingTile) return
+    this.isChoosingTile = true
+    const { x, y } = this.assignedBuilding
+    const beside = neighborsOf({ x, y }).filter(tile => isFreeTile(gameState.map[tile.x]?.[tile.y]))
+    const tiles = beside.length > 0 ? beside : [{ x, y }]
+    const paths = await Promise.all(tiles.map(tile => searchPath(this.currentNode.x, this.currentNode.y, tile.x, tile.y)))
+    this.isChoosingTile = false
+
+    const taken = this.owner.getUnits().map(unit => unit.workplace?.tile).filter(Boolean)
+    let lowestCost = Infinity
+    tiles.forEach((tile, index) => {
+      if (!paths[index]) return
+      const isTaken = taken.some(({ x, y }) => x === tile.x && y === tile.y)
+      const cost = paths[index].reduce((sum, { weight }) => sum + weight, isTaken ? SHARED_TILE_COST : 0)
+      if (cost >= lowestCost) return
+      lowestCost = cost
+      this.workplace = { tile }
+    })
   }
 
   /** Whether it can still stand on its tile: something may have been built there */
@@ -745,6 +773,51 @@ class LumberjackWorker extends OutdoorWorker {
   }
 }
 
+
+/**
+ * A peon that no building needs, sent to repair a damaged one. It works beside it, and only when it is
+ * no longer attacked. Once it has finished, or cannot go on, it is idle: its player makes it a soldier.
+ */
+class Repairer extends OutdoorWorker {
+  constructor(x, y, owner) {
+    super(x, y, owner)
+    this.spriteName = 'human-worker'
+    this.task = 'assigned' // Then 'repairing', 'waiting' while the building is attacked, and 'idle'
+  }
+
+  handleTasks(delay, time) {
+    if (this.task === 'idle') return
+    this.timeSinceLastTask = 0
+    const { life, maxLife } = this.assignedBuilding
+    if (life <= 0 || life >= maxLife) return this.stop()
+
+    if (this.workplace && !this.isWorkplaceFree()) this.workplace = null
+    if (this.workplace) {
+      this.goToWorkplace(this.assignedBuilding)
+    } else {
+      this.goal = null
+      this.task = 'assigned'
+      this.chooseTile()
+    }
+  }
+
+  async chooseTile() {
+    if (this.isChoosingTile) return
+    await super.chooseTile()
+    if (!this.workplace) this.stop() // No way to the building
+  }
+
+  goalReached(delay, time) {
+    this.face(this.assignedBuilding)
+    this.task = this.assignedBuilding.isUnderAttack ? 'waiting' : 'repairing'
+    if (this.task === 'repairing' && !this.assignedBuilding.repair(delay)) this.stop()
+  }
+
+  stop() {
+    this.task = 'idle'
+    this.goal = this.path = this.workplace = null
+  }
+}
 
 /**
  * Specialized worker for extracting stone from rock
@@ -935,7 +1008,6 @@ class WaterCarrier extends OutdoorWorker {
     this.task = 'collecting'
     this.timeSinceLastTask = 0
     this.waterSource = null
-    this.isChoosingTile = false // Whether the paths to the tiles beside the well are being searched
 
     // Apply game mode modifiers after setting rates
     applyGameModeModifiers(this)
@@ -993,31 +1065,6 @@ class WaterCarrier extends OutdoorWorker {
     }
   }
   
-  /**
-   * Choose where to stand for this trip: the tile beside the well with the shortest way from here,
-   * if possible one that no other worker has. On the well itself only if there is no room around.
-   */
-  async chooseTile() {
-    if (this.isChoosingTile) return
-    this.isChoosingTile = true
-    const { x, y } = this.assignedBuilding
-    const beside = neighborsOf({ x, y }).filter(tile => isFreeTile(gameState.map[tile.x]?.[tile.y]))
-    const tiles = beside.length > 0 ? beside : [{ x, y }]
-    const paths = await Promise.all(tiles.map(tile => searchPath(this.currentNode.x, this.currentNode.y, tile.x, tile.y)))
-    this.isChoosingTile = false
-
-    const taken = this.owner.getUnits().map(unit => unit.workplace?.tile).filter(Boolean)
-    let lowestCost = Infinity
-    tiles.forEach((tile, index) => {
-      if (!paths[index]) return
-      const isTaken = taken.some(({ x, y }) => x === tile.x && y === tile.y)
-      const cost = paths[index].reduce((sum, { weight }) => sum + weight, isTaken ? SHARED_TILE_COST : 0)
-      if (cost >= lowestCost) return
-      lowestCost = cost
-      this.workplace = { tile }
-    })
-  }
-
   // /**
   //  * Find a water source to collect from
   //  */

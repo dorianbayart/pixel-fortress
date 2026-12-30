@@ -6,7 +6,11 @@
 - **Online preview**: [play the next version in your browser](https://dorianbayart.github.io/pixel-fortress/unstable/play.html) — updated on every commit to `main`
 
 ### Gameplay
+- **Repairs**: A peon that no building needs repairs a damaged one once the fight is over, for a part of its price, then becomes a soldier — the AI repairs too
 - **Work in progress**: Balancing games against 2 or 3 AIs
+
+### Bug Fixes
+- A new Citadel has all its life
 
 ---
 

@@ -140,7 +140,7 @@ Combat buildings are **not built directly** from the build menu. They are obtain
 ```
 
 **Specialization rules:**
-- Specialization transforms the building in place. It keeps its current HP; its max HP becomes the higher of that value and the base HP of the new type.
+- Specialization transforms the building in place. Its max HP becomes the higher of its current max HP and the base HP of the new type, and its HP rise as much: an intact building stays intact, a wounded one only misses what it had lost.
 - Costs for specialization use the target building's resource cost (to be balanced post-implementation).
 - Barracks can be further specialized into Armory or Citadel (both are dead-ends: upgrade only).
 - Archery, Arcana, Armory, and Citadel can only be upgraded, not specialized further.
@@ -153,7 +153,7 @@ Trains Soldiers. Obtained by specializing a non-initial Tent.
 
 | Stat | Value |
 |------|-------|
-| Base HP | 50 (keeps the Tent's current HP) |
+| Base HP | 50 (or the max HP of the Tent if higher) |
 | Specialization Cost | 15 Wood, 10 Water, 5 Gold *(placeholder — to be balanced)* |
 | Produces | Soldier (every 12s) |
 | Upgrade | +50 HP, −10% production time |
@@ -166,7 +166,7 @@ Trains Archers. Obtained by specializing a non-initial Tent.
 
 | Stat | Value |
 |------|-------|
-| Base HP | 100 (keeps the Tent's current HP) |
+| Base HP | 100 (or the max HP of the Tent if higher) |
 | Specialization Cost | 20 Wood, 10 Stone, 15 Water, 10 Gold *(placeholder)* |
 | Produces | Archer (every 16s) |
 | Upgrade | +50 HP, −10% production time |
@@ -178,7 +178,7 @@ Trains Mages. Obtained by specializing a non-initial Tent.
 
 | Stat | Value |
 |------|-------|
-| Base HP | 120 (keeps the Tent's current HP) |
+| Base HP | 120 (or the max HP of the Tent if higher) |
 | Specialization Cost | 20 Wood, 15 Stone, 10 Water, 25 Gold *(placeholder)* |
 | Produces | Mage (every 20s) |
 | Upgrade | +50 HP, −10% production time |
@@ -190,7 +190,7 @@ Trains Heavy Infantry. Obtained by specializing a Barracks.
 
 | Stat | Value |
 |------|-------|
-| Base HP | 150 (keeps the Barracks's current HP) |
+| Base HP | 150 (or the max HP of the Barracks if higher) |
 | Specialization Cost | 25 Wood, 20 Water, 10 Money, 20 Gold *(placeholder)* |
 | Produces | Heavy Infantry (every 20s) |
 | Upgrade | +75 HP, −10% production time |
@@ -202,7 +202,7 @@ Trains Elite Warriors. Obtained by specializing a Barracks.
 
 | Stat | Value |
 |------|-------|
-| Base HP | 250 (keeps the Barracks's current HP) |
+| Base HP | 250 (or the max HP of the Barracks if higher) |
 | Specialization Cost | 40 Wood, 40 Water, 20 Money, 50 Gold *(placeholder)* |
 | Produces | Elite Warrior (every 25s) |
 | Upgrade | +100 HP, −10% production time |
@@ -296,8 +296,17 @@ All workers share the same base stats. Their specialist role determines what the
 | QuarryMiner | Stone miner | Stone | Quarry (instant conversion) |
 | WaterCarrier | Water collector | Water | Well (instant conversion) |
 | GoldMiner | Gold miner | Gold | Gold Mine (instant conversion) |
+| Repairer | Repairs a damaged building, then becomes a PeonSoldier | Nothing | Any Peon no building needs, if there is something to repair |
 
 > Worker buildings convert an existing Peon into a specialist almost instantly (1s production cooldown).
+
+**Repairs** (`REPAIRS` in `js/constants.mjs`), the same for the player and the AIs:
+- A Peon that no building calls repairs the most damaged building, from beside it. One Repairer per building.
+- Only a building not hit for 10 seconds. If it is hit again, the Repairer waits.
+- Speed: 1% of the max HP per second.
+- Price: half of the cost of the building (gold and money included, without the increase due to the number built) for 100% of its HP, in proportion for less. It is paid little by little.
+- If a resource is missing, the repair is partial: the Repairer stops there, and what is already repaired is kept. The next Peon goes on as soon as the player has this resource again; nobody goes there for nothing in the meantime.
+- Once it has finished, cannot go on or has no way to the building, the Repairer becomes a PeonSoldier.
 
 ---
 
@@ -312,7 +321,7 @@ A Peon pressed into combat service. Weakest fighter.
 | Attack | 1 (melee) |
 | Attack Range | 0.75 tiles |
 | Speed | 1 tile/s |
-| Produced by | Any Peon no building needs (idle for more than 75 ms) |
+| Produced by | Any Peon no building needs (idle for more than 75 ms) and with nothing to repair, or a Repairer that has finished |
 
 ---
 

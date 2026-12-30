@@ -39,6 +39,7 @@ const GAME_SOUNDS = {
   fireball: { files: files('attacks/Fireball', 3), volume: 0.35, interval: 150 },
   chop: { files: files('gathering/chop', 4), volume: 0.2, interval: 700 },
   mine: { files: files('gathering/mine', 5), volume: 0.2, interval: 700 },
+  repair: { files: files('gathering/chop', 4), volume: 0.2, interval: 600, rate: 1.35 },
   collapse: { files: files('gathering/mine', 5), volume: 0.9, interval: 200, rate: 0.5 },
   alert: { files: ['assets/sounds/error_style_2_echo_001.ogg'], volume: 0.5, interval: 5000 }
 }

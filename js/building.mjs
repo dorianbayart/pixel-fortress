@@ -9,10 +9,12 @@ import { Player } from 'players'
 import { Projectile } from 'projectile'
 import { after, getGameTime, nextUid } from 'simulation'
 import gameState from 'state'
+import { TICK_MS } from 'tick'
 import { GoldMiner, LumberjackWorker, Peon, QuarryMiner, WaterCarrier, isFreeTile, isHarvestable } from 'unit'
 import { distance, neighborsOf } from 'utils'
 
 const TERRAIN_TYPES = CONSTANTS.TERRAIN.TYPES
+const REPAIRS = CONSTANTS.REPAIRS
 
 /**
  * Apply game mode modifiers to buildings
@@ -416,6 +418,9 @@ class Building {
     this.level = 1
     this.life = 100
     this.maxLife = 100
+    this.lastLife = 0 // At the previous tick, to know when it is hit
+    this.lastHitTime = -Infinity
+    this.repairDebt = {} // Parts of units of each resource already used by its repairs, but not paid yet
     applyGameModeModifiers(this)
     this.productionTimer = 0
     this.productionCooldown = 10000 // 10 seconds by default
@@ -504,10 +509,12 @@ class Building {
     }
     const baseMaxLife = baseMaxLifeMap[targetTypeName] || 100
 
-    // Update type and HP
+    // Update type and HP. The additional life is given: only what was wounded stays wounded
+    const maxLife = Math.max(baseMaxLife, this.maxLife)
     this.type = targetType
     this.name = targetType.name
-    this.maxLife = Math.max(baseMaxLife, this.maxLife) // A wounded building stays wounded
+    this.life += maxLife - this.maxLife
+    this.maxLife = maxLife
     applyGameModeModifiers(this)
 
     // Update production settings
@@ -676,11 +683,68 @@ class Building {
     }
   }
 
+  /** Whether it has just been hit: nobody repairs it in the middle of a fight */
+  get isUnderAttack() {
+    return getGameTime() - this.lastHitTime < REPAIRS.CALM
+  }
+
+  /** The part of its life that a repair gives back in this time (ms): not more than what it has lost */
+  getRepairPart(delay) {
+    return Math.min(REPAIRS.SPEED * delay / 1000, 1 - this.life / this.maxLife)
+  }
+
+  /**
+   * Whole units of each resource to pay to give back a part of its life, with what is not paid yet.
+   * An entire repair costs a part of the price of the building.
+   */
+  countRepairUnits(part) {
+    return Object.fromEntries(Object.entries(this.type.costs).map(([resource, cost]) =>
+      [resource, Math.floor((this.repairDebt[resource] ?? 0) + cost * REPAIRS.PRICE * part + 1e-9)])) // 0.999... is 1
+  }
+
+  /** Whether its owner has all these resources */
+  canPay(costs) {
+    return Object.entries(costs).every(([resource, amount]) => this.owner.resources[resource] >= amount)
+  }
+
+  /**
+   * Whether a peon can come and repair it: damaged, no longer attacked, and its owner can pay to begin.
+   * If there is not enough for the whole repair, it is a partial one.
+   */
+  canBeRepaired() {
+    return this.life > 0 && this.life < this.maxLife && !this.isUnderAttack
+      && this.canPay(this.countRepairUnits(this.getRepairPart(TICK_MS)))
+  }
+
+  /**
+   * Give back some life, paid little by little.
+   * @param {number} delay - Time worked (ms)
+   * @returns {boolean} False once it is over: repaired, or stopped because a resource is missing
+   */
+  repair(delay) {
+    const part = this.getRepairPart(delay)
+    const costs = this.countRepairUnits(part)
+    if (!this.canPay(costs)) return false
+
+    for (const [resource, amount] of Object.entries(costs)) {
+      this.repairDebt[resource] = (this.repairDebt[resource] ?? 0) + this.type.costs[resource] * REPAIRS.PRICE * part - amount
+      if (amount > 0) this.owner.addResource(resource, -amount)
+    }
+    const life = Math.min(this.maxLife, this.life + this.maxLife * part)
+    this.lastLife += life - this.life
+    this.life = this.maxLife - life < 1e-6 ? this.maxLife : life
+    gameState.events.emit('building-repairing', { building: this })
+    return this.life < this.maxLife
+  }
+
   /**
    * Update building state
    * @param {number} delay - Time elapsed since last update (ms)
    */
   update(delay) {
+    if (this.life < this.lastLife) this.lastHitTime = getGameTime()
+    this.lastLife = this.life
+
     if(this.life <= 0) {
       const tile = gameState.map[this.x][this.y]
 
