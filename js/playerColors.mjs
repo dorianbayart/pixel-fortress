@@ -16,7 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-export { getPlayerTexture, hexToHue, recolor }
+export { getGreyTexture, getPlayerTexture, hexToHue, recolor, turnGrey }
 
 'use strict'
 
@@ -30,6 +30,7 @@ import * as PIXI from 'pixijs'
 
 const recoloredSources = new WeakMap() // Original image → Map(colour → recoloured image)
 const recoloredTextures = new WeakMap() // Original texture → Map(colour → recoloured texture)
+const GREY = 'grey' // Instead of the colour of a player, in these two maps
 
 /**
  * Converts a 0xRRGGBB hex integer to the HSL hue of that colour (0–360°).
@@ -85,6 +86,16 @@ function recolor(pixels, mask, hue) {
   }
 }
 
+/**
+ * Take the colours of an image away
+ * @param {Uint8ClampedArray} pixels - RGBA values of the image, changed in place
+ */
+function turnGrey(pixels) {
+  for (let i = 0; i < pixels.length; i += 4) {
+    pixels[i] = pixels[i + 1] = pixels[i + 2] = 0.3 * pixels[i] + 0.59 * pixels[i + 1] + 0.11 * pixels[i + 2]
+  }
+}
+
 /** RGBA values of an image, on a canvas that can be drawn on */
 function readPixels(source) {
   const canvas = document.createElement('canvas')
@@ -98,6 +109,13 @@ function readPixels(source) {
 function createPlayerSource(source, maskSource, color) {
   const { canvas, ctx, image } = readPixels(source)
   recolor(image.data, readPixels(maskSource).image.data, hexToHue(color))
+  ctx.putImageData(image, 0, 0)
+  return new PIXI.ImageSource({ resource: canvas, scaleMode: source.scaleMode })
+}
+
+function createGreySource(source) {
+  const { canvas, ctx, image } = readPixels(source)
+  turnGrey(image.data)
   ctx.putImageData(image, 0, 0)
   return new PIXI.ImageSource({ resource: canvas, scaleMode: source.scaleMode })
 }
@@ -120,6 +138,14 @@ function getOrCreate(cache, key, color, create) {
 function getPlayerTexture(texture, maskTexture, color) {
   return getOrCreate(recoloredTextures, texture, color, () => new PIXI.Texture({
     source: getOrCreate(recoloredSources, texture.source, color, () => createPlayerSource(texture.source, maskTexture.source, color)),
+    frame: texture.frame
+  }))
+}
+
+/** Get a sprite in shades of grey */
+function getGreyTexture(texture) {
+  return getOrCreate(recoloredTextures, texture, GREY, () => new PIXI.Texture({
+    source: getOrCreate(recoloredSources, texture.source, GREY, () => createGreySource(texture.source)),
     frame: texture.frame
   }))
 }

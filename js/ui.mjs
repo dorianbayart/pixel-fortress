@@ -13,18 +13,19 @@ import CONSTANTS from 'constants'
 import { t, getLanguage } from 'i18n'
 import { getCanvasDimensions, getMapDimensions, getTileSize } from 'dimensions'
 import { DEBUG, drawBack, toggleDebug } from 'globals'
+import { getHiddenBuildings } from 'lastSeen'
 import { exportMapToJSON } from 'maps'
 import { resetNarratives } from 'narrative'
 import { ParticleEffect, createParticleEmitter } from 'particles'
 import * as PIXI from 'pixijs'
 import { getLevelStats, recordLevelComplete, saveGameStats } from 'playerStats'
 import { getGameTime } from 'simulation'
-import { app, containers, indicatorMap, updateZoom, unitSpriteMap, backgroundSpriteMap, worldObjectSpriteMap, getRenderStats } from 'renderer'
+import { app, containers, createRangeCircle, indicatorMap, updateZoom, unitSpriteMap, backgroundSpriteMap, worldObjectSpriteMap, getRenderStats } from 'renderer'
 import gameState from 'state'
 import { getPathfindingStats } from 'pathfinding'
 import { getBuildingSprite } from 'unitSprites'
 import { viewportChange } from 'viewport'
-import { isPositionExplored } from 'visibility'
+import { isPositionExplored, isPositionVisible } from 'visibility'
 
 const UI_FONTS = CONSTANTS.UI.FONTS
 
@@ -1154,14 +1155,19 @@ function isValidBuildingPosition(x, y) {
   // Nothing can be built on an unknown tile, and the preview must not tell what is there
   if (!isPositionExplored(x, y)) return false
 
+  // Same in the fog: the preview must not tell that a building is gone, nor that there is a new one
+  if (getHiddenBuildings().some(building => building.x === x && building.y === y)) return false
+  const { type, originalType } = gameState.map[x][y]
+  const knownType = isPositionVisible(x, y) ? type : originalType ?? type
+
   // For quarry, check if it's placed on ROCK tile
   if (selectedBuildingType === Building.TYPES.QUARRY) {
-    return gameState.map[x][y].type === 'ROCK';
+    return knownType === 'ROCK';
   }
 
   // For gold mine, check if it's placed on GOLD tile
   if (selectedBuildingType === Building.TYPES.GOLD_MINE) {
-    return gameState.map[x][y].type === 'GOLD';
+    return knownType === 'GOLD';
   }
 
   // For well, check if it's placed next to WATER tile
@@ -1180,7 +1186,7 @@ function isValidBuildingPosition(x, y) {
           // Check if this neighbor is water
           if (gameState.map[nx][ny].type === 'WATER') {
             // Target tile must be grass or sand
-            return ['GRASS', 'SAND'].includes(gameState.map[x][y].type)
+            return ['GRASS', 'SAND'].includes(knownType)
           }
         }
       }
@@ -1189,7 +1195,7 @@ function isValidBuildingPosition(x, y) {
   }
 
   // For other buildings, only allow building on grass or sand tiles
-  return ['GRASS', 'SAND'].includes(gameState.map[x][y].type)
+  return ['GRASS', 'SAND'].includes(knownType)
 }
 
 /**
@@ -1205,6 +1211,8 @@ async function updateBuildingPreview() {
     const texture = getBuildingSprite({ type: selectedBuildingType })
     buildingPreviewSprite = new PIXI.Sprite(texture)
     buildingPreviewSprite.anchor.set(0.5, 1 - getTileSize() / 2 / texture.height) // Centre of its tile
+    const { attackRangeTiles } = selectedBuildingType
+    if (attackRangeTiles) buildingPreviewSprite.addChild(createRangeCircle(attackRangeTiles * getTileSize()))
     containers.ui.addChild(buildingPreviewSprite)
   }
 

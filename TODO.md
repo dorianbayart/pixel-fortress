@@ -9,10 +9,6 @@ Improvements found by reading and measuring the game on 2026-12-29. Bigger featu
 ## Graphics
 
 - [ ] **Levels:** Nothing shows the level of a unit (buildings have golden nails).
-- [ ] **Hits:** A white flash on the unit that is hit (first image of the `death` animation), and smoke then fire on damaged buildings.
-- [ ] **Range:** A circle around a tower, when placing it and when it is selected.
-- [ ] **Enemy buildings already seen:** Keep them greyed out in the fog, as the player last saw them.
-- [ ] **Zoom:** Pixels of uneven size at most zoom levels. Stop at levels where a pixel of the game is a whole number of pixels of the screen.
 - [ ] **Atmosphere:** Shadows of clouds, trees moving in the wind, light changing with the time of day.
 
 ## Gameplay

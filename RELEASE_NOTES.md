@@ -16,6 +16,10 @@
 - **A livelier camp**: The Tent you start with has a flag and a camp fire, with its smoke
 - **Fallen units**: They collapse, and a sword marks the place for a few seconds
 - **New scenery**: Fir trees in the forests, rocks of three shapes, and real arrows in flight
+- **Visible hits**: A unit flashes white when it is hit, and damaged buildings smoke, then burn more and more
+- **Range of the towers**: A circle shows it when you place or select a tower
+- **A map as you last saw it**: Enemy buildings stay in the fog, in grey, and you have to come back to know what has become of them
+- **Sharper zoom**: It stops where all the pixels have the same size
 
 ### Gameplay
 - **Smarter AI**: It saves its resources to train real soldiers, and the difficulty now makes a real difference

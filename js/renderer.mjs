@@ -3,7 +3,9 @@ export {
   backgroundSpriteMap,
   containers,
   createProgressIndicator,
+  createRangeCircle,
   drawBackground,
+  drawLevel,
   drawMain,
   drawProjectiles,
   indicatorMap,
@@ -108,6 +110,7 @@ const worldObjectSpriteMap = new Map()
 const worldRowMap = new Map() // Depth → PIXI.Container of the trees, stumps... of this depth
 const arrowMap = new Map() // Projectile → PIXI.Sprite
 let selectionSquare = null // Around the selected building
+let selectionRange = null // How far it shoots
 
 // Position of the current frame between the last two simulation ticks (0 to 1)
 let tickProgress = 1
@@ -750,7 +753,7 @@ function drawMain(player, AIs, progress = 1) {
       sprite.x = entity.x * SPRITE_SIZE
       sprite.y = getBuildingTop(entity)
       sprite.zIndex = (entity.y + 1) * SPRITE_SIZE
-      drawLevel(sprite, entity.level)
+      drawLevel(sprite, getLevelSprite(entity.level))
     }
 
     // Track visible unit sprites
@@ -1286,9 +1289,8 @@ function createProgressIndicator(entity, width = 10, color = 0x00FF00) {
   return indicator
 }
 
-/** Show the level of a building at the bottom of its image */
-function drawLevel(sprite, level) {
-  const texture = getLevelSprite(level)
+/** Show the level of a building at the bottom of its image. Its texture is null at level 1. */
+function drawLevel(sprite, texture) {
   let nails = sprite.children[0]
   if (!nails && texture) nails = sprite.addChild(new PIXI.Sprite())
   if (!nails) return
@@ -1307,6 +1309,7 @@ function drawSelection() {
   const building = gameState.selectedBuilding
   const isSelected = building?.life > 0 && building.owner === gameState.humanPlayer
   const SPRITE_SIZE = getTileSize()
+  drawSelectionRange(isSelected ? building : null)
 
   // The containers are emptied or replaced for a new game or a new renderer
   if (isSelected && selectionSquare?.parent !== containers.indicators) {
@@ -1319,6 +1322,35 @@ function drawSelection() {
   if (!selectionSquare || selectionSquare.destroyed) return
   selectionSquare.visible = isSelected
   if (isSelected) selectionSquare.position.set(building.x * SPRITE_SIZE, building.y * SPRITE_SIZE)
+}
+
+/**
+ * Create the circle that shows how far a building shoots
+ * @param {number} range - In pixels of the game
+ * @returns {PIXI.Graphics} Its position is its centre
+ */
+function createRangeCircle(range) {
+  return new PIXI.Graphics()
+    .circle(0, 0, range)
+    .fill({ color: 0xFFFF00, alpha: 0.05 })
+    .stroke({ width: 0.5, color: 0xFFFF00, alpha: 0.45 })
+}
+
+/** Draw how far the selected building shoots, if any and if it does */
+function drawSelectionRange(building) {
+  const range = building?.attackRange
+  const SPRITE_SIZE = getTileSize()
+
+  // Another tower, an upgrade, or other containers
+  if (range && (selectionRange?.parent !== containers.indicators || selectionRange.range !== range)) {
+    if (!selectionRange?.destroyed) selectionRange?.destroy()
+    selectionRange = Object.assign(createRangeCircle(range), { range })
+    containers.indicators.addChildAt(selectionRange, 0) // Under the bars
+  }
+
+  if (!selectionRange || selectionRange.destroyed) return
+  selectionRange.visible = !!range
+  if (range) selectionRange.position.set((building.x + 0.5) * SPRITE_SIZE, (building.y + 0.5) * SPRITE_SIZE)
 }
 
 /**

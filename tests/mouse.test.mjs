@@ -22,6 +22,8 @@
 
 import { test, assertEqual } from './testRunner.mjs'
 import 'gameLoop' // Same loading order as the game: the display modules import each other
+import CONSTANTS from 'constants'
+import { setMapDimensions } from 'dimensions'
 import { Mouse } from 'mouse'
 import gameState from 'state'
 
@@ -33,7 +35,7 @@ class FakeCanvas extends EventTarget {
   captured = []
   getBoundingClientRect() { return { left: 0, top: 0, width: WIDTH, height: HEIGHT } }
   setPointerCapture(id) { this.captured.push(id) }
-  send(type, x, y) { this.dispatchEvent(Object.assign(new Event(type), { button: 0, pointerId: 7, clientX: x, clientY: y })) }
+  send(type, x, y, data) { this.dispatchEvent(Object.assign(new Event(type), { button: 0, pointerId: 7, clientX: x, clientY: y, ...data })) }
   click(x, y) {
     this.send('pointerdown', x, y)
     this.send('pointerup', x, y)
@@ -96,4 +98,55 @@ test('The canvas is told when the button is released, wherever the mouse is', ()
   canvas.send('pointermove', 100, 400) // Over the bottom bar
   canvas.send('pointerup', 100, 400)
   assertEqual(mouse.isDragging, false, 'Once it is released:')
+}))
+
+/** Start a game with a map of 60x60 tiles, at zoom 3 */
+async function createZoomedMouse(canvas) {
+  setMapDimensions(60, 60)
+  CONSTANTS.ZOOM.CAMERA.initial = 3
+  const mouse = await createMouse(canvas)
+  Object.assign(mouse.viewTransform, { scale: 3, x: 400, y: 400 })
+  mouse.zoom = 3
+  mouse._calculateInitialZoom = () => 3
+  mouse.applyBoundaryConstraints()
+  return mouse
+}
+
+const settle = (mouse) => { for (let i = 0; i < 60; i++) mouse.applyZoom(16) }
+
+test('A notch of the wheel changes the zoom by one level, around the mouse', () => withWindow(async () => {
+  const canvas = new FakeCanvas()
+  const mouse = await createZoomedMouse(canvas)
+  const turn = (deltaY, isNewMove = true) => {
+    if (isNewMove) mouse.lastWheelTime = -Infinity
+    canvas.send('wheel', 200, 40, { deltaY })
+    settle(mouse)
+    return mouse.viewTransform.scale
+  }
+  const placeUnderMouse = () => [200 / mouse.viewTransform.scale + mouse.viewTransform.x, 40 / mouse.viewTransform.scale + mouse.viewTransform.y].map(value => value.toFixed(3)).join()
+
+  const place = placeUnderMouse()
+  assertEqual(turn(100), 2, 'One notch down:')
+  assertEqual(placeUnderMouse(), place, 'Place under the mouse:')
+  assertEqual(turn(-100), 3, 'One notch up:')
+  assertEqual(placeUnderMouse(), place, 'Place under the mouse, back at the same zoom:')
+  assertEqual(turn(-4), 4, 'A small turn is enough for the next level:')
+  assertEqual(turn(-100), 4, 'Not beyond the highest one:')
+  assertEqual(turn(3), 3, 'Start of a slide on a touchpad:')
+  assertEqual(turn(30, false), 3, 'It goes on:')
+  assertEqual(turn(30, false), 2, 'Far enough for the next level:')
+  assertEqual(turn(0), 2, 'Slide sideways:')
+}))
+
+test('The view follows the fingers, then stops at the closest level', () => withWindow(async () => {
+  const canvas = new FakeCanvas()
+  const mouse = await createZoomedMouse(canvas)
+  const touches = (distance) => ({ touches: [{ clientX: 100, clientY: 80 }, { clientX: 100 + distance, clientY: 80 }] })
+  canvas.send('touchstart', 0, 0, touches(100))
+  canvas.send('touchmove', 0, 0, touches(80))
+  settle(mouse)
+  assertEqual(mouse.viewTransform.scale.toFixed(3), '2.400', 'Between the fingers:')
+  canvas.send('touchend', 0, 0, { touches: [], changedTouches: [] })
+  settle(mouse)
+  assertEqual(mouse.viewTransform.scale, 2, 'Once they are lifted:')
 }))

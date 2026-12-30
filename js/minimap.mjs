@@ -5,6 +5,7 @@ export { fillMinimapColors, initMinimap, updateMinimap, resizeMinimap }
 import { getAttackAlerts } from 'attackAlerts'
 import CONSTANTS from 'constants'
 import { getCanvasDimensions, getMapDimensions, getTileSize } from 'dimensions'
+import { getHiddenBuildings, getHiddenStumps } from 'lastSeen'
 import gameState from 'state'
 import { getHumanGrids, isPositionVisible } from 'visibility'
 
@@ -32,6 +33,7 @@ const toPixel = (hex) => new Uint32Array(new Uint8Array([hex >> 16, hex >> 8, he
 const TILE_PIXELS = Object.fromEntries(Object.keys(TERRAIN_TYPES).map(type => [type, toPixel(COLORS[type] ?? COLORS.GRASS)]))
 const GRASS_PIXEL = toPixel(COLORS.GRASS)
 const UNEXPLORED_PIXEL = toPixel(COLORS.UNEXPLORED)
+const HIDDEN_BUILDING_PIXEL = toPixel(COLORS.HIDDEN_BUILDING)
 
 /**
  * Initialize the minimap using a dedicated HTML canvas element.
@@ -128,6 +130,12 @@ function fillMinimapColors(colors) {
         ? UNEXPLORED_PIXEL
         : TILE_PIXELS[originalType ?? type] ?? GRASS_PIXEL
     }
+  }
+
+  // In the fog, what the player last saw
+  if (exploredGrid) {
+    for (const { x, y } of getHiddenStumps()) if (exploredGrid[x][y]) colors[y * width + x] = TILE_PIXELS.TREE
+    for (const { x, y } of getHiddenBuildings()) colors[y * width + x] = HIDDEN_BUILDING_PIXEL
   }
 
   const drawEntity = (player, pixel, x, y) => {

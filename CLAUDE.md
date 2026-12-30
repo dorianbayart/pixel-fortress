@@ -95,6 +95,7 @@ When making changes, refer to these core files to understand the game's architec
 - **`js/terrainBitmaps.mjs`**: Terrain pre-rendered as one image, plus the chunks of the map with water for the other frames of its animation. **`js/fogBitmaps.mjs`**: Fog as an image of one pixel per tile, stretched over the map.
 - **`js/fogOfWar.mjs`**: Draws the fog of war.
 - **`js/remains.mjs`**: Dead units: they fall, then a sword marks the place for a few seconds.
+- **`js/lastSeen.mjs`**: What the player last saw in the places now hidden by the fog: enemy buildings (in grey) and trees. Nothing the player does not see may change on the screen, not even when it is destroyed.
 - **`js/playerColors.mjs`**: Recolours the images of the units and buildings, once per player, using their masks.
 - **`js/i18n.mjs`**: Translations, `t(key, vars)`. Game strings live in `locales/{en,fr,de,es}.json`: add every new string to all four.
 - **`js/sprites.mjs`**: Sprite loading and management.
@@ -103,7 +104,7 @@ When making changes, refer to these core files to understand the game's architec
 ### Game Systems
 - **`js/pathfinding.mjs`**: Sends path requests to a pool of 1–5 Web Workers. The A* itself is in **`js/worker.mjs`**.
 - **`js/visibility.mjs`**: What each player sees and has explored.
-- **`js/mouse.mjs`**: Mouse/touch input handling.
+- **`js/mouse.mjs`**: Mouse/touch input handling, and zoom: it only stops where a pixel of the game is a whole number of pixels of the screen (`getZoomLevel()`).
 - **`js/viewport.mjs`**: Camera and viewport management.
 - **`js/audio.mjs`**: Sound effects and music management.
 

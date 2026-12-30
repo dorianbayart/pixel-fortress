@@ -24,6 +24,7 @@ import { updateEffects } from 'effects'
 import { renderFog } from 'fogOfWar'
 import { tick } from 'game'
 import { isDrawBackRequested } from 'globals'
+import { drawLastSeen } from 'lastSeen'
 import { updateAllParticles } from 'particles'
 import { drawBackground, drawMain, drawMinimap, drawProjectiles, renderFrame } from 'renderer'
 import { drawRemains } from 'remains'
@@ -124,6 +125,8 @@ const gameLoop = async (loop) => {
   gameState.UI?.mouse?.applyMouseDrag()
   // Handle drag momentum
   gameState.UI?.mouse?.applyDragMomentum(actualDelay)
+  // Handle zoom, until it reaches its level
+  gameState.UI?.mouse?.applyZoom(actualDelay)
 
   animateWater(delay)
 
@@ -151,6 +154,7 @@ const gameLoop = async (loop) => {
   drawMain(gameState.humanPlayer, gameState.aiPlayers, pacer.progress)
   drawProjectiles(pacer.progress)
   drawRemains()
+  drawLastSeen()
 
   // Render minimap (throttled to once per second)
   drawMinimap(now)

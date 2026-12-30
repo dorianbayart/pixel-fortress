@@ -27,7 +27,7 @@ const handleViewportChange = async () => {
     resizeCanvases()
 
     if(gameState.UI?.mouse) {
-        await gameState.UI.mouse.applyBoundaryConstraints()
+        gameState.UI.mouse.adaptToScreen()
         updateZoom()
     }
 

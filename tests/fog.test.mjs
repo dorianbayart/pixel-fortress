@@ -26,9 +26,13 @@ import CONSTANTS from 'constants'
 import { initMapDimensions, getMapDimensions } from 'dimensions'
 import { clearFogBitmap, fillFogPixels } from 'fogBitmaps'
 import { initFogOfWar, renderFog } from 'fogOfWar'
+import { clearLastSeen, drawLastSeen, getHiddenStumps, onTreeDepleted } from 'lastSeen'
 import { fillMinimapColors } from 'minimap'
 import { containers } from 'renderer'
+import { nextTick } from 'simulation'
+import { loadSprites } from 'sprites'
 import gameState from 'state'
+import { prepareTerrain } from 'terrainSprites'
 import { getHumanGrids, initVisibility } from 'visibility'
 
 const COLORS = CONSTANTS.MINIMAP.COLORS
@@ -114,5 +118,98 @@ test('Nothing covers the map when the fog of war is disabled', () => {
     clearFogBitmap()
     containers.fog = fog
     delete gameState.humanPlayer
+  }
+})
+
+/** Just enough of a PixiJS container to know what it shows. It gives its own sprites: PixiJS has a stand-in here */
+class FakeWorld {
+  drawn = new Set()
+  addChild() {
+    const sprite = { parent: this, children: [], position: { set() {} }, destroy: () => { sprite.destroyed = true; this.drawn.delete(sprite) } }
+    this.drawn.add(sprite)
+    return sprite
+  }
+}
+
+test('The places hidden by the fog stay as the player last saw them', async () => {
+  const { map } = gameState
+  const { world } = containers
+  const { document, fetch } = globalThis
+  const { drawn } = containers.world = new FakeWorld()
+  globalThis.document = { createElement: () => globalThis.__anything }
+  globalThis.fetch = async () => ({ json: async () => ({}) })
+
+  const owner = { id: 'ai_1', color: 0xaabbcc }
+  const createBuilding = (x, y) => ({ x, y, owner, level: 1, type: { sprite_coords: { cyan: { x: 3, y: 41 } } } })
+  const buildings = [createBuilding(5, 5), createBuilding(9, 9)]
+  const ai = { ...owner, getBuildings: () => buildings, getUnits: () => [] }
+  Object.defineProperty(gameState, 'aiPlayers', { value: [ai], configurable: true })
+  Object.defineProperty(gameState, 'humanPlayer', { value: { id: 'human' }, configurable: true })
+  Object.defineProperty(gameState, 'players', { value: [ai], configurable: true })
+  try {
+    await loadSprites()
+    gameState.updateSettings({ mapSize: 'small', fogOfWar: true })
+    initMapDimensions()
+    const { width, height } = getMapDimensions()
+    gameState.map = Array.from({ length: width }, () => Array.from({ length: height }, () => ({ type: 'GRASS' })))
+    for (const building of buildings) gameState.map[building.x][building.y].building = building
+    initVisibility()
+    const { fogGrid, exploredGrid } = getHumanGrids()
+    const shown = () => {
+      drawLastSeen()
+      return [...drawn].filter(sprite => sprite.visible).length
+    }
+
+    assertEqual(shown(), 0, 'Never seen:')
+    fogGrid[5][5] = 0
+    assertEqual(shown(), 0, 'Seen now, the building itself is drawn:')
+    fogGrid[5][5] = 1
+    assertEqual(shown(), 1, 'No longer seen:')
+
+    gameState.map[5][5].building = undefined
+    buildings.shift()
+    ai.isEliminated = true
+    assertEqual(shown(), 1, 'Destroyed in the meantime by another player, this one does not know:')
+    fogGrid[5][5] = 0
+    assertEqual(shown(), 0, 'The player comes back:')
+    fogGrid[5][5] = 1
+    assertEqual(shown(), 0, 'And leaves again:')
+
+    // On the minimap, with a tree felled out of sight
+    const colors = new Uint32Array(width * height)
+    const colorAt = (x, y) => {
+      fillMinimapColors(colors)
+      const [r, g, b] = new Uint8Array(colors.buffer, (y * width + x) * 4, 3)
+      return (r << 16) | (g << 8) | b
+    }
+    const wait = () => { for (let i = 0; i < 15; i++) nextTick() }
+    const seeAll = (isSeen) => { for (const [x, y] of [[9, 9], [12, 12]]) { fogGrid[x][y] = isSeen ? 0 : 1; exploredGrid[x][y] = true } }
+    gameState.map[12][12].type = 'TREE'
+    await prepareTerrain()
+    seeAll(true)
+    shown()
+    assertEqual(colorAt(9, 9), owner.color, 'Building seen:')
+    seeAll(false)
+    assertEqual(shown(), 1, 'Another building, no longer seen:')
+    gameState.map[12][12].type = 'DEPLETED_TREE'
+    onTreeDepleted({ x: 12, y: 12 })
+    wait()
+    shown()
+    assertEqual(colorAt(9, 9), COLORS.HIDDEN_BUILDING, 'Building in the fog:')
+    assertEqual(colorAt(12, 12), COLORS.TREE, 'Tree felled in the fog, it still stands for the player:')
+    seeAll(true)
+    wait()
+    assertEqual(shown(), 0, 'Everything is seen again:')
+    assertEqual(colorAt(9, 9), owner.color, 'The building is still there:')
+    assertEqual(colorAt(12, 12), COLORS.DEPLETED_TREE, 'The tree is not:')
+    assertEqual(getHiddenStumps().size, 0, 'Nothing left to discover:')
+  } finally {
+    clearLastSeen()
+    delete gameState.aiPlayers
+    delete gameState.players
+    delete gameState.humanPlayer
+    gameState.map = map
+    containers.world = world
+    Object.assign(globalThis, { document, fetch })
   }
 })

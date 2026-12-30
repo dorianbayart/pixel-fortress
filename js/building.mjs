@@ -297,6 +297,7 @@ class Building {
           name: "Tower",
           icon: "🗼",
           costs: { wood: 15, stone: 25 },
+          attackRangeTiles: 5,
           BRANCHES: [
             {
               key: 'bulletTower',
@@ -1650,7 +1651,7 @@ class Tower extends Building {
     this.life = 200
     this.maxLife = 200
     applyGameModeModifiers(this)
-    this.attackRange = 5 * getTileSize() // Attack range in pixels
+    this.attackRange = this.type.attackRangeTiles * getTileSize() // Attack range in pixels
     this.visibilityRange = this.attackRange + 2 * getTileSize()
     this.attackDamage = 5 // Base attack damage
     this.attackCooldown = 2000 // 2 seconds between attacks

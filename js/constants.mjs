@@ -36,7 +36,9 @@ export default {
         // Mouse/Camera zoom (for viewport control)
         CAMERA: {
             TILES: globalThis.matchMedia?.(MOBILE_QUERY).matches ? 10 : 16,
-            FACTOR: 0.05,
+            WHEEL_STEP: 100, // Turn of the wheel for one zoom level, in pixels: one notch of most mice
+            WHEEL_PAUSE: 150, // ms without the wheel before its next turn is a new move
+            EASING: 40, // ms: the longer, the more slowly the view joins its zoom level
             MAX: 6,
             MIN: 1,
             initial: null
@@ -133,7 +135,8 @@ export default {
             HUMAN_UNIT: 0x00ffff, // Cyan
             AI_UNIT: 0xff0000,    // Red
             HUMAN_BUILDING: 0x00ffff, // Blue
-            AI_BUILDING: 0xff0000  // Red
+            AI_BUILDING: 0xff0000,  // Red
+            HIDDEN_BUILDING: 0xd0d0d0 // Light grey: an enemy building now in the fog
         }
     },
 

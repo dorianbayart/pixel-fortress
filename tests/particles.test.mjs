@@ -22,6 +22,7 @@
 
 import { test, assertClose, assertEqual } from './testRunner.mjs'
 import 'gameLoop' // Same loading order as the game: the display modules import each other
+import { getBuildingEffect } from 'effects'
 import { ParticleEffect, createParticleEmitter, updateAllParticles } from 'particles'
 import { containers } from 'renderer'
 import gameState from 'state'
@@ -72,3 +73,12 @@ test('Every effect makes particles, which fade away', () => withParticles(setSee
     assertEqual(emitter.particles.length, 0, `${name}, particles at the end:`)
   }
 }))
+
+test('A damaged building smokes, then its fire spreads', () => {
+  const look = (life) => {
+    const shown = getBuildingEffect({ life, maxLife: 120 })
+    return shown?.effect === ParticleEffect.BUILDING_FIRE ? shown.spots.length : shown?.effect ?? 'nothing'
+  }
+  const looks = [120, 91, 90, 81, 80, 61, 60, 40, 39, 1].map(life => `${life}: ${look(life)}`).join(', ')
+  assertEqual(looks, '120: nothing, 91: nothing, 90: building_smoke, 81: building_smoke, 80: 1, 61: 1, 60: 2, 40: 2, 39: 3, 1: 3', 'Life left, and number of fires:')
+})

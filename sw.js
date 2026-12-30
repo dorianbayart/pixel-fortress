@@ -41,6 +41,7 @@ const CACHED_URLS = [
   'js/map-preview.mjs',
   'js/mapEditor.mjs',
   'js/mapGeneration.mjs',
+  'js/lastSeen.mjs',
   'js/loading.mjs',
   'js/maps.mjs',
   'js/menu.mjs',

@@ -28,7 +28,9 @@ const ParticleEffect = {
   WALK_WATER: 'walk_water',
   WALK_TREE: 'walk_tree',
   ARROW_TRAIL: 'arrow_trail',
-  CAMPFIRE_SMOKE: 'campfire_smoke'
+  CAMPFIRE_SMOKE: 'campfire_smoke',
+  BUILDING_SMOKE: 'building_smoke',
+  BUILDING_FIRE: 'building_fire'
 }
 
 const STEP_MS = 16 // The speeds below are per step of this length
@@ -141,7 +143,25 @@ const EFFECTS = {
   [ParticleEffect.CAMPFIRE_SMOKE]: [{ // Rises for 2 or 3 seconds, pushed a little by the wind
     count: [1, 1], sizes: squares(1, 2), colors: [0xB8B8B0, 0xA0A098, 0x888880],
     box: [0.08, 0], vx: [0, 0.04], vy: [-0.12, -0.07], spin: 0.01, decay: [0.0055, 0.009]
-  }]
+  }],
+  [ParticleEffect.BUILDING_SMOKE]: [{ // A column of smoke, pushed by the same wind
+    count: [1, 1], sizes: squares(2, 3, 4), colors: [0x77776F, 0x66665F, 0x55554F],
+    box: [0.1, 0.05], vx: [0.02, 0.07], vy: [-0.2, -0.13], spin: 0.01, decay: [0.006, 0.01]
+  }],
+  [ParticleEffect.BUILDING_FIRE]: [
+    { // Black smoke, behind
+      count: [0, 1], sizes: squares(2, 3), colors: [0x4A4A45, 0x3A3A36],
+      box: [0.1, 0.05], vx: [0.02, 0.07], vy: [-0.26, -0.18], spin: 0.01, decay: [0.009, 0.014]
+    },
+    { // Tongues of flame, rising
+      count: [2, 3], sizes: squares(2, 3), colors: [0xFF9900, 0xFF7700, 0xFF5500, 0xEE3300],
+      box: [0.13, 0.04], vx: [-0.02, 0.02], vy: [-0.2, -0.1], spin: 0.02, decay: [0.025, 0.045]
+    },
+    { // Bright heart, at their base
+      count: [1, 2], sizes: squares(2), colors: [0xFFF3A0, 0xFFDD33, 0xFFCC00],
+      box: [0.09, 0.03], vx: [-0.01, 0.01], vy: [-0.1, -0.04], spin: 0.02, decay: [0.04, 0.07]
+    }
+  ]
 }
 
 const activeEmitters = new Set()

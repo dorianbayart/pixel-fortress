@@ -22,7 +22,7 @@
 
 import { readFileSync } from 'node:fs'
 import { test, assertDeepEqual, assertEqual } from './testRunner.mjs'
-import { hexToHue, recolor } from 'playerColors'
+import { hexToHue, recolor, turnGrey } from 'playerColors'
 
 const approxEqual = (a, b, epsilon = 1) => Math.abs(a - b) < epsilon
 
@@ -127,4 +127,10 @@ test('Each mask has the size of its image', () => {
   const units = Object.values(JSON.parse(readFileSync(new URL('assets/unitsSpritesDescription.json', root), 'utf8')))
   const images = [['assets/punyworld-overworld-tileset.png', 'assets/punyworld-overworld-tileset-Mask.png'], ...units.filter(unit => unit.mask).map(unit => [unit.relativeToRoot, unit.mask])]
   images.forEach(([image, mask]) => assertEqual(sizeOf(mask), sizeOf(image), `${mask}:`))
+})
+
+test('An image in shades of grey keeps its lightness', () => {
+  const pixels = new Uint8ClampedArray([200, 0, 0, 255, 90, 90, 90, 255, 0, 0, 0, 0])
+  turnGrey(pixels)
+  assertDeepEqual([...pixels], [60, 60, 60, 255, 90, 90, 90, 255, 0, 0, 0, 0], 'Red, grey and transparent:')
 })
