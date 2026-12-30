@@ -206,10 +206,10 @@ test('An action applies to the player it names', async () => {
   assertEqual(countOf(human, Building.TYPES.MARKET), 0, 'Markets of the human player:')
 })
 
-/** Start a game on a predefined map, whose files are read from the disk. */
-async function startPredefinedMap(customMapId, options) {
+/** Start a game on a predefined map, whose files are read from the disk. `changes` replaces some fields of its file. */
+async function startPredefinedMap(customMapId, { changes, ...options } = {}) {
   const { fetch } = globalThis
-  globalThis.fetch = async (path) => ({ ok: true, json: async () => JSON.parse(readFileSync(path)) })
+  globalThis.fetch = async (path) => ({ ok: true, json: async () => ({ ...JSON.parse(readFileSync(path)), ...changes }) })
   try {
     return await startGame({ seed: null, customMapId, ...options })
   } finally {
@@ -232,6 +232,62 @@ test('A predefined map made of a seed starts the map shown in the menu', async (
 test('A custom map only takes as many AIs as it has starting positions', async () => {
   await startPredefinedMap('custom_4698963', { aiCount: 3 })
   assertEqual(gameState.players.map(player => `${player.id}:${player.getTents().length}`).join(' '), 'human:1 ai_1:1', 'Players and tents:')
+})
+
+test('The buildings placed in the map editor are in the game', async () => {
+  const customMapId = 'custom_4698963'
+  await startPredefinedMap(customMapId)
+  const { resources } = gameState.humanPlayer
+  const [tent] = gameState.humanPlayer.getTents()
+
+  // All those of the palette of the editor, for each player
+  const [palette] = readFileSync('./js/mapEditor.mjs', 'utf8').match(/const BUILDING_DEFS = \[[\s\S]*?\n\]/)
+  const types = [...palette.matchAll(/type: '(\w+)'/g)].map(match => match[1])
+  assertEqual(types.length > 10, true, 'The palette should be found.')
+  const row = (owner, y) => types.map((type, index) => ({ type, owner, x: 20 + 2 * index, y }))
+  const buildings = [...row('human', 140), ...row('ai_1', 20)]
+  const { human, ai } = await startPredefinedMap(customMapId, { changes: { buildings } })
+
+  for (const player of [human, ai]) {
+    const [first, ...others] = player.getBuildings()
+    const expected = buildings.filter(({ owner }) => owner === player.id)
+    assertEqual(first.isInitialTent, true, `First building of ${player.id}:`)
+    assertDeepEqual(others.map(({ type, x, y }) => ({ type: type.key, owner: player.id, x, y })), expected, `Buildings of ${player.id}:`)
+    assertEqual(others.every(({ x, y, owner }) => owner === player && gameState.map[x][y].building.owner === player), true, 'They should be on the map.')
+    assertEqual(others.some(({ isInitialTent }) => isInitialTent), false, 'Only the first Tent should be the starting one.')
+  }
+  assertEqual(`${human.getTents()[0].x},${human.getTents()[0].y}`, `${tent.x},${tent.y}`, 'The base should not move:')
+  assertDeepEqual(human.resources, resources, 'They should be free:')
+  assertDeepEqual(human.getBuildingCost(Building.TYPES.LUMBERJACK), Building.TYPES.LUMBERJACK.costs, 'The next one should not cost more:')
+
+  const sniper = human.getBuildings().find(({ type }) => type === Building.TYPES.SNIPER_TOWER)
+  assertEqual(sniper.attackRange, 10 * 16, 'A specialized tower should have its own range:')
+
+  for (let i = 0; i < 30 * TICKS_PER_SECOND; i++) assertEqual(await tick(), true, `The game should go on at tick ${i}.`)
+  assertEqual(human.getUnits().some(unit => unit instanceof Soldier), true, 'The Barracks should train soldiers.')
+  assertEqual(human.getUnits().some(unit => unit instanceof LumberjackWorker), true, 'The Wood Hut should have its worker.')
+})
+
+test('A building of a map that cannot be placed is left out', async () => {
+  const { human, ai } = await startPredefinedMap('custom_4698963', { changes: { buildings: [
+    { type: 'tower', owner: 'ai_2', x: 40, y: 80 }, // Not in this game
+    { type: 'castle', owner: 'human', x: 20, y: 140 },
+    { type: 'tower', owner: 'human', x: 80, y: 10 }, // Outside the map
+    { type: 'tower', owner: 'human', x: 10, y: -1 },
+    { type: 'tower', owner: 'ai_1', x: 16, y: 152 }, // On the Tent of the human player
+    { type: 'market', owner: 'human', x: 22, y: 140 },
+    { type: 'tower', owner: 'human', x: 22, y: 140 }
+  ] } })
+  assertEqual(human.getBuildings().map(({ type }) => type.key).join(' '), 'tent market', 'Buildings of the human player:')
+  assertEqual(ai.getBuildings().map(({ type }) => type.key).join(' '), 'tent', 'Buildings of the AI:')
+  assertEqual(gameState.map[40][80].building, undefined, 'The place of the absent player should be free:')
+})
+
+test('In One Shot mode, the buildings of a map also have a single life point', async () => {
+  const types = ['tower', 'bulletTower', 'citadel']
+  const buildings = types.map((type, index) => ({ type, owner: 'human', x: 20 + 2 * index, y: 140 }))
+  const { human } = await startPredefinedMap('custom_4698963', { gameMode: 'one-shot', changes: { buildings } })
+  assertEqual(human.getBuildings().map(({ life }) => life).join(' '), '1 1 1 1', 'Life:')
 })
 
 // ── What the display is told ───────────────────────────────────

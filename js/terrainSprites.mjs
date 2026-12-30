@@ -110,11 +110,13 @@ const assignSpritesOnMap = () => {
   for (let x = 0; x < MAP_WIDTH; x++) {
     for (let y = 0; y < MAP_HEIGHT; y++) {
       const tileSprite = tileSprites[x][y]
-      const terrainType = TERRAIN_TYPES[gameState.map[x][y].type]
+      const { type, originalType } = gameState.map[x][y]
+      const tileType = originalType ?? type // Under a building, the terrain
+      const terrainType = TERRAIN_TYPES[tileType]
       const grassSpriteX = Math.floor(Math.random() * (TERRAIN_TYPES.GRASS.spriteRange.x[1] - TERRAIN_TYPES.GRASS.spriteRange.x[0] + 1)) + TERRAIN_TYPES.GRASS.spriteRange.x[0]
       const grassSpriteY = Math.floor(Math.random() * (TERRAIN_TYPES.GRASS.spriteRange.y[1] - TERRAIN_TYPES.GRASS.spriteRange.y[0] + 1)) + TERRAIN_TYPES.GRASS.spriteRange.y[0]
       let spriteX, spriteY
-      switch (gameState.map[x][y].type) {
+      switch (tileType) {
         case TERRAIN_TYPES.GRASS.type:
           tileSprite.back = sprites[`tile_${grassSpriteX}_${grassSpriteY}`]
           break

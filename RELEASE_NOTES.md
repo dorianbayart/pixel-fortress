@@ -11,6 +11,7 @@
 
 ### Bug Fixes
 - A new Citadel has all its life
+- The buildings placed in the map editor are in the game
 
 ---
 

@@ -17,7 +17,7 @@
  */
 
 /**
- * Tests for what the player is shown of the map: the fog of war and the minimap
+ * Tests for what the player is shown of the map: the fog of war, the minimap and the ground
  */
 
 import { test, assertEqual } from './testRunner.mjs'
@@ -32,7 +32,7 @@ import { containers } from 'renderer'
 import { nextTick } from 'simulation'
 import { loadSprites } from 'sprites'
 import gameState from 'state'
-import { prepareTerrain } from 'terrainSprites'
+import { getTileSprites, prepareTerrain } from 'terrainSprites'
 import { getHumanGrids, initVisibility } from 'visibility'
 
 const COLORS = CONSTANTS.MINIMAP.COLORS
@@ -210,6 +210,28 @@ test('The places hidden by the fog stay as the player last saw them', async () =
     delete gameState.humanPlayer
     gameState.map = map
     containers.world = world
+    Object.assign(globalThis, { document, fetch })
+  }
+})
+
+test('The ground is under the buildings that are on the map from the start', async () => {
+  const { map } = gameState
+  const { document, fetch } = globalThis
+  globalThis.document = { createElement: () => globalThis.__anything }
+  globalThis.fetch = async () => ({ json: async () => ({}) })
+  try {
+    await loadSprites()
+    gameState.updateSettings({ mapSize: 'small' })
+    initMapDimensions()
+    const { width, height } = getMapDimensions()
+    gameState.map = Array.from({ length: width }, () => Array.from({ length: height }, () => ({ type: 'GRASS' })))
+    const terrains = ['TREE', 'ROCK', 'WATER'] // Not the gold: its image needs the graphics card
+    terrains.forEach((originalType, x) => { gameState.map[x][5] = { type: { key: 'quarry' }, originalType } })
+    await prepareTerrain()
+    // Without it, the tree cannot be drawn once the building is destroyed
+    terrains.forEach((terrain, x) => assertEqual(Boolean(getTileSprites(x, 5).sprite), true, `${terrain}:`))
+  } finally {
+    gameState.map = map
     Object.assign(globalThis, { document, fetch })
   }
 })

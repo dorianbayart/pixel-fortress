@@ -11,7 +11,6 @@
 ## Left to do
 
 - [ ] More maps made by hand: 5 to 10. Today there are one exported map and four seeds
-- [ ] Put the buildings of the map editor in the game: they are saved in the file, but ignored (see `KNOWN_BUGS.md`)
 - [ ] Play and share your own maps: today a map must be added to the repository
 - [ ] Filters by size and difficulty, once there are enough maps
 - [ ] A script that checks a map file (terrain types, size, starting positions)

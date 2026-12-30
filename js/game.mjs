@@ -45,6 +45,26 @@ const MAP_UPDATE_TICKS = Math.round(CONSTANTS.PATHFINDING.MAP_UPDATE_INTERVAL / 
 
 let gameNumber = 0 // Incremented for each new game
 
+/**
+ * Place the buildings of a custom map. Call after the starting Tents: the base of a player is its first building.
+ * The game does not check the ground: whoever made the map has chosen it.
+ * @param {Object} mapData - Map data from JSON
+ */
+const placeMapBuildings = ({ buildings = [] }) => {
+  buildings.forEach(({ type, owner, x, y }) => {
+    const player = gameState.players.find(({ id }) => id === owner)
+    if (!player) return // The game may have fewer AIs than the map
+
+    const buildingType = Object.values(Building.TYPES).find(({ key }) => key === type)
+    const tile = gameState.map[x]?.[y]
+    if (!buildingType || !tile || tile.building) {
+      console.warn(`Building of the map ignored: ${type} at [${x},${y}]`)
+      return
+    }
+    player.receiveBuilding(x, y, buildingType)
+  })
+}
+
 // Initialize the game
 const initGame = async () => {
   resetSimulation()
@@ -99,6 +119,7 @@ const initGame = async () => {
         const position = mapData.startingPositions.find(pos => pos.player === player.id)
         if (position) player.addBuilding(position.x, position.y, Building.TYPES.TENT)
       })
+      placeMapBuildings(mapData)
 
       updateMapInWorker()
       initVisibility()
