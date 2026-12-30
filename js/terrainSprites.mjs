@@ -126,6 +126,10 @@ const assignSpritesOnMap = () => {
           tileSprite.sprite = sprites[`tile_${spriteX}_${spriteY}`]
           tileSprite.back = sprites[`tile_${grassSpriteX}_${grassSpriteY}`]
           break
+        case TERRAIN_TYPES.DEPLETED_TREE.type: // Map exported from a game
+          tileSprite.sprite = sprites[`tile_${terrainType.spriteRange.x[0]}_${terrainType.spriteRange.y[0]}`]
+          tileSprite.back = sprites[`tile_${grassSpriteX}_${grassSpriteY}`]
+          break
         case TERRAIN_TYPES.GOLD.type:
           tileSprite.sprite = createGoldTexture()
           tileSprite.back = sprites[`tile_${grassSpriteX}_${grassSpriteY}`]

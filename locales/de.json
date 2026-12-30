@@ -61,6 +61,14 @@
       "seed": "Generiert"
     }
   },
+  "ownMaps": {
+    "open": "Kartendatei öffnen",
+    "problems": {
+      "invalid": "Diese Datei ist keine Karte von Pixel Fortress.",
+      "noStart": "Du hast auf dieser Karte keinen Startpunkt: Setze „Spieler 1 Start“ im Karteneditor.",
+      "noEnemy": "Auf dieser Karte gibt es keinen Gegner: Setze den Startpunkt „KI 1“ im Karteneditor."
+    }
+  },
   "maps": {
     "seed4698963": {
       "name": "Karte 4698963",
@@ -388,6 +396,8 @@
     "generate": "Generieren",
     "load": "Laden",
     "export": "Exportieren",
+    "play": "▶ Spielen",
+    "defaultName": "Meine Karte",
     "palette": "Palette",
     "terrain": "Gelände",
     "newMapConfirm": "Neue Karte erstellen? Nicht gespeicherte Änderungen gehen verloren.",

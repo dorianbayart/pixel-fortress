@@ -201,6 +201,7 @@
       <button id="mapEditorGenerate" class="editor-btn" data-i18n="mapEditor.generate">Generate</button>
       <button id="mapEditorLoad" class="editor-btn" data-i18n="mapEditor.load">Load</button>
       <button id="mapEditorExport" class="editor-btn editor-btn-primary" data-i18n="mapEditor.export">Export</button>
+      <button id="mapEditorPlay" class="editor-btn editor-btn-primary" data-i18n="mapEditor.play">▶ Play</button>
       <input type="file" id="mapEditorFileInput" accept=".json" style="display:none">
     </div>
     <div id="mapEditorMain">
@@ -411,9 +412,19 @@
           <!-- Predefined Maps Tab Content -->
           <div id="predefinedMapTab" class="tab-content active">
             <div class="option-group maps-list-group">
-              <h3 data-i18n="skirmish.availableMaps">Available Maps</h3>
-              <div id="predefinedMapsList">
-                <!-- Maps will be dynamically loaded here -->
+              <div class="maps-list-header">
+                <h3 data-i18n="skirmish.availableMaps">Available Maps</h3>
+                <button id="openMapButton" class="option-btn" data-i18n="ownMaps.open">Open a Map File</button>
+                <input type="file" id="openMapInput" accept=".json" hidden>
+              </div>
+              <p id="openMapError" class="maps-list-error" role="alert" hidden></p>
+              <div class="maps-lists">
+                <div id="ownMapsList" class="maps-list-grid">
+                  <!-- The maps the player has opened, or made with the editor -->
+                </div>
+                <div id="predefinedMapsList">
+                  <!-- Maps will be dynamically loaded here -->
+                </div>
               </div>
             </div>
             <!-- Hidden inputs kept for JS compatibility -->

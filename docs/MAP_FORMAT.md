@@ -116,6 +116,15 @@ Valid terrain type strings for the `terrain` array:
 - **With the map editor:** "Map Editor" in the menu. Paint the terrain or start from a random one, place the starting positions, then "Export".
 - **From a game:** pause with `ESC`, then "Export map". Not available in the campaign. The ground under a building is saved as grass: the rock or the gold under a Quarry or a Gold Mine is lost.
 
+## Playing a Map
+
+- **From the editor:** "Play". The game opens the skirmish window with the map already chosen. The editor keeps the map: go back to it after the game to change it.
+- **From a file:** "Open a Map File" in the skirmish window, for your own maps or those somebody has sent you.
+
+The map needs a start for the human player and for `ai_1`. These maps are forgotten when the page is closed: export those you want to keep.
+
+A file may come from anyone: `addOwnMap()` in `js/maps.mjs` checks it, and only keeps the fields it knows.
+
 ## Adding a Map to the Game
 
 1. Put the file in `maps/`, with its `id` as its name.

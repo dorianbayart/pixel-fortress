@@ -225,7 +225,7 @@ test('The ground is under the buildings that are on the map from the start', asy
     initMapDimensions()
     const { width, height } = getMapDimensions()
     gameState.map = Array.from({ length: width }, () => Array.from({ length: height }, () => ({ type: 'GRASS' })))
-    const terrains = ['TREE', 'ROCK', 'WATER'] // Not the gold: its image needs the graphics card
+    const terrains = ['TREE', 'ROCK', 'WATER', 'DEPLETED_TREE'] // Not the gold: its image needs the graphics card
     terrains.forEach((originalType, x) => { gameState.map[x][5] = { type: { key: 'quarry' }, originalType } })
     await prepareTerrain()
     // Without it, the tree cannot be drawn once the building is destroyed

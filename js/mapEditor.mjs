@@ -56,6 +56,8 @@ const BUILDING_DEFS = [
   { type: 'quarry',      i18nKey: 'buildings.quarry.name',      abbr: 'Q',  color: '#95a5a6' },
   { type: 'well',        i18nKey: 'buildings.well.name',        abbr: 'W',  color: '#3498db' },
   { type: 'barracks',    i18nKey: 'buildings.barracks.name',    abbr: 'B',  color: '#e74c3c' },
+  { type: 'archery',     i18nKey: 'buildings.archery.name',     abbr: 'Ar', color: '#d35400' },
+  { type: 'arcana',      i18nKey: 'buildings.arcana.name',      abbr: 'Ma', color: '#9b59b6' },
   { type: 'armory',      i18nKey: 'buildings.armory.name',      abbr: 'A',  color: '#c0392b' },
   { type: 'citadel',     i18nKey: 'buildings.citadel.name',     abbr: 'C',  color: '#8e44ad' },
   { type: 'market',      i18nKey: 'buildings.market.name',      abbr: 'M',  color: '#27ae60' },
@@ -79,6 +81,8 @@ const BUILDING_SPRITES = {
   quarry:      './assets/buildings/pick.png',
   well:        './assets/buildings/well-1.png',
   barracks:    './assets/buildings/crossed-swords.png',
+  archery:     './assets/buildings/bow-and-arrow.png',
+  arcana:      './assets/buildings/cristal-ball.png',
   armory:      './assets/buildings/shield.png',
   citadel:     './assets/buildings/fleur-de-lis.png',
   market:      './assets/buildings/balance.png',
@@ -94,7 +98,8 @@ let editorWidth      = 120
 let editorHeight     = 60
 let selectedTileType = 'GRASS'
 let currentMapSize   = 'medium'
-let mapName          = 'My Map'
+let mapName          = ''
+let playMap          = null  // Given by the menu: see initMapEditor()
 
 // ── View state ─────────────────────────────────────────────────────────────────
 let viewTransform     = { scale: 2, x: 0, y: 0 }
@@ -124,7 +129,7 @@ let selectedBuildingType = 'tent'
 let selectedBuildingOwner = 'human'
 
 // ── Custom confirm dialog ───────────────────────────────────────────────────────
-let confirmDialogEl = null   // { overlay, msg }
+let confirmDialogEl = null   // { overlay, msg, cancelBtn }
 let confirmCallback = null   // function called on OK
 
 // ── Water animation ─────────────────────────────────────────────────────────────
@@ -423,12 +428,14 @@ function createConfirmDialog() {
   })
 
   document.getElementById('mapEditorSection')?.appendChild(overlay)
-  confirmDialogEl = { overlay, msg }
+  confirmDialogEl = { overlay, msg, cancelBtn }
 }
 
-function editorConfirm(message, onConfirm) {
+/** Ask before doing something, or only show a message if there is nothing to do */
+function editorConfirm(message, onConfirm = null) {
   if (!confirmDialogEl) { onConfirm?.(); return }
   confirmDialogEl.msg.textContent = message
+  confirmDialogEl.cancelBtn.hidden = !onConfirm
   confirmDialogEl.overlay.style.display = 'flex'
   confirmCallback = onConfirm
 }
@@ -441,7 +448,13 @@ function hideConfirmDialog() {
 // Init (called once at app startup)
 // ─────────────────────────────────────────────────────────────────────────────
 
-function initMapEditor() {
+/**
+ * @param {Object} options
+ * @param {Function} options.onPlay - Lets the player start a game on a map. Returns why it cannot be played, if so
+ */
+function initMapEditor({ onPlay }) {
+  playMap = onPlay
+
   // Load the tileset image used by the game
   tilesetImage = new Image()
   tilesetImage.onload = () => {
@@ -521,17 +534,23 @@ function openMapEditor() {
 
   // Defer createNewMap until browser has laid out the canvas
   requestAnimationFrame(() => {
-    createNewMap('medium')
+    if (!editorMap) createNewMap('medium')
+    scheduleRender() // The map the player has just played is still there
     startWaterAnim()
   })
+}
+
+function hideMapEditor() {
+  isEditorOpen = false
+  document.getElementById('mapEditorSection').style.display = 'none'
+  document.getElementById('homeMenu').style.display = ''
 }
 
 function closeMapEditor() {
   const doClose = () => {
     playCloseSound()
-    isEditorOpen = false
-    document.getElementById('mapEditorSection').style.display = 'none'
-    document.getElementById('homeMenu').style.display = ''
+    hideMapEditor()
+    editorMap = null
   }
   if (mapDirty) {
     editorConfirm(t('mapEditor.backConfirm'), doClose)
@@ -551,7 +570,7 @@ function createNewMap(size) {
   currentMapSize = size
   editorWidth    = cfg.width
   editorHeight   = cfg.height
-  mapName        = 'My Map'
+  mapName        = t('mapEditor.defaultName')
 
   editorMap = Array.from({ length: editorWidth }, () =>
     Array.from({ length: editorHeight }, () => ({ type: 'GRASS' }))
@@ -577,10 +596,10 @@ function loadMapFromData(data) {
 
     editorWidth  = w
     editorHeight = h
-    mapName = data.name || 'My Map'
+    mapName = data.name || t('mapEditor.defaultName')
 
     const sizeEntry = CONSTANTS.MAP_SIZES.getAll().find(s => s.width === w && s.height === h)
-    currentMapSize = sizeEntry?.id || 'medium'
+    currentMapSize = sizeEntry?.id ?? null
 
     editorMap = Array.from({ length: w }, (_, x) =>
       Array.from({ length: h }, (_, y) => ({
@@ -859,6 +878,10 @@ function paintAt(clientX, clientY) {
     const key = `${x},${y}`
     const existing = editorOverlays.get(key)
     if (!existing || existing.kind !== 'start' || existing.role !== selectedStartRole) {
+      // Each player starts in a single place: the last one
+      for (const [otherKey, { kind, role }] of editorOverlays) {
+        if (kind === 'start' && role === selectedStartRole) editorOverlays.delete(otherKey)
+      }
       editorOverlays.set(key, { kind: 'start', role: selectedStartRole, x, y })
       mapDirty = true
       scheduleRender()
@@ -1176,12 +1199,13 @@ function createCustomMap(w, h) {
   editorWidth  = w
   editorHeight = h
   currentMapSize = null
-  mapName = 'My Map'
+  mapName = t('mapEditor.defaultName')
 
   editorMap = Array.from({ length: w }, () =>
     Array.from({ length: h }, () => ({ type: 'GRASS' }))
   )
   mapDirty = false
+  editorOverlays.clear()
 
   // Deselect all preset size buttons
   document.querySelectorAll('.editor-size-btn').forEach(b => b.classList.remove('selected'))
@@ -1274,6 +1298,7 @@ function setupToolbar() {
   })
 
   document.getElementById('mapEditorExport')?.addEventListener('click', exportEditorMap)
+  document.getElementById('mapEditorPlay')?.addEventListener('click', playEditorMap)
 
   document.getElementById('mapEditorLoad')?.addEventListener('click', () => {
     playClickSound()
@@ -1301,7 +1326,8 @@ function setupToolbar() {
     playClickSound()
     const w = parseInt(document.getElementById('mapEditorWidthInput')?.value, 10)
     const h = parseInt(document.getElementById('mapEditorHeightInput')?.value, 10)
-    if (!w || !h || w < 20 || h < 20 || w > 400 || h > 400) return
+    const { MIN, MAX } = CONSTANTS.CUSTOM_MAP_SIDE
+    if (!w || !h || w < MIN || h < MIN || w > MAX || h > MAX) return
     if (editorMap) {
       editorConfirm(t('mapEditor.newMapConfirm'), () => createCustomMap(w, h))
     } else {
@@ -1311,16 +1337,23 @@ function setupToolbar() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Export
+// Play / Export
 // ─────────────────────────────────────────────────────────────────────────────
 
-function exportEditorMap() {
+/** Let the player start a game on the map. The editor keeps it, to go on with it after the game */
+function playEditorMap() {
   if (!editorMap) return
-  playConfirmSound()
+  const problem = playMap(getMapData())
+  if (problem) {
+    playClickSound()
+    editorConfirm(t(`ownMaps.problems.${problem}`))
+  } else {
+    hideMapEditor()
+  }
+}
 
-  const name = prompt(t('mapEditor.exportNamePrompt'), mapName) || mapName
-  mapName = name
-
+/** The map as in its file: see docs/MAP_FORMAT.md */
+function getMapData() {
   // Build 2D terrain array matching the format used by maps.mjs / applyCustomMap
   const terrain = Array.from({ length: editorWidth }, (_, x) =>
     Array.from({ length: editorHeight }, (_, y) => editorMap[x][y]?.type || 'GRASS')
@@ -1337,10 +1370,10 @@ function exportEditorMap() {
   }
 
   const cfg = currentMapSize ? CONSTANTS.MAP_SIZES.getById(currentMapSize) : null
-  const mapData = {
+  return {
     id:               `editor_${Date.now()}`,
     version:          '1.0',
-    name,
+    name:             mapName,
     description:      'Created with Map Editor',
     category:         'custom',
     difficulty:       'medium',
@@ -1352,12 +1385,19 @@ function exportEditorMap() {
     buildings,
     exportDate:       new Date().toISOString(),
   }
+}
 
-  const blob = new Blob([JSON.stringify(mapData, null, 2)], { type: 'application/json' })
+function exportEditorMap() {
+  if (!editorMap) return
+  playConfirmSound()
+
+  mapName = prompt(t('mapEditor.exportNamePrompt'), mapName) || mapName
+
+  const blob = new Blob([JSON.stringify(getMapData(), null, 2)], { type: 'application/json' })
   const url  = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href     = url
-  link.download = `${name.toLowerCase().replace(/[^a-z0-9]/g, '_')}.json`
+  link.download = `${mapName.toLowerCase().replace(/[^a-z0-9]/g, '_')}.json`
   document.body.appendChild(link)
   link.click()
   document.body.removeChild(link)

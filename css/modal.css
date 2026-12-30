@@ -650,7 +650,7 @@ input {
     padding-bottom: 20px;
   }
 
-  #predefinedMapsList {
+  .maps-lists {
     max-height: 300px;
   }
 
@@ -703,9 +703,35 @@ input {
   margin-bottom: 0;
 }
 
+.maps-list-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-bottom: 10px;
+}
+
+.maps-list-header h3 {
+  margin: 0;
+}
+
 .maps-list-grid {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
+}
+
+#ownMapsList:not(:empty) {
+  margin-bottom: 10px;
+}
+
+#openMapError {
+  margin: 0 0 10px;
+  padding: 8px 12px;
+  background: rgba(0, 0, 0, 0.6);
+  border: 2px solid #dc143c;
+  color: #fff;
 }
 
 .maps-list-empty {
@@ -770,6 +796,7 @@ input {
 
 .map-item-name {
   margin: 0;
+  overflow-wrap: anywhere;
   font-size: 1.1em;
 }
 
@@ -841,7 +868,7 @@ input {
   display: flex;
 }
 
-#predefinedMapsList {
+.maps-lists {
   flex: 1;
   overflow-y: auto;
   min-height: 0;
