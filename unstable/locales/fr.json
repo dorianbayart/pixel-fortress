@@ -255,11 +255,15 @@
     "workers": "Ouvriers",
     "costs": "Coûts",
     "sell": "Vendre",
+    "buy": "Acheter",
     "atk": "Atq",
     "spd": "Vit",
     "range": "Portée",
     "tiles": "cases",
     "selling": "Vente de {resource}, prix : {price}",
+    "buying": "Achat de {resource}, prix : {price}",
+    "sellStop": "Arrêter la vente",
+    "buyStop": "Arrêter l'achat",
     "level": "Niveau",
     "upgrade": "Améliorer",
     "lifeUpgrade": "Vie +{amount}",
@@ -356,8 +360,8 @@
     },
     "market": {
       "name": "Marché",
-      "description": "Vend des ressources contre de l'argent",
-      "details": "Convertit les ressources en argent."
+      "description": "Vend et achète des ressources",
+      "details": "Vend peu à peu une ressource, et en achète une autre avec l'argent."
     },
     "tower": {
       "name": "Tour",

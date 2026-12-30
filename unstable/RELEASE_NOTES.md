@@ -31,6 +31,7 @@
 - **Smarter AI**: It saves its resources to train real soldiers, and the difficulty now makes a real difference
 - **Stronger AI armies**: After a few minutes the AI trains archers, mages, heavy infantry and elite warriors, and chooses them according to the enemies it has seen
 - **AI towers**: The AI defends its base with towers, and makes them evolve into Bullet, Rapidfire and Farstrike
+- **Buy at the market**: Choose what it sells and what it buys with the money, or stop either — the AI trades too
 - **Faster units**: Every unit walks 50% faster
 - **Faster start**: Workers bring back twice as much stone, water and gold
 - **A camp that defends itself**: The Tent you start with shoots arrows at the enemies nearby

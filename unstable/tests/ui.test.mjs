@@ -59,6 +59,7 @@ test('The building panel stays open and up to date while the game goes on', asyn
   try {
     await import('gameLoop') // Same loading order as the game: the display modules import each other
     const { default: gameState } = await import('state')
+    const { applyActions } = await import('actions')
     const { Building } = await import('building')
     const { getMapDimensions, initMapDimensions } = await import('dimensions')
     const { Player, PlayerType } = await import('players')
@@ -129,6 +130,26 @@ test('The building panel stays open and up to date while the game goes on', asyn
 
     gameState.selectedBuilding = Building.create(Building.TYPES.ARMORY, 2, 0, human.color, human)
     assertEqual(elements['building-info-panel'].textContent.includes('▲') && elements['building-info-panel'].textContent.includes('▼'), true, 'Strong and weak points of heavy infantry:')
+
+    const market = Building.create(Building.TYPES.MARKET, 3, 0, human.color, human)
+    gameState.map[3][0].building = market
+    gameState.selectedBuilding = market
+    const marketRows = () => elements['building-info-panel'].children.find(({ className }) => className === 'bi-market').children
+      .map(({ children }) => children.filter(({ className }) => className === 'bi-market-btn'))
+    const lit = () => marketRows().map(row => row.findIndex(({ classList }) => classList.contains('active'))).join()
+    const clickOn = (row, index) => { marketRows()[row][index].click(); applyActions() }
+    assertEqual(marketRows()[1].map(({ textContent }) => textContent.trim()).join(), '2,2,2,3', 'Prices of the wood, water, stone and gold:')
+    assertEqual(lit(), '0,-1', 'A new Market sells wood and buys nothing:')
+    clickOn(1, 3)
+    assertEqual(lit(), '0,3', 'Click on the gold to buy:')
+    market.sellingTimer = 3000
+    market.buyingTimer = 9000
+    updateUI({ fps: 60, ticksPerSecond: 30 })
+    assertEqual(marketRows().map(row => row.map(({ style }) => style.backgroundSize ?? '-').join()).join(' / '), '20% 100%,-,-,- / -,-,-,60% 100%', 'Each lit button fills up with its own timer:')
+    clickOn(0, 0)
+    assertEqual(lit(), '-1,3', 'A second click on the wood stops selling it:')
+    clickOn(1, 3)
+    assertEqual(lit(), '-1,-1', 'Same for the gold it buys:')
     gameState.selectedBuilding = lumberjack
 
     const countListeners = () => [gameState, human].flatMap(({ events }) => Object.values(events.listeners).flat()).length

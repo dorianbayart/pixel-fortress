@@ -285,8 +285,9 @@ class Building {
           UPGRADES: {
             benefits: { life: 50, sellingPrice: 1 } // +50 life, +1 selling price
           },
-          description: "Sell resources against money",
-          details: "Automatic exchange of resources for money.",
+          buyingPrices: { wood: 2, water: 2, stone: 2, gold: 3 }, // Money for one unit: always more than a new Market sells it
+          description: "Sells and buys resources",
+          details: "Sells one resource little by little, and buys another one with the money.",
           sprite_coords: {
             cyan: { x: 12, y: 41 },
           },
@@ -1561,32 +1562,44 @@ class Market extends Building {
     this.life = 100
     this.maxLife = 100
     applyGameModeModifiers(this)
-    this.productionCooldown = 15000 // Sell every 15 seconds
+    this.productionCooldown = 15000 // At most one sale and one purchase every 15 seconds
     this.indicatorColor = 0xFFA500 // Orange color for market
-    this.sellingResource = 'wood' // Default resource to sell
+    this.sellingResource = 'wood' // Null to sell nothing
+    this.buyingResource = null // Same, to buy
+    this.sellingTimer = 0
+    this.buyingTimer = 0
     this.sellingPrice = 1 // Default price per unit
     this.showProgressIndicator = owner === gameState.humanPlayer
   }
 
   /**
-   * Update building state and sell resources
+   * Update building state, sell and buy resources
    * @param {number} delay - Time elapsed since last update (ms)
    */
   update(delay) {
     super.update(delay)
 
-    // Update production timer
-    this.productionTimer += delay
+    // In this order, to use the money at once
+    this.sellingTimer = this.advanceTimer(this.sellingTimer, delay, this.sellingResource, () => this.sellResources())
+    this.buyingTimer = this.advanceTimer(this.buyingTimer, delay, this.buyingResource, () => this.buyResources())
 
     // Update progress for indicator
-    this.progress = this.productionTimer / this.productionCooldown
+    this.progress = (this.sellingResource ? this.sellingTimer : this.buyingTimer) / this.productionCooldown
+  }
 
-    // Check if it's time to sell resources
-    if (this.productionTimer >= this.productionCooldown) {
-      this.sellResources()
-      this.productionTimer -= this.productionCooldown
-      this.progress = 0 // Reset progress after selling
-    }
+  /**
+   * Advance the timer of the sales or of the purchases. Once full, it stays full until the trade is possible.
+   * @param {number} timer
+   * @param {number} delay - Time elapsed since last update (ms)
+   * @param {string|null} resource - Resource sold or bought, null for none
+   * @param {Function} trade - Returns true if the trade has been made
+   * @returns {number} The new value of the timer
+   */
+  advanceTimer(timer, delay, resource, trade) {
+    if (!resource) return 0
+    timer += delay
+    if (timer < this.productionCooldown) return timer
+    return trade() ? timer - this.productionCooldown : this.productionCooldown
   }
 
   getValidSellingResources() {
@@ -1595,12 +1608,13 @@ class Market extends Building {
 
   /**
    * Set the resource to be sold by the market.
-   * @param {string} resourceType - The type of resource to sell ('wood', 'water', 'stone', 'gold').
+   * @param {string|null} resourceType - The type of resource to sell ('wood', 'water', 'stone', 'gold'), null for none.
    */
   setSellingResource(resourceType) {
     const validResources = this.getValidSellingResources()
-    if (validResources.includes(resourceType)) {
+    if (resourceType === null || validResources.includes(resourceType)) {
       this.sellingResource = resourceType
+      if (this.buyingResource === resourceType) this.buyingResource = null // Buying it back would only lose money
       gameState.events.emit('selling-resource-changed', { building: this })
       // // Adjust selling price based on resource type (example logic, can be refined)
       // switch (resourceType) {
@@ -1626,17 +1640,42 @@ class Market extends Building {
 
   /**
    * Sell resources to gain money
+   * @returns {boolean} False if there is nothing left to sell
    */
   sellResources() {
-    if (this.owner) {
-      const resourceAmount = 1 // Sell 1 unit of resource at a time
-      if (this.owner.resources[this.sellingResource] >= resourceAmount) {
-        this.owner.addResource(this.sellingResource, -resourceAmount)
-        const moneyEarned = this.sellingPrice * resourceAmount | 0
-        gameState.events.emit('money-earned', { amount: moneyEarned, player: this.owner })
-        this.owner.addResource('money', moneyEarned)
-      }
+    const resourceAmount = 1 // Sell 1 unit of resource at a time
+    if (!(this.owner?.resources[this.sellingResource] >= resourceAmount)) return false
+    this.owner.addResource(this.sellingResource, -resourceAmount)
+    const moneyEarned = this.sellingPrice * resourceAmount | 0
+    gameState.events.emit('money-earned', { amount: moneyEarned, player: this.owner })
+    this.owner.addResource('money', moneyEarned)
+    return true
+  }
+
+  /**
+   * Set the resource to be bought by the market.
+   * @param {string|null} resourceType - The type of resource to buy ('wood', 'water', 'stone', 'gold'), null for none.
+   */
+  setBuyingResource(resourceType) {
+    if (resourceType !== null && !this.type.buyingPrices[resourceType]) {
+      console.warn(`Invalid resource type for Market: ${resourceType}`)
+      return
     }
+    this.buyingResource = resourceType
+    if (this.sellingResource === resourceType) this.sellingResource = null
+    gameState.events.emit('buying-resource-changed', { building: this })
+  }
+
+  /**
+   * Buy one unit of a resource
+   * @returns {boolean} False without enough money
+   */
+  buyResources() {
+    const price = this.type.buyingPrices[this.buyingResource]
+    if (!(this.owner?.resources.money >= price)) return false
+    this.owner.addResource(this.buyingResource, 1, false)
+    this.owner.addResource('money', -price) // Last: the goals of the campaign are checked when something is spent
+    return true
   }
 }
 

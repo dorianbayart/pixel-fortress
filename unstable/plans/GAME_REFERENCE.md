@@ -14,7 +14,7 @@ The game has **5 distinct resources**:
 | Stone    | 🪨   | Quarry miners extract from rocks |
 | Water    | 💧   | Well workers collect from water sources |
 | Gold     | 🏅   | Gold Mine workers mine from gold deposits |
-| Money    | 💰   | Market sells other resources for money |
+| Money    | 💰   | Market sells other resources for money, which buys the ones that are missing |
 
 **Starting resources per player:** 15 Wood, 5 Stone, 5 Water, 0 Gold, 0 Money (+ enough to build the first Tent)
 
@@ -90,7 +90,9 @@ Converts a Peon into a GoldMiner. Must be placed on gold ore.
 ---
 
 #### 🏦 Market
-Automatically sells one resource for Money every 15 seconds. Configurable which resource to sell.
+Every 15 seconds, sells one unit of a resource for Money. At the same time, with its own timer of 15 seconds, buys one unit of another one.
+A timer waits, full, when there is nothing left to sell or not enough Money to buy.
+The player chooses both resources, and clicks again on a chosen one to stop. A new Market sells Wood and buys nothing.
 
 | Stat | Value |
 |------|-------|
@@ -98,7 +100,12 @@ Automatically sells one resource for Money every 15 seconds. Configurable which 
 | Cost | 10 Wood, 10 Stone, 5 Water, 5 Gold |
 | Sells | 1 unit of chosen resource → 1 Money (every 15s) |
 | Sellable resources | Wood, Water, Stone, Gold |
+| Buys | 1 unit of chosen resource (every 15s): 2 Money for Wood, Water or Stone, 3 Money for Gold (`buyingPrices` in `Building.TYPES`) |
 | Upgrade | +50 HP, +1 selling price per unit |
+
+> To sell or buy faster, build more Markets. A new one earns 4 Money per minute, so 1.3 Gold: less than a Gold Mine, but it needs no gold ore. From level 3 it earns enough to buy 4 Gold per minute.
+>
+> The Markets of the AI buy what its next unit lacks. Easy: 1 Market. Medium: 2. Hard: as many as it needs, sooner (`firstMarketFrom`, `maxMarkets` and `AI_SURPLUS` in `js/players.mjs`).
 
 ---
 
@@ -387,7 +394,7 @@ Each advanced unit has a strong and a weak point: **Archer > Elite Warrior > Mag
 | Unit | Damage from arrows | Damage from fireballs |
 |------|--------------------|-----------------------|
 | Heavy Infantry | ×0.5 | ×2 |
-| Elite Warrior | ×1 | ×1/4 |
+| Elite Warrior | ×1 | ×1/5 |
 | All others, and buildings | ×1 | ×1 |
 
 > Towers and the starting Tent shoot arrows: Heavy Infantry resists them too.

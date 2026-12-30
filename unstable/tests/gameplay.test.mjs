@@ -22,7 +22,7 @@
  */
 
 import { readFileSync } from 'node:fs'
-import { test, assertEqual, assertClose } from './testRunner.mjs'
+import { test, assertDeepEqual, assertEqual, assertClose } from './testRunner.mjs'
 import { requestAction } from 'actions'
 import { Building } from 'building'
 import { initCampaign, resetCampaign } from 'campaign'
@@ -331,7 +331,7 @@ test('The display is told of deaths, gathering and refused actions', async () =>
 function describeGame() {
   const describePlayer = (player) => ({
     resources: player.getResources(),
-    buildings: player.getBuildings().map(({ type, x, y, level, life, productionTimer }) => [type.key ?? type.name, x, y, level, life, productionTimer]),
+    buildings: player.getBuildings().map(({ type, x, y, level, life, productionTimer, sellingTimer, buyingTimer }) => [type.key ?? type.name, x, y, level, life, productionTimer, sellingTimer, buyingTimer]),
     units: player.getUnits().map(({ spriteName, x, y, life, task, resources, path }) => [spriteName, x, y, life, task, resources, path?.length])
   })
   return JSON.stringify([gameState.humanPlayer, ...gameState.aiPlayers].map(describePlayer))
@@ -749,6 +749,125 @@ test('The Markets of the AI sell what it has the most of, never gold', async () 
   assertEqual(market.sellingResource, 'stone', 'Sold resource:')
 })
 
+/** Choose what a Market sells and buys, like the interface, then let it trade `times` times */
+async function trade(market, { sell, buy }, times = 1) {
+  const { x, y } = market
+  if (sell !== undefined) requestAction({ type: 'sell', x, y, resource: sell })
+  if (buy !== undefined) requestAction({ type: 'buy', x, y, resource: buy })
+  await tick()
+  for (let i = 0; i < times; i++) market.update(market.productionCooldown)
+  const { wood, stone, gold, money } = market.owner.resources
+  return { wood, stone, gold, money }
+}
+
+test('A Market sells one unit, then buys one, only with enough money', async () => {
+  const { human } = await startGame()
+  const market = human.addBuilding(24, 20, Building.TYPES.MARKET)
+  human.updateResources({ wood: 10, stone: 0, water: 0, gold: 0, money: 0 })
+  const events = listen('resource-gathered')
+  assertDeepEqual(await trade(market, {}), { wood: 9, stone: 0, gold: 0, money: 1 }, 'A new Market only sells wood:')
+  assertDeepEqual(await trade(market, { buy: 'gold' }), { wood: 8, stone: 0, gold: 0, money: 2 }, 'Not enough money yet:')
+  assertDeepEqual(await trade(market, {}), { wood: 7, stone: 0, gold: 1, money: 0 }, 'The money it has just earned is enough:')
+  assertDeepEqual(await trade(market, { buy: 'stone' }, 2), { wood: 5, stone: 1, gold: 1, money: 0 }, 'Another resource:')
+  assertEqual(events.length, 0, 'What is bought does not count as gathered:')
+})
+
+test('A Market can stop selling, buying, or both', async () => {
+  const { human } = await startGame()
+  const market = human.addBuilding(24, 20, Building.TYPES.MARKET)
+  human.updateResources({ wood: 10, stone: 0, water: 0, gold: 0, money: 10 })
+  assertDeepEqual(await trade(market, { sell: null, buy: 'gold' }), { wood: 10, stone: 0, gold: 1, money: 7 }, 'Only buys:')
+  assertDeepEqual(await trade(market, { buy: null }, 3), { wood: 10, stone: 0, gold: 1, money: 7 }, 'Neither:')
+  assertEqual(market.progress, 0, 'Its progress bar:')
+  assertDeepEqual(await trade(market, { sell: 'wood' }), { wood: 9, stone: 0, gold: 1, money: 8 }, 'Sells again:')
+  await trade(market, { buy: 'wood' })
+  assertEqual(`${market.sellingResource} ${market.buyingResource}`, 'null wood', 'It never sells what it buys:')
+  await trade(market, { sell: 'wood' })
+  assertEqual(`${market.sellingResource} ${market.buyingResource}`, 'wood null', 'Nor buys what it sells:')
+})
+
+test('A Market has one timer to sell and another to buy, which wait when the trade is not possible', async () => {
+  const { human } = await startGame()
+  const market = Building.create(Building.TYPES.MARKET, 1, 1, human.color, human) // Not on the map: only updated here
+  const after = (seconds) => {
+    market.update(seconds * 1000)
+    const { wood, gold, money } = human.resources
+    return `wood ${wood}, gold ${gold}, money ${money}, timers ${market.sellingTimer / 1000} ${market.buyingTimer / 1000}, bar ${market.progress.toFixed(1)}`
+  }
+  human.updateResources({ wood: 2, stone: 0, water: 0, gold: 0, money: 0 })
+  assertEqual(after(9), 'wood 2, gold 0, money 0, timers 9 0, bar 0.6', 'Only the sale has started:')
+  market.setBuyingResource('gold')
+  assertEqual(after(6), 'wood 1, gold 0, money 1, timers 0 6, bar 0.0', 'The purchase starts when it is chosen:')
+  assertEqual(after(12), 'wood 1, gold 0, money 1, timers 12 15, bar 0.8', 'Without enough money, the purchase stays ready:')
+  human.addResource('money', 2)
+  assertEqual(after(1), 'wood 1, gold 1, money 0, timers 13 1, bar 0.9', 'It is made as soon as the money comes:')
+  assertEqual(after(2), 'wood 0, gold 1, money 1, timers 0 3, bar 0.0', 'The sale has kept its own pace:')
+  after(14)
+  assertEqual(after(14), 'wood 0, gold 1, money 1, timers 15 15, bar 1.0', 'Nothing left to sell:')
+  market.setSellingResource(null)
+  assertEqual(after(0), 'wood 0, gold 1, money 1, timers 0 15, bar 1.0', 'The bar follows the purchase when nothing is sold:')
+  market.setBuyingResource('stone')
+  human.addResource('money', 1)
+  after(1)
+  assertEqual(`${human.resources.stone} ${human.resources.money}`, '1 0', 'Another choice does not start the wait again:')
+})
+
+test('Buying the last missing unit completes the goal of a campaign', async () => {
+  const { human } = await startGame({ gameMode: 'campaign' })
+  const market = human.addBuilding(24, 20, Building.TYPES.MARKET)
+  human.updateResources({ gold: 4, money: 3 })
+  initCampaign({ id: 'test', phases: [{ id: 'first', goals: [{ id: 'gold', type: 'has_resources', resource: 'gold', amount: 5 }] }] })
+  await trade(market, { sell: null, buy: 'gold' })
+  await tick()
+  assertEqual(gameState.gameStatus, 'win', 'Status:')
+  resetCampaign()
+})
+
+test('Buying always costs more than what a new Market earns', async () => {
+  const { human } = await startGame()
+  const market = human.addBuilding(24, 20, Building.TYPES.MARKET)
+  for (const resource of market.getValidSellingResources()) {
+    assertEqual(market.type.buyingPrices[resource] > market.sellingPrice, true, `Price of ${resource}:`)
+  }
+})
+
+test('The Markets of the AI buy what its next unit lacks, and keep the money this unit costs', async () => {
+  const { ai } = await startGame()
+  const bought = (typeName, resources, marketCount = 1) => {
+    ai.buildings = Array.from({ length: marketCount }, (_, i) => Building.create(Building.TYPES.MARKET, i, 1, ai.color, ai))
+    ai.chooseSpecialization = () => ({ typeName })
+    ai.updateResources({ wood: 100, stone: 100, water: 100, gold: 0, money: 0, ...resources })
+    ai.chooseWhatToBuy()
+    return ai.buildings.map(({ buyingResource }) => buyingResource).join()
+  }
+  assertEqual(bought('ARCHERY', { money: 60 }), 'gold', 'For an Archery:')
+  assertEqual(bought('ARCHERY', { gold: 9, stone: 7, money: 60 }, 3), 'gold,stone,stone', 'With three Markets:')
+  assertEqual(bought('ARCHERY', { money: 5 }, 2), 'gold,', 'Money for one unit of gold:')
+  assertEqual(bought('ARMORY', { money: 12 }), '', 'It keeps the 10 money of an Armory:')
+  assertEqual(bought('ARMORY', { money: 13 }), 'gold', 'With more than that:')
+  assertEqual(bought('ARCHERY', { gold: 10, money: 60 }), '', 'When it lacks nothing:')
+})
+
+test('The harder the AI, the sooner it wants a Market, and the more of them', async () => {
+  const marketsWanted = async (difficulty, armySize, wood) => {
+    const { ai } = await startGame({ difficulty })
+    ai.updateResources({ wood, stone: 0, water: 0, gold: 0, money: 0 })
+    const add = (type, count) => ai.buildings.push(...Array.from({ length: count }, () => ({ type: Building.TYPES[type], life: 1, destroy() {} })))
+    add('BARRACKS', armySize)
+    assertEqual(ai.getUrgentMarketCost(), null, `${difficulty}, without a Gold Mine:`)
+    add('GOLD_MINE', 1)
+    let count = 0
+    for (; count < 20 && ai.getUrgentMarketCost(); count++) add('MARKET', 1)
+    return count
+  }
+  const wanted = { easy: [0, 0, 1, 1], medium: [0, 1, 1, 2], hard: [1, 1, 1, 5] }
+  for (const [difficulty, counts] of Object.entries(wanted)) {
+    for (const [i, [armySize, wood]] of [[1, 0], [2, 0], [3, 0], [3, 900]].entries()) {
+      assertEqual(await marketsWanted(difficulty, armySize, wood), counts[i], `${difficulty}, ${armySize} combat buildings, ${wood} wood:`)
+    }
+  }
+})
+
 test('The level of an AI changes how fast it produces peons', async () => {
   const progressOf = async difficulty => {
     const { human, ai } = await startGame({ difficulty })
@@ -815,7 +934,7 @@ test('Some units resist arrows or fireballs, others fear them', async () => {
   assertClose(lifeLost(Projectile, HeavyInfantry), 6, 1e-9, 'Arrow on heavy infantry:')
   assertClose(lifeLost(FireballProjectile, HeavyInfantry), 24, 1e-9, 'Fireball on heavy infantry:')
   assertClose(lifeLost(Projectile, EliteWarrior), 12, 1e-9, 'Arrow on an elite warrior:')
-  assertClose(lifeLost(FireballProjectile, EliteWarrior), 3, 1e-9, 'Fireball on an elite warrior:')
+  assertClose(lifeLost(FireballProjectile, EliteWarrior), 2.4, 1e-9, 'Fireball on an elite warrior:')
   assertClose(lifeLost(Projectile, Soldier), 12, 1e-9, 'Arrow on a soldier:')
   assertClose(lifeLost(FireballProjectile, Soldier), 12, 1e-9, 'Fireball on a soldier:')
 
