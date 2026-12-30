@@ -22,17 +22,22 @@ export { getBuildingEffect, initEffects, updateEffects }
 
 import { initAttackAlerts } from 'attackAlerts'
 import { playBuildingSound } from 'audio'
+import { getDaylight } from 'daylight'
 import { getTileSize } from 'dimensions'
 import { loadGameSounds, playSoundAt } from 'gameSounds'
+import { MarkType, addMark, clearMarks, followSteps } from 'groundMarks'
 import { clearLastSeen, onTreeDepleted } from 'lastSeen'
+import { addFlash, clearFlashes } from 'lighting'
 import { ParticleEffect, createParticleEmitter } from 'particles'
 import { getProjectiles } from 'projectile'
 import { addRemains, clearRemains } from 'remains'
+import { viewport, worldObjectSpriteMap } from 'renderer'
 import { getGameTime } from 'simulation'
 import gameState from 'state'
 import { TICK_MS } from 'tick'
 import { flashUnit } from 'unitSprites'
 import { isPositionVisible } from 'visibility'
+import { isGusty } from 'wind'
 
 /**
  * Particles and sounds of what happens in the simulation. The simulation knows nothing of them:
@@ -70,6 +75,7 @@ const FIRE = { effect: ParticleEffect.BUILDING_FIRE, interval: 140, duration: 20
 const FIRE_SPOTS = [[0.7, 0.4], [0.28, 0.6], [0.5, 0.78]]
 
 const timers = new WeakMap() // Unit, building or projectile → time since its last particle burst (ms)
+const levels = new WeakMap() // Unit → its level at the previous tick
 const shot = new WeakSet() // Projectiles whose sound has been played
 
 /** Follow the events of the simulation. Call once, when the page loads. */
@@ -82,6 +88,8 @@ function initEffects() {
     if (status === 'initialize') {
       clearRemains()
       clearLastSeen()
+      clearMarks()
+      clearFlashes()
     }
   })
 
@@ -98,6 +106,7 @@ function initEffects() {
   on('projectile-hit', ({ projectile: { kind, x, y, target } }) => {
     if (target.currentNode) flashUnit(target)
     createParticleEmitter(PROJECTILE_EFFECTS[kind].impact, { x, y, duration: PROJECTILE_EFFECTS[kind].impactDuration })
+    leaveImpact(kind, x, y, target)
   })
   on('worker-gathering', ({ resource, x, y }) => {
     if (GATHERING_SOUNDS[resource]) playSoundOnTile(x, y, GATHERING_SOUNDS[resource])
@@ -116,9 +125,48 @@ function initEffects() {
     })
   }
   on('building-destroyed', ({ building }) => {
-    emitOn(building, ParticleEffect.UNIT_DEATH, 1000)
+    emitOn(building, ParticleEffect.BUILDING_COLLAPSE, 2500)
+    const SPRITE_SIZE = getTileSize()
+    const place = { x: (building.x + 0.5) * SPRITE_SIZE, y: (building.y + 0.6) * SPRITE_SIZE }
+    addMark(MarkType.BURN, place)
+    addMark(MarkType.RUBBLE, place)
     playSoundOn(building, 'collapse')
   })
+}
+
+/** What a projectile leaves around the place it hits */
+function leaveImpact(kind, x, y, target) {
+  const SPRITE_SIZE = getTileSize()
+  if (kind === 'arrow') { // Some of them end in the ground
+    if (Math.random() >= 0.35) return
+    const isUnit = !!target.currentNode
+    addMark(MarkType.ARROW, {
+      x: x + (Math.random() - 0.5) * SPRITE_SIZE, y: (isUnit ? y + 6 : (target.y + 1) * SPRITE_SIZE + 2) + Math.random() * 4,
+      rotation: Math.PI / 2 + (Math.random() - 0.5) * 0.9
+    })
+    return
+  }
+  const tile = gameState.map[Math.floor(x / SPRITE_SIZE)]?.[Math.floor(y / SPRITE_SIZE)]
+  if (kind === 'fireball' && isPositionVisible(Math.floor(x / SPRITE_SIZE), Math.floor(y / SPRITE_SIZE))) {
+    addFlash({ x, y, color: 0xFFA040, radius: 3.5, halo: 0.26, duration: 400 })
+  }
+  if (tile?.type === 'WATER') return
+  addMark(kind === 'fireball' ? MarkType.BURN : MarkType.SNOW, { x: x + Math.random() * 4 - 2, y: y + 5 })
+}
+
+/** Leaves torn off by the gusts, and fireflies at night, around the trees on the screen */
+function animateForest() {
+  const SPRITE_SIZE = getTileSize()
+  const { night } = getDaylight(getGameTime())
+  const isIn = (x, y) => x >= viewport.startX && x < viewport.endX && y >= viewport.startY && y < viewport.endY
+  // Each tree has the same chance, whatever their number
+  for (const sprite of worldObjectSpriteMap.values()) {
+    if (Math.random() > 0.004 || !sprite.visible || !sprite._treeTexture) continue
+    const { _tileX: x, _tileY: y } = sprite
+    if (!isIn(x, y)) continue
+    if (isGusty(x, y)) emitOnTile(x, y, ParticleEffect.FALLING_LEAF, 4000)
+    else if (night > 0.5) createParticleEmitter(ParticleEffect.FIREFLY, { x: (x + 0.5) * SPRITE_SIZE, y: (y + 1) * SPRITE_SIZE, duration: 6000 })
+  }
 }
 
 /** Particles of what lasts: units walking, projectiles in flight, damaged buildings. Call after each tick. */
@@ -143,19 +191,29 @@ function updateEffects() {
       const shown = getBuildingEffect(building)
       if (!shown || !countBursts(building, shown.interval)) continue
       for (const [x, y] of shown.spots) {
-        createParticleEmitter(shown.effect, { x: (building.x + x) * SPRITE_SIZE, y: (building.y + y) * SPRITE_SIZE, duration: shown.duration })
+        const place = { x: (building.x + x) * SPRITE_SIZE, y: (building.y + y) * SPRITE_SIZE }
+        createParticleEmitter(shown.effect, { ...place, duration: shown.duration })
+        if (extraParticles && shown.effect === ParticleEffect.BUILDING_FIRE && Math.random() < 0.25) {
+          createParticleEmitter(ParticleEffect.EMBERS, { ...place, duration: 2500 })
+        }
       }
     }
   }
 
   if (!extraParticles) return
+  animateForest()
   const time = getGameTime()
   for (const player of gameState.players) {
     for (const unit of player.getUnits()) {
-      if (unit.animation !== 'walk' || unit.lastMoveUpdate !== time || !countBursts(unit, WALK_INTERVAL)) continue
+      if (unit.level > (levels.get(unit) ?? unit.level)) emitOn(unit, ParticleEffect.LEVEL_UP, 1200)
+      levels.set(unit, unit.level)
+      if (unit.animation !== 'walk' || unit.lastMoveUpdate !== time) continue
+      followSteps(unit)
+      if (!countBursts(unit, WALK_INTERVAL)) continue
       const tile = gameState.map[Math.round(unit.x / SPRITE_SIZE)]?.[Math.round(unit.y / SPRITE_SIZE)]
       const effect = WALK_EFFECTS[tile?.type]
       if (effect) createParticleEmitter(effect, { x: unit.x + SPRITE_SIZE / 2, y: unit.y + SPRITE_SIZE * 0.9, duration: 400 })
+      if (tile?.type === 'WATER') createParticleEmitter(ParticleEffect.RIPPLE, { x: unit.x + SPRITE_SIZE / 2, y: unit.y + SPRITE_SIZE * 0.8, duration: 1200 })
     }
   }
 }

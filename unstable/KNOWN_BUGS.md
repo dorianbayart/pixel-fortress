@@ -3,6 +3,11 @@
 No known bug at the moment.
 
 ## Recently Fixed
+- ✓ Water and sand: No more bits of grass in the middle of the water and the paths (20 sprites were missing)
+- ✓ Pause: The game tells that it is paused when the mouse or the player leaves the page
+- ✓ Pause: Escape closes the options and goes back to the pause menu, instead of resuming the game
+- ✓ Pause: The minimap no longer empties when the window changes size
+- ✓ Pause: Units, buildings and trees no longer disappear when the rendering quality changes
 - ✓ Workers: A peon no longer jumps nor turns around when it gets a job, loses it or becomes a soldier
 - ✓ Lumberjacks: They stand beside their tree, no longer on their hut or on a tree
 - ✓ Lumberjacks: Those of two neighbouring huts no longer go to the same tree while others are free

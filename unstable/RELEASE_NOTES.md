@@ -20,6 +20,12 @@
 - **Range of the towers**: A circle shows it when you place or select a tower
 - **A map as you last saw it**: Enemy buildings stay in the fog, in grey, and you have to come back to know what has become of them
 - **Sharper zoom**: It stops where all the pixels have the same size
+- **Day and night**: The sun rises and sets, the shadows follow it, and at night your camp, the fires and the fireballs light up what is around them
+- **A living landscape**: Shadows of clouds, trees and leaves in the wind, glints on the water, fireflies at night
+- **Traces of what happened**: Footprints, paths worn in the grass, burns, arrows in the ground and rubble
+- **Collapsing buildings**: Dust, planks and embers when one is destroyed
+- **Level of the units**: A bronze, silver or gold ring at their feet, and a golden flash when they gain a level
+- **New pause menu**: Your army, your opponents and your battles, or the goals of the campaign, next to the game — and it asks before you lose a game
 
 ### Gameplay
 - **Smarter AI**: It saves its resources to train real soldiers, and the difficulty now makes a real difference

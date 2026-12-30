@@ -19,8 +19,11 @@
 
 import * as PIXI from 'pixijs'
 import CONSTANTS from 'constants'
+import gameState from 'state'
 import { getMapDimensions, getTileSize } from 'dimensions'
+import { getGameTime } from 'simulation'
 import { getTileSprites } from 'terrainSprites'
+import { WEAR_CELL, clearWear, getWearTexture } from 'wear'
 
 const TERRAIN_TYPES = CONSTANTS.TERRAIN.TYPES
 const GOLD_TINT = 0xFFEA7D
@@ -68,22 +71,53 @@ out vec4 finalColor;
 uniform sampler2D uTerrain;
 uniform sampler2D uWater;
 uniform sampler2D uSlots;
+uniform sampler2D uWear;
 uniform float uWaterFrame;
+uniform float uTime;
+uniform float uGlints;
 
 const int CHUNK_SIZE = ${CHUNK_TILES * getTileSize()};
+const int WEAR_CELL = ${WEAR_CELL};
+
+// A number from 0 to 1 for each pixel, always the same
+float random(ivec2 pixel, float seed) {
+  vec3 p = fract(vec3(pixel.xyx) * vec3(0.1031, 0.1030, 0.0973) + seed);
+  p += dot(p, p.yzx + 33.33);
+  return fract((p.x + p.y) * p.z);
+}
+
+vec3 readTerrain(ivec2 pixel) {
+  if (uWaterFrame > 0.5) {
+    ivec2 slot = ivec2(texelFetch(uSlots, pixel / CHUNK_SIZE, 0).rg * 255.0 + 0.5);
+    if (slot.x > 0) return texelFetch(uWater, ivec2(slot.x - 1, slot.y) * CHUNK_SIZE + pixel % CHUNK_SIZE, 0).rgb;
+  }
+  return texelFetch(uTerrain, pixel, 0).rgb;
+}
 
 void main() {
   ivec2 mapSize = textureSize(uTerrain, 0);
   ivec2 pixel = clamp(ivec2(floor(vUV * vec2(mapSize))), ivec2(0), mapSize - 1);
 
-  if (uWaterFrame > 0.5) {
-    ivec2 slot = ivec2(texelFetch(uSlots, pixel / CHUNK_SIZE, 0).rg * 255.0 + 0.5);
-    if (slot.x > 0) {
-      finalColor = texelFetch(uWater, ivec2(slot.x - 1, slot.y) * CHUNK_SIZE + pixel % CHUNK_SIZE, 0);
-      return;
+  vec3 color = readTerrain(pixel);
+
+  // Glints: short lines that appear here and there on the water, each at its own time
+  if (color.b > color.r + 0.3) {
+    ivec2 line = ivec2((pixel.x + (pixel.y * 7) % 5) / 5, pixel.y);
+    float moment = fract(random(line, 0.37) + uTime * (0.05 + 0.05 * random(line, 0.71)));
+    if (random(line, 0.13) > 0.93 && moment < 0.09) {
+      float place = abs(float((pixel.x + (pixel.y * 7) % 5) % 5) - 2.0);
+      if (place <= 2.0 * sin(moment / 0.09 * 3.14159)) color = mix(color, vec3(0.75, 0.97, 1.0), 0.55 * uGlints);
     }
   }
-  finalColor = texelFetch(uTerrain, pixel, 0);
+
+  // Worn grass: yellow at first, then a path of earth, with an uneven edge
+  float wear = texelFetch(uWear, pixel / WEAR_CELL, 0).r;
+  if (wear > 0.0 && color.g > color.r + 0.05) {
+    float edge = random(pixel, 0.5);
+    if (wear > 0.42 + 0.3 * edge) color = edge > 0.85 ? vec3(0.718, 0.635, 0.282) : vec3(0.769, 0.698, 0.325);
+    else if (wear > 0.14 + 0.3 * edge) color = mix(color, vec3(0.659, 0.671, 0.290), 0.75);
+  }
+  finalColor = vec4(color, 1.0);
 }`
 
 /**
@@ -266,7 +300,8 @@ async function generateTerrainBitmaps(map, app, containers) {
         uTerrain: terrainTexture.source,
         uWater: (waterTextures[0] ?? terrainTexture).source,
         uSlots: slotsTexture.source,
-        water: { uWaterFrame: { value: 0, type: 'f32' } }
+        uWear: getWearTexture().source,
+        water: { uWaterFrame: { value: 0, type: 'f32' }, uTime: { value: 0, type: 'f32' }, uGlints: { value: 1, type: 'f32' } }
       }
     })
   })
@@ -300,6 +335,9 @@ function updateTerrainBitmapDisplay(waterFrame, containers) {
       console.warn('Terrain was detached - re-added to container')
     }
   }
+
+  terrainMesh.shader.resources.water.uniforms.uTime = getGameTime() / 1000
+  terrainMesh.shader.resources.water.uniforms.uGlints = gameState.settings.lightEffects ? 1 : 0
 
   if (waterFrame !== currentDisplayFrame) {
     const { resources } = terrainMesh.shader

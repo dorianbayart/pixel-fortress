@@ -69,6 +69,7 @@
     "musicVolume": "Volumen de música",
     "language": "Idioma",
     "extraParticles": "Efectos de partículas adicionales",
+    "lightEffects": "Día y noche, sombras y viento",
     "save": "Guardar",
     "cancel": "Cancelar"
   },
@@ -90,15 +91,50 @@
     "close": "Cerrar"
   },
   "gameMenu": {
-    "title": "Menú del juego",
-    "mapInformation": "Información del mapa",
-    "seed": "Semilla:",
-    "size": "Tamaño:",
-    "exportMap": "Exportar mapa",
+    "title": "Pausa",
+    "timePlayed": "{time} de juego",
     "resumeGame": "Continuar",
+    "escapeKey": "Esc",
     "options": "Opciones",
-    "resetMap": "Reiniciar mapa",
-    "quitToHome": "Volver al inicio"
+    "resetMap": "Reiniciar",
+    "quitToHome": "Salir de la partida",
+    "confirm": {
+      "reset": "¿Empezar de nuevo? La partida en curso ({time}) se perderá.",
+      "resetButton": "Reiniciar",
+      "quit": "¿Volver al inicio? La partida en curso ({time}) se perderá.",
+      "quitButton": "Salir",
+      "cancel": "Cancelar"
+    },
+    "army": "Tu ejército",
+    "noArmy": "Todavía no hay combatientes",
+    "units": {
+      "Soldier": { "one": "soldado", "other": "soldados" },
+      "Archer": { "one": "arquero", "other": "arqueros" },
+      "Mage": { "one": "mago", "other": "magos" },
+      "HeavyInfantry": { "one": "infante pesado", "other": "infantes pesados" },
+      "EliteWarrior": { "one": "guerrero de élite", "other": "guerreros de élite" },
+      "PeonSoldier": { "one": "peón armado", "other": "peones armados" }
+    },
+    "opponents": "Adversarios",
+    "eliminated": "{name}, eliminada",
+    "enemiesKilled": { "one": "enemigo eliminado", "other": "enemigos eliminados" },
+    "unitsLost": { "one": "unidad perdida", "other": "unidades perdidas" },
+    "map": "Mapa {map}, {size}. {difficulty}.",
+    "sizes": {
+      "small": "tamaño pequeño",
+      "medium": "tamaño mediano",
+      "large": "tamaño grande",
+      "huge": "tamaño enorme",
+      "custom": "{width} × {height} casillas"
+    },
+    "difficulty": {
+      "easy": "Dificultad baja",
+      "medium": "Dificultad media",
+      "hard": "Dificultad alta"
+    },
+    "exportMap": "Exportar el mapa",
+    "level": "Campaña, misión {number}",
+    "autoPause": "Vuelve al juego para continuar."
   },
   "game": {
     "gameOver": "Fin del juego",
@@ -197,7 +233,6 @@
     "range": "Alcance",
     "tiles": "casillas",
     "selling": "Vendiendo {resource}, precio: {price}",
-    "random": "Aleatorio",
     "level": "Nivel",
     "upgrade": "Mejorar",
     "lifeUpgrade": "Vida +{amount}",

@@ -69,6 +69,7 @@
     "musicVolume": "Volume de la musique",
     "language": "Langue",
     "extraParticles": "Effets de particules supplémentaires",
+    "lightEffects": "Jour et nuit, ombres et vent",
     "save": "Enregistrer",
     "cancel": "Annuler"
   },
@@ -90,15 +91,50 @@
     "close": "Fermer"
   },
   "gameMenu": {
-    "title": "Menu du jeu",
-    "mapInformation": "Informations de la carte",
-    "seed": "Graine :",
-    "size": "Taille :",
-    "exportMap": "Exporter la carte",
+    "title": "Pause",
+    "timePlayed": "{time} de jeu",
     "resumeGame": "Reprendre",
+    "escapeKey": "Échap",
     "options": "Options",
-    "resetMap": "Réinitialiser",
-    "quitToHome": "Quitter vers l'accueil"
+    "resetMap": "Recommencer",
+    "quitToHome": "Quitter la partie",
+    "confirm": {
+      "reset": "Recommencer depuis le début ? La partie en cours ({time}) sera perdue.",
+      "resetButton": "Recommencer",
+      "quit": "Revenir à l'accueil ? La partie en cours ({time}) sera perdue.",
+      "quitButton": "Quitter",
+      "cancel": "Annuler"
+    },
+    "army": "Votre armée",
+    "noArmy": "Aucun combattant pour l'instant",
+    "units": {
+      "Soldier": { "one": "soldat", "other": "soldats" },
+      "Archer": { "one": "archer", "other": "archers" },
+      "Mage": { "one": "mage", "other": "mages" },
+      "HeavyInfantry": { "one": "fantassin lourd", "other": "fantassins lourds" },
+      "EliteWarrior": { "one": "guerrier d'élite", "other": "guerriers d'élite" },
+      "PeonSoldier": { "one": "paysan armé", "other": "paysans armés" }
+    },
+    "opponents": "Adversaires",
+    "eliminated": "{name}, éliminée",
+    "enemiesKilled": { "one": "ennemi tué", "other": "ennemis tués" },
+    "unitsLost": { "one": "unité perdue", "other": "unités perdues" },
+    "map": "Carte {map}, {size}. {difficulty}.",
+    "sizes": {
+      "small": "petite taille",
+      "medium": "taille moyenne",
+      "large": "grande taille",
+      "huge": "très grande taille",
+      "custom": "{width} × {height} cases"
+    },
+    "difficulty": {
+      "easy": "Difficulté faible",
+      "medium": "Difficulté moyenne",
+      "hard": "Difficulté élevée"
+    },
+    "exportMap": "Exporter la carte",
+    "level": "Campagne, mission {number}",
+    "autoPause": "Revenez dans le jeu pour continuer."
   },
   "game": {
     "gameOver": "Partie terminée",
@@ -197,7 +233,6 @@
     "range": "Portée",
     "tiles": "cases",
     "selling": "Vente de {resource}, prix : {price}",
-    "random": "Aléatoire",
     "level": "Niveau",
     "upgrade": "Améliorer",
     "lifeUpgrade": "Vie +{amount}",

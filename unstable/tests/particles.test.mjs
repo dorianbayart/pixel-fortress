@@ -34,7 +34,7 @@ function withParticles(run) {
   const { random } = Math
   const { gameStatus } = gameState
   const previous = { ...containers }
-  containers.particles = containers.ui = globalThis.__anything // Drawn by PixiJS
+  containers.particles = containers.glow = containers.ground = containers.ui = globalThis.__anything // Drawn by PixiJS
   gameState.updateSettings({ fogOfWar: false })
   gameState._gameStatus = 'playing'
   try {
@@ -68,7 +68,7 @@ test('Every effect makes particles, which fade away', () => withParticles(setSee
     const emitter = createParticleEmitter(effect, { x: 100, y: 100, duration: DURATION })
     assertEqual(emitter.particles.length > 0, true, `${name}, particles at the start:`)
     const values = emitter.particles.flatMap(({ sprite, ...numbers }) => Object.values(numbers))
-    assertEqual(values.every(Number.isFinite), true, `${name}, all its settings are numbers:`)
+    assertEqual(values.filter(value => typeof value !== 'boolean').every(Number.isFinite), true, `${name}, all its settings are numbers:`)
     for (let i = 0; i < 200; i++) updateAllParticles(16)
     assertEqual(emitter.particles.length, 0, `${name}, particles at the end:`)
   }

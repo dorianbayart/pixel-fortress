@@ -28,7 +28,7 @@ const STORAGE_KEY = 'pixelFortress.options'
  * The options kept from one visit to the next. Not the fullscreen: a browser only allows it after a click.
  * The language is kept by i18n.
  */
-const KEPT_OPTIONS = ['debugMode', 'showHealthBars', 'extraParticles', 'antialiasing', 'fpsCap', 'sfxVolume', 'musicVolume']
+const KEPT_OPTIONS = ['debugMode', 'showHealthBars', 'extraParticles', 'lightEffects', 'antialiasing', 'fpsCap', 'sfxVolume', 'musicVolume']
 
 /**
  * Find the options of the last visit, then save them each time one changes, in the menu or with a shortcut.

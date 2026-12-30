@@ -16,8 +16,10 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+import { readFileSync } from 'node:fs'
+import { inflateSync } from 'node:zlib'
 import { test, assertEqual } from './testRunner.mjs'
-import { findStartingSpots, generateMap, placeTents, testTentPositionPair } from 'mapGeneration'
+import { findStartingSpots, generateMap, getSandSpriteCoordinates, getWaterSpriteCoordinates, placeTents, testTentPositionPair } from 'mapGeneration'
 import { getMapDimensions, initMapDimensions } from 'dimensions'
 import { searchPathNow, updateMapDimensionsInWorker, updateMapInWorker } from 'pathfinding'
 import { Player, PlayerType } from 'players'
@@ -297,3 +299,85 @@ test('Stress test: Generate 30 random maps and verify structure', async () => {
   const totalMaps = results.small.total + results.medium.total + results.large.total
   assertEqual(totalMaps, iterations, `Should have generated ${iterations} maps`)
 })
+
+// ============================================================================
+// SPRITES OF THE WATER AND SAND
+// ============================================================================
+
+const root = new URL('../', import.meta.url)
+
+/** Read the pixels of a PNG image (8 bits per channel, RGBA, not interlaced) */
+function readPng(path) {
+  const file = readFileSync(new URL(path, root))
+  const width = file.readUInt32BE(16)
+  const height = file.readUInt32BE(20)
+  assertEqual([...file.subarray(24, 29)].join(' '), '8 6 0 0 0', `Format of ${path}:`)
+
+  const parts = []
+  for (let at = 8; at < file.length; at += file.readUInt32BE(at) + 12) {
+    if (file.toString('latin1', at + 4, at + 8) === 'IDAT') parts.push(file.subarray(at + 8, at + 8 + file.readUInt32BE(at)))
+  }
+  const data = inflateSync(Buffer.concat(parts))
+
+  const stride = width * 4
+  const pixels = new Uint8Array(stride * height)
+  for (let y = 0; y < height; y++) {
+    const filter = data[y * (stride + 1)]
+    for (let i = 0; i < stride; i++) {
+      const left = i >= 4 ? pixels[y * stride + i - 4] : 0
+      const up = y > 0 ? pixels[(y - 1) * stride + i] : 0
+      const upLeft = i >= 4 && y > 0 ? pixels[(y - 1) * stride + i - 4] : 0
+      const [a, b, c] = [Math.abs(up - upLeft), Math.abs(left - upLeft), Math.abs(left + up - 2 * upLeft)]
+      const paeth = a <= b && a <= c ? left : b <= c ? up : upLeft
+      pixels[y * stride + i] = data[y * (stride + 1) + 1 + i] + [0, left, up, (left + up) >> 1, paeth][filter]
+    }
+  }
+  return (x, y) => pixels.subarray(y * stride + x * 4, y * stride + x * 4 + 4)
+}
+
+/** The map editor has its own copy of the choice of the sprites */
+function getEditorFunction(name) {
+  const [source] = readFileSync(new URL('js/mapEditor.mjs', root), 'utf8').match(new RegExp(`function ${name}\\([\\s\\S]*?\\n}`))
+  return new Function('editorMap', 'editorWidth', 'editorHeight', 'OVERLAY_TYPES', `${source}; return ${name}(1, 1)`)
+}
+
+// Each neighbour, and the pixel of the sprite that shows if it is the same terrain
+const NEIGHBOURS = {
+  N: [0, -1, 8, 0], E: [1, 0, 15, 8], S: [0, 1, 8, 15], W: [-1, 0, 0, 8],
+  NE: [1, -1, 15, 0], SE: [1, 1, 15, 15], SW: [-1, 1, 0, 15], NW: [-1, -1, 0, 0]
+}
+
+for (const { type, getSprite, editorFunction, isShown, frameCount } of [
+  { type: 'WATER', getSprite: getWaterSpriteCoordinates, editorFunction: 'getWaterSpriteCoords', isShown: ([r, , b]) => b > r + 40, frameCount: 4 },
+  { type: 'SAND', getSprite: getSandSpriteCoordinates, editorFunction: 'getSandSpriteCoords', isShown: ([r, g]) => r > g, frameCount: 1 }
+]) {
+  test(`${type}: whatever its neighbours, a tile shows the grass where it is, and nowhere else`, () => {
+    const getPixel = readPng('assets/punyworld-overworld-tileset.png')
+    const getEditorSprite = getEditorFunction(editorFunction)
+    const names = Object.keys(NEIGHBOURS)
+    const errors = new Set()
+
+    for (let combination = 0; combination < 256; combination++) {
+      const same = Object.fromEntries(names.map((name, index) => [name, Boolean(combination >> index & 1)]))
+      const map = Array.from({ length: 3 }, () => Array.from({ length: 3 }, () => ({ type: 'GRASS' })))
+      map[1][1].type = type
+      for (const name of names) if (same[name]) map[1 + NEIGHBOURS[name][0]][1 + NEIGHBOURS[name][1]].type = type
+
+      const { spriteX, spriteY } = getSprite(1, 1, map, 3, 3)
+      const around = `${names.filter(name => !same[name]).join(' ')} (sprite ${spriteX}, ${spriteY})`
+      if (getEditorSprite(map, 3, 3, new Set()).join() !== [spriteX, spriteY].join()) errors.add(`${around}: not the same in the map editor`)
+
+      for (let frame = 0; frame < frameCount; frame++) {
+        const y = spriteY + frame * (spriteX <= 3 ? 4 : 3) // As getWaterAnimationFrames()
+        for (const name of names) {
+          // A corner is only the same terrain if both sides next to it are too
+          const expected = same[name] && [...name].every(side => same[side])
+          const [, , pixelX, pixelY] = NEIGHBOURS[name]
+          const pixel = getPixel(spriteX * 16 + pixelX, y * 16 + pixelY)
+          if (pixel[3] !== 255 || isShown(pixel) !== expected) errors.add(`${around}: wrong ${name}, frame ${frame}`)
+        }
+      }
+    }
+    assertEqual([...errors].join('\n'), '', 'Grass in:')
+  })
+}

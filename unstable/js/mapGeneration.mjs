@@ -417,6 +417,19 @@ const getSandSpriteCoordinates = (x, y, map, MAP_WIDTH, MAP_HEIGHT) => {
   else if (N && S && E && W && NE && SE && !NW && !SW) {
     spriteX = 7; spriteY = 1
   }
+  // Missing 3 diagonals
+  else if (N && S && E && W && SE && !NE && !NW && !SW) {
+    spriteX = 8; spriteY = 44
+  }
+  else if (N && S && E && W && SW && !NE && !NW && !SE) {
+    spriteX = 9; spriteY = 44
+  }
+  else if (N && S && E && W && NE && !NW && !SE && !SW) {
+    spriteX = 10; spriteY = 44
+  }
+  else if (N && S && E && W && NW && !NE && !SE && !SW) {
+    spriteX = 11; spriteY = 44
+  }
 
   // 3. Outer corners (L-shape with diagonal)
   else if (N && E && NE && !S && !W) {
@@ -447,6 +460,31 @@ const getSandSpriteCoordinates = (x, y, map, MAP_WIDTH, MAP_HEIGHT) => {
   }
   else if (N && E && W && NE && NW && !S) {
     spriteX = 11; spriteY = 2 // N, E, W, NE, NW
+  }
+  // One diagonal missing too
+  else if (N && S && E && SE && !NE && !W) {
+    spriteX = 11; spriteY = 42 // Missing W, NE
+  }
+  else if (N && S && E && NE && !SE && !W) {
+    spriteX = 11; spriteY = 43 // Missing W, SE
+  }
+  else if (E && S && W && SE && !SW && !N) {
+    spriteX = 8; spriteY = 42 // Missing N, SW
+  }
+  else if (E && S && W && SW && !SE && !N) {
+    spriteX = 8; spriteY = 43 // Missing N, SE
+  }
+  else if (N && S && W && SW && !NW && !E) {
+    spriteX = 9; spriteY = 42 // Missing E, NW
+  }
+  else if (N && S && W && NW && !SW && !E) {
+    spriteX = 9; spriteY = 43 // Missing E, SW
+  }
+  else if (N && E && W && NE && !NW && !S) {
+    spriteX = 10; spriteY = 42 // Missing S, NW
+  }
+  else if (N && E && W && NW && !NE && !S) {
+    spriteX = 10; spriteY = 43 // Missing S, NE
   }
   else if (N && S && E && !W) {
     spriteX = 4; spriteY = 1 // N, S, E
@@ -605,6 +643,31 @@ const getWaterSpriteCoordinates = (x, y, map, MAP_WIDTH, MAP_HEIGHT) => {
   }
   else if (N && E && W && NE && NW && !S) {
     spriteX = 8; spriteY = 12
+  }
+  // One diagonal missing too
+  else if (N && S && E && SE && !NE && !W) {
+    spriteX = 7; spriteY = 42 // Missing W, NE
+  }
+  else if (N && S && E && NE && !SE && !W) {
+    spriteX = 7; spriteY = 43 // Missing W, SE
+  }
+  else if (E && S && W && SE && !SW && !N) {
+    spriteX = 4; spriteY = 42 // Missing N, SW
+  }
+  else if (E && S && W && SW && !SE && !N) {
+    spriteX = 4; spriteY = 43 // Missing N, SE
+  }
+  else if (N && S && W && SW && !NW && !E) {
+    spriteX = 5; spriteY = 42 // Missing E, NW
+  }
+  else if (N && S && W && NW && !SW && !E) {
+    spriteX = 5; spriteY = 43 // Missing E, SW
+  }
+  else if (N && E && W && NE && !NW && !S) {
+    spriteX = 6; spriteY = 42 // Missing S, NW
+  }
+  else if (N && E && W && NW && !NE && !S) {
+    spriteX = 6; spriteY = 43 // Missing S, NE
   }
   else if (N && S && E && !W) {
     spriteX = 1; spriteY = 11

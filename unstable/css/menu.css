@@ -364,34 +364,326 @@ body.playing-mode #canvas {
   .home-icons { animation: none; }
 }
 
-.menu-button {
-  cursor: pointer;
-  padding: 0.75dvh 2.5dvw;
-  margin: 1.5dvh auto;
-  background: rgba(34, 139, 34, 0.3);
-  border: 2px solid var(--font-color);
-  border-radius: 0;
+/* ============================================
+   Pause menu: written in the fog of war too, which comes from the side over the game
+   ============================================ */
+.pause-menu {
+  --fog: #1a1a1a;
+  --fog-edge: 15rem;
+  --panel-hidden: translateX(calc(-100% - var(--fog-edge)));
+  --cream: #fff4c2;
+  --line: rgba(184, 154, 28, 0.35);
+  position: fixed;
+  inset: 32px 0 0; /* Under the top bar */
+  z-index: 100;
+  display: none;
+  overflow: hidden;
+  color: var(--cream);
+  font: 400 1rem/1.4 system-ui, sans-serif;
+  cursor: pointer; /* A click on the game resumes it */
+}
+
+.pause-menu [hidden] { display: none; }
+
+/* The bottom bar cannot be used */
+.pause-menu::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 72px;
+  background: rgba(16, 28, 16, 0.65);
+}
+
+.pause-panel {
+  position: absolute;
+  top: 0;
+  bottom: 72px;
+  left: 0;
+  width: calc(28rem + var(--sal));
+  background: var(--fog);
+  cursor: default;
+  transform: var(--panel-hidden);
+  transition: transform 0.25s steps(8);
+}
+
+.pause-menu.show .pause-panel { transform: none; }
+
+.pause-panel::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 calc(100% - 1px);
+  width: var(--fog-edge);
+  background: var(--fog-side) 0 0 / 100% auto repeat-y;
+  transform: scaleX(-1);
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.pause-content {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  height: 100%;
+  padding: 1.25rem 0 1.25rem calc(3rem + var(--sal));
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+/* In the middle, or from the top if there is not enough room */
+.pause-content > :first-child { margin-top: auto; }
+.pause-content > :last-child { margin-bottom: auto; }
+
+.pause-content p,
+.pause-content h2,
+.pause-content h3 {
+  margin: 0;
+  font-weight: 400;
+}
+
+.pause-title h2,
+#autoPause h2 {
+  font: 400 4rem/1 var(--font-base);
   color: var(--font-color);
-  font-family: var(--font-base);
+  text-shadow: 0 0.06em 0 #000;
+}
+
+.pause-title p { margin-top: 0.75rem; }
+
+.pause-content h3 {
+  margin-bottom: 0.6rem;
+  font: 400 1.5rem/1.1 var(--font-base);
+  color: var(--font-color);
+}
+
+.pause-buttons {
+  display: flex;
+  width: 100%;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.pause-content .home-button {
+  flex: 1 1 40%;
+  justify-content: center;
+  gap: 0.75rem;
+  min-height: 3.125rem;
+  padding: 0 0.75rem;
   font-size: 1.5rem;
+}
+
+.pause-content .home-button-primary {
+  flex-basis: 100%;
+  min-height: 4.5rem;
+  font-size: 2.25rem;
+}
+
+.pause-content kbd {
+  padding: 0.3rem 0.45rem;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  font: 600 0.8125rem/1 system-ui, sans-serif;
+}
+
+#pauseConfirm {
+  width: 100%;
+  padding: 1rem;
+  background: #2a1210;
+  border: 2px solid #d0503f;
+  color: #fff;
+}
+
+#pauseConfirm p { margin-bottom: 0.875rem; }
+
+.pause-content #pauseConfirmButton {
+  background: #7a1a12;
+  color: #fff;
+}
+
+.pause-content #pauseConfirmButton:hover { background: #97241a; }
+
+.pause-content section {
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.pause-content section + section { margin-top: 1rem; }
+
+.pause-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+}
+
+.pause-list > span {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.pause-list b {
+  color: #fff;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Twice the size of the image, so that its pixels stay sharp */
+.pause-list canvas {
+  width: 32px;
+  height: 40px;
+  image-rendering: pixelated;
+}
+
+/* Colour of an opponent */
+.pause-list i {
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid #000;
+  outline: 1px solid #c9c2a3;
+}
+
+.pause-list .eliminated {
+  opacity: 0.6;
+  text-decoration: line-through;
+}
+
+#pauseGoals {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#pauseGoals li {
+  position: relative;
+  padding-left: 1.5rem;
+}
+
+#pauseGoals li::before {
+  content: '○';
+  position: absolute;
+  left: 0;
+  color: var(--font-color);
+}
+
+#pauseGoals .completed { color: #c9c2a3; }
+
+#pauseGoals .completed::before {
+  content: '✓';
+  color: #7cfc00;
+}
+
+#pauseGoals small {
+  display: block;
+  color: #c9c2a3;
+  font-size: 0.875rem;
+}
+
+.pause-map {
+  color: #c9c2a3;
+  font-size: 0.9375rem;
+}
+
+#exportMapButton {
+  margin-top: 0.25rem;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--font-color);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+/* The story would stick out of the fog */
+body:has(.pause-menu.show) #narrative-box { visibility: hidden; }
+
+/* The game has paused by itself */
+#autoPause {
+  position: fixed;
+  inset: 32px 0 72px;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.35);
+  color: #fff4c2;
+  font: 400 1.0625rem/1.4 system-ui, sans-serif;
   text-align: center;
-  transition: all 0.2s ease-in-out;
-  width: 95%;
-  text-shadow: 0 0 5px forestgreen;
-  box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.8);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.15s ease-out;
+  pointer-events: none;
 }
 
-.menu-button:hover {
-  background: rgba(34, 139, 34, 0.7);
-  transform: translateY(-3px) scale(1.02);
-  box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.8), 0 0 20px var(--font-color);
-  filter: brightness(1.2);
+body.auto-paused #autoPause {
+  opacity: 1;
+  visibility: visible;
 }
 
-.menu-button:active {
-  transform: translateY(2px) translateX(2px);
-  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.8);
-  filter: brightness(0.9);
+#autoPause > div {
+  max-width: 90vw;
+  padding: 1.125rem 2.25rem 1.25rem;
+  background: #1a1a1a;
+  border: 3px solid var(--font-color);
+  box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.8);
+}
+
+#autoPause h2 { margin: 0 0 0.5rem; font-size: 3rem; }
+#autoPause p { margin: 0; }
+
+/* Small laptop: everything still fits without scrolling */
+@media (max-height: 800px) {
+  .pause-content { gap: 1rem; padding-block: 0.75rem; }
+  .pause-title h2 { font-size: 3rem; }
+  .pause-list { row-gap: 0.25rem; }
+  .pause-content .home-button { min-height: 2.75rem; }
+  .pause-content .home-button-primary { min-height: 3.625rem; font-size: 1.875rem; }
+  .pause-content h3 { margin-bottom: 0.4rem; font-size: 1.3125rem; }
+  .pause-content section { padding-top: 0.625rem; }
+  .pause-content section + section { margin-top: 0.625rem; }
+}
+
+/* Phone held upright: the fog comes from the bottom, no higher than needed */
+@media (max-width: 600px) {
+  .pause-menu {
+    --fog-edge: 8.75rem;
+    --panel-hidden: translateY(calc(100% + var(--fog-edge)));
+  }
+
+  .pause-panel {
+    top: auto;
+    width: 100%;
+    max-height: calc(100dvh - 32px - 56px);
+    display: flex;
+  }
+
+  .pause-panel::after {
+    inset: auto 0 calc(100% - 1px);
+    width: auto;
+    height: var(--fog-edge);
+    background: var(--fog-bottom) 0 0 / auto 100% repeat-x;
+    transform: none;
+  }
+
+  .pause-content { flex: 1; gap: 1.125rem; height: auto; padding: 0.5rem 1.25rem 1rem; }
+  .pause-title h2 { font-size: 3rem; }
+}
+
+@media (max-width: 600px), (max-height: 800px) {
+  .pause-title { display: flex; align-items: baseline; justify-content: space-between; }
+}
+
+@media (max-height: 600px) {
+  .pause-title h2 { font-size: 2.25rem; }
+}
+
+/* No Escape key */
+@media (pointer: coarse) {
+  .pause-content kbd { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pause-panel { transition: none; }
 }
 
 #loader {
@@ -403,4 +695,8 @@ body.playing-mode #canvas {
   body.playing-mode #canvas {
     height: calc(100dvh - 32px - 56px);
   }
+
+  .pause-menu::before { height: 56px; }
+  .pause-panel { bottom: 56px; }
+  #autoPause { bottom: 56px; }
 }

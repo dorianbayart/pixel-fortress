@@ -30,7 +30,13 @@ const ParticleEffect = {
   ARROW_TRAIL: 'arrow_trail',
   CAMPFIRE_SMOKE: 'campfire_smoke',
   BUILDING_SMOKE: 'building_smoke',
-  BUILDING_FIRE: 'building_fire'
+  BUILDING_FIRE: 'building_fire',
+  BUILDING_COLLAPSE: 'building_collapse',
+  EMBERS: 'embers',
+  FALLING_LEAF: 'falling_leaf',
+  FIREFLY: 'firefly',
+  RIPPLE: 'ripple',
+  LEVEL_UP: 'level_up'
 }
 
 const STEP_MS = 16 // The speeds below are per step of this length
@@ -49,6 +55,10 @@ const squares = (...sizes) => sizes.map(size => [size, size])
  * - gravity: added to vy at each step; they rise if it is negative
  * - spin: how much they turn at each step, at most, one way or the other (radians)
  * - decay: how much they fade at each step, from 1 to 0
+ * - isBright: they shine, even at night
+ * - blinks: they appear and disappear gradually, instead of only fading
+ * - flutter: how far they swing from side to side (pixels)
+ * - isRing: circles that grow on the water, instead of squares
  */
 const EFFECTS = {
   [ParticleEffect.WOOD_HARVEST]: [{
@@ -64,7 +74,7 @@ const EFFECTS = {
     box: [0.25, 0.25], vx: [-0.4, 0.4], vy: [-1.3, -0.5], gravity: [0.04, 0.12], spin: 0.05, decay: [0.015, 0.03]
   }],
   [ParticleEffect.GOLD_SPARKLE]: [{
-    count: [1, 2], sizes: squares(1), colors: [0xFFD700, 0xFFA500, 0xDAA520],
+    isBright: true, count: [1, 2], sizes: squares(1), colors: [0xFFD700, 0xFFA500, 0xDAA520],
     box: [1 / 6, 1 / 6], vx: [-0.25, 0.25], vy: [-0.5, -0.2], gravity: [0.01, 0.01], spin: 0.05, decay: [0.01, 0.02]
   }],
   [ParticleEffect.BUILDING_PLACE]: [{ // Dust rising all around
@@ -85,16 +95,16 @@ const EFFECTS = {
   }],
   [ParticleEffect.FIREBALL_TRAIL]: [
     { // Bright core: it fades quickly, and so stays close to the head
-      count: [3, 5], sizes: squares(2, 3, 4), colors: [0xFFFFFF, 0xFFFFEE, 0xFFFF88, 0xFFFF00, 0xFFDD00],
+      isBright: true, count: [3, 5], sizes: squares(2, 3, 4), colors: [0xFFFFFF, 0xFFFFEE, 0xFFFF88, 0xFFFF00, 0xFFDD00],
       ring: [0, 0.15], vx: [-0.02, 0.02], vy: [-0.08, -0.02], gravity: [-0.002, -0.002], spin: 0.04, decay: [0.04, 0.08]
     },
     { // Flames around it
-      count: [5, 9], sizes: squares(1, 2, 3), colors: [0xFF9900, 0xFF8800, 0xFF6600, 0xFF4400, 0xFF2200, 0xCC2200],
+      isBright: true, count: [5, 9], sizes: squares(1, 2, 3), colors: [0xFF9900, 0xFF8800, 0xFF6600, 0xFF4400, 0xFF2200, 0xCC2200],
       ring: [0, 0.4], vx: [-0.03, 0.03], vy: [-0.14, -0.04], gravity: [-0.003, -0.003], spin: 0.05, decay: [0.018, 0.04]
     }
   ],
   [ParticleEffect.FIREBALL_IMPACT]: [{ // From white, rare, to the dark red of the embers
-    count: [75, 99], sizes: squares(1, 2, 3),
+    isBright: true, count: [75, 99], sizes: squares(1, 2, 3),
     colors: [
       0xFFFFFF, 0xFFFFFF, 0xFFFF88, 0xFFFF00, 0xFFEE00, 0xFF9900, 0xFF8800, 0xFF6600,
       0xFF4400, 0xFF3300, 0xFF2200, 0xFF1100, 0xCC2200, 0xAA1100
@@ -154,14 +164,65 @@ const EFFECTS = {
       box: [0.1, 0.05], vx: [0.02, 0.07], vy: [-0.26, -0.18], spin: 0.01, decay: [0.009, 0.014]
     },
     { // Tongues of flame, rising
-      count: [2, 3], sizes: squares(2, 3), colors: [0xFF9900, 0xFF7700, 0xFF5500, 0xEE3300],
+      isBright: true, count: [2, 3], sizes: squares(2, 3), colors: [0xFF9900, 0xFF7700, 0xFF5500, 0xEE3300],
       box: [0.13, 0.04], vx: [-0.02, 0.02], vy: [-0.2, -0.1], spin: 0.02, decay: [0.025, 0.045]
     },
     { // Bright heart, at their base
-      count: [1, 2], sizes: squares(2), colors: [0xFFF3A0, 0xFFDD33, 0xFFCC00],
+      isBright: true, count: [1, 2], sizes: squares(2), colors: [0xFFF3A0, 0xFFDD33, 0xFFCC00],
       box: [0.09, 0.03], vx: [-0.01, 0.01], vy: [-0.1, -0.04], spin: 0.02, decay: [0.04, 0.07]
     }
-  ]
+  ],
+  [ParticleEffect.BUILDING_COLLAPSE]: [
+    { // Cloud of dust, spreading on the ground
+      count: [34, 46], sizes: squares(3, 4, 5), colors: [0xB5AC94, 0x9C947E, 0x857E6B, 0xC9C1AA],
+      box: [0.4, 0.2], speed: [0.05, 0.42], vx: [0, 0.05], vy: [-0.12, 0.02], spin: 0.02, decay: [0.009, 0.018]
+    },
+    { // Stones and planks, thrown in the air
+      count: [22, 30], sizes: [[2, 2], [3, 1], [1, 1], [3, 2]], colors: [0x6A4A26, 0x8F6A35, 0x77766A, 0xA5A493, 0x4A4942],
+      box: [0.3, 0.2], vx: [-0.7, 0.7], vy: [-1.9, -0.7], gravity: [0.05, 0.08], spin: 0.2, decay: [0.014, 0.022]
+    },
+    {
+      isBright: true, count: [10, 16], sizes: squares(1), colors: [0xFFDD55, 0xFF9900, 0xFF5500],
+      box: [0.4, 0.3], vx: [-0.15, 0.3], vy: [-0.7, -0.2], spin: 0.05, decay: [0.008, 0.016]
+    }
+  ],
+  [ParticleEffect.EMBERS]: [{ // Carried away by the wind
+    isBright: true, count: [1, 1], sizes: squares(1), colors: [0xFFCC44, 0xFF8822, 0xFF5511], flutter: 2,
+    box: [0.2, 0.1], vx: [0.05, 0.2], vy: [-0.4, -0.2], spin: 0.05, decay: [0.008, 0.014]
+  }],
+  [ParticleEffect.FALLING_LEAF]: [{
+    count: [1, 2], sizes: [[2, 1], [1, 1], [1, 2]], colors: [0x8AAB3F, 0xB4CE45, 0xC9A93A, 0x688F40], flutter: 3,
+    box: [0.35, 0.2], vx: [0.18, 0.42], vy: [0.04, 0.14], spin: 0.08, decay: [0.0052, 0.008]
+  }],
+  [ParticleEffect.FIREFLY]: [{
+    isBright: true, blinks: true, count: [1, 1], sizes: squares(1), colors: [0xE8FF8A, 0xD0FF60], flutter: 5,
+    box: [0.7, 0.5], vx: [-0.06, 0.06], vy: [-0.05, 0.03], spin: 0, decay: [0.0052, 0.0075]
+  }],
+  [ParticleEffect.RIPPLE]: [{
+    isRing: true, count: [1, 1], sizes: [[17, 9]], colors: [0xBFF2FA],
+    spin: 0, decay: [0.016, 0.02]
+  }],
+  [ParticleEffect.LEVEL_UP]: [{ // A golden column
+    isBright: true, count: [14, 18], sizes: [[1, 2], [1, 1], [1, 3]], colors: [0xFFF6B0, 0xFFDD44, 0xFFC400],
+    box: [0.4, 0.35], vy: [-0.6, -0.25], spin: 0, decay: [0.014, 0.026]
+  }]
+}
+
+/** A flat circle, wider than high like everything lying on the ground */
+let ringTexture = null
+function getRingTexture() {
+  if (!ringTexture) {
+    const width = 34, height = 18
+    const resource = new Uint8Array(width * height * 4)
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const distance = Math.sqrt(((x + 0.5) / width * 2 - 1) ** 2 + ((y + 0.5) / height * 2 - 1) ** 2)
+        if (Math.abs(distance - 0.9) < 0.08) resource.fill(255, (y * width + x) * 4, (y * width + x) * 4 + 4)
+      }
+    }
+    ringTexture = new PIXI.Texture({ source: new PIXI.BufferImageSource({ resource, width, height, format: 'rgba8unorm', scaleMode: 'nearest' }) })
+  }
+  return ringTexture
 }
 
 const activeEmitters = new Set()
@@ -201,12 +262,13 @@ function createParticleEmitter(effectType, { x, y, duration = 500 }) {
   return emitter
 }
 
-function createParticle({ sizes, colors, box = [0, 0], ring, speed, vx, vy, gravity, spin, decay }, x, y, isOnScreen) {
+function createParticle({ sizes, colors, box = [0, 0], ring, speed, vx, vy, gravity, spin, decay, isBright, blinks, flutter = 0, isRing }, x, y, isOnScreen) {
   const [width, height] = pickOne(sizes)
-  const sprite = new PIXI.Sprite(PIXI.Texture.WHITE) // One white pixel for all of them: PixiJS draws them all together
+  // One white pixel for all of them: PixiJS draws them all together
+  const sprite = new PIXI.Sprite(isRing ? getRingTexture() : PIXI.Texture.WHITE)
   sprite.tint = pickOne(colors)
   sprite.anchor.set(0.5)
-  const container = isOnScreen ? containers.ui : containers.particles
+  const container = isOnScreen ? containers.ui : isRing ? containers.ground : isBright ? containers.glow : containers.particles
   container.addChild(sprite)
 
   const tileSize = getTileSize()
@@ -222,7 +284,10 @@ function createParticle({ sizes, colors, box = [0, 0], ring, speed, vx, vy, grav
     vx: pick(vx) + Math.cos(angle) * ownSpeed,
     vy: pick(vy) + Math.sin(angle) * ownSpeed,
     gravity: pick(gravity),
-    rotation: angle,
+    rotation: isRing ? 0 : angle,
+    blinks: !!blinks,
+    flutter: flutter * (0.5 + Math.random() / 2),
+    isRing: !!isRing,
     spin: pick([-spin, spin]),
     life: 1,
     decay: pick(decay)
@@ -265,11 +330,12 @@ function updateAllParticles(delay) {
         if (!sprite.visible) return true
       }
 
-      const scale = 0.5 + particle.life * 0.5
-      sprite.position.set(particle.x, particle.y)
+      const { life, flutter, isRing } = particle
+      sprite.position.set(particle.x + (flutter && flutter * Math.sin(life * 14 + particle.decay * 5000)), particle.y)
       sprite.rotation = particle.rotation
-      sprite.alpha = particle.life
-      sprite.scale.set(particle.width * scale, particle.height * scale)
+      sprite.alpha = particle.blinks ? Math.sin(life * Math.PI) ** 2 : isRing ? life * 0.6 : life
+      const scale = isRing ? 1.25 - life : 0.5 + life * 0.5 // A ring grows, a square shrinks
+      sprite.scale.set(particle.width * scale / sprite.texture.width, particle.height * scale / sprite.texture.height)
       return true
     })
     if (isOver) activeEmitters.delete(emitter)

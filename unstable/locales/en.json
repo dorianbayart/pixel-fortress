@@ -69,6 +69,7 @@
     "musicVolume": "Music Volume",
     "language": "Language",
     "extraParticles": "Extra Particle Effects",
+    "lightEffects": "Day and Night, Shadows and Wind",
     "save": "Save",
     "cancel": "Cancel"
   },
@@ -90,15 +91,50 @@
     "close": "Close"
   },
   "gameMenu": {
-    "title": "Game Menu",
-    "mapInformation": "Map Information",
-    "seed": "Seed:",
-    "size": "Size:",
-    "exportMap": "Export Map",
-    "resumeGame": "Resume Game",
+    "title": "Pause",
+    "timePlayed": "{time} played",
+    "resumeGame": "Resume",
+    "escapeKey": "Esc",
     "options": "Options",
-    "resetMap": "Reset Map",
-    "quitToHome": "Quit to Home"
+    "resetMap": "Restart",
+    "quitToHome": "Quit Game",
+    "confirm": {
+      "reset": "Start again from the beginning? The current game ({time}) will be lost.",
+      "resetButton": "Restart",
+      "quit": "Go back to the home menu? The current game ({time}) will be lost.",
+      "quitButton": "Quit",
+      "cancel": "Cancel"
+    },
+    "army": "Your Army",
+    "noArmy": "No fighters yet",
+    "units": {
+      "Soldier": { "one": "soldier", "other": "soldiers" },
+      "Archer": { "one": "archer", "other": "archers" },
+      "Mage": { "one": "mage", "other": "mages" },
+      "HeavyInfantry": { "one": "heavy infantryman", "other": "heavy infantrymen" },
+      "EliteWarrior": { "one": "elite warrior", "other": "elite warriors" },
+      "PeonSoldier": { "one": "armed peon", "other": "armed peons" }
+    },
+    "opponents": "Opponents",
+    "eliminated": "{name}, eliminated",
+    "enemiesKilled": { "one": "enemy killed", "other": "enemies killed" },
+    "unitsLost": { "one": "unit lost", "other": "units lost" },
+    "map": "Map {map}, {size}. {difficulty}.",
+    "sizes": {
+      "small": "small size",
+      "medium": "medium size",
+      "large": "large size",
+      "huge": "huge size",
+      "custom": "{width} × {height} tiles"
+    },
+    "difficulty": {
+      "easy": "Easy difficulty",
+      "medium": "Medium difficulty",
+      "hard": "Hard difficulty"
+    },
+    "exportMap": "Export map",
+    "level": "Campaign, mission {number}",
+    "autoPause": "Come back to the game to continue."
   },
   "game": {
     "gameOver": "Game Over",
@@ -197,7 +233,6 @@
     "range": "Range",
     "tiles": "tiles",
     "selling": "Selling {resource} for {price} money.",
-    "random": "Random",
     "level": "Level",
     "upgrade": "Upgrade",
     "lifeUpgrade": "Life +{amount}",

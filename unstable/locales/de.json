@@ -69,6 +69,7 @@
     "musicVolume": "Musik-Lautstärke",
     "language": "Sprache",
     "extraParticles": "Zusätzliche Partikeleffekte",
+    "lightEffects": "Tag und Nacht, Schatten und Wind",
     "save": "Speichern",
     "cancel": "Abbrechen"
   },
@@ -90,15 +91,50 @@
     "close": "Schließen"
   },
   "gameMenu": {
-    "title": "Spielmenü",
-    "mapInformation": "Karteninformationen",
-    "seed": "Seed:",
-    "size": "Größe:",
-    "exportMap": "Karte exportieren",
+    "title": "Pause",
+    "timePlayed": "{time} gespielt",
     "resumeGame": "Weiterspielen",
+    "escapeKey": "Esc",
     "options": "Optionen",
-    "resetMap": "Karte zurücksetzen",
-    "quitToHome": "Zum Hauptmenü"
+    "resetMap": "Neu starten",
+    "quitToHome": "Spiel verlassen",
+    "confirm": {
+      "reset": "Von vorne beginnen? Das laufende Spiel ({time}) geht verloren.",
+      "resetButton": "Neu starten",
+      "quit": "Zurück zum Hauptmenü? Das laufende Spiel ({time}) geht verloren.",
+      "quitButton": "Verlassen",
+      "cancel": "Abbrechen"
+    },
+    "army": "Deine Armee",
+    "noArmy": "Noch keine Kämpfer",
+    "units": {
+      "Soldier": { "one": "Soldat", "other": "Soldaten" },
+      "Archer": { "one": "Bogenschütze", "other": "Bogenschützen" },
+      "Mage": { "one": "Magier", "other": "Magier" },
+      "HeavyInfantry": { "one": "schwerer Infanterist", "other": "schwere Infanteristen" },
+      "EliteWarrior": { "one": "Elitekrieger", "other": "Elitekrieger" },
+      "PeonSoldier": { "one": "bewaffneter Bauer", "other": "bewaffnete Bauern" }
+    },
+    "opponents": "Gegner",
+    "eliminated": "{name}, besiegt",
+    "enemiesKilled": { "one": "Feind getötet", "other": "Feinde getötet" },
+    "unitsLost": { "one": "Einheit verloren", "other": "Einheiten verloren" },
+    "map": "Karte {map}, {size}. {difficulty}.",
+    "sizes": {
+      "small": "kleine Größe",
+      "medium": "mittlere Größe",
+      "large": "große Größe",
+      "huge": "riesige Größe",
+      "custom": "{width} × {height} Felder"
+    },
+    "difficulty": {
+      "easy": "Geringe Schwierigkeit",
+      "medium": "Mittlere Schwierigkeit",
+      "hard": "Hohe Schwierigkeit"
+    },
+    "exportMap": "Karte exportieren",
+    "level": "Kampagne, Mission {number}",
+    "autoPause": "Kehre ins Spiel zurück, um weiterzuspielen."
   },
   "game": {
     "gameOver": "Spiel vorbei",
@@ -197,7 +233,6 @@
     "range": "Reichweite",
     "tiles": "Felder",
     "selling": "Verkaufe {resource} für {price} Geld.",
-    "random": "Zufällig",
     "level": "Level",
     "upgrade": "Upgrade",
     "lifeUpgrade": "Leben +{amount}",
