@@ -119,7 +119,7 @@ async function createGame() {
 
   // Initialize UI with mouse instance
   const mouseInstance = new Mouse()
-  mouseInstance.initMouse(document.getElementById('canvas'), getTileSize())
+  mouseInstance.initMouse(document.getElementById('canvas'))
   await initUI(mouseInstance)
 
   // Wait for essential assets to load

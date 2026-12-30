@@ -67,7 +67,7 @@ body.playing-mode {
   width: 100dvw;
   overflow: hidden;
   object-fit: contain;
-  cursor: none;
+  cursor: crosshair;
   touch-action: none;
   image-rendering: pixelated;
 }

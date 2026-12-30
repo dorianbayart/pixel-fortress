@@ -16,7 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-export { MAX_TICKS_PER_FRAME, TICK_MS, TICKS_PER_SECOND, TickPacer }
+export { FramePacer, MAX_TICKS_PER_FRAME, TICK_MS, TICKS_PER_SECOND, TickPacer }
 
 'use strict'
 
@@ -69,5 +69,32 @@ class TickPacer {
   /** Forget the pending time (new game) */
   reset() {
     this.pendingMs = 0
+  }
+}
+
+// The images of the screen do not come exactly on time: one that is hardly early is not skipped
+const FRAME_TOLERANCE_MS = 2
+
+/**
+ * Tells which images of the screen the game uses, when the player limits their number.
+ * It is given the time and never reads a clock itself.
+ */
+class FramePacer {
+  constructor() {
+    this.nextFrameTime = 0
+  }
+
+  /**
+   * @param {number} time - When the screen shows this image (ms)
+   * @param {number} fpsCap - Images per second at most, 0 for all those of the screen
+   * @returns {boolean} False if the game must wait for another one
+   */
+  isDue(time, fpsCap) {
+    if (!(fpsCap > 0)) return true
+    if (time < this.nextFrameTime - FRAME_TOLERANCE_MS) return false
+    const interval = 1000 / fpsCap
+    const isLate = time - this.nextFrameTime > interval // After a freeze: do not catch up
+    this.nextFrameTime = (isLate ? time : this.nextFrameTime) + interval
+    return true
   }
 }

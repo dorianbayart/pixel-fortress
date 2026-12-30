@@ -135,8 +135,7 @@ function aStar(startX, startY, endX, endY) {
   const mapSize = currentMapDimensions.width * currentMapDimensions.height
   const openList = []
   const closedList = new Uint8Array(mapSize)
-  const gScores = new Uint32Array(mapSize)
-  gScores.fill(currentMapDimensions.maxWeight) // Max value for Uint32Array represents "infinity"
+  const gScores = new Float64Array(mapSize).fill(Infinity) // Crossing water costs more than 32 bits can hold
 
   let startNode = { x: startX, y: startY }
   let endNode = { x: endX, y: endY }
@@ -186,7 +185,7 @@ function aStar(startX, startY, endX, endY) {
     // Calculate heuristic when adding neighbors
     const currentNeighbors = getNeighbors(current.x, current.y, closedList, isWall, getNodeKey, startX, startY, endX, endY)
     for (let neighbor of currentNeighbors) {
-      const gScore = current.g + (currentGameStateMap[neighbor.x][neighbor.y]?.weight || 1) | 0
+      const gScore = current.g + (currentGameStateMap[neighbor.x][neighbor.y]?.weight || 1)
       const nodeKey = getNodeKey(neighbor.x, neighbor.y)
 
       if (gScore < gScores[nodeKey]) {
@@ -220,8 +219,5 @@ self.onmessage = (event) => {
   } else if (type === 'UPDATE_MAP') {
     currentGameStateMap = map
     clearPathCache()
-  } else if (type === 'CLEAR_CACHE') {
-    clearPathCache()
-    self.postMessage({ type: 'CACHE_CLEARED', id })
   }
 }

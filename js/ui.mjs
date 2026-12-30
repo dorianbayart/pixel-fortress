@@ -31,10 +31,8 @@ const UI_FONTS = CONSTANTS.UI.FONTS
 // Mouse object (will be initialized in initUI)
 let mouse = null
 let elapsedUI = -5000
-let cursorUpdateRafId = null
 
 // UI elements
-let cursorSprite = null
 let statsText = null
 let statsBackground = null
 
@@ -161,7 +159,7 @@ function hideGameUI() {
 }
 
 function updateResourceDisplay(resources) {
-  const keys = ['wood', 'stone', 'gold', 'water', 'money', 'population']
+  const keys = ['wood', 'stone', 'gold', 'water', 'money']
   for (const key of keys) {
     const el = document.getElementById(`res-${key}`)
     if (el && resources[key] !== undefined) {
@@ -170,6 +168,13 @@ function updateResourceDisplay(resources) {
   }
   // Also refresh affordability on slots (the building panel does it by itself, at every frame)
   _refreshSlotAffordability()
+}
+
+/** Not with the resources: a unit is born or dies without changing them */
+function updatePopulation() {
+  const el = document.getElementById('res-population')
+  const population = String(gameState.humanPlayer.getUnits().length)
+  if (el.textContent !== population) el.textContent = population
 }
 
 function _refreshSlotAffordability() {
@@ -249,9 +254,7 @@ function showTooltip(bt, slotEl) {
   if (Object.keys(costs).length > 0) {
     const costEl = document.createElement('span')
     costEl.className = 'tooltip-costs'
-    costEl.textContent = t('ui.costs') + ': ' + Object.entries(costs)
-      .map(([r, a]) => `${r} ${a}`)
-      .join('  ')
+    costEl.textContent = `${t('ui.costs')}: ${getCostText(costs)}`
     tooltip.appendChild(costEl)
   }
 
@@ -773,16 +776,6 @@ async function initUI(mouseInstance) {
   mouse = mouseInstance
   gameState.UI = { mouse: mouse }
 
-  // Create cursor sprite
-  if (mouse?.sprite) {
-    cursorSprite = new PIXI.Sprite(mouse.sprite)
-    cursorSprite.pivot.set(4.5, 4.5) // Center the cursor
-    containers.ui.addChild(cursorSprite)
-
-    // Start dedicated cursor update loop
-    updateCursor()
-  }
-
   // Create debug stats background
   statsBackground = new PIXI.Graphics()
   statsBackground.position.set(5, 33)
@@ -834,13 +827,6 @@ function recreateUIElements() {
   statsText.scale.set(1 / (window.devicePixelRatio || 1))
   statsText.visible = DEBUG()
   containers.ui.addChild(statsText)
-
-  // Recreate cursor sprite if mouse exists
-  if (mouse?.sprite) {
-    cursorSprite = new PIXI.Sprite(mouse.sprite)
-    cursorSprite.pivot.set(4.5, 4.5)
-    containers.ui.addChild(cursorSprite)
-  }
 }
 
 /**
@@ -1037,16 +1023,6 @@ function handleMouseInteraction(map, player) {
   }
 }
 
-function updateCursor() {
-  // Only update if cursor sprite and mouse exist
-  if (cursorSprite && mouse) {
-    cursorSprite.position.set(mouse.xPixels, mouse.yPixels);
-  }
-
-  // Continue the cursor update loop
-  cursorUpdateRafId = requestAnimationFrame(updateCursor);
-}
-
 /**
  * Update UI elements
  * @param {{fps: number, ticksPerSecond: number}} rates - Images displayed and simulation ticks per second
@@ -1055,6 +1031,7 @@ function updateUI(rates) {
   const now = performance.now()
 
   panelUpdates.forEach(update => update())
+  updatePopulation()
 
   // Only update debug UI every 250ms (4 times per second) to reduce CPU usage
   if ((DEBUG() && now - elapsedUI > 250)) {
@@ -1557,19 +1534,17 @@ function showEndOfGame(status) {
     return
   }
   resetNarratives()
-  const levelId = gameState.campaignLevelId
-  showModal(t('campaign.levelComplete'), t('campaign.levelCompleteMsg'), 'menu', () => {
-    if (levelId) {
-      recordLevelComplete(levelId)
-      saveGameStats()
-    }
-  })
+  if (gameState.campaignLevelId) {
+    recordLevelComplete(gameState.campaignLevelId)
+    saveGameStats()
+  }
+  showModal(t('campaign.levelComplete'), t('campaign.levelCompleteMsg'), 'menu')
 }
 
 /**
  * Show a generic modal with a title, message, and a close button.
  */
-function showModal(title, message, destinationStatus, onCloseCallback) {
+function showModal(title, message, destinationStatus) {
   const modalSection = document.getElementById('genericModalSection')
   const modalTitle = document.getElementById('genericModalTitle')
   const modalMessage = document.getElementById('genericModalMessage')
@@ -1583,9 +1558,6 @@ function showModal(title, message, destinationStatus, onCloseCallback) {
   const newCloseHandler = (event) => {
     event.stopPropagation()
     closeModal(destinationStatus)
-    if (onCloseCallback) {
-      onCloseCallback()
-    }
     genericCloseButton.removeEventListener('click', newCloseHandler)
     closeButton.removeEventListener('click', newCloseHandler)
   }

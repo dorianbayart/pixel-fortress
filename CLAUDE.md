@@ -68,7 +68,7 @@ When making changes, refer to these core files to understand the game's architec
 - **`js/state.mjs`**: Defines the `GameState` class and `EventSystem` - centralized state management with pub/sub pattern for state changes.
 - **`js/simulation.mjs`**: What the simulation uses instead of the clock, `setTimeout()` and `Math.random()`: `getGameTime()`, `after()`, `random()`, `nextUid()`.
 - **`js/actions.mjs`**: Queue of the player's actions, applied at the start of the next tick.
-- **`js/tick.mjs`**: Length of a tick, and how many ticks each frame has to run (`TickPacer`).
+- **`js/tick.mjs`**: Length of a tick, how many ticks each frame has to run (`TickPacer`), and which images of the screen are used when the FPS are capped (`FramePacer`).
 - **`js/init.mjs`**: Game initialization logic (loaded after the menu).
 - **`js/mapGeneration.mjs`**: Perlin-noise terrain, placement of the starting tents (2 to 4 players), path carving, choice of the sand/water tiles.
 - **`js/maps.mjs`**: Map manifest (`maps/seeds.json`), loading and exporting custom maps (`docs/MAP_FORMAT.md`).
@@ -97,7 +97,7 @@ When making changes, refer to these core files to understand the game's architec
 - **`js/playerColors.mjs`**: Recolours the images of the units and buildings, once per player, using their masks.
 - **`js/i18n.mjs`**: Translations, `t(key, vars)`. Game strings live in `locales/{en,fr,de,es}.json`: add every new string to all four.
 - **`js/sprites.mjs`**: Sprite loading and management.
-- **`js/particles.mjs`**: Particle effects system. **`js/effects.mjs`**: Particles and sounds of what happens in the simulation. **`js/gameSounds.mjs`**: List of these sounds, played according to what the screen shows. **`js/attackAlerts.mjs`**: Attacks on the player's base, shown on the minimap.
+- **`js/particles.mjs`**: Particle effects: one table of settings, `EFFECTS`. **`js/effects.mjs`**: Particles and sounds of what happens in the simulation. **`js/gameSounds.mjs`**: List of these sounds, played according to what the screen shows. **`js/attackAlerts.mjs`**: Attacks on the player's base, shown on the minimap.
 
 ### Game Systems
 - **`js/pathfinding.mjs`**: Sends path requests to a pool of 1–5 Web Workers. The A* itself is in **`js/worker.mjs`**.
@@ -114,6 +114,7 @@ When making changes, refer to these core files to understand the game's architec
 ### Simulation timing
 - The simulation advances by fixed ticks of 1/30 s (`TICK_MS`), whatever the frame rate. The game speed changes how many ticks run, never their length. A frame runs at most 8 ticks; beyond that the game slows down instead of catching up.
 - `tick()` updates players, units, buildings, projectiles, what each player sees, and the campaign script. Input, particles, water, drawing, minimap and UI stay in `gameLoop`, once per frame.
+- PixiJS never draws by itself (`autoStart: false`): `renderFrame()` puts the image on the screen, once per frame. Call it too when something changes while the game is paused.
 - Drawing happens between two ticks: units and projectiles keep their previous position (`previousX`, `previousY`), and the renderer interpolates. Never change the game state from drawing code.
 - The simulation is reproducible: the same map and the same actions at the same ticks give the same game, whatever the frame rate, the speed, the number of workers and their response time. Keep it so:
   - In gameplay code, count time with the `delay` received by `update()`, or `getGameTime()` and `after()`. Never `performance.now()` or `setTimeout()`.

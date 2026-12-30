@@ -373,11 +373,13 @@ class Player {
     if (tents.length === 0) return null // No base to build from
     if (buildingType === Building.TYPES.TOWER) return this.findTowerPlacement()
 
+    // Tiles where it sees a unit
+    const unitTiles = new Set([...this.getUnits(), ...this.getVisibleEnemies()]
+      .filter(({ currentNode }) => currentNode)
+      .map(({ currentNode: { x, y } }) => `${x},${y}`))
+
     // Helper to check if a tile is occupied, or still unknown: like the human player, an AI only builds where it has been
-    const isOccupied = (x, y) => {
-      const tile = gameState.map[x][y]
-      return tile.building || !isPositionExplored(x, y, this) || this.getUnits().some(unit => unit.x === x && unit.y === y) || this.getEnemies().some(enemy => enemy.x === x && enemy.y === y)
-    }
+    const isOccupied = (x, y) => gameState.map[x][y].building || !isPositionExplored(x, y, this) || unitTiles.has(`${x},${y}`)
 
     // Helper to check for water adjacency for Well
     const isAdjacentToWater = (x, y) => {

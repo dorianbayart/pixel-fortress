@@ -21,6 +21,8 @@ import vm from 'node:vm'
 import { test, assertEqual } from './testRunner.mjs'
 
 const WALL = 0x7FFFFFFF
+const WATER = WALL / 4 | 0
+const WEIGHTS = { '#': WALL, '~': WATER }
 
 /** Search a path with the real worker. Fails instead of blocking the tests if the search never ends. */
 function findPaths(rows, ...requests) {
@@ -28,7 +30,7 @@ function findPaths(rows, ...requests) {
   const context = vm.createContext({ self: { postMessage: ({ path }) => answers.push(path) }, console })
   vm.runInContext(readFileSync(new URL('../js/worker.mjs', import.meta.url), 'utf8'), context)
 
-  const map = Array.from(rows[0], (_, x) => rows.map(row => ({ weight: row[x] === '#' ? WALL : 1 })))
+  const map = Array.from(rows[0], (_, x) => rows.map(row => ({ weight: WEIGHTS[row[x]] ?? 1 })))
   const messages = [
     { type: 'UPDATE_MAP_DIMENSIONS', mapDimensions: { width: map.length, height: rows.length, maxWeight: WALL } },
     { type: 'UPDATE_MAP', map },
@@ -52,4 +54,19 @@ test('The worker answers when there is no path, and goes on working', () => {
   assertEqual(answers[0], null, 'No path to an enclosed tile.')
   assertEqual(answers[1], null, 'Same answer from the cache.')
   assertEqual(answers[2], '0,0 0,1 0,2', 'The next request should get its path.')
+})
+
+test('A unit that has to swim crosses as little water as possible', () => {
+  const lake = [
+    '.~~~~~~~~~~.',
+    '.~~~~~~~~~~.',
+    '.~~~....~~~.',
+    '.~~~~~~~~~~.'
+  ]
+  const [path] = findPaths(lake, [0, 0, 11, 0])
+  const isWater = (tile) => {
+    const [x, y] = tile.split(',')
+    return lake[y][x] === '~'
+  }
+  assertEqual(path.split(' ').filter(isWater).length, 6, 'Tiles of water, by the island:')
 })

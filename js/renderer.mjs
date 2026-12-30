@@ -15,6 +15,7 @@ export {
   updateZoom,
   worldObjectSpriteMap,
   drawMinimap,
+  renderFrame,
   createHealthBar,
   updateHealthBar,
   removeHealthBar,
@@ -27,7 +28,7 @@ export {
 
 import CONSTANTS from 'constants'
 import { getCanvasDimensions, getMapDimensions, getTileSize } from 'dimensions'
-import { initFogOfWar, resetFogTexture } from 'fogOfWar'
+import { initFogOfWar } from 'fogOfWar'
 import { DEBUG, backDrawn } from 'globals'
 import { handleWindowResize } from 'init'
 import { initMinimap, updateMinimap, resizeMinimap } from 'minimap'
@@ -190,6 +191,7 @@ async function initCanvases() {
       height: height,
       // backgroundColor: 0x228b22, // Forestgreen background
       backgroundAlpha: 0,
+      autoStart: false, // Otherwise PixiJS draws at each refresh of the screen: see renderFrame()
       resolution: renderResolution,  // Higher resolution for antialiasing
       autoDensity: true, // This adjusts the CSS size automatically
       antialias: false,  // Multisampling: slow, and it adds nothing to the higher resolution
@@ -212,7 +214,6 @@ async function initCanvases() {
     // Add the view to the document
     document.getElementById('canvas').replaceWith(app.canvas)
     app.canvas.id = 'canvas'
-    app.canvas.style.cursor = 'none'
     
   
     setupFocusPause()
@@ -398,6 +399,7 @@ async function recreateRenderer() {
     width: width,
     height: height,
     backgroundAlpha: 0,
+    autoStart: false, // Otherwise PixiJS draws at each refresh of the screen: see renderFrame()
     resolution: renderResolution,
     autoDensity: true,
     antialias: false,
@@ -418,7 +420,6 @@ async function recreateRenderer() {
 
   // Set canvas properties
   app.canvas.id = 'canvas'
-  app.canvas.style.cursor = 'none'
   app.canvas.style.opacity = 1
 
   // Insert new canvas as FIRST child of body (important for z-index and event handling)
@@ -452,7 +453,6 @@ async function recreateRenderer() {
   // Reinitialize systems
   initParticleSystem()
   initMinimap()
-  resetFogTexture()  // Reset fog texture before reinitializing
 
   // Update CSS rendering
   updateCanvasRendering(useAntialiasing)
@@ -470,7 +470,7 @@ async function recreateRenderer() {
 
   // Reinitialize mouse with new canvas - CRITICAL for event listeners
   if (gameState.UI?.mouse) {
-    await gameState.UI.mouse.initMouse(app.canvas)
+    gameState.UI.mouse.initMouse(app.canvas)
 
     // Restore camera position and zoom
     if (savedViewTransform) {
@@ -508,6 +508,11 @@ async function recreateRenderer() {
   handleWindowResize()
 }
 
+/** Show on the screen everything drawn since the last time. Nothing else does it. */
+function renderFrame() {
+  if (app?.renderer) app.render()
+}
+
 /**
  * Resize the Pixi.js canvas to fit the window
  */
@@ -530,6 +535,8 @@ function resizeCanvases() {
   if (gameState.UI?.mouse) {
     gameState.UI.mouse._rectUpdateNeeded = true
   }
+
+  renderFrame() // A canvas that changes size is erased
 }
 
 /**
@@ -783,6 +790,7 @@ function drawMain(player, AIs, progress = 1) {
  */
 function drawProjectiles(progress) {
   const projectiles = getProjectiles()
+  const SPRITE_SIZE = getTileSize()
 
   for (const arrow of projectiles) {
     if (arrow.kind !== 'arrow') continue
@@ -793,10 +801,10 @@ function drawProjectiles(progress) {
       containers.particles.addChild(graphics)
       arrowMap.set(arrow, graphics)
     }
-    graphics.position.set(
-      arrow.previousX + (arrow.x - arrow.previousX) * progress,
-      arrow.previousY + (arrow.y - arrow.previousY) * progress
-    )
+    const x = arrow.previousX + (arrow.x - arrow.previousX) * progress
+    const y = arrow.previousY + (arrow.y - arrow.previousY) * progress
+    graphics.position.set(x, y)
+    graphics.visible = isPositionVisible(Math.floor(x / SPRITE_SIZE), Math.floor(y / SPRITE_SIZE))
     graphics.rotation = Math.atan2(arrow.lastTargetPos.y - arrow.y, arrow.lastTargetPos.x - arrow.x)
   }
 

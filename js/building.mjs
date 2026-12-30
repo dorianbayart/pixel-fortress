@@ -513,8 +513,6 @@ class Building {
     const targetType = Building.TYPES[targetTypeName]
     if (!targetType) return
 
-    const currentLife = this.life
-
     // Base max-life values per target type
     const baseMaxLifeMap = {
       BARRACKS: 50, ARCHERY: 100, ARCANA: 120, ARMORY: 150, CITADEL: 250
@@ -524,8 +522,7 @@ class Building {
     // Update type and HP
     this.type = targetType
     this.name = targetType.name
-    this.maxLife = Math.max(baseMaxLife, currentLife)
-    this.life = currentLife
+    this.maxLife = Math.max(baseMaxLife, this.maxLife) // A wounded building stays wounded
     applyGameModeModifiers(this)
 
     // Update production settings
@@ -779,13 +776,14 @@ class Building {
    */
   shoot(delay) {
     this.attackTimer += delay
+    if (this.attackTimer < this.attackCooldown) return
 
-    if (this.attackTimer >= this.attackCooldown) {
+    const enemy = this.findNearestEnemy()
+    if (enemy) {
       this.attackTimer -= this.attackCooldown
-      const enemy = this.findNearestEnemy()
-      if (enemy) {
-        this.fireProjectile(enemy)
-      }
+      this.fireProjectile(enemy)
+    } else {
+      this.attackTimer = this.attackCooldown // Ready for the next one
     }
   }
 

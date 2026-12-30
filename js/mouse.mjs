@@ -2,12 +2,10 @@ export { Mouse }
 
 'use strict'
 
-import * as PIXI from 'pixijs'
 import CONSTANTS from 'constants'
 import { getCanvasDimensions, getMapDimensions, getTileSize } from 'dimensions'
 import { drawBack } from 'globals'
 import { app, updateZoom } from 'renderer'
-import { loadAndSplitImage } from 'sprites'
 import gameState from 'state'
 
 const ZOOM = CONSTANTS.ZOOM.CAMERA
@@ -31,8 +29,7 @@ class Mouse {
     this.lastX = 0
     this.lastY = 0
     this.prevDistance = 0 // distance between fingers
-    this.scale = null,
-    this.sprite = null
+    this.scale = null
     this.zoomChanged = false
 
     // Keyboard movement speed
@@ -56,11 +53,7 @@ class Mouse {
     this._pendingDragDX = 0
     this._pendingDragDY = 0
 
-    // Movement physics for smooth transitions
-    this.velocity = { x: 0, y: 0 }
-    this.maxVelocity = this.keyboardMoveSpeed // Maximum velocity
-    this.acceleration = 2.5 // Acceleration per frame
-    this.friction = 0.85 // Deceleration factor
+    this.friction = 0.85 // Slows down the map after a drag
 
     // Store view transformation for zoom calculation
     this.viewTransform = {
@@ -77,21 +70,11 @@ class Mouse {
   }
 
   /**
-   * Initialize UI components
-   * Sets up the game interface including:
-   * - Mouse cursor
-   * - Debug statistics display
-   * - Event listeners for UI interactions
-   * - Top and bottom UI bars
-   * - Building selection interface
-   * 
-   * @param {Object} mouseInstance - Mouse controller instance
+   * Listen to the mouse, the fingers and the arrow keys
+   * @param {HTMLCanvasElement} canvas - Where the game is drawn
    */
-  async initMouse(canvas) {
+  initMouse(canvas) {
     this.canvas = canvas
-
-    // Load cursor sprite
-    this.sprite = await PIXI.Assets.load('assets/ui/crosshair.png')
 
     // Each game has its own mouse, on the same page: the previous one must no longer react
     listeners?.abort()
@@ -440,7 +423,7 @@ class Mouse {
     if (gameState.gameStatus !== 'playing') return false
 
     // Fixed movement speed in pixels per second
-    const moveSpeed = this.maxVelocity * deltaTime / 1000
+    const moveSpeed = this.keyboardMoveSpeed * deltaTime / 1000
     let moveX = 0
     let moveY = 0
 
@@ -461,66 +444,6 @@ class Mouse {
     updateZoom()
     drawBack()
 
-    return true
-  }
-
-  // OLD COMPLEX VERSION - REPLACED WITH SIMPLE VERSION ABOVE
-  _applyKeyboardMovement_OLD(deltaTime) {
-
-    // Acceleration in pixels per second squared (convert frame-based to time-based)
-    const accelerationPerSecond = this.acceleration * 60  // 2.5 * 60 = 150 px/s²
-
-    // Calculate acceleration based on pressed keys
-    let accelX = 0
-    let accelY = 0
-    const timeScaleFactor = deltaTime / 16 // Normalize for 60 FPS
-    
-    if (this.keysPressed.ArrowUp) accelY -= this.acceleration * timeScaleFactor
-    if (this.keysPressed.ArrowDown) accelY += this.acceleration * timeScaleFactor
-    if (this.keysPressed.ArrowLeft) accelX -= this.acceleration * timeScaleFactor
-    if (this.keysPressed.ArrowRight) accelX += this.acceleration * timeScaleFactor
-    
-    // Normalize diagonal acceleration
-    if (accelX !== 0 && accelY !== 0) {
-        const factor = 1 / Math.sqrt(2)
-        accelX *= factor
-        accelY *= factor
-    }
-    
-    // Apply acceleration to velocity
-    this.velocity.x += accelX
-    this.velocity.y += accelY
-    
-    // Apply friction when no keys are pressed in that axis
-    if (accelX === 0) this.velocity.x *= this.friction
-    if (accelY === 0) this.velocity.y *= this.friction
-    
-    // Clamp velocity to maximum
-    const velocityMagnitude = Math.sqrt(this.velocity.x * this.velocity.x + this.velocity.y * this.velocity.y)
-    if (velocityMagnitude > this.maxVelocity) {
-        const scaleFactor = this.maxVelocity / velocityMagnitude
-        this.velocity.x *= scaleFactor
-        this.velocity.y *= scaleFactor
-    }
-    
-    // Stop tiny movements (to prevent endless drift)
-    if (Math.abs(this.velocity.x) < 0.01) this.velocity.x = 0
-    if (Math.abs(this.velocity.y) < 0.01) this.velocity.y = 0
-    
-    // No movement needed if velocity is effectively zero
-    if (this.velocity.x === 0 && this.velocity.y === 0) return false
-    
-    // Apply velocity to position, adjusting for zoom level
-    this.viewTransform.x += this.velocity.x / this.viewTransform.scale
-    this.viewTransform.y += this.velocity.y / this.viewTransform.scale
-    
-    // Apply boundary constraints
-    this.applyBoundaryConstraints()
-
-    updateZoom()
-    drawBack()
-    
-    // Movement was applied
     return true
   }
 

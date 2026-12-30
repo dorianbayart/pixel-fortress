@@ -119,9 +119,6 @@ const CACHED_URLS = [
   'assets/icons/sound-on.svg',
   'assets/icons/sound-on-solid.svg',
 
-  // Assets - Attack sprites
-  'assets/attacks/fireball.png',
-
   // Assets - Building sprites
   'assets/buildings/axe.png',
   'assets/buildings/balance.png',
@@ -177,7 +174,6 @@ const CACHED_URLS = [
   'assets/units/Warrior-Mask.png',
 
   // Assets - UI
-  'assets/ui/crosshair.png',
   'assets/ui/menu-scene.webp',
   'assets/ui/upgrade.png',
 

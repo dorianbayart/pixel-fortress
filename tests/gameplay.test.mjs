@@ -958,3 +958,84 @@ test('Nobody builds in an unknown place', async () => {
     if (placement) assertEqual(isPositionExplored(placement.x, placement.y, ai), true, `AI, ${typeName}:`)
   }
 })
+
+test('A wounded Tent stays wounded when it is specialized', async () => {
+  const { human } = await startGame()
+  const { x, y } = human.getTents()[0]
+  const tent = human.addBuilding(x + 3, y - 2, Building.TYPES.TENT)
+  const { maxLife } = tent
+  tent.life = 90
+  tent.specializeInPlace('BARRACKS')
+  assertEqual(`${tent.life}/${tent.maxLife}`, `90/${maxLife}`, 'Life:')
+})
+
+test('A tower that has waited shoots as soon as it sees an enemy', async () => {
+  const { human, ai } = await startGame()
+  for (const player of [human, ai]) player.getTents()[0].productionCooldown = Infinity
+  human.getTents()[0].attackCooldown = ai.aiBuildingCooldown = Infinity
+  const { x, y } = human.getTents()[0]
+  const tower = human.addBuilding(x + 3, y - 2, Building.TYPES.TOWER)
+  const shots = []
+  tower.fireProjectile = (enemy) => shots.push(enemy)
+  let seen = null
+  tower.findNearestEnemy = () => seen
+
+  // Half a cooldown after the last time it was ready
+  for (let time = 0; time < tower.attackCooldown * 2.5; time += 1000 / TICKS_PER_SECOND) await tick()
+  assertEqual(shots.length, 0, 'Shots without an enemy:')
+  seen = ai.addPeonSoldier(x + 4, y - 4)
+  await tick()
+  assertEqual(shots.length, 1, 'Shots at the next tick:')
+  await tick()
+  assertEqual(shots.length, 1, 'Then it waits for its cooldown:')
+})
+
+for (const [typeName, addWorker, resource] of [['QUARRY', 'addQuarryMiner', 'stone'], ['WELL', 'addWaterCarrier', 'water'], ['GOLD_MINE', 'addGoldMiner', 'gold']]) {
+  for (const change of ['destroyed', 'specialized']) {
+    test(`A worker leaves a Tent that is ${change} for another one (${typeName})`, async () => {
+      const { human, ai } = await startGame()
+      human.getTents()[0].productionCooldown = ai.aiBuildingCooldown = Infinity
+      const { x, y } = human.getTents()[0]
+      const near = human.addBuilding(x + 6, y - 2, Building.TYPES.TENT)
+      near.productionCooldown = Infinity
+      const building = human.addBuilding(x + 9, y - 2, Building.TYPES[typeName])
+      const worker = human[addWorker](x + 9, y - 2, building)
+      for (let i = 0; i < 60 * TICKS_PER_SECOND && worker.goal !== near; i++) await tick()
+      assertEqual(worker.goal, near, 'It first goes to the nearest one:')
+
+      if (change === 'destroyed') near.life = 0
+      else near.specializeInPlace('BARRACKS')
+      near.productionCooldown = Infinity
+      const before = human.resources[resource]
+      for (let i = 0; i < 3; i++) await tick()
+      for (let i = 0; i < 60 * TICKS_PER_SECOND && human.resources[resource] === before; i++) {
+        assertEqual(worker.goal === near, false, `Still going to the old one, tick ${i}:`)
+        await tick()
+      }
+      assertEqual(human.resources[resource] > before, true, 'It delivers to the other one:')
+    })
+  }
+}
+
+test('The AI does not build on the units it sees, and knows nothing of the others', async () => {
+  const { human, ai } = await startGame()
+  giveResources(ai, 5000)
+  ai.aiBuildingCooldown = Infinity
+  const findPlacement = async () => {
+    let placement
+    ai.findBuildingPlacement(Building.TYPES.LUMBERJACK).then(found => { placement = found })
+    while (placement === undefined) await tick()
+    return `${placement.x},${placement.y}`
+  }
+  const first = await findPlacement()
+  const [x, y] = first.split(',').map(Number)
+  for (const player of [ai, human]) {
+    const soldier = player.addSoldier(x, y)
+    soldier.update = () => {}
+    ai.getVisibleEnemies = () => []
+    assertEqual(await findPlacement() === first, player === human, `Builds on a unit of ${player.id}, unseen if it is an enemy:`)
+    ai.getVisibleEnemies = () => [soldier]
+    assertEqual(await findPlacement() === first, false, `Builds on a unit of ${player.id} it sees:`)
+    player.units = player.units.filter(unit => unit !== soldier)
+  }
+})

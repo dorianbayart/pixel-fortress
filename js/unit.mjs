@@ -458,6 +458,22 @@ class WorkerUnit extends Unit {
     this.goal = path[path.length - 1]
   }
 
+  /** The Tent it has chosen, unless it was too long ago or it is no longer a Tent: destroyed, specialized */
+  getKnownTent(time) {
+    const tent = this.nearestTentCache
+    const isRecent = time - this.lastTentReevaluationTime < TENT_REEVALUATION_COOLDOWN
+    return isRecent && tent?.life > 0 && tent.type === Building.TYPES.TENT ? tent : null
+  }
+
+  /** Bring what it carries to the nearest Tent. If it is not the same one as before, it changes its way. */
+  async returnToTent() {
+    if (this.goal === this.assignedBuilding) this.goal = null
+    const tent = await this.findNearestTent()
+    if (this.task !== 'returning' || this.goal === tent) return
+    this.goal = tent
+    this.path = null
+    this.lastPathUpdate = -Infinity
+  }
 }
 
 /**
@@ -722,8 +738,7 @@ class QuarryMiner extends WorkerUnit {
         this.goal = this.assignedBuilding
         break
       case 'returning':
-        if(this.goal === this.assignedBuilding) this.goal = null
-        await this.findNearestTent().then(goal => this.goal = goal)
+        await this.returnToTent()
         break
     }
 
@@ -772,10 +787,8 @@ class QuarryMiner extends WorkerUnit {
   async findNearestTent() {
     const time = getGameTime()
 
-    // If cached value is still valid, return it
-    if (this.nearestTentCache && (time - this.lastTentReevaluationTime < TENT_REEVALUATION_COOLDOWN)) {
-      return this.nearestTentCache
-    }
+    const knownTent = this.getKnownTent(time)
+    if (knownTent) return knownTent
 
     this.lastTentReevaluationTime = time // Update re-evaluation time
 
@@ -893,8 +906,7 @@ class WaterCarrier extends WorkerUnit {
         this.goal = this.assignedBuilding
         break
       case 'returning':
-        if(this.goal === this.assignedBuilding) this.goal = null
-        await this.findNearestTent().then(goal => this.goal = goal)
+        await this.returnToTent()
         break
     }
 
@@ -963,10 +975,8 @@ class WaterCarrier extends WorkerUnit {
   async findNearestTent() {
     const time = getGameTime()
 
-    // If cached value is still valid, return it
-    if (this.nearestTentCache && (time - this.lastTentReevaluationTime < TENT_REEVALUATION_COOLDOWN)) {
-      return this.nearestTentCache
-    }
+    const knownTent = this.getKnownTent(time)
+    if (knownTent) return knownTent
 
     this.lastTentReevaluationTime = time // Update re-evaluation time
 
@@ -1079,8 +1089,7 @@ class GoldMiner extends WorkerUnit {
         this.goal = this.assignedBuilding
         break
       case 'returning':
-        if(this.goal === this.assignedBuilding) this.goal = null
-        await this.findNearestTent().then(goal => this.goal = goal)
+        await this.returnToTent()
         break
     }
 
@@ -1130,10 +1139,8 @@ class GoldMiner extends WorkerUnit {
   async findNearestTent() {
     const time = getGameTime()
 
-    // If cached value is still valid, return it
-    if (this.nearestTentCache && (time - this.lastTentReevaluationTime < TENT_REEVALUATION_COOLDOWN)) {
-      return this.nearestTentCache
-    }
+    const knownTent = this.getKnownTent(time)
+    if (knownTent) return knownTent
 
     this.lastTentReevaluationTime = time // Update re-evaluation time
 

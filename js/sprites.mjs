@@ -1,4 +1,4 @@
-export { UNIT_SPRITE_SIZE, loadAndSplitImage, loadSprites, preloadSprites, sprites, unitsSprites, unitsSpritesDescription, unitsMaskTextures, buildingMaskSprites, updateAllTexturesScaleMode, fireballTextures }
+export { UNIT_SPRITE_SIZE, loadAndSplitImage, loadSprites, preloadSprites, sprites, unitsSprites, unitsSpritesDescription, unitsMaskTextures, buildingMaskSprites, updateAllTexturesScaleMode }
 
 'use strict'
 
@@ -18,9 +18,6 @@ let buildingMaskSprites = {}
 
 /** Store base textures for dynamic scale mode updates */
 const baseTextures = []
-
-/** Fireball attack animation frames [frame0, frame1, frame2] */
-let fireballTextures = []
 
 /**
  * Get the appropriate scale mode based on antialiasing setting
@@ -95,8 +92,6 @@ const preloadSprites = async () => {
   await PIXI.Assets.load([
     './assets/punyworld-overworld-tileset.png',
     './assets/punyworld-overworld-tileset-Mask.png',
-    './assets/attacks/fireball.png',
-    'assets/ui/crosshair.png',
     ...Object.values(description).flatMap(unit => [unit.relativeToRoot, unit.mask]).filter(Boolean),
   ])
   return description
@@ -114,7 +109,6 @@ const loadSprites = async () => {
   sprites = unitsSprites = unitsSpritesDescription = null
   unitsMaskTextures = {}
   buildingMaskSprites = {}
-  fireballTextures = []
   baseTextures.length = 0  // Clear previous base textures
 
   unitsSpritesDescription = await preloadSprites()
@@ -241,15 +235,6 @@ const loadSprites = async () => {
         }
       }
     }
-  }
-
-  // Load fireball attack sprite sheet (96x32, 3 frames of 32x32)
-  const fireballBase = await PIXI.Assets.load('./assets/attacks/fireball.png')
-  fireballBase.source.scaleMode = getScaleMode()
-  baseTextures.push(fireballBase)
-  for (let i = 0; i < 3; i++) {
-    const frame = new PIXI.Rectangle(i * 32, 0, 32, 32)
-    fireballTextures.push(new PIXI.Texture({ source: fireballBase.source, frame }))
   }
 
 }

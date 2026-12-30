@@ -42,7 +42,7 @@ import { Building } from 'building'
 import CONSTANTS from 'constants'
 import { getMapDimensions } from 'dimensions'
 import { getTerrainType } from 'maps'
-import { clearPathCache, searchPathNow, updateMapInWorker } from 'pathfinding'
+import { searchPathNow, updateMapInWorker } from 'pathfinding'
 import { random, seedRandom } from 'simulation'
 import gameState from 'state'
 import { PerlinNoise } from 'utils'
@@ -55,9 +55,6 @@ const TERRAIN_TYPES = CONSTANTS.TERRAIN.TYPES
  * Creates terrain with water, rocks, trees, grass, sand, and gold
  */
 const generateMap = async () => {
-  // Clean the pathfinding algorithm
-  clearPathCache()
-
   // Get map dimensions
   const { width: MAP_WIDTH, height: MAP_HEIGHT, maxWeight: MAX_WEIGHT } = getMapDimensions()
 

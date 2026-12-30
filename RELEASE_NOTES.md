@@ -38,6 +38,16 @@
 - Buildings can still be selected after restarting the map
 - The map no longer sticks to the mouse when the button is released over the bottom bar
 - Damaged buildings show their health bar
+- The FPS cap really limits the images drawn, and the game rests while it is paused
+- Particles move the same way on every screen, whatever its refresh rate
+- Arrows are no longer visible through the fog of war
+- Towers shoot as soon as they see an enemy
+- Workers no longer deliver to a Tent that is destroyed or specialized
+- A wounded Tent stays wounded when it is specialized
+- Units that have to swim cross as little water as possible
+- The population at the top is always up to date
+- Building costs are translated in the building list
+- A campaign level is saved as soon as you win it
 
 ---
 

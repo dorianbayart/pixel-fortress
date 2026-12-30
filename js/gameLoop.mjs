@@ -25,26 +25,25 @@ import { renderFog } from 'fogOfWar'
 import { tick } from 'game'
 import { isDrawBackRequested } from 'globals'
 import { updateAllParticles } from 'particles'
-import { drawBackground, drawMain, drawMinimap, drawProjectiles } from 'renderer'
+import { drawBackground, drawMain, drawMinimap, drawProjectiles, renderFrame } from 'renderer'
 import gameState from 'state'
 import { animateWater } from 'terrainSprites'
-import { TickPacer } from 'tick'
+import { FramePacer, TickPacer } from 'tick'
 import { handleMouseInteraction, updateUI } from 'ui'
 import { updateUnitSprites } from 'unitSprites'
 
 // Game timing variables
 const pacer = new TickPacer() // Turns the time of each frame into simulation ticks
+const framePacer = new FramePacer() // Applies the FPS cap
 let loopNumber = 0 // Incremented for each new loop
 let elapsed = null // Time of the previous frame, null if the game was not running
 let elapsedBack = 0
-let nextFrameTime = 0 // For FPS limiting - when the next frame should be rendered
 
 // Rates shown in the debug info, measured every second
 const RATES_INTERVAL_MS = 1000
 const rates = { fps: 0, ticksPerSecond: 0 }
 let measureStart = 0
 let imagesShown = 0
-let isImageWaiting = false // Whether an image is drawn and not on the screen yet
 let ticksRun = 0
 
 /** Start a new measure of the rates */
@@ -55,8 +54,6 @@ const resetRates = (now) => {
 
 /**
  * Measure the images displayed and the simulation ticks per second.
- * With an FPS cap above the refresh rate of the screen, several images are drawn between two
- * refreshes: only one of them is displayed, and counted.
  * @param {number} now - Time of this frame
  * @param {number} ticks - Number of ticks run by this frame
  */
@@ -69,21 +66,31 @@ const measureRates = (now, ticks) => {
   }
 
   ticksRun += ticks
-  if (!isImageWaiting) {
-    isImageWaiting = true
-    requestAnimationFrame(() => {
-      isImageWaiting = false
-      imagesShown++
-    })
-  }
+  imagesShown++
 }
 
 /** Run and draw the game just created. The loop of the previous game stops. */
 const startGameLoop = () => {
   pacer.reset()
   elapsed = null
-  elapsedBack = nextFrameTime = performance.now()
+  elapsedBack = performance.now()
   gameLoop(++loopNumber)
+}
+
+/**
+ * Show the frame just drawn at the next refresh of the screen, then wait for the time of another one.
+ * Showing it as soon as it is drawn would not be regular: a frame that runs a tick ends after the refresh.
+ */
+const scheduleFrame = (loop) => {
+  const waitForTurn = (time) => {
+    if (loop !== loopNumber) return
+    if (framePacer.isDue(time, gameState.settings.fpsCap)) gameLoop(loop)
+    else requestAnimationFrame(waitForTurn)
+  }
+  requestAnimationFrame((time) => {
+    renderFrame()
+    waitForTurn(time)
+  })
 }
 
 /**
@@ -94,6 +101,7 @@ const gameLoop = async (loop) => {
   if(loop !== loopNumber) return
 
   if(gameState.gameStatus === 'paused') {
+    renderFrame() // Little changes during a pause: the size of the window, some options
     setTimeout(() => gameLoop(loop), 125) // 8 FPS max in pause state
     elapsed = null // The time spent in pause does not count
     return
@@ -146,35 +154,11 @@ const gameLoop = async (loop) => {
   drawMinimap(now)
 
   // Render fog of war
-  if (gameState.settings.fogOfWar) {
-    renderFog(delay)
-  }
+  renderFog()
 
   // Render UI
   measureRates(now, ticks)
   updateUI(rates)
 
-  // Schedule next frame intelligently based on FPS cap
-  const fpsCap = gameState.settings?.fpsCap || 0
-  if (fpsCap > 0) {
-    const targetInterval = 1000 / fpsCap
-
-    // Initialize nextFrameTime on first frame
-    if (nextFrameTime === 0) nextFrameTime = now
-
-    // Always schedule at fixed interval from last target
-    nextFrameTime += targetInterval
-
-    // If we're behind, reset to catch up
-    const timeNow = performance.now()
-    if (nextFrameTime < timeNow) {
-      nextFrameTime = timeNow + targetInterval
-    }
-
-    // Schedule next frame
-    const schedulerDelay = Math.max(0, nextFrameTime - timeNow)
-    setTimeout(() => gameLoop(loop), schedulerDelay)
-  } else {
-    requestAnimationFrame(() => gameLoop(loop))
-  }
+  scheduleFrame(loop)
 }

@@ -21,10 +21,13 @@
  */
 
 import { test, assertEqual } from './testRunner.mjs'
+import 'gameLoop' // Same loading order as the game: the display modules import each other
 import CONSTANTS from 'constants'
 import { initMapDimensions, getMapDimensions } from 'dimensions'
-import { fillFogPixels } from 'fogBitmaps'
+import { clearFogBitmap, fillFogPixels } from 'fogBitmaps'
+import { initFogOfWar, renderFog } from 'fogOfWar'
 import { fillMinimapColors } from 'minimap'
+import { containers } from 'renderer'
 import gameState from 'state'
 import { getHumanGrids, initVisibility } from 'visibility'
 
@@ -89,5 +92,27 @@ test('The minimap shows the terrain, the units and the buildings, but nothing hi
     delete gameState.players
     delete gameState.humanPlayer
     gameState.map = map
+  }
+})
+
+test('Nothing covers the map when the fog of war is disabled', () => {
+  const { fog } = containers
+  let sprites = 0
+  containers.fog = { addChild: () => sprites++ }
+  Object.defineProperty(gameState, 'humanPlayer', { value: { id: 'human' }, configurable: true })
+  try {
+    for (const fogOfWar of [true, false]) {
+      sprites = 0
+      gameState.updateSettings({ mapSize: 'small', fogOfWar })
+      initMapDimensions()
+      initVisibility()
+      initFogOfWar()
+      renderFog()
+      assertEqual(sprites, fogOfWar ? 1 : 0, `Images of the fog, ${fogOfWar ? 'enabled' : 'disabled'}:`)
+    }
+  } finally {
+    clearFogBitmap()
+    containers.fog = fog
+    delete gameState.humanPlayer
   }
 })

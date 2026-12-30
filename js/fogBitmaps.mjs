@@ -89,7 +89,6 @@ function updateAndDisplayFog(fogGrid, exploredGrid, fogContainer) {
     fogContainer.addChild(fogSprite)
     lastUpdateTime = -Infinity
   }
-  fogSprite.visible = true
 
   const now = performance.now()
   if (now - lastUpdateTime < FOG_UPDATE_INTERVAL_MS) return
@@ -107,17 +106,8 @@ function clearFogBitmap() {
   fogPixels = null
 }
 
-/**
- * Get fog sprite for external manipulation (e.g., visibility)
- * @returns {PIXI.Sprite}
- */
-function getFogSprite() {
-  return fogSprite
-}
-
 export {
   updateAndDisplayFog,  // Call every frame
   clearFogBitmap,
-  fillFogPixels,
-  getFogSprite
+  fillFogPixels
 }

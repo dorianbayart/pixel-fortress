@@ -1,4 +1,4 @@
-export { clearPathCache, deliverPaths, getPathfindingStats, resetPaths, searchPath, searchPathNow, updateMapDimensionsInWorker, updateMapInWorker, getQueueStats }
+export { deliverPaths, getPathfindingStats, resetPaths, searchPath, searchPathNow, updateMapDimensionsInWorker, updateMapInWorker, getQueueStats }
 
 'use strict'
 
@@ -22,6 +22,7 @@ const pathfindingPromises = new Map()
 let nextPathfindingId = 0
 
 // Stats tracking
+const STATS_DURATION_MS = 10000
 const workerCalculations = Array.from({ length: NUM_PATHFINDING_WORKERS }, () => [])
 
 // Request deduplication - track pending requests by coordinate key
@@ -50,7 +51,7 @@ function processQueue(workerIndex) {
     if (queue[0].type === 'FIND_PATH') {
       if (workerActiveCount[workerIndex] >= MAX_CONCURRENT_PER_WORKER) return
       workerActiveCount[workerIndex]++
-      workerCalculations[workerIndex].push(performance.now())
+      countCalculation(workerCalculations[workerIndex])
     }
     pathfindingWorkers[workerIndex].postMessage(queue.shift())
   }
@@ -97,12 +98,6 @@ for (let i = 0; i < NUM_PATHFINDING_WORKERS; i++) {
       // Decrement active count and process next queued messages
       workerActiveCount[i]--
       processQueue(i)
-    } else if (type === 'CACHE_CLEARED') {
-      const resolve = pathfindingPromises.get(id)
-      if (resolve) {
-        resolve()
-        pathfindingPromises.delete(id)
-      }
     }
   }
 }
@@ -204,15 +199,22 @@ function searchPathNow(startX, startY, endX, endY) {
   })
 }
 
+/** Remember when a path is requested, and forget the requests too old for the statistics */
+function countCalculation(calculations) {
+  const now = performance.now()
+  while (calculations[0] < now - STATS_DURATION_MS) calculations.shift()
+  calculations.push(now)
+}
+
 /**
  * Returns the number of pathfinding calculations per second for each worker calculated over the last 10 seconds.
  * @returns {Array<number>} An array where each element is the number of calculations for a worker.
  */
 function getPathfindingStats() {
-  const tenSecondsAgo = performance.now() - 10000
+  const start = performance.now() - STATS_DURATION_MS
   return workerCalculations.map(calculations => {
     // Filter out old timestamps and return the count
-    return calculations.filter(timestamp => timestamp > tenSecondsAgo).length / 10
+    return calculations.filter(timestamp => timestamp > start).length / (STATS_DURATION_MS / 1000)
   })
 }
 
@@ -227,20 +229,6 @@ function getQueueStats() {
     pendingRequestCount: pendingRequests.size
   }
 }
-
-/** Clears the path cache in all workers. */
-function clearPathCache() {
-  const id = nextPathfindingId++
-  const promises = pathfindingWorkers.map(worker => {
-    return new Promise((resolve) => {
-      pathfindingPromises.set(id, resolve)
-      worker.postMessage({ type: 'CLEAR_CACHE', id })
-    })
-  })
-
-  return Promise.all(promises)
-}
-
 
 /**
  * Sends the current map dimensions to the worker.
