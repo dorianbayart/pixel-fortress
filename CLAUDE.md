@@ -84,6 +84,7 @@ When making changes, refer to these core files to understand the game's architec
 - **`js/building.mjs`**: Class hierarchy for all buildings (e.g., `Building`, `Tent`, `Lumberjack`). Start here for building-related changes.
 - **`js/players.mjs`**: Defines the `Player` class managing units, buildings, and resources for both human and AI players, and the AI's build decisions.
 - **`js/projectile.mjs`**: Arrows, fireballs and snowballs in flight.
+- **`js/chests.mjs`**: Chests hidden in the fog: where they are, who opens them, and which ones each player knows (`knownChests`). **`js/chestSprites.mjs`** draws them.
 
 ### Rendering & UI
 - **`js/renderer.mjs`**: Handles all drawing operations via PixiJS.
@@ -135,9 +136,10 @@ When making changes, refer to these core files to understand the game's architec
 ### Simulation and display
 - The simulation (`game`, `actions`, `campaign` and all they import) displays nothing and plays no sound. It must never import a display module: `tests/separation.test.mjs` checks it, and lists the modules of the simulation.
 - To show something new, the simulation only gives facts: plain data on units and buildings (`animation`, `directionX`, `kind`...), or an event (`gameState.events.emit('unit-died', { unit })`). The display listens to it (`effects.mjs` for particles and sounds, `ui.mjs` for messages, `objectivesPanel.mjs` for the campaign) or reads the state after each tick.
-- The interface never changes the game directly: it calls `requestAction()` with plain data (`build`, `upgrade`, `specialize`, `branch`, `sell`, `buy`; the building is identified by its tile, the player by its `id`, the human player by default).
+- The interface never changes the game directly: it calls `requestAction()` with plain data (`build`, `upgrade`, `specialize`, `branch`, `sell`, `buy`, `research`; the building is identified by its tile, the player by its `id`, the human player by default).
 
 ### Players
+- What a University has found applies through `player.getBonus(topic)`, and damage through `takeDamage()` of the unit or building: never take life away directly.
 - The simulation treats all players alike: loop over `gameState.players` (the human first, then the AIs), and use `player.id` (`human`, `ai_1`, `ai_2`, `ai_3`, as in the starting positions of the maps). `gameState.humanPlayer` is for the display, the campaign and the end of the game.
 - Every player is the enemy of all the others: the AIs also fight each other. `lastHitBy` on a unit or building is the player who last hit it.
 - In a skirmish, a player without a tent is eliminated with everything it owns (`player-eliminated`). The human player wins when all the AIs are eliminated.

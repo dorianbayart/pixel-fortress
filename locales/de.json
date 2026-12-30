@@ -300,7 +300,18 @@
     "cannotAffordUpgrade": "Nicht genug für Upgrade (Benötigt {costs})",
     "towerSpecialized": "Turm auf {name} spezialisiert!",
     "strongAgainst": "Stark gegen: {unit}",
-    "weakAgainst": "Schwach gegen: {unit}"
+    "weakAgainst": "Schwach gegen: {unit}",
+    "researchInProgress": "Läuft",
+    "researchComplete": "Abgeschlossen",
+    "researchFinished": "{name}: Stufe {level} erreicht!",
+    "cannotAffordResearch": "Nicht genug für diese Forschung (Benötigt {costs})",
+    "chestOpened": "Truhe geöffnet! {contents}"
+  },
+  "research": {
+    "tools": { "name": "Werkzeuge", "description": "Arbeiter {amount}% schneller" },
+    "blades": { "name": "Klingen", "description": "Nahkampfschaden +{amount}%" },
+    "projectiles": { "name": "Geschosse", "description": "Pfeile und Feuerbälle +{amount}%" },
+    "walls": { "name": "Mauern", "description": "Gebäude {amount}% robuster" }
   },
   "resources": {
     "wood": "Holz",
@@ -387,6 +398,15 @@
     "sniperTower": {
       "name": "Fernschuss",
       "description": "Langsam aber trifft hart auf sehr lange Reichweite"
+    },
+    "mageTower": {
+      "name": "Feuerball",
+      "description": "Feuerbälle, verheerend gegen schwere Infanterie"
+    },
+    "university": {
+      "name": "Universität",
+      "description": "Verbessert deine ganze Seite",
+      "details": "Erforscht bessere Werkzeuge, Klingen, Geschosse und Mauern."
     }
   },
   "mapEditor": {

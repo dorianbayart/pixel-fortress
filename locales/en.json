@@ -300,7 +300,18 @@
     "cannotAffordUpgrade": "Cannot afford upgrade (Needs {costs})",
     "towerSpecialized": "Tower specialized to {name}!",
     "strongAgainst": "Strong against: {unit}",
-    "weakAgainst": "Weak against: {unit}"
+    "weakAgainst": "Weak against: {unit}",
+    "researchInProgress": "In progress",
+    "researchComplete": "Complete",
+    "researchFinished": "{name}: level {level} reached!",
+    "cannotAffordResearch": "Cannot afford this research (Needs {costs})",
+    "chestOpened": "Chest opened! {contents}"
+  },
+  "research": {
+    "tools": { "name": "Tools", "description": "Workers {amount}% faster" },
+    "blades": { "name": "Blades", "description": "Melee damage +{amount}%" },
+    "projectiles": { "name": "Projectiles", "description": "Arrows and fireballs +{amount}%" },
+    "walls": { "name": "Walls", "description": "Buildings {amount}% sturdier" }
   },
   "resources": {
     "wood": "wood",
@@ -377,7 +388,7 @@
       "details": "Attacks nearby enemies."
     },
     "bulletTower": {
-      "name": "Bullet",
+      "name": "Volley",
       "description": "Balanced - medium attack, speed and range"
     },
     "rapidTower": {
@@ -387,6 +398,15 @@
     "sniperTower": {
       "name": "Farstrike",
       "description": "Slow but hits hard at very long range"
+    },
+    "mageTower": {
+      "name": "Fireblast",
+      "description": "Fireballs, deadly against heavy infantry"
+    },
+    "university": {
+      "name": "University",
+      "description": "Improves your whole side",
+      "details": "Researches better tools, blades, projectiles and walls."
     }
   },
   "mapEditor": {

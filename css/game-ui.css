@@ -412,6 +412,25 @@
   }
 }
 
+/* Fills up while a University researches it: its background-size is set by ui.mjs. Its text stays readable */
+.bi-btn.in-progress {
+  background: linear-gradient(rgb(46, 160, 46), rgb(46, 160, 46)) no-repeat 0 0 / 0 100% rgba(0, 70, 0, 0.8);
+  border-color: #FFD700;
+  opacity: 1;
+}
+.bi-btn.in-progress .bi-btn-sub { color: #fff; }
+
+/* The four towers side by side: their description takes two lines */
+.bi-branch {
+  max-width: 218px;
+  line-height: 13px;
+}
+
+/* Four of them side by side */
+.bi-research {
+  padding: 4px 8px;
+}
+
 /* Specialize back button */
 .bi-back-btn {
   background: rgba(50, 50, 50, 0.8);
@@ -866,7 +885,7 @@ body.minimap-minimized #objectives-panel {
   }
 }
 
-/* Seven buildings side by side on the narrowest phones */
+/* Eight buildings side by side on the narrowest phones */
 @media (max-width: 380px) {
   .slot-name { font-size: 9px; letter-spacing: -0.2px; }
 }

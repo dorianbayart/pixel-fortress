@@ -149,6 +149,17 @@ class Unit {
   }
 
   /**
+   * Lose some life
+   * @param {number} damage
+   * @param {Player} attacker
+   * @param {string|null} kind - Kind of the projectile, null for a melee attack
+   */
+  takeDamage(damage, attacker, kind = null) {
+    this.life -= damage * (this.damageFactors[kind] ?? 1)
+    this.lastHitBy = attacker
+  }
+
+  /**
    * Properly cleanup object
    */
   async destroy() {
@@ -384,8 +395,7 @@ class Unit {
     if(this.goal) {
       // Determine if the goal is a unit or a building and apply damage accordingly
       if (this.goal.life !== undefined) { // It's a unit or building
-        this.goal.life -= this.attack * delay / 1000
-        this.goal.lastHitBy = this.owner
+        this.goal.takeDamage(this.attack * delay / 1000, this.owner)
       }
       gameState.events.emit('target-hit', { target: this.goal, continuous: true })
     }
@@ -398,6 +408,11 @@ class Unit {
   handleNoPath(delay) {
     // this.life -= delay / 1000
     // this.goal = null
+  }
+
+  /** Speed when it walks (tiles per second) */
+  getSpeed() {
+    return this.speed
   }
 
   /** Vector (pixels) to where the unit walks: its next node, and a little the one after, to round the corners */
@@ -423,8 +438,9 @@ class Unit {
     const nodeForSpeedFactor = { x: Math.round(this.x / SPRITE_SIZE), y: Math.round(this.y / SPRITE_SIZE) }
     const speedModulation = 1.8 // Used to balance unit walking speed
     const speedFactor = Math.max(1/gameState.map[nodeForSpeedFactor.x][nodeForSpeedFactor.y].weight, 1/8) * speedModulation
-    let vx = this.speed * (delay/1000) * directionX * speedFactor * SPRITE_SIZE
-    let vy = this.speed * (delay/1000) * directionY * speedFactor * SPRITE_SIZE
+    const speed = this.getSpeed()
+    let vx = speed * (delay/1000) * directionX * speedFactor * SPRITE_SIZE
+    let vy = speed * (delay/1000) * directionY * speedFactor * SPRITE_SIZE
 
     let type = 'static'
     if (this.isAtGoal()) {
@@ -483,6 +499,11 @@ class WorkerUnit extends Unit {
     this.timeSinceLastTask = 0
     this.lastTentReevaluationTime = -Infinity
     this.nearestTentCache = null
+  }
+
+  /** The tools of its player make a worker faster, when it walks and when it works */
+  getSpeed() {
+    return this.speed * this.owner.getBonus('tools')
   }
 
   /**
@@ -717,7 +738,7 @@ class LumberjackWorker extends OutdoorWorker {
 
     // Calculate how much to harvest (limited by what's left in the tree)
     const amountToHarvest = Math.min(
-      this.harvestRate * delay / 1000,
+      this.harvestRate * this.owner.getBonus('tools') * delay / 1000,
       tree.resource,
       this.maxResources - this.resources
     )
@@ -810,7 +831,7 @@ class Repairer extends OutdoorWorker {
   goalReached(delay, time) {
     this.face(this.assignedBuilding)
     this.task = this.assignedBuilding.isUnderAttack ? 'waiting' : 'repairing'
-    if (this.task === 'repairing' && !this.assignedBuilding.repair(delay)) this.stop()
+    if (this.task === 'repairing' && !this.assignedBuilding.repair(delay * this.owner.getBonus('tools'))) this.stop()
   }
 
   stop() {
@@ -896,7 +917,7 @@ class QuarryMiner extends WorkerUnit {
   mine(delay) {
     // Calculate how much to mine
     const amountToMine = Math.min(
-      this.miningRate * this.assignedBuilding.miningSpeed * delay / 1000,
+      this.miningRate * this.assignedBuilding.miningSpeed * this.owner.getBonus('tools') * delay / 1000,
       this.maxResources - this.resources
     )
 
@@ -1094,7 +1115,7 @@ class WaterCarrier extends OutdoorWorker {
 
     // Calculate how much to collect
     const amountToCollect = Math.min(
-      this.collectionRate * delay / 1000,
+      this.collectionRate * this.owner.getBonus('tools') * delay / 1000,
       this.maxResources - this.resources
     )
 
@@ -1258,7 +1279,7 @@ class GoldMiner extends WorkerUnit {
   mine(delay) {
     // Calculate how much to mine (gold never gets depleted)
     const amountToMine = Math.min(
-      this.miningRate * this.assignedBuilding.miningSpeed * delay / 1000,
+      this.miningRate * this.assignedBuilding.miningSpeed * this.owner.getBonus('tools') * delay / 1000,
       this.maxResources - this.resources
     )
 
@@ -1458,7 +1479,7 @@ class CombatUnit extends Unit {
           this.isExplorationPlanned = true
           after(random() * 1000, async () => {
             // An enemy may have been found in the meantime
-            const newExplorePath = this.goal ? null : await this.findPathToUnexploredTile()
+            const newExplorePath = this.goal ? null : await this.findPathToChest() ?? await this.findPathToUnexploredTile()
             this.isExplorationPlanned = false
             if (newExplorePath) {
               this.path = newExplorePath
@@ -1563,6 +1584,24 @@ class CombatUnit extends Unit {
     }
 
     return null
+  }
+
+  /**
+   * Find a path to the nearest chest its player has seen, if no other unit is going there.
+   * It may be open by now: the unit only finds out once there.
+   * @returns {Array|null} Path to a chest or null
+   */
+  async findPathToChest() {
+    const isWanted = (chest) => !this.owner.getUnits().some(unit => unit !== this && unit.goal === chest)
+    const [chest] = [...this.owner.knownChests].filter(isWanted)
+      .sort((a, b) => distance(this.currentNode, a) - distance(this.currentNode, b))
+    if (!chest) return null
+
+    const path = await searchPath(this.currentNode.x, this.currentNode.y, chest.x, chest.y)
+    // Things may have changed during the search
+    if (!path || this.goal || !isWanted(chest) || !this.owner.knownChests.has(chest)) return null
+    this.goal = chest
+    return path
   }
 
   /**
@@ -1709,8 +1748,7 @@ class MeleeUnit extends CombatUnit {
     if (this.attackTimer >= this.attackCooldown) {
       this.attackTimer -= this.attackCooldown
       if (this.goal?.life > 0) {
-        this.goal.life -= this.attack
-        this.goal.lastHitBy = this.owner
+        this.goal.takeDamage(this.attack * this.owner.getBonus('blades'), this.owner)
 
         gameState.events.emit('target-hit', { target: this.goal })
       }
@@ -1748,7 +1786,7 @@ class RangedUnit extends CombatUnit {
     if (!(this.goal?.life > 0)) return
 
     const half = getTileSize() / 2
-    const projectile = new this.ProjectileType(this.x + half, this.y + half, this.goal, this.attack, this.owner)
+    const projectile = new this.ProjectileType(this.x + half, this.y + half, this.goal, this.attack * this.owner.getBonus('projectiles'), this.owner)
     projectile.shooter = this
   }
 }

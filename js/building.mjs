@@ -1,4 +1,4 @@
-export { Arcana, Archery, Building, CombatBuilding, GoldMine, Quarry, Tent, Well, WorkerBuilding, Barracks, Armory, Citadel, Market, Tower }
+export { Arcana, Archery, Building, CombatBuilding, GoldMine, Quarry, Tent, Well, WorkerBuilding, Barracks, Armory, Citadel, Market, Tower, University }
 
 'use strict'
 
@@ -6,7 +6,7 @@ import CONSTANTS from 'constants'
 import { getMapDimensions, getTileSize } from 'dimensions'
 import { searchPath, updateMapInWorker } from 'pathfinding'
 import { Player } from 'players'
-import { Projectile } from 'projectile'
+import { FireballProjectile, Projectile } from 'projectile'
 import { after, getGameTime, nextUid } from 'simulation'
 import gameState from 'state'
 import { TICK_MS } from 'tick'
@@ -15,6 +15,7 @@ import { distance, neighborsOf } from 'utils'
 
 const TERRAIN_TYPES = CONSTANTS.TERRAIN.TYPES
 const REPAIRS = CONSTANTS.REPAIRS
+const RESEARCH = CONSTANTS.RESEARCH
 
 /**
  * Apply game mode modifiers to buildings
@@ -305,7 +306,7 @@ class Building {
             {
               key: 'bulletTower',
               typeName: 'BULLET_TOWER',
-              name: 'Bullet',
+              name: 'Volley',
               icon: '🗼',
               description: 'Balanced - medium attack, speed and range',
               costs: { wood: 50, stone: 60, gold: 20 },
@@ -328,10 +329,19 @@ class Building {
               description: 'Slow but hits hard at very long range',
               costs: { wood: 30, stone: 80, gold: 40 },
               initialStats: { life: 250, attackDamage: 25, attackRangeTiles: 10, attackCooldown: 4000 }
+            },
+            {
+              key: 'mageTower',
+              typeName: 'MAGE_TOWER',
+              name: 'Fireblast',
+              icon: '🔮',
+              description: 'Fireballs: strong against heavy infantry, weak against elites',
+              costs: { wood: 40, stone: 50, water: 20, gold: 35 },
+              initialStats: { life: 200, attackDamage: 14, attackRangeTiles: 6, attackCooldown: 2400 }
             }
           ],
           description: "Defensive tower that attacks enemies",
-          details: "Specialize into Bullet, Rapidfire or Farstrike.",
+          details: "Specialize into Volley, Rapidfire, Farstrike or Fireblast.",
           sprite_coords: {
             cyan: { x: 15, y: 26 },
             red: { x: 15, y: 26 },
@@ -340,7 +350,7 @@ class Building {
         },
         BULLET_TOWER: {
           key: 'bulletTower',
-          name: "Bullet",
+          name: "Volley",
           icon: "🗼",
           costs: { wood: 30, stone: 40, gold: 20 },
           UPGRADES: {
@@ -382,6 +392,34 @@ class Building {
             cyan: { x: 10, y: 41, height: 24 },
           },
           sprite: './assets/buildings/tower.png'
+        },
+        MAGE_TOWER: {
+          key: 'mageTower',
+          name: "Fireblast",
+          icon: "🔮",
+          costs: { wood: 20, stone: 40, water: 10, gold: 25 },
+          UPGRADES: {
+            benefits: { life: 40, attackDamage: 6, range: 16, cooldown: 8 } // +40 life, +6 atk, +1 tile range, -8% cooldown
+          },
+          ProjectileType: FireballProjectile, // Arrows for the others
+          description: "Tower that fires fireballs",
+          details: "Strong against heavy infantry, weak against elites.",
+          sprite_coords: {
+            cyan: { x: 25, y: 41, height: 30 },
+          },
+          sprite: './assets/buildings/tower.png'
+        },
+        UNIVERSITY: {
+          key: 'university',
+          name: "University",
+          icon: "📖",
+          costs: { wood: 30, stone: 30, water: 10, gold: 10 },
+          description: "Improves your whole side",
+          details: "Researches better tools, blades, projectiles and walls.",
+          sprite_coords: {
+            cyan: { x: 26, y: 41 },
+          },
+          sprite: './assets/buildings/university.png'
         },
         TENT: {
           key: 'tent',
@@ -683,6 +721,12 @@ class Building {
     }
   }
 
+  /** Lose some life, less if its owner has better walls. Same parameters as for a unit. */
+  takeDamage(damage, attacker) {
+    this.life -= damage / this.owner.getBonus('walls')
+    this.lastHitBy = attacker
+  }
+
   /** Whether it has just been hit: nobody repairs it in the middle of a fight */
   get isUnderAttack() {
     return getGameTime() - this.lastHitTime < REPAIRS.CALM
@@ -808,6 +852,9 @@ class Building {
         case Building.TYPES.TOWER:
           building = new Tower(x, y, color, owner)
           break
+        case Building.TYPES.UNIVERSITY:
+          building = new University(x, y, color, owner)
+          break
     }
 
     gameState.map[x][y].type = building.type
@@ -873,14 +920,15 @@ class Building {
   }
 
   /**
-   * Create and launch an arrow projectile toward the given target.
+   * Create and launch an arrow, or what its type fires, toward the given target.
    * @param {Object} target - Enemy unit or building to attack
    */
   fireProjectile(target) {
     const SPRITE_SIZE = getTileSize()
     const centerX = this.x * SPRITE_SIZE + SPRITE_SIZE / 2
     const centerY = this.y * SPRITE_SIZE + SPRITE_SIZE / 2
-    new Projectile(centerX, centerY, target, this.attackDamage, this.owner)
+    const ProjectileType = this.type.ProjectileType ?? Projectile
+    new ProjectileType(centerX, centerY, target, this.attackDamage * this.owner.getBonus('projectiles'), this.owner)
   }
 }
 
@@ -1740,6 +1788,83 @@ class Market extends Building {
     this.owner.addResource(this.buyingResource, 1, false)
     this.owner.addResource('money', -price) // Last: the goals of the campaign are checked when something is spent
     return true
+  }
+}
+
+/**
+ * University: researches what improves the whole side of its player, one topic at a time.
+ * What is found is kept even if it is destroyed, but not the research in progress.
+ */
+class University extends Building {
+  constructor(x, y, color, owner) {
+    super(x, y, color, owner)
+    this.type = Building.TYPES.UNIVERSITY
+    this.life = 150
+    this.maxLife = 150
+    applyGameModeModifiers(this)
+    this.indicatorColor = 0x4FA3FF // Blue
+    this.research = null // Topic in progress, key of RESEARCH.TOPICS
+    this.productionTimer = 0
+  }
+
+  /**
+   * What it can research now. Not what another University of its player is already researching.
+   * @returns {{topic: string, level: number, costs: object}[]} Level it gives, and its price
+   */
+  getResearchChoices() {
+    if (this.research) return []
+    const inProgress = this.owner.getBuildings().filter(({ life }) => life > 0).map(({ research }) => research)
+    return Object.keys(RESEARCH.TOPICS)
+      .map(topic => ({ topic, level: this.owner.research[topic] + 1, costs: this.getResearchCosts(topic) }))
+      .filter(({ topic, level }) => level <= RESEARCH.MAX_LEVEL && !inProgress.includes(topic))
+  }
+
+  /** Price of the next level of a topic */
+  getResearchCosts(topic) {
+    const level = this.owner.research[topic] + 1
+    return Object.fromEntries(Object.entries(RESEARCH.TOPICS[topic]).map(([resource, cost]) => [resource, cost * level]))
+  }
+
+  /**
+   * Pay for a research and start it
+   * @returns {boolean} False if it is not possible
+   */
+  startResearch(topic) {
+    const choice = this.getResearchChoices().find(choice => choice.topic === topic)
+    if (!choice) return false
+    const { level, costs } = choice
+    if (!this.canPay(costs)) {
+      gameState.events.emit('action-refused', { reason: 'cannotAffordResearch', costs, player: this.owner })
+      return false
+    }
+    for (const [resource, amount] of Object.entries(costs)) this.owner.addResource(resource, -amount)
+
+    this.research = topic
+    this.productionTimer = 0
+    this.productionCooldown = RESEARCH.DURATION * level
+    this.showProgressIndicator = this.owner === gameState.humanPlayer
+    gameState.events.emit('research-started', { building: this, topic, level, player: this.owner })
+    return true
+  }
+
+  /**
+   * Advance the research in progress
+   * @param {number} delay - Time elapsed since last update (ms)
+   */
+  update(delay) {
+    super.update(delay)
+    if (this.life <= 0 || !this.research) return
+
+    this.productionTimer += delay
+    this.progress = this.productionTimer / this.productionCooldown
+    if (this.productionTimer < this.productionCooldown) return
+
+    const topic = this.research
+    const level = ++this.owner.research[topic]
+    this.research = null
+    this.progress = 0
+    this.showProgressIndicator = false
+    gameState.events.emit('research-finished', { building: this, topic, level, player: this.owner })
   }
 }
 

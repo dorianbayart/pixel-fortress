@@ -29,7 +29,7 @@ const importMap = JSON.parse(read('play.html').match(/<script type="importmap">(
 
 /** All the modules the simulation is made of. A module that displays something has no place here. */
 const SIMULATION = [
-  'actions', 'building', 'campaign', 'constants', 'dimensions', 'game', 'mapGeneration', 'maps', 'objectives',
+  'actions', 'building', 'campaign', 'chests', 'constants', 'dimensions', 'game', 'mapGeneration', 'maps', 'objectives',
   'pathfinding', 'players', 'projectile', 'simulation', 'state', 'tick', 'unit', 'utils', 'visibility'
 ]
 

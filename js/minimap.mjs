@@ -34,6 +34,7 @@ const TILE_PIXELS = Object.fromEntries(Object.keys(TERRAIN_TYPES).map(type => [t
 const GRASS_PIXEL = toPixel(COLORS.GRASS)
 const UNEXPLORED_PIXEL = toPixel(COLORS.UNEXPLORED)
 const HIDDEN_BUILDING_PIXEL = toPixel(COLORS.HIDDEN_BUILDING)
+const CHEST_PIXEL = toPixel(COLORS.CHEST)
 
 /**
  * Initialize the minimap using a dedicated HTML canvas element.
@@ -137,6 +138,8 @@ function fillMinimapColors(colors) {
     for (const { x, y } of getHiddenStumps()) if (exploredGrid[x][y]) colors[y * width + x] = TILE_PIXELS.TREE
     for (const { x, y } of getHiddenBuildings()) colors[y * width + x] = HIDDEN_BUILDING_PIXEL
   }
+
+  for (const { x, y } of humanPlayer.knownChests) colors[y * width + x] = CHEST_PIXEL
 
   const drawEntity = (player, pixel, x, y) => {
     if (x < 0 || x >= width || y < 0 || y >= height) return

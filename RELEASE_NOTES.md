@@ -8,7 +8,13 @@
 ### New Features
 - **Your own maps**: Play a map right from the map editor, or open the file of a map that a friend has sent you
 
+- **University**: A new building that improves your whole side, in three levels: faster workers, sharper blades, stronger arrows and fireballs, sturdier buildings
+- **Fireblast**: A fourth kind of tower, which fires fireballs: strong against heavy infantry, weak against elite warriors
+- **Chests in the fog**: Explore the map to find them — the first unit to reach one takes what is inside
+
 ### Gameplay
+- **The AI improves its buildings**: Not only its towers any more, but also its huts, mines, markets and barracks — and it uses the University
+- **Clearer names**: The Bullet tower, which shoots arrows, is now called Volley — and several buildings and units have better names in French and Spanish
 - **Repairs**: A peon that no building needs repairs a damaged one once the fight is over, for a part of its price, then becomes a soldier — the AI repairs too
 
 ### Bug Fixes
