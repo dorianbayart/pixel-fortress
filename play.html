@@ -6,36 +6,27 @@
   <meta name="viewport"
     content="width=device-width, height=device-height, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=contain, shrink-to-fit=no">
 
-  <title>Pixel Fortress - A 2D pixel-based strategy game</title>
-  <meta name="description"
-    content="A 2D pixel-based strategy game that uniquely merges the depth of Tower Defense with the addictive simplicity of Clicker styles.">
+  <title>Play Pixel Fortress: Free Browser Strategy Game</title>
+  <meta name="description" content="Play Pixel Fortress free in your browser: build your base, gather resources and let your units fight on their own against 1 to 3 AI opponents. No download.">
   <meta name="author" content="Dorian Bayart">
-  <meta name="keywords"
-    content="pixel, fortress, game, strategy, tower defense, TD, clicker, pixel art, 2D, HTML5, JavaScript, canvas, web, browser, open source, dungeon, monsters, waves, upgrades, skills, achievements, resource management, base building, survival">
-  <link rel="canonical" href="https://dorianbayart.github.io/pixel-fortress/">
+  <link rel="canonical" href="https://dorianbayart.github.io/pixel-fortress/play.html">
 
-  <!-- Open Graph / Facebook -->
+  <!-- Open Graph -->
   <meta property="og:type" content="website">
-  <meta property="og:url" content="https://dorianbayart.github.io/pixel-fortress/">
-  <meta property="og:title" content="Pixel Fortress - A 2D pixel-based strategy game">
-  <meta property="og:description"
-    content="A 2D pixel-based strategy game that uniquely merges the depth of Tower Defense with the addictive simplicity of Clicker styles.">
-  <meta property="og:image" content="https://dorianbayart.github.io/pixel-fortress/logo.svg">
+  <meta property="og:site_name" content="Pixel Fortress">
+  <meta property="og:url" content="https://dorianbayart.github.io/pixel-fortress/play.html">
+  <meta property="og:title" content="Play Pixel Fortress: Free Browser Strategy Game">
+  <meta property="og:description" content="Play Pixel Fortress free in your browser: build your base, gather resources and let your units fight on their own against 1 to 3 AI opponents. No download.">
+  <meta property="og:image" content="https://dorianbayart.github.io/pixel-fortress/assets/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
 
-  <!-- Twitter -->
-  <meta property="twitter:card" content="summary_large_image">
-  <meta property="twitter:url" content="https://dorianbayart.github.io/pixel-fortress/">
-  <meta property="twitter:title" content="Pixel Fortress - A 2D pixel-based strategy game">
-  <meta property="twitter:description"
-    content="A 2D pixel-based strategy game that uniquely merges the depth of Tower Defense with the addictive simplicity of Clicker styles.">
-  <meta property="twitter:image" content="https://dorianbayart.github.io/pixel-fortress/logo.svg">
+  <!-- Twitter Card (title, description and image come from Open Graph) -->
+  <meta name="twitter:card" content="summary_large_image">
 
   <!-- iOS -->
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
   <link rel="apple-touch-icon" sizes="192x192" type="image/png" href="assets/base_512_pixelated.png">
   <link rel="icon" sizes="192x192" type="image/png" href="assets/base_512_pixelated.png">
@@ -43,57 +34,70 @@
 
   <link rel="manifest" href="manifest.json">
 
-  <link rel="stylesheet" href="css/menu.css">
-  <link rel="stylesheet" href="css/mapEditor.css">
-  <link rel="stylesheet" href="css/game-ui.css">
+
+  <!-- Displayed first, while the menu is loading: needs no other file -->
+  <style>
+    #loader { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; background: #1a1a1a; color: #ffd700; font-size: 24px }
+    #loader[hidden] { display: none }
+    .loader-tiles { display: flex; gap: 6px }
+    .loader-tiles i { width: 18px; height: 18px; background: #ffd700; opacity: .15; animation: loaderTile 1.6s steps(4) infinite }
+    @keyframes loaderTile { 20% { opacity: 1 } 60%, 100% { opacity: .15 } }
+  </style>
+
+  <!-- Everything the menu needs (the sounds, the game and the rest are loaded once it is displayed) -->
+  <link rel="preload" as="image" href="assets/ui/menu-scene.webp">
+  <link rel="preload" as="image" href="assets/icons/sound-mute.svg" crossorigin>
+  <link rel="preload" as="image" href="assets/icons/sound-on.svg" crossorigin>
+  <link rel="preload" as="image" href="assets/icons/fullscreen.svg" crossorigin>
 
   <script>
     // Font loading first
     const font = new FontFace('Jacquarda-Bastarda-9', `url('assets/fonts/Jacquarda-Bastarda-9.woff2')`)
-    font.load().then(f => document.fonts.add(f)).catch(e => console.log(e))
-    font.load().then((f) => {
-      // Add Font to document
-      document.fonts.add(f)
-      // Hide loader when fonts are ready
-      if(document.getElementById('progressBar')) document.getElementById('progressBar').style.opacity = 0
-      setTimeout(() => {
-        document.getElementById('progressBar').style.display = 'none'
-        document.getElementById('mainMenuButtons').style.opacity = 1
-      }, 500)
-    }).catch(e => console.log('Error loading font:', e))
+    document.fonts.add(font)
+    font.load().catch(e => console.log('Error loading font:', e))
   </script>
 
-  <link rel="stylesheet" href="css/modal.css">
 
   <script type="importmap">
     {
       "imports": {
         "actions": "./js/actions.mjs",
         "analytics": "./js/analytics.mjs",
+        "attackAlerts": "./js/attackAlerts.mjs",
         "audio": "./js/audio.mjs",
         "building": "./js/building.mjs",
         "constants": "./js/constants.mjs",
+        "daylight": "./js/daylight.mjs",
         "dimensions": "./js/dimensions.mjs",
         "effects": "./js/effects.mjs",
         "fogBitmaps": "./js/fogBitmaps.mjs",
         "fogOfWar": "./js/fogOfWar.mjs",
         "game": "./js/game.mjs",
         "gameLoop": "./js/gameLoop.mjs",
+        "gameSounds": "./js/gameSounds.mjs",
         "globals": "./js/globals.mjs",
+        "groundMarks": "./js/groundMarks.mjs",
         "init": "./js/init.mjs",
         "mapGeneration": "./js/mapGeneration.mjs",
+        "lastSeen": "./js/lastSeen.mjs",
+        "lighting": "./js/lighting.mjs",
+        "loading": "./js/loading.mjs",
         "maps": "./js/maps.mjs",
         "map-preview": "./js/map-preview.mjs",
         "map-editor": "./js/mapEditor.mjs",
         "menu": "./js/menu.mjs",
         "minimap": "./js/minimap.mjs",
+        "options": "./js/options.mjs",
         "mouse": "./js/mouse.mjs",
         "pathfinding": "./js/pathfinding.mjs",
         "particles": "./js/particles.mjs",
-        "playerColorFilter": "./js/playerColorFilter.mjs",
+        "pauseMenu": "./js/pauseMenu.mjs",
+        "playerColors": "./js/playerColors.mjs",
         "players": "./js/players.mjs",
         "projectile": "./js/projectile.mjs",
+        "remains": "./js/remains.mjs",
         "renderer": "./js/renderer.mjs",
+        "shadows": "./js/shadows.mjs",
         "state": "./js/state.mjs",
         "sprites": "./js/sprites.mjs",
         "terrainBitmaps": "./js/terrainBitmaps.mjs",
@@ -103,10 +107,14 @@
         "i18n": "./js/i18n.mjs",
         "ui": "./js/ui.mjs",
         "unit": "./js/unit.mjs",
+        "unitLevels": "./js/unitLevels.mjs",
         "unitSprites": "./js/unitSprites.mjs",
         "utils": "./js/utils.mjs",
         "viewport": "./js/viewport.mjs",
+        "viewPicture": "./js/viewPicture.mjs",
         "visibility": "./js/visibility.mjs",
+        "wear": "./js/wear.mjs",
+        "wind": "./js/wind.mjs",
         "worker": "./js/worker.mjs",
         "campaign": "./js/campaign.mjs",
         "objectives": "./js/objectives.mjs",
@@ -118,6 +126,21 @@
     }
   </script>
 
+  <link rel="modulepreload" href="js/analytics.mjs">
+  <link rel="modulepreload" href="js/audio.mjs">
+  <link rel="modulepreload" href="js/constants.mjs">
+  <link rel="modulepreload" href="js/dimensions.mjs">
+  <link rel="modulepreload" href="js/i18n.mjs">
+  <link rel="modulepreload" href="js/loading.mjs">
+  <link rel="modulepreload" href="js/map-preview.mjs">
+  <link rel="modulepreload" href="js/maps.mjs">
+  <link rel="modulepreload" href="js/menu.mjs">
+  <link rel="modulepreload" href="js/options.mjs">
+  <link rel="modulepreload" href="js/playerStats.mjs">
+  <link rel="modulepreload" href="js/simulation.mjs">
+  <link rel="modulepreload" href="js/state.mjs">
+  <link rel="modulepreload" href="js/tick.mjs">
+  <link rel="modulepreload" href="js/utils.mjs">
   <script type="module" src="js/index.mjs"></script>
 
   <!-- Analytics -->
@@ -125,28 +148,36 @@
 </head>
 
 <body>
-  
-  <div id="homeMenu">
-    <h1 id="gameName">Pixel Fortress</h1>
+  <div id="loader" role="status" aria-label="Loading">
+    <div class="loader-tiles"><i></i><i style="animation-delay:.15s"></i><i style="animation-delay:.3s"></i><i style="animation-delay:.45s"></i><i style="animation-delay:.6s"></i><i style="animation-delay:.75s"></i></div>
+    <span data-i18n="menu.loadingAssets"></span>
+  </div>
 
-    <div id="gameLogo">
-      <img src="assets/base_512_pixelated.png" alt="Game Logo" width="48" height="48">
+  <!-- After the loader: a page displays nothing until the style sheets above are loaded -->
+  <link rel="stylesheet" href="css/menu.css">
+  <link rel="stylesheet" href="css/mapEditor.css">
+  <link rel="stylesheet" href="css/game-ui.css">
+  <link rel="stylesheet" href="css/modal.css">
+
+  <div id="homeMenu" style="display: none">
+    <div class="home-panel">
+      <h1 id="gameName">Pixel Fortress <span class="game-subtitle">Laissez-Faire</span></h1>
+
+      <div id="mainMenuButtons">
+        <button id="skirmishButton" class="home-button home-button-primary"><img src="assets/buildings/crossed-swords.png" alt=""><span data-i18n="menu.skirmish">Skirmish</span></button>
+        <button id="campaignButton" class="home-button"><img src="assets/buildings/shield.png" alt=""><span data-i18n="menu.campaign">Campaign</span></button>
+        <button id="mapEditorButton" class="home-button"><img src="assets/buildings/pick.png" alt=""><span data-i18n="menu.mapEditor">Map Editor</span></button>
+        <button id="options" class="home-button home-button-small" data-i18n="menu.options">Options</button>
+        <button id="about" class="home-button home-button-small" data-i18n="menu.about">About</button>
+      </div>
     </div>
 
-    <div id="mainMenuButtons" class="menu-options">
-      <button id="playButton" class="menu-button" data-i18n="menu.play">Play</button>
-      <button id="mapEditorButton" class="menu-button" data-i18n="menu.mapEditor">Map Editor</button>
-      <button id="options" class="menu-button" data-i18n="menu.options">Options</button>
-      <button id="about" class="menu-button" data-i18n="menu.about">About</button>
+    <div class="home-icons">
+      <button id="audioToggleButton" class="home-icon" data-i18n-label="menu.unmuteAudio" aria-label="Unmute Audio"></button>
+      <button id="fullscreenToggleButton" class="home-icon" data-i18n-label="menu.fullscreen" aria-label="Fullscreen"></button>
     </div>
 
-    <div id="playOptionsButtons" class="menu-options">
-      <button id="campaignButton" class="menu-button" data-i18n="menu.campaign">Campaign</button>
-      <button id="skirmishButton" class="menu-button" data-i18n="menu.skirmish">Skirmish</button>
-      <button id="backButton" class="menu-button cancelButton" data-i18n="menu.back">Back</button>
-    </div>
-    <button id="audioToggleButton" class="menu-button cancelButton" data-i18n="menu.unmuteAudio">🎵 Unmute Audio</button>
-    <button id="fullscreenToggleButton" class="menu-button" data-i18n="menu.fullscreen">🖥️ Fullscreen</button>
+    <p id="gameVersion"></p>
   </div>
 
   
@@ -245,49 +276,69 @@
     <span id="phase-banner-text"></span>
   </div>
 
-  <div id="progressBar">
-    <label data-i18n="menu.loadingAssets">Loading game assets...</label>
-    <progress></progress>
-  </div>
 </body>
 
 </html>
 
 
 
-<!-- In-game menu modal -->
-<div id="gameMenuSection" class="modal">
-  <div class="modal-content">
-    <div class="modal-header">
-      <h2 data-i18n="gameMenu.title">Game Menu</h2>
-      <span class="close">&times;</span>
-    </div>
-    <div class="modal-body">
-      <!-- Map info section -->
-      <div id="mapInfoSection" class="map-info-section">
-        <h3 data-i18n="gameMenu.mapInformation">Map Information</h3>
-        <div class="map-info-content">
-          <div class="map-info-row">
-            <span class="map-info-label" data-i18n="gameMenu.seed">Seed:</span>
-            <span class="map-info-value" id="currentMapSeed">-</span>
-          </div>
-          <div class="map-info-row">
-            <span class="map-info-label" data-i18n="gameMenu.size">Size:</span>
-            <span class="map-info-value" id="currentMapSize">-</span>
-          </div>
-        </div>
-        <button id="exportMapButton" class="menu-button export-button" data-i18n="gameMenu.exportMap">
-          Export Map
-        </button>
+<!-- Pause menu: written in the fog of war, next to the game -->
+<div id="gameMenuSection" class="pause-menu">
+  <div class="pause-panel">
+    <div class="pause-content">
+      <div class="pause-title">
+        <h2 data-i18n="gameMenu.title">Pause</h2>
+        <p id="pauseTime"></p>
       </div>
 
-      <div class="menu-options">
-        <button id="resumeGame" class="menu-button" data-i18n="gameMenu.resumeGame">Resume Game</button>
-        <button id="openOptionsFromGame" class="menu-button" data-i18n="gameMenu.options">Options</button>
-        <button id="resetMap" class="menu-button" data-i18n="gameMenu.resetMap">Reset Map</button>
-        <button id="quitToHome" class="menu-button" data-i18n="gameMenu.quitToHome">Quit to Home</button>
+      <div class="pause-buttons">
+        <button id="resumeGame" class="home-button home-button-primary">
+          <span data-i18n="gameMenu.resumeGame">Resume</span>
+          <kbd data-i18n="gameMenu.escapeKey">Esc</kbd>
+        </button>
+        <div id="pauseActions" class="pause-buttons">
+          <button id="openOptionsFromGame" class="home-button" data-i18n="gameMenu.options">Options</button>
+          <button id="resetMap" class="home-button" data-i18n="gameMenu.resetMap">Restart</button>
+          <button id="quitToHome" class="home-button home-button-small" data-i18n="gameMenu.quitToHome">Quit Game</button>
+        </div>
+        <div id="pauseConfirm" hidden>
+          <p id="pauseQuestion"></p>
+          <div class="pause-buttons">
+            <button id="pauseConfirmButton" class="home-button"></button>
+            <button id="pauseCancelButton" class="home-button home-button-small" data-i18n="gameMenu.confirm.cancel">Cancel</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="pauseSkirmish">
+        <section>
+          <h3 data-i18n="gameMenu.army">Your Army</h3>
+          <div id="pauseArmy" class="pause-list"></div>
+        </section>
+        <section>
+          <h3 data-i18n="gameMenu.opponents">Opponents</h3>
+          <div id="pauseOpponents" class="pause-list"></div>
+        </section>
+        <section id="pauseBattles" class="pause-list"></section>
+      </div>
+      <section id="pauseCampaign">
+        <h3 data-i18n="campaign.objectives">Objectives</h3>
+        <ul id="pauseGoals"></ul>
+      </section>
+
+      <div class="pause-map">
+        <p id="pauseMap"></p>
+        <button id="exportMapButton" data-i18n="gameMenu.exportMap">Export Map</button>
       </div>
     </div>
+  </div>
+</div>
+
+<!-- Shown when the game pauses by itself: the mouse or the player has left the page -->
+<div id="autoPause">
+  <div>
+    <h2 data-i18n="gameMenu.title">Pause</h2>
+    <p data-i18n="gameMenu.autoPause">Come back to the game to continue.</p>
   </div>
 </div>
 
@@ -300,6 +351,7 @@
     </div>
     <div class="modal-body">
       <p id="genericModalMessage"></p>
+      <div id="genericModalDetails"></div>
     </div>
     <div class="modal-footer">
       <button id="modalCloseButton" class="footerButton cancelButton">Close</button>
@@ -489,6 +541,15 @@
           <label class="toggle-label">
             <input type="checkbox" id="extraParticlesToggle" checked>
             <span class="toggle-text" data-i18n="options.extraParticles">Extra Particle Effects</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="option-group">
+        <div class="option-controls">
+          <label class="toggle-label">
+            <input type="checkbox" id="lightEffectsToggle" checked>
+            <span class="toggle-text" data-i18n="options.lightEffects">Day and Night, Shadows and Wind</span>
           </label>
         </div>
       </div>

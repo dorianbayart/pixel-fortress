@@ -95,6 +95,27 @@
       line-height: 1.2;
     }
 
+    /* Name of the game, under the title */
+    .og-name {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.42em;
+      margin-top: 0.3em;
+      font-size: 0.56em;
+      line-height: 1;
+      color: #fff4c2;
+      text-shadow: 0 2px 0 rgba(0, 0, 0, 0.6);
+    }
+
+    .og-name::before,
+    .og-name::after {
+      content: '';
+      width: 1.6em;
+      height: 3px;
+      background: #ffd700;
+    }
+
     /* Tagline */
     .og-tagline {
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -161,7 +182,7 @@
       <img src="assets/base_512_pixelated.png" alt="Pixel Fortress Logo" class="og-logo">
 
       <!-- Title -->
-      <h1 class="og-title">Pixel Fortress</h1>
+      <h1 class="og-title">Pixel Fortress <span class="og-name">Laissez-Faire</span></h1>
 
       <!-- Tagline -->
       <p class="og-tagline">Build Smart. Let Them Fight.</p>

@@ -14,7 +14,7 @@ The game has **5 distinct resources**:
 | Stone    | 🪨   | Quarry miners extract from rocks |
 | Water    | 💧   | Well workers collect from water sources |
 | Gold     | 🏅   | Gold Mine workers mine from gold deposits |
-| Money    | 💰   | Market sells other resources for money |
+| Money    | 💰   | Market sells other resources for money, which buys the ones that are missing |
 
 **Starting resources per player:** 15 Wood, 5 Stone, 5 Water, 0 Gold, 0 Money (+ enough to build the first Tent)
 
@@ -33,11 +33,11 @@ Produces Peon workers continuously. Can be specialized into a combat building (n
 |------|-------|
 | HP | 200 |
 | Cost | 12 Wood, 8 Water, 5 Stone |
-| Produces | Peon (every 10s) |
+| Produces | Peon (every 10s; AIs: ×0.75 as fast in easy, ×1 in medium, ×1.3 in hard) |
 | Upgrade | +50 HP, −10% production time |
 | Specializes into | Barracks, Archery, Arcana (non-initial, non-upgraded Tents only) |
 
-> **Note:** The initial Tent (the one placed at game start) can never specialize — it is permanently the base Peon producer. Additional Tents built by the player may be upgraded as-is **or** specialized into a combat building — but not both. Upgrading a Tent permanently removes its specialization options.
+> **Note:** The initial Tent (the one placed at game start) can never specialize — it is permanently the base Peon producer. It also defends itself: 3 damage per arrow, one arrow per second, 5 tiles of range. The next Tents do not. Additional Tents built by the player may be upgraded as-is **or** specialized into a combat building — but not both. Upgrading a Tent permanently removes its specialization options.
 
 ---
 
@@ -90,7 +90,9 @@ Converts a Peon into a GoldMiner. Must be placed on gold ore.
 ---
 
 #### 🏦 Market
-Automatically sells one resource for Money every 15 seconds. Configurable which resource to sell.
+Every 15 seconds, sells one unit of a resource for Money. At the same time, with its own timer of 15 seconds, buys one unit of another one.
+A timer waits, full, when there is nothing left to sell or not enough Money to buy.
+The player chooses both resources, and clicks again on a chosen one to stop. A new Market sells Wood and buys nothing.
 
 | Stat | Value |
 |------|-------|
@@ -98,7 +100,12 @@ Automatically sells one resource for Money every 15 seconds. Configurable which 
 | Cost | 10 Wood, 10 Stone, 5 Water, 5 Gold |
 | Sells | 1 unit of chosen resource → 1 Money (every 15s) |
 | Sellable resources | Wood, Water, Stone, Gold |
+| Buys | 1 unit of chosen resource (every 15s): 2 Money for Wood, Water or Stone, 3 Money for Gold (`buyingPrices` in `Building.TYPES`) |
 | Upgrade | +50 HP, +1 selling price per unit |
+
+> To sell or buy faster, build more Markets. A new one earns 4 Money per minute, so 1.3 Gold: less than a Gold Mine, but it needs no gold ore. From level 3 it earns enough to buy 4 Gold per minute.
+>
+> The Markets of the AI buy what its next unit lacks. Easy: 1 Market. Medium: 2. Hard: as many as it needs, sooner (`firstMarketFrom`, `maxMarkets` and `AI_SURPLUS` in `js/players.mjs`).
 
 ---
 
@@ -197,7 +204,7 @@ Trains Elite Warriors. Obtained by specializing a Barracks.
 |------|-------|
 | Base HP | 250 (keeps the Barracks's current HP) |
 | Specialization Cost | 40 Wood, 40 Water, 20 Money, 50 Gold *(placeholder)* |
-| Produces | Elite Warrior (every 30s) |
+| Produces | Elite Warrior (every 25s) |
 | Upgrade | +100 HP, −10% production time |
 
 ---
@@ -267,6 +274,7 @@ Slow but hits hard at extreme range. Upgraded from Tower.
 ## Units
 
 All speeds are in tiles/second. Ranges are in tiles (1 tile = 16px).
+The real speed also depends on the ground: speed × 1.8 on sand and paths, × 0.9 on grass (`speedModulation` divided by the weight of the tile).
 Melee units strike once per second while in range; ranged damage is per projectile.
 
 ### Worker Units
@@ -278,8 +286,8 @@ All workers share the same base stats. Their specialist role determines what the
 | HP | 5 |
 | Speed | 1 tile/s |
 | Attack | 1 (melee, range 1 tile) |
-| Carry capacity | 1 unit of resource |
-| Gather rate | 0.2 units/s (5 seconds to fill) |
+| Carry capacity | 2 units of stone, water or gold, 1 unit of wood |
+| Gather rate | 5 seconds to fill |
 
 | Class | Role | Gathers | Produced by |
 |-------|------|---------|-------------|
@@ -328,7 +336,7 @@ High durability tank. Slow but very hard to kill.
 |------|-------|
 | HP | 40 |
 | Attack | 5 (melee, one strike per second) |
-| Attack Range | 0.5 tiles (shorter than other melee) |
+| Attack Range | 0.7 tiles (shorter than other melee; below 0.65 it cannot strike the next tile) |
 | Speed | 0.8 tile/s |
 | Produced by | Armory (20s) |
 
@@ -343,7 +351,7 @@ High attack power. Best melee damage output.
 | Attack | 12 (melee, one strike per second) |
 | Attack Range | 0.75 tiles |
 | Speed | 0.85 tile/s |
-| Produced by | Citadel (30s) |
+| Produced by | Citadel (25s) |
 
 ---
 
@@ -369,13 +377,27 @@ Ranged attacker firing arrows. Good balance of speed, range, and survivability.
 | Stat | Value |
 |------|-------|
 | HP | 10 |
-| Attack | 8 per arrow |
+| Attack | 4 per arrow (a PeonSoldier needs two) |
 | Attack Range | 5 tiles |
 | Attack Cooldown | 1500 ms (0.67 arrow/s) |
 | Speed | 1.0 tile/s |
 | Produced by | Archery (16s) |
 
-> DPS ≈ 8 / 1.5s = **5.33 damage/s**
+> DPS ≈ 4 / 1.5s = **2.67 damage/s**
+
+---
+
+## Resistances
+
+Each advanced unit has a strong and a weak point: **Archer > Elite Warrior > Mage > Heavy Infantry > Archer**. The panel of its building shows them (`matchup` in `Building.TYPES`).
+
+| Unit | Damage from arrows | Damage from fireballs |
+|------|--------------------|-----------------------|
+| Heavy Infantry | ×0.5 | ×2 |
+| Elite Warrior | ×1 | ×1/5 |
+| All others, and buildings | ×1 | ×1 |
+
+> Towers and the starting Tent shoot arrows: Heavy Infantry resists them too.
 
 ---
 
@@ -430,15 +452,16 @@ Combat units gain experience from kills and can level up:
 | Peon | 5 | — | — | 1.0 | never attacks | — |
 | PeonSoldier | 5 | 1 | 0.75 tile | 1.0 | 1000 ms | 1.0 |
 | Soldier | 12 | 5 | 0.75 tile | 0.925 | 1000 ms | 5.0 |
-| Heavy Infantry | 40 | 5 | 0.5 tile | 0.8 | 1000 ms | 5.0 |
+| Heavy Infantry | 40 | 5 | 0.7 tile | 0.8 | 1000 ms | 5.0 |
 | Elite Warrior | 25 | 12 | 0.75 tile | 0.85 | 1000 ms | 12.0 |
 | Mage | 8 | 12/shot | 5 tiles | 0.8 | 2000 ms | 6.0 |
-| Archer | 10 | 8/shot | 5 tiles | 1.0 | 1500 ms | 5.3 |
+| Archer | 10 | 4/shot | 5 tiles | 1.0 | 1500 ms | 2.7 |
 
 ### Towers — Combat Summary
 
 | Tower | HP | Attack | Range | Cooldown | DPS |
 |-------|-----|--------|-------|----------|-----|
+| Starting Tent | 200 | 3 | 5 tiles | 1000 ms | 3.0 |
 | Tower (base) | 200 | 5 | 5 tiles | 2000 ms | 2.5 |
 | Bullet | 230 | 8 | 6 tiles | 1200 ms | 6.7 |
 | Rapidfire | 170 | 3 | 3 tiles | 500 ms | 6.0 |

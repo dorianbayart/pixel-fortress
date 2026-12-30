@@ -22,20 +22,21 @@
  */
 
 import { readFileSync } from 'node:fs'
-import { test, assertEqual, assertClose } from './testRunner.mjs'
+import { test, assertDeepEqual, assertEqual, assertClose } from './testRunner.mjs'
 import { requestAction } from 'actions'
 import { Building } from 'building'
 import { initCampaign, resetCampaign } from 'campaign'
 import CONSTANTS from 'constants'
 import { initMapDimensions } from 'dimensions'
 import { initGame, tick } from 'game'
-import { searchPath, updateMapInWorker } from 'pathfinding'
+import { searchPath, searchPathNow, updateMapInWorker } from 'pathfinding'
 import { getLevelStats, initLevelStats } from 'playerStats'
 import { FireballProjectile, Projectile, SnowballProjectile } from 'projectile'
-import { getTick } from 'simulation'
+import { getGameTime, getTick, nextTick } from 'simulation'
 import gameState from 'state'
 import { TICKS_PER_SECOND } from 'tick'
-import { GoldMiner, QuarryMiner, Soldier } from 'unit'
+import { Archer, EliteWarrior, GoldMiner, HeavyInfantry, LumberjackWorker, Mage, Peon, PeonSoldier, QuarryMiner, Soldier, WaterCarrier } from 'unit'
+import { getExplorationPercent, isPositionExplored, updateVisibility } from 'visibility'
 
 /** Start a skirmish without a display. */
 async function startGame({ seed = 734, difficulty = 'hard', gameMode = 'classic', fogOfWar = false, aiCount = 1, customMapId = null } = {}) {
@@ -58,6 +59,12 @@ async function letAiDecide(ai, count = 1) {
     do await tick()
     while (ai.isDeciding)
   }
+}
+
+/** Let the time pass without running the game. */
+function advanceGameTime(ms) {
+  const end = getGameTime() + ms
+  while (getGameTime() < end) nextTick()
 }
 
 const giveResources = (player, amount = 500) => player.updateResources({ wood: amount, stone: amount, water: amount, gold: amount, money: amount })
@@ -324,7 +331,7 @@ test('The display is told of deaths, gathering and refused actions', async () =>
 function describeGame() {
   const describePlayer = (player) => ({
     resources: player.getResources(),
-    buildings: player.getBuildings().map(({ type, x, y, level, life, productionTimer }) => [type.key ?? type.name, x, y, level, life, productionTimer]),
+    buildings: player.getBuildings().map(({ type, x, y, level, life, productionTimer, sellingTimer, buyingTimer }) => [type.key ?? type.name, x, y, level, life, productionTimer, sellingTimer, buyingTimer]),
     units: player.getUnits().map(({ spriteName, x, y, life, task, resources, path }) => [spriteName, x, y, life, task, resources, path?.length])
   })
   return JSON.stringify([gameState.humanPlayer, ...gameState.aiPlayers].map(describePlayer))
@@ -404,6 +411,46 @@ test('A path is searched on the map as it was when requested, even if the worker
   assertEqual(JSON.stringify(await paths) === expected, true, 'The paths should not change because of a later map.')
 })
 
+test('A unit standing on a rock does not make it a way through', async () => {
+  const { human } = await startGame()
+  const tent = human.getTents()[0]
+  const soldier = human.addSoldier(tent.x, tent.y - 1)
+  const x = 30
+  gameState.map.forEach(column => column.forEach(tile => { tile.weight = 1 }))
+  gameState.map[x].forEach(tile => { tile.weight = CONSTANTS.TERRAIN.TYPES.ROCK.weight })
+  soldier.currentNode = { x, y: 30 }
+  soldier.nextNode = null
+  updateMapInWorker()
+  assertEqual(await searchPathNow(x - 2, 30, x + 2, 30), null, 'Nobody crosses a wall of rocks:')
+})
+
+test('The explored part of the map is counted without mistake, and completes its goal', async () => {
+  const { human } = await startGame({ gameMode: 'campaign', fogOfWar: true })
+  const tent = human.getTents()[0]
+  const countTiles = () => {
+    const tiles = gameState.map.flatMap((column, x) => column.map((_, y) => isPositionExplored(x, y, human)))
+    return 100 * tiles.filter(Boolean).length / tiles.length
+  }
+  const start = countTiles()
+  assertClose(getExplorationPercent(), start, 1e-9, 'At the start:')
+
+  initCampaign({ id: 'test', phases: [{ id: 'explore', goals: [{ id: 'explore', type: 'explore_percent', percent: start + 5 }] }] })
+  let updates = 0
+  const stop = gameState.events.on('objectives-changed', () => updates++)
+  const soldier = human.addSoldier(tent.x, tent.y - 1)
+  for (let x = 5; x < 55 && gameState.gameStatus === 'playing'; x += 5) {
+    soldier.x = soldier.y = x * 16
+    updateVisibility(0, true)
+    assertClose(getExplorationPercent(), countTiles(), 1e-9, `Soldier at ${x}:`)
+  }
+  stop()
+  assertEqual(getExplorationPercent() >= start + 5, true, 'The soldier should have explored enough.')
+  assertEqual(updates > 0 && updates <= 101, true, `The goals are not displayed again for each tile (${updates} times):`)
+  await tick()
+  assertEqual(gameState.gameStatus, 'win', 'Status:')
+  resetCampaign()
+})
+
 test('An action that is no longer possible does nothing', async () => {
   const { human, ai } = await startGame()
   const aiTent = ai.getTents()[0]
@@ -433,7 +480,7 @@ test('The AI skips a building that has no valid spot', async () => {
   giveResources(ai)
   ai.goldTiles = []
   ai.rockTiles = []
-  await letAiDecide(ai, 12)
+  await letAiDecide(ai, 20)
   assertEqual(countOf(ai, Building.TYPES.QUARRY), 0, 'No rock, no Quarry.')
   assertEqual(countOf(ai, Building.TYPES.WELL) > 0, true, 'Without rock, the AI should go on with a Well.')
   assertEqual(countOf(ai, Building.TYPES.MARKET) > 0, true, 'Without gold, the AI should go on with a Market.')
@@ -441,17 +488,504 @@ test('The AI skips a building that has no valid spot', async () => {
 
 test('The easy AI goes past 3 gold mines when the map has enough gold', async () => {
   const { ai } = await startGame({ difficulty: 'easy' })
-  giveResources(ai, 100000)
+  ai.updateResources({ wood: 100000, stone: 100000, water: 100000, gold: 20, money: 100000 }) // It only lacks gold
   ai.goldTiles = Array.from({ length: 40 }, (_, i) => ({ x: i, y: 0 }))
   // Every spot is valid, and everything it wants before that gold mine is built
   ai.findBuildingPlacement = async () => ({ x: 1, y: 1 })
-  const built = { LUMBERJACK: 8, QUARRY: 7, WELL: 6, GOLD_MINE: 3, MARKET: 4, BARRACKS: 8 }
-  ai.buildings = Object.entries(built).flatMap(([type, count]) => Array.from({ length: count }, () => ({ type: Building.TYPES[type], life: 1, destroy() {} })))
+  const built = { TENT: 5, LUMBERJACK: 8, QUARRY: 7, WELL: 6, GOLD_MINE: 3, MARKET: 4, BARRACKS: 8, BULLET_TOWER: 4 }
+  ai.buildings = Object.entries(built).flatMap(([type, count]) => Array.from({ length: count }, () => ({ type: Building.TYPES[type], level: 1, life: 1, destroy() {} })))
   const decision = await ai.decideNextBuildingType()
   assertEqual(decision?.type.key, 'goldMine', 'The easy AI should want a fourth Gold Mine.')
 })
 
+/** Give the AI the first buildings it wants, and a second Tent, without looking for a spot. */
+function giveFirstBuildings(ai) {
+  const types = Building.TYPES
+  ai.findBuildingPlacement = async () => ({ x: 1, y: 1 })
+  ai.rockTiles = ai.goldTiles = Array.from({ length: 40 }, (_, i) => ({ x: i, y: 0 }))
+  const built = [types.LUMBERJACK, types.LUMBERJACK, types.LUMBERJACK, types.LUMBERJACK, types.QUARRY, types.QUARRY, types.WELL, types.GOLD_MINE]
+  ai.buildings.push(...built.map(type => ({ type, life: 1, destroy() {} })), { type: types.TENT, canSpecialize: true, life: 1, destroy() {} })
+}
+
+test('The AI keeps what a Barracks costs', async () => {
+  const { ai } = await startGame()
+  giveFirstBuildings(ai)
+  // Enough for a Wood Hut, but not without the wood of the Barracks
+  ai.updateResources({ wood: 22, stone: 10, water: 10, gold: 4, money: 0 })
+  assertEqual(await ai.decideNextBuildingType(), null, 'Decision of the AI:')
+  ai.updateResources({ wood: 23, stone: 10, water: 10, gold: 4, money: 0 })
+  assertEqual((await ai.decideNextBuildingType())?.type.key, 'lumberjack', 'It spends what is left:')
+})
+
+test('The AI gathers first what it lacks the most', async () => {
+  const { ai } = await startGame()
+  giveFirstBuildings(ai)
+  ai.buildings.push(...Array.from({ length: 10 }, () => ({ type: Building.TYPES.LUMBERJACK, life: 1, destroy() {} })))
+  const wanted = async resources => {
+    ai.updateResources({ wood: 500, stone: 200, water: 200, gold: 200, money: 0, ...resources })
+    return (await ai.decideNextBuildingType())?.type.key
+  }
+  assertEqual(await wanted({ stone: 20 }), 'quarry', 'Without much stone:')
+  assertEqual(await wanted({ water: 12 }), 'well', 'Without much water:')
+  assertEqual(await wanted({ gold: 6 }), 'goldMine', 'Without much gold:')
+  assertEqual(await wanted({ water: 12, gold: 30 }), 'well', 'With less water than gold:')
+  assertEqual(await wanted({ water: 30, gold: 8 }), 'goldMine', 'With less gold than water:')
+  assertEqual(await wanted({}), 'tent', 'With plenty of everything:')
+})
+
+test('After some time, the AI makes room for its army before it gathers more', async () => {
+  const { ai } = await startGame()
+  giveFirstBuildings(ai)
+  giveResources(ai)
+  assertEqual((await ai.decideNextBuildingType())?.type.key, 'lumberjack', 'At the beginning:')
+  advanceGameTime(5 * 60000)
+  assertEqual((await ai.decideNextBuildingType())?.type.key, 'tent', 'After 5 minutes:')
+})
+
+test('The AI goes on growing on a map without gold', async () => {
+  const { ai } = await startGame()
+  giveFirstBuildings(ai)
+  ai.goldTiles = []
+  ai.buildings = ai.buildings.filter(({ type }) => type !== Building.TYPES.GOLD_MINE)
+  const count = type => ai.buildings.filter(building => building.type === type).length
+  ai.updateResources({ wood: 5000, stone: 5000, water: 30, gold: 0, money: 0 }) // It also lacks water
+  for (let i = 0; i < 40; i++) {
+    const { type } = await ai.decideNextBuildingType()
+    ai.buildings.push({ type, canSpecialize: type === Building.TYPES.TENT, life: 1, destroy() {} })
+  }
+  assertEqual(count(Building.TYPES.MARKET), 0, 'Markets, which cost gold:')
+  assertEqual(count(Building.TYPES.WELL) > 5, true, 'It should not wait for the gold of a Market.')
+})
+
+/** An AI with an army, one Tent and one Barracks to specialize, and enough resources. */
+async function startWithArmy(difficulty = 'hard') {
+  const game = await startGame({ difficulty, fogOfWar: true })
+  const { ai } = game
+  giveResources(ai)
+  const make = type => ({ type: Building.TYPES[type], canSpecialize: ['TENT', 'BARRACKS'].includes(type), life: 1, destroy() {} })
+  ai.buildings.push(make('TENT'), make('BARRACKS'), make('MARKET'))
+  return { ...game, make }
+}
+
+test('The AI wants better units than soldiers after some time', async () => {
+  for (const [difficulty, minutes] of [['easy', 12], ['medium', 8], ['hard', 5]]) {
+    const { ai } = await startWithArmy(difficulty)
+    advanceGameTime(minutes * 60000 - 1000)
+    assertEqual(ai.chooseSpecialization()?.typeName, 'BARRACKS', `${difficulty}, just before ${minutes} min:`)
+    advanceGameTime(2000)
+    assertEqual(['ARCHERY', 'ARCANA', 'ARMORY', 'CITADEL'].includes(ai.chooseSpecialization()?.typeName), true, `${difficulty}, just after ${minutes} min:`)
+  }
+})
+
+test('The AI trains a bit of every advanced unit', async () => {
+  const { ai, make } = await startWithArmy()
+  advanceGameTime(20 * 60000)
+  const chosen = []
+  for (let i = 0; i < 5; i++) {
+    const { building, typeName } = ai.chooseSpecialization()
+    chosen.push(typeName)
+    ai.buildings[ai.buildings.indexOf(building)] = make(typeName)
+    if (!ai.buildings.some(b => b.type === Building.TYPES.TENT && b.canSpecialize)) ai.buildings.push(make('TENT'))
+  }
+  // Only one Barracks to begin with: it makes a second one to have both units that come from it
+  assertEqual(chosen.sort().join(), 'ARCANA,ARCHERY,ARMORY,BARRACKS,CITADEL', 'Its choices:')
+})
+
+test('The AI prefers the units it can soon pay for', async () => {
+  const { ai, make } = await startWithArmy()
+  advanceGameTime(20 * 60000)
+  ai.buildings.push(make('ARCHERY'))
+  ai.updateResources({ wood: 100, stone: 100, water: 100, gold: 10, money: 0 })
+  assertEqual(ai.chooseSpecialization().typeName, 'ARCHERY', 'With 10 gold:')
+  ai.updateResources({ wood: 100, stone: 100, water: 100, gold: 25, money: 0 })
+  assertEqual(ai.chooseSpecialization().typeName, 'ARCANA', 'With 25 gold:')
+})
+
+test('The AI chooses its units according to the enemies it sees, never those in the fog of war', async () => {
+  const answers = [[Mage, 'CITADEL'], [HeavyInfantry, 'ARCANA'], [Archer, 'ARMORY'], [EliteWarrior, 'ARCHERY']]
+  for (const [EnemyUnit, answer] of answers) {
+    const { human, ai } = await startWithArmy()
+    advanceGameTime(20 * 60000)
+    const withoutEnemy = ai.chooseSpecialization().typeName
+    const [aiTent] = ai.getTents(), [humanTent] = human.getTents()
+    const army = Array.from({ length: 5 }, () => new EnemyUnit(humanTent.x, humanTent.y, human))
+    human.units.push(...army)
+
+    const look = () => {
+      advanceGameTime(1000)
+      updateVisibility(0, true)
+      ai.rememberEnemies()
+    }
+    look()
+    assertEqual(ai.seenUnits.size, 0, `${EnemyUnit.name} in the fog, units it knows:`)
+    assertEqual(ai.chooseSpecialization().typeName, withoutEnemy, `${EnemyUnit.name} in the fog, its choice:`)
+
+    const moveTo = ({ x, y }) => army.forEach(unit => Object.assign(unit, { currentNode: { x, y }, x: x * 16, y: y * 16 }))
+    moveTo(aiTent)
+    look()
+    assertEqual(ai.seenUnits.size, 5, `${EnemyUnit.name} next to its Tent, units it knows:`)
+    assertEqual(ai.chooseSpecialization().typeName, answer, `${EnemyUnit.name} next to its Tent, its choice:`)
+
+    moveTo(humanTent)
+    look()
+    assertEqual(ai.seenUnits.size, 5, 'It remembers them for a while:')
+    advanceGameTime(121000)
+    look()
+    assertEqual(ai.seenUnits.size, 0, 'It forgets them in the end:')
+  }
+})
+
+test('The easy AI does not adapt to the enemies it has seen', async () => {
+  const { ai } = await startWithArmy('easy')
+  advanceGameTime(20 * 60000)
+  const before = ai.chooseSpecialization().typeName
+  for (const name of ['mages', 'archers', 'heavyInfantry', 'eliteWarriors']) {
+    ai.seenUnits = new Map([[1, { name, time: getGameTime() }]])
+    assertEqual(ai.chooseSpecialization().typeName, before, `After seeing ${name}:`)
+  }
+})
+
+/** Enemy soldiers around a tile, and the AI looks around */
+function attack(human, ai, { x, y }, count) {
+  const army = Array.from({ length: count }, () => new Soldier(x, y, human))
+  human.units.push(...army)
+  advanceGameTime(2000)
+  updateVisibility(0, true)
+  ai.rememberEnemies()
+}
+
+test('The AI builds a tower on the side its base is attacked from, not against a lone soldier', async () => {
+  for (const side of [-1, 1]) {
+    const { human, ai } = await startGame({ fogOfWar: true })
+    const [tent] = ai.getTents()
+    ai.buildings.push(...Array.from({ length: 2 }, () => ({ type: Building.TYPES.LUMBERJACK, x: 0, y: 0, life: 1, destroy() {} })))
+    ai.updateResources({ wood: 15, stone: 25, water: 0, gold: 0, money: 0 })
+    // Only towers look for a real spot: the paths to the others would need the game to run
+    ai.findBuildingPlacement = async type => type === Building.TYPES.TOWER ? ai.findTowerPlacement() : { x: 1, y: 1 }
+    const front = { x: tent.x + 4 * side, y: tent.y }
+
+    attack(human, ai, front, 1)
+    assertEqual(ai.isThreatened(), false, 'Threatened by one soldier:')
+    assertEqual((await ai.decideNextBuildingType())?.type.key === 'tower', false, 'A tower against one soldier:')
+
+    attack(human, ai, front, 2)
+    const { type, placement } = await ai.decideNextBuildingType()
+    assertEqual(type.key, 'tower', 'Against three soldiers:')
+    assertEqual(Math.sign(placement.x - tent.x), side, 'Side of the tower:')
+
+    advanceGameTime(121000)
+    assertEqual(ai.isThreatened(), false, 'Threatened two minutes later:')
+  }
+})
+
+test('The AI does not know about an army in the fog of war near its base', async () => {
+  const { human, ai } = await startGame({ fogOfWar: true })
+  const [{ x, y }] = human.getTents()
+  // One of its buildings is 5 tiles away from them, but only sees one tile around it
+  const outpost = { type: Building.TYPES.LUMBERJACK, x: x + (x > 5 ? -5 : 5), y, visibilityRange: 16, life: 1, destroy() {} }
+  ai.buildings.push(outpost)
+  attack(human, ai, { x, y }, 10)
+  assertEqual(ai.lastThreat, null, 'Without seeing them:')
+  outpost.visibilityRange = 8 * 16
+  attack(human, ai, { x, y }, 1)
+  assertEqual(ai.lastThreat !== null, true, 'Once it sees them:')
+})
+
+/** An AI with real base towers, on free tiles */
+async function startWithTowers(count) {
+  const game = await startGame()
+  const { ai } = game
+  giveResources(ai, 5000)
+  for (let i = 0; i < count; i++) {
+    const { x, y } = await ai.findBuildingPlacement(Building.TYPES.TOWER)
+    ai.addBuilding(x, y, Building.TYPES.TOWER)
+  }
+  return { ...game, towers: ai.getTowers() }
+}
+
+test('The AI makes its towers evolve into different types, then levels them up', async () => {
+  const { ai, towers } = await startWithTowers(3)
+  assertEqual(towers.length, 3, 'Towers:')
+  const improve = async () => {
+    const improvement = ai.chooseTowerImprovement()
+    ai.decideNextBuildingType = async () => ({ improvement })
+    await ai.buildNextBuilding()
+  }
+  for (let i = 0; i < 3; i++) await improve()
+  assertEqual(towers.map(({ type }) => type.key).sort().join(), 'bulletTower,rapidTower,sniperTower', 'Types:')
+  for (let i = 0; i < 3; i++) await improve()
+  assertEqual(towers.map(({ level }) => level).join(), '2,2,2', 'Levels:')
+})
+
+test('The AI shares its gold between its army and its towers', async () => {
+  const { ai } = await startWithTowers(1)
+  ai.findBuildingPlacement = async () => ({ x: 1, y: 1 })
+  ai.rockTiles = ai.goldTiles = Array.from({ length: 40 }, (_, i) => ({ x: i, y: 0 }))
+  const add = (type, count = 1) => ai.buildings.push(...Array.from({ length: count }, () => ({ type: Building.TYPES[type], canSpecialize: type === 'TENT', handleSpecialization: () => true, life: 1, destroy() {} })))
+  add('LUMBERJACK', 6), add('QUARRY', 3), add('WELL', 2), add('GOLD_MINE', 2), add('BARRACKS'), add('TENT')
+
+  ai.updateResources({ wood: 500, stone: 500, water: 500, gold: 19, money: 0 })
+  assertEqual(ai.decideSpecialization(), true, 'With one Barracks, its army comes first:')
+  add('BARRACKS')
+  assertEqual(ai.decideSpecialization(), false, 'With two, it saves for its tower:')
+  assertEqual((await ai.decideNextBuildingType())?.improvement, undefined, 'Without enough gold:')
+  ai.updateResources({ gold: 20 })
+  assertEqual((await ai.decideNextBuildingType()).improvement?.branch.typeName, 'BULLET_TOWER', 'With enough gold:')
+  ai.updateResources({ gold: 100 })
+  assertEqual(ai.decideSpecialization(), true, 'With enough for both, its army does not wait:')
+
+  // Without a gold mine, it would wait forever
+  ai.buildings = ai.buildings.filter(({ type }) => type !== Building.TYPES.GOLD_MINE)
+  ai.updateResources({ gold: 19 })
+  assertEqual(ai.decideSpecialization(), true, 'Without a gold mine:')
+})
+
+test('The Markets of the AI sell what it has the most of, never gold', async () => {
+  const { ai } = await startGame()
+  const market = Building.create(Building.TYPES.MARKET, 1, 1, ai.color, ai)
+  ai.buildings.push(market)
+  ai.updateResources({ wood: 10, stone: 90, water: 20, gold: 500, money: 0 })
+  ai.chooseWhatToSell()
+  assertEqual(market.sellingResource, 'stone', 'Sold resource:')
+})
+
+/** Choose what a Market sells and buys, like the interface, then let it trade `times` times */
+async function trade(market, { sell, buy }, times = 1) {
+  const { x, y } = market
+  if (sell !== undefined) requestAction({ type: 'sell', x, y, resource: sell })
+  if (buy !== undefined) requestAction({ type: 'buy', x, y, resource: buy })
+  await tick()
+  for (let i = 0; i < times; i++) market.update(market.productionCooldown)
+  const { wood, stone, gold, money } = market.owner.resources
+  return { wood, stone, gold, money }
+}
+
+test('A Market sells one unit, then buys one, only with enough money', async () => {
+  const { human } = await startGame()
+  const market = human.addBuilding(24, 20, Building.TYPES.MARKET)
+  human.updateResources({ wood: 10, stone: 0, water: 0, gold: 0, money: 0 })
+  const events = listen('resource-gathered')
+  assertDeepEqual(await trade(market, {}), { wood: 9, stone: 0, gold: 0, money: 1 }, 'A new Market only sells wood:')
+  assertDeepEqual(await trade(market, { buy: 'gold' }), { wood: 8, stone: 0, gold: 0, money: 2 }, 'Not enough money yet:')
+  assertDeepEqual(await trade(market, {}), { wood: 7, stone: 0, gold: 1, money: 0 }, 'The money it has just earned is enough:')
+  assertDeepEqual(await trade(market, { buy: 'stone' }, 2), { wood: 5, stone: 1, gold: 1, money: 0 }, 'Another resource:')
+  assertEqual(events.length, 0, 'What is bought does not count as gathered:')
+})
+
+test('A Market can stop selling, buying, or both', async () => {
+  const { human } = await startGame()
+  const market = human.addBuilding(24, 20, Building.TYPES.MARKET)
+  human.updateResources({ wood: 10, stone: 0, water: 0, gold: 0, money: 10 })
+  assertDeepEqual(await trade(market, { sell: null, buy: 'gold' }), { wood: 10, stone: 0, gold: 1, money: 7 }, 'Only buys:')
+  assertDeepEqual(await trade(market, { buy: null }, 3), { wood: 10, stone: 0, gold: 1, money: 7 }, 'Neither:')
+  assertEqual(market.progress, 0, 'Its progress bar:')
+  assertDeepEqual(await trade(market, { sell: 'wood' }), { wood: 9, stone: 0, gold: 1, money: 8 }, 'Sells again:')
+  await trade(market, { buy: 'wood' })
+  assertEqual(`${market.sellingResource} ${market.buyingResource}`, 'null wood', 'It never sells what it buys:')
+  await trade(market, { sell: 'wood' })
+  assertEqual(`${market.sellingResource} ${market.buyingResource}`, 'wood null', 'Nor buys what it sells:')
+})
+
+test('A Market has one timer to sell and another to buy, which wait when the trade is not possible', async () => {
+  const { human } = await startGame()
+  const market = Building.create(Building.TYPES.MARKET, 1, 1, human.color, human) // Not on the map: only updated here
+  const after = (seconds) => {
+    market.update(seconds * 1000)
+    const { wood, gold, money } = human.resources
+    return `wood ${wood}, gold ${gold}, money ${money}, timers ${market.sellingTimer / 1000} ${market.buyingTimer / 1000}, bar ${market.progress.toFixed(1)}`
+  }
+  human.updateResources({ wood: 2, stone: 0, water: 0, gold: 0, money: 0 })
+  assertEqual(after(9), 'wood 2, gold 0, money 0, timers 9 0, bar 0.6', 'Only the sale has started:')
+  market.setBuyingResource('gold')
+  assertEqual(after(6), 'wood 1, gold 0, money 1, timers 0 6, bar 0.0', 'The purchase starts when it is chosen:')
+  assertEqual(after(12), 'wood 1, gold 0, money 1, timers 12 15, bar 0.8', 'Without enough money, the purchase stays ready:')
+  human.addResource('money', 2)
+  assertEqual(after(1), 'wood 1, gold 1, money 0, timers 13 1, bar 0.9', 'It is made as soon as the money comes:')
+  assertEqual(after(2), 'wood 0, gold 1, money 1, timers 0 3, bar 0.0', 'The sale has kept its own pace:')
+  after(14)
+  assertEqual(after(14), 'wood 0, gold 1, money 1, timers 15 15, bar 1.0', 'Nothing left to sell:')
+  market.setSellingResource(null)
+  assertEqual(after(0), 'wood 0, gold 1, money 1, timers 0 15, bar 1.0', 'The bar follows the purchase when nothing is sold:')
+  market.setBuyingResource('stone')
+  human.addResource('money', 1)
+  after(1)
+  assertEqual(`${human.resources.stone} ${human.resources.money}`, '1 0', 'Another choice does not start the wait again:')
+})
+
+test('Buying the last missing unit completes the goal of a campaign', async () => {
+  const { human } = await startGame({ gameMode: 'campaign' })
+  const market = human.addBuilding(24, 20, Building.TYPES.MARKET)
+  human.updateResources({ gold: 4, money: 3 })
+  initCampaign({ id: 'test', phases: [{ id: 'first', goals: [{ id: 'gold', type: 'has_resources', resource: 'gold', amount: 5 }] }] })
+  await trade(market, { sell: null, buy: 'gold' })
+  await tick()
+  assertEqual(gameState.gameStatus, 'win', 'Status:')
+  resetCampaign()
+})
+
+test('Buying always costs more than what a new Market earns', async () => {
+  const { human } = await startGame()
+  const market = human.addBuilding(24, 20, Building.TYPES.MARKET)
+  for (const resource of market.getValidSellingResources()) {
+    assertEqual(market.type.buyingPrices[resource] > market.sellingPrice, true, `Price of ${resource}:`)
+  }
+})
+
+test('The Markets of the AI buy what its next unit lacks, and keep the money this unit costs', async () => {
+  const { ai } = await startGame()
+  const bought = (typeName, resources, marketCount = 1) => {
+    ai.buildings = Array.from({ length: marketCount }, (_, i) => Building.create(Building.TYPES.MARKET, i, 1, ai.color, ai))
+    ai.chooseSpecialization = () => ({ typeName })
+    ai.updateResources({ wood: 100, stone: 100, water: 100, gold: 0, money: 0, ...resources })
+    ai.chooseWhatToBuy()
+    return ai.buildings.map(({ buyingResource }) => buyingResource).join()
+  }
+  assertEqual(bought('ARCHERY', { money: 60 }), 'gold', 'For an Archery:')
+  assertEqual(bought('ARCHERY', { gold: 9, stone: 7, money: 60 }, 3), 'gold,stone,stone', 'With three Markets:')
+  assertEqual(bought('ARCHERY', { money: 5 }, 2), 'gold,', 'Money for one unit of gold:')
+  assertEqual(bought('ARMORY', { money: 12 }), '', 'It keeps the 10 money of an Armory:')
+  assertEqual(bought('ARMORY', { money: 13 }), 'gold', 'With more than that:')
+  assertEqual(bought('ARCHERY', { gold: 10, money: 60 }), '', 'When it lacks nothing:')
+})
+
+test('The harder the AI, the sooner it wants a Market, and the more of them', async () => {
+  const marketsWanted = async (difficulty, armySize, wood) => {
+    const { ai } = await startGame({ difficulty })
+    ai.updateResources({ wood, stone: 0, water: 0, gold: 0, money: 0 })
+    const add = (type, count) => ai.buildings.push(...Array.from({ length: count }, () => ({ type: Building.TYPES[type], life: 1, destroy() {} })))
+    add('BARRACKS', armySize)
+    assertEqual(ai.getUrgentMarketCost(), null, `${difficulty}, without a Gold Mine:`)
+    add('GOLD_MINE', 1)
+    let count = 0
+    for (; count < 20 && ai.getUrgentMarketCost(); count++) add('MARKET', 1)
+    return count
+  }
+  const wanted = { easy: [0, 0, 1, 1], medium: [0, 1, 1, 2], hard: [1, 1, 1, 5] }
+  for (const [difficulty, counts] of Object.entries(wanted)) {
+    for (const [i, [armySize, wood]] of [[1, 0], [2, 0], [3, 0], [3, 900]].entries()) {
+      assertEqual(await marketsWanted(difficulty, armySize, wood), counts[i], `${difficulty}, ${armySize} combat buildings, ${wood} wood:`)
+    }
+  }
+})
+
+test('The level of an AI changes how fast it produces peons', async () => {
+  const progressOf = async difficulty => {
+    const { human, ai } = await startGame({ difficulty })
+    for (let i = 0; i < TICKS_PER_SECOND; i++) await tick()
+    return ai.getTents()[0].progress / human.getTents()[0].progress
+  }
+  assertClose(await progressOf('easy'), 0.75, 1e-9, 'Easy AI:')
+  assertClose(await progressOf('medium'), 1, 1e-9, 'Medium AI:')
+  assertClose(await progressOf('hard'), 1.3, 1e-9, 'Hard AI:')
+})
+
 // ── Units and buildings ────────────────────────────────────────
+
+/** Two units on a line of free tiles, `gap` tiles apart, and nothing else to fight */
+async function startDuel(Attacker, Target, gap) {
+  const { human, ai } = await startGame()
+  for (const { buildings } of [human, ai]) buildings[0].update = () => {}
+  ai.aiBuildingCooldown = Infinity
+  let spot = null
+  for (let x = 20; x < 40 && !spot; x++) {
+    for (let y = 20; y < 40 && !spot; y++) {
+      if (Array.from({ length: gap + 1 }, (_, i) => gameState.map[x + i][y]).every(tile => tile.weight < 10)) spot = { x, y }
+    }
+  }
+  const attacker = new Attacker(spot.x, spot.y, human)
+  const target = new Target(spot.x + gap, spot.y, ai)
+  for (const unit of [attacker, target]) unit.life = unit.maxLife = 1000
+  human.units.push(attacker)
+  ai.units.push(target)
+  return { attacker, target }
+}
+
+test('Heavy infantry can strike an enemy on the next tile', async () => {
+  const { attacker, target } = await startDuel(HeavyInfantry, Soldier, 1)
+  target.update = () => {} // Stays where it is
+  attacker.goal = target
+  assertEqual(attacker.isAtGoal(), true, 'Within reach of its target:')
+})
+
+test('A soldier aims at an archer where it has stopped, not where it was going', async () => {
+  const { attacker: soldier, target: archer } = await startDuel(Soldier, Archer, 4)
+  for (const unit of [soldier, archer]) unit.update = () => {}
+  await tick()
+  const aimedTile = async animation => {
+    Object.assign(archer, { animation, nextNode: { ...soldier.currentNode } }) // It was walking to the soldier
+    const search = soldier.pathToNearestEnemy()
+    await tick()
+    const { x, y } = (await search).at(-1)
+    return `${x},${y}`
+  }
+  assertEqual(await aimedTile('attack'), `${archer.currentNode.x},${archer.currentNode.y}`, 'Archer that shoots:')
+  assertEqual(await aimedTile('walk'), `${soldier.currentNode.x},${soldier.currentNode.y}`, 'Archer that walks:')
+})
+
+test('Some units resist arrows or fireballs, others fear them', async () => {
+  const { human, ai } = await startGame()
+  const lifeLost = (ProjectileType, Target) => {
+    const target = new Target(10, 10, ai)
+    target.life = 100
+    const projectile = new ProjectileType(target.x, target.y, target, 12, human)
+    for (let i = 0; i < 100 && projectile.alive; i++) projectile.update(33)
+    return 100 - target.life
+  }
+  assertClose(lifeLost(Projectile, HeavyInfantry), 6, 1e-9, 'Arrow on heavy infantry:')
+  assertClose(lifeLost(FireballProjectile, HeavyInfantry), 24, 1e-9, 'Fireball on heavy infantry:')
+  assertClose(lifeLost(Projectile, EliteWarrior), 12, 1e-9, 'Arrow on an elite warrior:')
+  assertClose(lifeLost(FireballProjectile, EliteWarrior), 2.4, 1e-9, 'Fireball on an elite warrior:')
+  assertClose(lifeLost(Projectile, Soldier), 12, 1e-9, 'Arrow on a soldier:')
+  assertClose(lifeLost(FireballProjectile, Soldier), 12, 1e-9, 'Fireball on a soldier:')
+
+  const { x, y } = ai.getTents()[0]
+  const tent = ai.getTents()[0], before = tent.life
+  const arrow = new Projectile(x * 16, y * 16, tent, 12, human)
+  for (let i = 0; i < 100 && arrow.alive; i++) arrow.update(33)
+  assertClose(before - tent.life, 12, 1e-9, 'Arrow on a building:')
+})
+
+test('The strong and weak points shown for each unit match each other', async () => {
+  const buildingOf = { mages: 'ARCANA', archers: 'ARCHERY', heavyInfantry: 'ARMORY', eliteWarriors: 'CITADEL' }
+  for (const [unit, typeName] of Object.entries(buildingOf)) {
+    const { strongAgainst, weakAgainst } = Building.TYPES[typeName].matchup
+    assertEqual(Building.TYPES[buildingOf[strongAgainst]].matchup.weakAgainst, unit, `${strongAgainst} should be weak against:`)
+    assertEqual(Building.TYPES[buildingOf[weakAgainst]].matchup.strongAgainst, unit, `${weakAgainst} should be strong against:`)
+  }
+  for (const language of ['en', 'fr', 'de', 'es']) {
+    const { ui, units } = JSON.parse(readFileSync(new URL(`../locales/${language}.json`, import.meta.url)))
+    for (const text of [ui.strongAgainst, ui.weakAgainst]) assertEqual(text?.includes('{unit}'), true, `${language}: ${text}`)
+    for (const unit of Object.keys(buildingOf)) assertEqual(Boolean(units[unit]), true, `${language}, name of ${unit}:`)
+  }
+})
+
+test('The starting Tent defends itself, the next ones do not', async () => {
+  const { human, ai } = await startGame()
+  const [tent] = human.getTents()
+  const enemy = new PeonSoldier(tent.x + 1, tent.y, ai)
+  enemy.update = () => {}
+  enemy.life = 1000
+  ai.units.push(enemy)
+  for (let i = 0; i < 5 * TICKS_PER_SECOND; i++) await tick()
+  assertEqual(enemy.life < 1000, true, 'The starting Tent should have shot it.')
+  assertEqual(enemy.lastHitBy, human, 'It has been hit by:')
+
+  const nextTent = human.addBuilding(tent.x + 2, tent.y, Building.TYPES.TENT)
+  assertEqual(nextTent.attackDamage, undefined, 'Damage of the next Tent:')
+})
+
+for (const [resource, Worker, gather] of [['stone', QuarryMiner, 'mine'], ['water', WaterCarrier, 'collectWater'], ['gold', GoldMiner, 'mine']]) {
+  test(`A worker brings back 2 units at each trip (${resource})`, async () => {
+    const { human } = await startGame()
+    const building = human.addBuilding(20, 20, Building.TYPES.QUARRY)
+    const worker = new Worker(20, 20, human)
+    worker.assignedBuilding = worker.goal = building
+    const before = human.resources[resource]
+    for (let i = 0; i < 6 * TICKS_PER_SECOND; i++) worker[gather](1000 / TICKS_PER_SECOND)
+    worker.depositResources()
+    assertEqual(human.resources[resource] - before, 2, `Units of ${resource}:`)
+  })
+}
 
 test('Levelling up a wounded unit raises its maximum health', async () => {
   const { human } = await startGame()
@@ -476,8 +1010,381 @@ for (const [typeName, Miner] of [['QUARRY', QuarryMiner], ['GOLD_MINE', GoldMine
       return miner.resources
     }
 
-    assertClose(minedInOneSecond(), 0.2, 1e-9, 'Level 1 should mine 0.2 per second.')
+    assertClose(minedInOneSecond(), 0.4, 1e-9, 'Level 1 should mine 0.4 per second.')
     await building.applyUpgrade()
-    assertClose(minedInOneSecond(), 0.2 / 0.9, 1e-9, 'Level 2 should take 10% less time.')
+    assertClose(minedInOneSecond(), 0.4 / 0.9, 1e-9, 'Level 2 should take 10% less time.')
   })
 }
+
+for (const [name, add] of [['soldier', 'addSoldier'], ['archer', 'addArcher'], ['mage', 'addMage']]) {
+  test(`A unit gains experience from the enemies it kills (${name})`, async () => {
+    const { human, ai } = await startGame()
+    ;[human, ai].forEach(player => player.getTents().forEach(tent => { tent.attackCooldown = tent.productionCooldown = Infinity }))
+    const { x, y } = human.getTents()[0]
+    const unit = human[add](x, y - 1)
+    const attack = unit.attack
+
+    for (let kills = 1; kills <= 2; kills++) {
+      const enemy = ai.addPeonSoldier(x + 1, y - 3)
+      enemy.attack = 0
+      for (let i = 0; i < 30 * TICKS_PER_SECOND && enemy.life > 0; i++) await tick()
+      assertEqual(enemy.life <= 0, true, `Enemy ${kills} should be dead.`)
+      for (let i = 0; i < 3; i++) await tick()
+      assertEqual(unit.kills, kills, 'Kills, each one counted once:')
+    }
+    assertEqual(unit.level, 2, 'Level after 2 kills:')
+    assertClose(unit.attack, attack * 1.2, 1e-9, 'Attack at level 2:')
+  })
+}
+
+test('The arrow of a dead archer does not bring it back to life', async () => {
+  const { human, ai } = await startGame({ gameMode: 'one-shot' })
+  const archer = new Archer(10, 10, human)
+  archer.goal = new Soldier(12, 10, ai)
+  archer.experience = 5 // One kill away from the next level, which gives its life back in this mode
+  archer.attackEnemy(archer.attackCooldown)
+  archer.life = 0
+  const { goal } = archer
+  for (let i = 0; i < 2 * TICKS_PER_SECOND; i++) await tick()
+  assertEqual(goal.life <= 0, true, 'The arrow should have hit.')
+  assertEqual(archer.life, 0, 'Life of the archer:')
+})
+
+for (const [typeName, addWorker] of [['LUMBERJACK', 'addLumberjackWorker'], ['QUARRY', 'addQuarryMiner'], ['WELL', 'addWaterCarrier'], ['GOLD_MINE', 'addGoldMiner']]) {
+  test(`The workers of a destroyed building are free again (${typeName})`, async () => {
+    const { human, ai } = await startGame()
+    ;[human, ai].forEach(player => player.getTents().forEach(tent => { tent.attackCooldown = tent.productionCooldown = Infinity }))
+    ai.aiBuildingCooldown = Infinity
+    const { x, y } = human.getTents()[0]
+    const building = human.addBuilding(x + 3, y - 2, Building.TYPES[typeName])
+    building.maxWorkers = 2
+    const worker = human[addWorker](x + 3, y - 2, building)
+    const called = human.addWorker(x - 1, y - 1)
+    for (let i = 0; i < 5 && called.task !== 'assigned'; i++) await tick()
+    assertEqual(called.task, 'assigned', 'The peon should be on its way.')
+
+    building.life = 0
+    await tick()
+    assertEqual(human.units.includes(worker), false, 'The worker has no job any more:')
+    assertEqual(human.units.filter(unit => unit instanceof Peon && unit.task === 'idle').length, 2, 'Both are peons without a job:')
+
+    // Without another building, they fight, like any peon without a job
+    for (let i = 0; i < TICKS_PER_SECOND; i++) await tick()
+    assertEqual(human.units.map(unit => unit.constructor.name).join(' '), 'PeonSoldier PeonSoldier', 'A second later:')
+  })
+}
+
+test('A free worker gets a job in another building', async () => {
+  const { human, ai } = await startGame()
+  ;[human, ai].forEach(player => player.getTents().forEach(tent => { tent.attackCooldown = tent.productionCooldown = Infinity }))
+  const { x, y } = human.getTents()[0]
+  const mine = human.addBuilding(x + 3, y - 2, Building.TYPES.GOLD_MINE)
+  human.addGoldMiner(x + 3, y - 2, mine)
+  const hut = human.addBuilding(x - 2, y - 2, Building.TYPES.LUMBERJACK)
+  await tick()
+  mine.life = 0
+  for (let i = 0; i < 30 * TICKS_PER_SECOND && !human.units.some(unit => unit instanceof LumberjackWorker); i++) await tick()
+  assertEqual(human.units.map(unit => unit.constructor.name).join(' '), 'LumberjackWorker', 'Units:')
+  assertEqual(human.units[0].assignedBuilding, hut, 'Building:')
+})
+
+/** Start a game where nothing happens but what the test does, on a meadow around (20, 20) with these trees. */
+async function startInMeadow(trees, wood = 30) {
+  const { human, ai } = await startGame()
+  ;[human, ai].forEach(player => player.getTents().forEach(tent => { tent.attackCooldown = tent.productionCooldown = Infinity }))
+  ai.aiBuildingCooldown = Infinity
+  for (let x = 5; x <= 35; x++) {
+    for (let y = 5; y <= 35; y++) {
+      if (!gameState.map[x][y].building) Object.assign(gameState.map[x][y], { type: 'GRASS', weight: CONSTANTS.TERRAIN.TYPES.GRASS.weight })
+    }
+  }
+  for (const [x, y] of trees) Object.assign(gameState.map[x][y], { type: 'TREE', weight: CONSTANTS.TERRAIN.TYPES.TREE.weight, resource: wood })
+  updateMapInWorker()
+  return human
+}
+
+/** The tile where a unit is displayed */
+const tileUnder = ({ x, y }) => ({ x: Math.round(x / CONSTANTS.DIMENSIONS.SPRITE_SIZE), y: Math.round(y / CONSTANTS.DIMENSIONS.SPRITE_SIZE) })
+
+test('Each lumberjack cuts its own tree, from a free tile beside it', async () => {
+  // Trees on two sides of the first hut, and a second hut close to the same trees
+  const human = await startInMeadow([[20, 19], [21, 19], [21, 20], [21, 21], [22, 19], [22, 21], [23, 20]], 3)
+  for (const [x, y] of [[20, 20], [22, 23]]) {
+    const hut = human.addBuilding(x, y, Building.TYPES.LUMBERJACK)
+    hut.maxWorkers = 2
+    for (let i = 0; i < 2; i++) human.addLumberjackWorker(x, y, hut) // On the hut, where peons get their job
+  }
+  const wood = human.resources.wood
+  const depleted = listen('tree-depleted')
+  for (let i = 0; i < 60 * TICKS_PER_SECOND; i++) {
+    await tick()
+    const cutting = human.units.filter(unit => unit.workplace && unit.task === 'gathering' && unit.isAtGoal())
+    for (const unit of cutting) {
+      const { x, y } = tileUnder(unit)
+      const { tree } = unit.workplace
+      assertEqual(gameState.map[x][y].building, undefined, `On a building, tick ${i}:`)
+      assertEqual(gameState.map[x][y].type === 'TREE', false, `On a tree, tick ${i}:`)
+      assertEqual(Math.abs(tree.x - x) + Math.abs(tree.y - y), 1, `Distance to its tree, tick ${i}:`)
+    }
+    const trees = human.units.filter(unit => unit.workplace).map(({ workplace: { tree } }) => `${tree.x},${tree.y}`)
+    if (depleted.length < 4) assertEqual(new Set(trees).size, trees.length, `Different trees, tick ${i}:`)
+  }
+  assertEqual(depleted.length, 7, 'Trees cut:')
+  assertEqual(human.resources.wood - wood, 21 - human.units.reduce((sum, unit) => sum + Math.round(unit.resources), 0), 'Wood brought back:')
+})
+
+test('Lumberjacks share the last tree, each on its own tile, rather than crossing water', async () => {
+  const human = await startInMeadow([[20, 17], [26, 20]])
+  for (let y = 5; y <= 35; y++) Object.assign(gameState.map[24][y], { type: 'WATER', weight: CONSTANTS.TERRAIN.TYPES.WATER.weight })
+  updateMapInWorker()
+  const hut = human.addBuilding(20, 20, Building.TYPES.LUMBERJACK)
+  hut.maxWorkers = 2
+  const [first, second] = [0, 1].map(() => human.addLumberjackWorker(20, 21, hut))
+  for (let i = 0; i < 10 * TICKS_PER_SECOND; i++) await tick()
+  for (const { workplace } of [first, second]) assertEqual(`${workplace.tree.x},${workplace.tree.y}`, '20,17', 'Tree:')
+  assertEqual(first.workplace.tile.x === second.workplace.tile.x && first.workplace.tile.y === second.workplace.tile.y, false, 'Same tile:')
+})
+
+test('A lumberjack enclosed by trees cuts its way out, then no longer works from its hut', async () => {
+  const human = await startInMeadow([[20, 19], [20, 21], [19, 20], [21, 20]], 2)
+  const hut = human.addBuilding(20, 20, Building.TYPES.LUMBERJACK)
+  const worker = human.addLumberjackWorker(20, 20, hut)
+  const depleted = listen('tree-depleted')
+  const isOnHut = () => gameState.map[tileUnder(worker).x][tileUnder(worker).y].building === hut
+  for (let i = 0; i < 120 * TICKS_PER_SECOND && depleted.length < 4; i++) {
+    await tick()
+    if (!worker.workplace || worker.task !== 'gathering' || !worker.isAtGoal()) continue
+    assertEqual(isOnHut(), depleted.length === 0, `Works from its hut, ${depleted.length} trees cut:`)
+  }
+  assertEqual(depleted.length, 4, 'Trees cut:')
+})
+
+test('A lumberjack without a tree waits, and leaves a tile where something is built', async () => {
+  const human = await startInMeadow([])
+  const hut = human.addBuilding(20, 20, Building.TYPES.LUMBERJACK)
+  const worker = human.addLumberjackWorker(20, 21, hut)
+  for (let i = 0; i < 3 * TICKS_PER_SECOND; i++) await tick()
+  assertEqual(worker.task, 'idle', 'Without a tree:')
+
+  Object.assign(gameState.map[20][17], { type: 'TREE', weight: CONSTANTS.TERRAIN.TYPES.TREE.weight, resource: 30 })
+  for (let i = 0; i < 10 * TICKS_PER_SECOND && !(worker.workplace && worker.isAtGoal()); i++) await tick()
+  assertEqual(worker.workplace?.tree.y, 17, 'It has found the tree:')
+  const { x, y } = worker.workplace.tile
+  human.addBuilding(x, y, Building.TYPES.TENT)
+  await tick()
+  assertEqual(worker.workplace.tile.x === x && worker.workplace.tile.y === y, false, 'Still on the same tile:')
+})
+
+test('Each water carrier draws water from its own tile beside the well', async () => {
+  const human = await startInMeadow([])
+  human.addBuilding(20, 26, Building.TYPES.TENT).productionCooldown = Infinity
+  const well = human.addBuilding(20, 20, Building.TYPES.WELL)
+  well.maxWorkers = 3
+  const carriers = [0, 1, 2].map(() => human.addWaterCarrier(20, 20, well)) // On the well, where peons get their job
+  const water = human.resources.water
+  let drawn = 0
+  for (let i = 0; i < 60 * TICKS_PER_SECOND; i++) {
+    await tick()
+    const drawing = carriers.filter(unit => unit.task === 'collecting' && unit.isAtGoal())
+    drawn += drawing.length
+    const tiles = drawing.map(tileUnder)
+    for (const { x, y } of tiles) assertEqual(Math.abs(well.x - x) + Math.abs(well.y - y), 1, `Distance to the well, tick ${i}:`)
+    assertEqual(new Set(tiles.map(({ x, y }) => `${x},${y}`)).size, tiles.length, `Different tiles, tick ${i}:`)
+    for (const unit of carriers) {
+      const { x, y } = tileUnder(unit)
+      if (i > 5 * TICKS_PER_SECOND) assertEqual(gameState.map[x][y].building, undefined, `On a building, tick ${i}:`)
+    }
+  }
+  assertEqual(drawn > 0, true, 'Water has been drawn:')
+  assertEqual(human.resources.water - water >= 12, true, 'Water brought back:')
+})
+
+test('A water carrier changes tiles when something is built on its own, and uses the well if there is no room', async () => {
+  const human = await startInMeadow([])
+  human.addBuilding(20, 26, Building.TYPES.TENT).productionCooldown = Infinity
+  const well = human.addBuilding(20, 20, Building.TYPES.WELL)
+  const carrier = human.addWaterCarrier(20, 23, well)
+  const isDrawing = () => carrier.workplace && carrier.task === 'collecting' && carrier.isAtGoal()
+  const draw = async () => {
+    for (let i = 0; i < 60 * TICKS_PER_SECOND && !isDrawing(); i++) await tick()
+    assertEqual(!!isDrawing(), true, 'It should draw water.')
+    const { x, y } = tileUnder(carrier)
+    return `${x},${y}`
+  }
+  const used = []
+  for (let side = 0; side < 4; side++) {
+    const tile = await draw()
+    used.push(tile)
+    human.addBuilding(...tile.split(',').map(Number), Building.TYPES.TOWER)
+    await tick()
+  }
+  assertEqual(used[0], '20,21', 'The nearest tile first:')
+  assertEqual([...used].sort().join(' '), '19,20 20,19 20,21 21,20', 'Then the others:')
+  assertEqual(await draw(), '20,20', 'Without room around:')
+})
+
+for (const [typeName, addWorker, task] of [['LUMBERJACK', 'addLumberjackWorker', 'gathering'], ['WELL', 'addWaterCarrier', 'collecting']]) {
+  test(`A worker stands at the nearest place from where it comes, but not against what is beside it (${typeName})`, async () => {
+    // It works south of its tree or its well, on the tile (20, 22): the only free one beside it
+    const work = typeName === 'LUMBERJACK' ? [[20, 21]] : []
+    const standsAt = async (fromX, trees = []) => {
+      const human = await startInMeadow([...work, ...trees], 1000)
+      for (const [x, y] of [[19, 21], [21, 21], [20, 20]]) Object.assign(gameState.map[x][y], { type: 'ROCK', weight: CONSTANTS.TERRAIN.TYPES.ROCK.weight })
+      const building = human.addBuilding(20, typeName === 'LUMBERJACK' ? 25 : 21, Building.TYPES[typeName])
+      updateMapInWorker()
+      const worker = human[addWorker](fromX, 24, building)
+      for (let i = 0; i < 20 * TICKS_PER_SECOND && !(worker.task === task && worker.isAtGoal()); i++) await tick()
+      assertEqual(worker.task === task && worker.isAtGoal(), true, 'It should be at work.')
+      assertEqual(`${worker.workplace.tile.x},${worker.workplace.tile.y}`, '20,22', 'Tile:')
+      return worker.x / CONSTANTS.DIMENSIONS.SPRITE_SIZE - 20
+    }
+    assertEqual(await standsAt(17) < -0.3, true, 'Coming from the left:')
+    assertEqual(await standsAt(23) > 0.3, true, 'Coming from the right:')
+    assertClose(await standsAt(20), 0, 0.1, 'Coming from the front:')
+    assertEqual(await standsAt(23, [[21, 22]]) < 0.2, true, 'Coming from the right, with a tree there:')
+  })
+}
+
+test('A unit that replaces another one does not jump nor turn around', async () => {
+  for (const typeName of ['LUMBERJACK', 'QUARRY', 'WELL', 'GOLD_MINE']) {
+    for (const [fromX, fromY] of [[14, 20], [25, 23], [18, 27]]) {
+      const human = await startInMeadow([[20, 18]])
+      const building = human.addBuilding(20, 20, Building.TYPES[typeName])
+      human.addWorker(fromX, fromY)
+
+      /** Play until the only unit of the player is replaced */
+      const waitForReplacement = async (step) => {
+        for (let i = 0; i < 30 * TICKS_PER_SECOND; i++) {
+          const [{ ...before }] = human.units
+          const [unit] = human.units
+          await tick()
+          if (human.units[0] === unit) continue
+          const [after] = human.units
+          const what = `${typeName} from ${fromX},${fromY}, ${step}, ${unit.constructor.name} to ${after.constructor.name}`
+          assertEqual(`${after.previousX},${after.previousY}`, `${before.x},${before.y}`, `Place, ${what}:`)
+          assertEqual(Math.abs(after.x - before.x) + Math.abs(after.y - before.y) < 2, true, `One step at most, ${what}:`)
+          assertEqual(after.directionX === null, false, `Knows where it looks, ${what}:`)
+          return
+        }
+        throw new Error(`Never replaced: ${typeName}, ${step}`)
+      }
+
+      await waitForReplacement('gets a job')
+      for (let i = 0; i < 3.3 * TICKS_PER_SECOND; i++) await tick()
+      building.life = 0
+      await waitForReplacement('loses its building')
+      await waitForReplacement('goes to war')
+    }
+  }
+})
+
+test('Nobody comes back from an eliminated player', async () => {
+  const { human, ai } = await startGame()
+  const other = ai.addBuilding(20, 20, Building.TYPES.GOLD_MINE)
+  ai.addGoldMiner(20, 20, other)
+  ai.eliminate()
+  ai.update(33)
+  assertEqual(ai.units.length, 0, 'Units left:')
+  assertEqual(human.isEliminated ?? false, false, 'Human player eliminated:')
+})
+
+test('Nobody builds in an unknown place', async () => {
+  const { human, ai } = await startGame({ fogOfWar: true })
+  giveResources(human)
+  giveResources(ai, 5000)
+  const grass = gameState.map.flatMap((column, x) => column.map((tile, y) => ({ x, y, tile }))).filter(({ tile }) => tile.type === 'GRASS' && !tile.building)
+  const unknown = grass.find(({ x, y }) => !isPositionExplored(x, y, human))
+  const known = grass.find(({ x, y }) => isPositionExplored(x, y, human))
+  for (const { x, y } of [unknown, known]) requestAction({ type: 'build', x, y, building: 'TENT' })
+  await tick()
+  assertEqual(unknown.tile.building, undefined, 'Human player, unknown tile:')
+  assertEqual(known.tile.building?.owner, human, 'Human player, explored tile:')
+
+  for (const typeName of ['LUMBERJACK', 'QUARRY', 'WELL', 'GOLD_MINE', 'TENT', 'MARKET']) {
+    let placement
+    ai.findBuildingPlacement(Building.TYPES[typeName]).then(found => { placement = found })
+    for (let i = 0; i < 5 && placement === undefined; i++) await tick()
+    if (placement) assertEqual(isPositionExplored(placement.x, placement.y, ai), true, `AI, ${typeName}:`)
+  }
+})
+
+test('A wounded Tent stays wounded when it is specialized', async () => {
+  const { human } = await startGame()
+  const { x, y } = human.getTents()[0]
+  const tent = human.addBuilding(x + 3, y - 2, Building.TYPES.TENT)
+  const { maxLife } = tent
+  tent.life = 90
+  tent.specializeInPlace('BARRACKS')
+  assertEqual(`${tent.life}/${tent.maxLife}`, `90/${maxLife}`, 'Life:')
+})
+
+test('A tower that has waited shoots as soon as it sees an enemy', async () => {
+  const { human, ai } = await startGame()
+  for (const player of [human, ai]) player.getTents()[0].productionCooldown = Infinity
+  human.getTents()[0].attackCooldown = ai.aiBuildingCooldown = Infinity
+  const { x, y } = human.getTents()[0]
+  const tower = human.addBuilding(x + 3, y - 2, Building.TYPES.TOWER)
+  const shots = []
+  tower.fireProjectile = (enemy) => shots.push(enemy)
+  let seen = null
+  tower.findNearestEnemy = () => seen
+
+  // Half a cooldown after the last time it was ready
+  for (let time = 0; time < tower.attackCooldown * 2.5; time += 1000 / TICKS_PER_SECOND) await tick()
+  assertEqual(shots.length, 0, 'Shots without an enemy:')
+  seen = ai.addPeonSoldier(x + 4, y - 4)
+  await tick()
+  assertEqual(shots.length, 1, 'Shots at the next tick:')
+  await tick()
+  assertEqual(shots.length, 1, 'Then it waits for its cooldown:')
+})
+
+for (const [typeName, addWorker, resource] of [['QUARRY', 'addQuarryMiner', 'stone'], ['WELL', 'addWaterCarrier', 'water'], ['GOLD_MINE', 'addGoldMiner', 'gold']]) {
+  for (const change of ['destroyed', 'specialized']) {
+    test(`A worker leaves a Tent that is ${change} for another one (${typeName})`, async () => {
+      const { human, ai } = await startGame()
+      human.getTents()[0].productionCooldown = ai.aiBuildingCooldown = Infinity
+      const { x, y } = human.getTents()[0]
+      const near = human.addBuilding(x + 6, y - 2, Building.TYPES.TENT)
+      near.productionCooldown = Infinity
+      const building = human.addBuilding(x + 9, y - 2, Building.TYPES[typeName])
+      const worker = human[addWorker](x + 9, y - 2, building)
+      for (let i = 0; i < 60 * TICKS_PER_SECOND && worker.goal !== near; i++) await tick()
+      assertEqual(worker.goal, near, 'It first goes to the nearest one:')
+
+      if (change === 'destroyed') near.life = 0
+      else near.specializeInPlace('BARRACKS')
+      near.productionCooldown = Infinity
+      const before = human.resources[resource]
+      for (let i = 0; i < 3; i++) await tick()
+      for (let i = 0; i < 60 * TICKS_PER_SECOND && human.resources[resource] === before; i++) {
+        assertEqual(worker.goal === near, false, `Still going to the old one, tick ${i}:`)
+        await tick()
+      }
+      assertEqual(human.resources[resource] > before, true, 'It delivers to the other one:')
+    })
+  }
+}
+
+test('The AI does not build on the units it sees, and knows nothing of the others', async () => {
+  const { human, ai } = await startGame()
+  giveResources(ai, 5000)
+  ai.aiBuildingCooldown = Infinity
+  const findPlacement = async () => {
+    let placement
+    ai.findBuildingPlacement(Building.TYPES.LUMBERJACK).then(found => { placement = found })
+    while (placement === undefined) await tick()
+    return `${placement.x},${placement.y}`
+  }
+  const first = await findPlacement()
+  const [x, y] = first.split(',').map(Number)
+  for (const player of [ai, human]) {
+    const soldier = player.addSoldier(x, y)
+    soldier.update = () => {}
+    ai.getVisibleEnemies = () => []
+    assertEqual(await findPlacement() === first, player === human, `Builds on a unit of ${player.id}, unseen if it is an enemy:`)
+    ai.getVisibleEnemies = () => [soldier]
+    assertEqual(await findPlacement() === first, false, `Builds on a unit of ${player.id} it sees:`)
+    player.units = player.units.filter(unit => unit !== soldier)
+  }
+})

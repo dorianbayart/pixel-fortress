@@ -1,4 +1,4 @@
-export { UNIT_SPRITE_SIZE, loadAndSplitImage, loadSprites, sprites, unitsSprites, unitsSpritesDescription, unitsMaskTextures, buildingMaskSprites, updateAllTexturesScaleMode, fireballTextures }
+export { UNIT_SPRITE_SIZE, loadAndSplitImage, loadSprites, preloadSprites, sprites, unitsSprites, unitsSpritesDescription, unitsMaskTextures, buildingMaskSprites, updateAllTexturesScaleMode }
 
 'use strict'
 
@@ -19,16 +19,13 @@ let buildingMaskSprites = {}
 /** Store base textures for dynamic scale mode updates */
 const baseTextures = []
 
-/** Fireball attack animation frames [frame0, frame1, frame2] */
-let fireballTextures = []
-
 /**
  * Get the appropriate scale mode based on antialiasing setting
  * @returns {string} PIXI scale mode
  */
 function getScaleMode() {
   // Always use NEAREST to prevent texture bleeding and blur
-  // Antialiasing comes from 2x supersampling + WebGL MSAA, not texture filtering
+  // Antialiasing comes from 2x supersampling, not texture filtering
   return PIXI.SCALE_MODES.NEAREST
 }
 
@@ -87,6 +84,20 @@ function updateAllTexturesScaleMode() {
 
 
 /**
+ * Download all the pictures of the game at once, so that loadSprites() finds them ready
+ * @returns {Promise<Object>} Description of the units sprites
+ */
+const preloadSprites = async () => {
+  const description = await (await fetch('./assets/unitsSpritesDescription.json')).json()
+  await PIXI.Assets.load([
+    './assets/punyworld-overworld-tileset.png',
+    './assets/punyworld-overworld-tileset-Mask.png',
+    ...Object.values(description).flatMap(unit => [unit.relativeToRoot, unit.mask]).filter(Boolean),
+  ])
+  return description
+}
+
+/**
  * Sprite loader
  * 1. Store the terrain and building sprites in 'sprites'
  * 2. Load the units sprites descriptor file
@@ -98,8 +109,9 @@ const loadSprites = async () => {
   sprites = unitsSprites = unitsSpritesDescription = null
   unitsMaskTextures = {}
   buildingMaskSprites = {}
-  fireballTextures = []
   baseTextures.length = 0  // Clear previous base textures
+
+  unitsSpritesDescription = await preloadSprites()
 
   const baseTexture = await PIXI.Assets.load('./assets/punyworld-overworld-tileset.png')
   baseTexture.source.scaleMode = getScaleMode()
@@ -155,9 +167,6 @@ const loadSprites = async () => {
   })
   await maskSpritesheet.parse()
   buildingMaskSprites = maskSpritesheet.textures
-  unitsSpritesDescription = await (
-    await fetch('./assets/unitsSpritesDescription.json')
-  ).json()
 
   unitsSprites = {}
   for (const spriteName in unitsSpritesDescription) {
@@ -176,7 +185,7 @@ const loadSprites = async () => {
 
       const unitFrames = {}
       for (const animationType in unitDesc) {
-        if (['static', 'walk', 'attack', 'lumberjack'].includes(animationType) && unitDesc.hasOwnProperty(animationType)) {
+        if (['static', 'walk', 'attack', 'lumberjack', 'death'].includes(animationType) && unitDesc.hasOwnProperty(animationType)) {
           for (const frameKey in unitDesc[animationType]) {
             if (unitDesc[animationType].hasOwnProperty(frameKey)) {
               for (const direction in unitDesc[animationType][frameKey]) {
@@ -209,7 +218,7 @@ const loadSprites = async () => {
       
       unitsSprites[spriteName] = {}
       for (const animationType in unitDesc) {
-        if (['static', 'walk', 'attack', 'lumberjack'].includes(animationType) && unitDesc.hasOwnProperty(animationType)) {
+        if (['static', 'walk', 'attack', 'lumberjack', 'death'].includes(animationType) && unitDesc.hasOwnProperty(animationType)) {
           unitsSprites[spriteName][animationType] = {}
           for (const frameKey in unitDesc[animationType]) {
             if (unitDesc[animationType].hasOwnProperty(frameKey)) {
@@ -226,15 +235,6 @@ const loadSprites = async () => {
         }
       }
     }
-  }
-
-  // Load fireball attack sprite sheet (96x32, 3 frames of 32x32)
-  const fireballBase = await PIXI.Assets.load('./assets/attacks/fireball.png')
-  fireballBase.source.scaleMode = getScaleMode()
-  baseTextures.push(fireballBase)
-  for (let i = 0; i < 3; i++) {
-    const frame = new PIXI.Rectangle(i * 32, 0, 32, 32)
-    fireballTextures.push(new PIXI.Texture({ source: fireballBase.source, frame }))
   }
 
 }

@@ -2,7 +2,7 @@
   "levels": [
     {
       "id": "01_tutorial",
-      "title": "Tutorial",
+      "title": "campaigns.tutorial01.title",
       "description": "campaigns.tutorial01.description",
       "difficulty": "easy"
     }

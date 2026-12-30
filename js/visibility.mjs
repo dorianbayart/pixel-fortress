@@ -31,6 +31,7 @@ import gameState from 'state'
 
 let fogGridsByTeam = new Map() // Map<teamId, 2D array> - fog grid per team
 let exploredGridsByTeam = new Map() // Map<teamId, 2D array> - explored grid per team
+let exploredCountsByTeam = new Map() // Map<teamId, number> - how many tiles of the explored grid are true
 let timeSinceUpdate = 0
 
 /**
@@ -57,6 +58,7 @@ function initTeamGrids(teamId) {
 
   fogGridsByTeam.set(teamId, fogGrid)
   exploredGridsByTeam.set(teamId, exploredGrid)
+  exploredCountsByTeam.set(teamId, 0)
 
   return { fogGrid, exploredGrid }
 }
@@ -76,6 +78,17 @@ function getTeamGrids(teamId) {
   }
 }
 
+/**
+ * Remember that a team has seen a tile
+ * @returns {boolean} False if it already knew it
+ */
+function markExplored(teamId, exploredGrid, x, y) {
+  if (exploredGrid[x][y]) return false
+  exploredGrid[x][y] = true
+  exploredCountsByTeam.set(teamId, exploredCountsByTeam.get(teamId) + 1)
+  return true
+}
+
 /** What the human player sees, to draw the fog */
 function getHumanGrids() {
   return getTeamGrids('human')
@@ -90,6 +103,7 @@ function initVisibility() {
 
   fogGridsByTeam.clear()
   exploredGridsByTeam.clear()
+  exploredCountsByTeam.clear()
   updateStartingVisibility()
   updateVisibility(0, true)
 }
@@ -145,10 +159,9 @@ function updatePlayerVisibility(player) {
               fogGrid[x][y] = Math.min(fogGrid[x][y], 1 - distanceFactor)
 
               // Mark as explored (emit event only for newly explored tiles)
-              if (!exploredGrid[x][y]) {
+              if (markExplored(teamId, exploredGrid, x, y)) {
                 gameState.events.emit('tile-explored', { x, y, teamId })
               }
-              exploredGrid[x][y] = true
             }
           }
         }
@@ -207,8 +220,7 @@ function updatePlayerStartingVisibility(player) {
 
         // Check if within map bounds
         if (x >= 0 && x < width && y >= 0 && y < height) {
-          // Mark as explored
-          exploredGrid[x][y] = true
+          markExplored(teamId, exploredGrid, x, y)
         }
       }
     }
@@ -261,16 +273,8 @@ function getExplorationPercent(player = null) {
   if (!gameState.settings?.fogOfWar) return 100
   const checkPlayer = player || gameState.humanPlayer
   if (!checkPlayer) return 0
-  const teamId = getTeamId(checkPlayer)
-  const { exploredGrid } = getTeamGrids(teamId)
-  if (!exploredGrid) return 0
   const { width, height } = getMapDimensions()
-  let explored = 0
-  for (let x = 0; x < width; x++) {
-    for (let y = 0; y < height; y++) {
-      if (exploredGrid[x][y]) explored++
-    }
-  }
+  const explored = exploredCountsByTeam.get(getTeamId(checkPlayer)) ?? 0
   return (explored / (width * height)) * 100
 }
 

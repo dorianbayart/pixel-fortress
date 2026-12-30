@@ -17,7 +17,7 @@
  */
 
 import { test, assertEqual, assertClose } from './testRunner.mjs'
-import { MAX_TICKS_PER_FRAME, TICK_MS, TICKS_PER_SECOND, TickPacer } from 'tick'
+import { FramePacer, MAX_TICKS_PER_FRAME, TICK_MS, TICKS_PER_SECOND, TickPacer } from 'tick'
 
 /** Number of ticks run in `seconds` of real time on a display of `fps` frames per second. */
 function ticksFor({ fps, speed = 1, seconds = 60 }) {
@@ -53,4 +53,29 @@ test('The progress between two ticks follows the pending time', () => {
   assertClose(pacer.progress, 0.25, 1e-9)
   pacer.reset()
   assertEqual(pacer.progress, 0)
+})
+
+test('The FPS cap limits the images drawn, never above those of the screen', () => {
+  const imagesPerSecond = (screen, fpsCap) => {
+    const pacer = new FramePacer()
+    let images = 0
+    for (let i = 0; i < screen * 10; i++) {
+      const jitter = i % 2 ? 0.4 : -0.4 // A screen is never perfectly regular
+      if (pacer.isDue(5000 + i * 1000 / screen + jitter, fpsCap)) images++
+    }
+    return images / 10
+  }
+  for (const screen of [60, 144]) {
+    assertEqual(imagesPerSecond(screen, 0), screen, `No cap, screen at ${screen} Hz:`)
+    for (const fpsCap of [30, 40, 50, 60, 120]) {
+      assertClose(imagesPerSecond(screen, fpsCap), Math.min(fpsCap, screen), 1, `Cap of ${fpsCap}, screen at ${screen} Hz:`)
+    }
+  }
+})
+
+test('After a freeze, the FPS cap does not let the late images through', () => {
+  const pacer = new FramePacer()
+  pacer.isDue(0, 30)
+  const due = [5000, 5008, 5016, 5025, 5034].map(time => pacer.isDue(time, 30))
+  assertEqual(due.join(), 'true,false,false,false,true')
 })

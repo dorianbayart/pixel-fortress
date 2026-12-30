@@ -1,9 +1,10 @@
-export { renderMapPreview, generateMapPreviewFromSeed, renderCustomMapPreview }
+export { renderMapPreview, renderSeedPreview, renderCustomMapPreview }
 
 'use strict'
 
 import CONSTANTS from 'constants'
-import { loadCustomMap } from 'maps'
+import { getTerrainType, loadCustomMap } from 'maps'
+import { PerlinNoise } from 'utils'
 
 // Terrain colors (matching minimap colors)
 const TERRAIN_COLORS = CONSTANTS.MINIMAP.COLORS
@@ -97,8 +98,11 @@ function renderMapPreview(canvas, terrain, mapSize, maxSize = 256) {
   }
 }
 
+/** Custom maps already loaded, by ID */
+const customMaps = new Map()
+
 /**
- * Render preview for a custom map by loading its data
+ * Render preview for a custom map by loading its data (only once, unless it fails)
  * @param {HTMLCanvasElement} canvas - Canvas element to render to
  * @param {string} mapId - Custom map ID
  * @param {number} maxSize - Maximum canvas size in pixels
@@ -106,11 +110,12 @@ function renderMapPreview(canvas, terrain, mapSize, maxSize = 256) {
  */
 async function renderCustomMapPreview(canvas, mapId, maxSize = 256) {
   try {
-    const mapData = await loadCustomMap(mapId)
+    const mapData = customMaps.get(mapId) ?? await loadCustomMap(mapId)
     if (!mapData) {
       console.error('Failed to load custom map for preview:', mapId)
       return false
     }
+    customMaps.set(mapId, mapData)
 
     renderMapPreview(canvas, mapData.terrain, mapData.mapSize, maxSize)
     return true
@@ -121,81 +126,20 @@ async function renderCustomMapPreview(canvas, mapId, maxSize = 256) {
 }
 
 /**
- * Generate a map preview from a seed (requires map generation)
+ * Draw the preview of a generated map. Only computes the tiles it displays, and does not change the game
  * @param {HTMLCanvasElement} canvas - Canvas element to render to
  * @param {number} seed - Map seed
  * @param {string} size - Map size (small, medium, large, huge)
  * @param {number} maxSize - Maximum canvas size in pixels
- * @returns {Promise<boolean>} Success status
  */
-async function generateMapPreviewFromSeed(canvas, seed, size = 'medium', maxSize = 256) {
-  try {
-    // Import map generation functions dynamically to avoid circular dependencies
-    const { generateMap } = await import('./mapGeneration.mjs')
-    const { getMapDimensions, initMapDimensions } = await import('./dimensions.mjs')
-    const gameState = (await import('./state.mjs')).default
+function renderSeedPreview(canvas, seed, size = 'medium', maxSize = 256) {
+  const map = CONSTANTS.MAP_SIZES.getById(size)
+  const scale = Math.max(1, Math.max(map.width, map.height) / maxSize) // Tiles for each pixel
+  const width = Math.round(map.width / scale)
+  const height = Math.round(map.height / scale)
+  const noise = new PerlinNoise(seed)
 
-    // Store current game state (may be null/undefined on first run)
-    const originalMap = gameState.map
-    const originalMapSeed = gameState.mapSeed
-    const originalSettings = { ...gameState.settings }
-    const originalGameStatus = gameState.gameStatus
-
-    try {
-      // Temporarily update settings for map generation
-      gameState.updateSettings({ mapSize: size })
-      gameState.mapSeed = seed
-
-      initMapDimensions()
-
-      // Get map dimensions
-      const { width: mapWidth, height: mapHeight } = getMapDimensions()
-
-      // Generate the map
-      await generateMap()
-
-      // Extract terrain data from generated map
-      const terrain = []
-      for (let x = 0; x < mapWidth; x++) {
-        const column = []
-        for (let y = 0; y < mapHeight; y++) {
-          const tile = gameState.map[x]?.[y]
-          column.push(tile?.type || 'GRASS')
-        }
-        terrain.push(column)
-      }
-
-      // Render the preview
-      renderMapPreview(canvas, terrain, { width: mapWidth, height: mapHeight }, maxSize)
-
-      return true
-    } finally {
-      // ALWAYS restore original game state in finally block to ensure cleanup
-      gameState.map = originalMap
-      gameState.mapSeed = originalMapSeed
-      gameState.updateSettings(originalSettings)
-      gameState.gameStatus = originalGameStatus
-
-      // Re-initialize dimensions to match restored settings
-      if (originalSettings.mapSize) {
-        initMapDimensions()
-      }
-    }
-  } catch (error) {
-    console.error(`[Preview] ✗ Error generating map preview from seed ${seed}:`, error)
-    console.error('[Preview] Error stack:', error.stack)
-
-    // Draw error on canvas
-    const ctx = canvas.getContext('2d')
-    ctx.fillStyle = '#2a0000'
-    ctx.fillRect(0, 0, canvas.width, canvas.height)
-    ctx.fillStyle = '#dc143c'
-    ctx.font = '10px monospace'
-    ctx.textAlign = 'center'
-    ctx.fillText('Error', canvas.width / 2, canvas.height / 2 - 5)
-    ctx.font = '8px monospace'
-    ctx.fillText('(see console)', canvas.width / 2, canvas.height / 2 + 8)
-
-    return false
-  }
+  const terrain = Array.from({ length: width }, (_, x) => Array.from({ length: height }, (_, y) =>
+    getTerrainType(noise, Math.floor(x * scale), Math.floor(y * scale)).type))
+  renderMapPreview(canvas, terrain, { width, height }, maxSize)
 }

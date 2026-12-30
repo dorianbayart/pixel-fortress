@@ -151,11 +151,12 @@ function getGrassSprite(x, y) {
   return [h % 3, (h >> 2) % 3]
 }
 
-/** Random tree sprite: one of 4 variants across cols 2-3, rows 26-27 */
-function getTreeSprite(x, y) {
+/** Random sprite of a tree or a rock */
+function getObjectSprite(type, x, y) {
   const h = tileHash(x + 100, y + 100)
-  // bit0 of tileHash is always 0 (parity cancels in XOR), use bits 1 and 2 instead
-  return [2 + ((h >> 1) & 1), 26 + ((h >> 2) & 1)]
+  // bit0 of tileHash is always 0 (parity cancels in XOR)
+  const { tiles } = CONSTANTS.TERRAIN.TYPES[type]
+  return tiles[(h >>> 1) % tiles.length]
 }
 
 /** Water auto-tile – ported from getWaterSpriteCoordinates in mapGeneration.mjs */
@@ -196,6 +197,14 @@ function getWaterSpriteCoords(x, y) {
   else if (E && S && W && SE && SW && !N)                { spriteX = 8;  spriteY = 10 }
   else if (N && S && W && NW && SW && !E)                { spriteX = 9;  spriteY = 11 }
   else if (N && E && W && NE && NW && !S)                { spriteX = 8;  spriteY = 12 }
+  else if (N && S && E && SE && !NE && !W)               { spriteX = 7;  spriteY = 42 }
+  else if (N && S && E && NE && !SE && !W)               { spriteX = 7;  spriteY = 43 }
+  else if (E && S && W && SE && !SW && !N)               { spriteX = 4;  spriteY = 42 }
+  else if (E && S && W && SW && !SE && !N)               { spriteX = 4;  spriteY = 43 }
+  else if (N && S && W && SW && !NW && !E)               { spriteX = 5;  spriteY = 42 }
+  else if (N && S && W && NW && !SW && !E)               { spriteX = 5;  spriteY = 43 }
+  else if (N && E && W && NE && !NW && !S)               { spriteX = 6;  spriteY = 42 }
+  else if (N && E && W && NW && !NE && !S)               { spriteX = 6;  spriteY = 43 }
   else if (N && S && E && !W)                            { spriteX = 1;  spriteY = 11 }
   else if (E && S && W && !N)                            { spriteX = 2;  spriteY = 10 }
   else if (N && S && W && !E)                            { spriteX = 3;  spriteY = 11 }
@@ -240,6 +249,10 @@ function getSandSpriteCoords(x, y) {
   else if (N && S && E && W && NW && SW && !NE && !SE)   { spriteX = 9;  spriteY = 1 }
   else if (N && S && E && W && SE && SW && !NW && !NE)   { spriteX = 8;  spriteY = 0 }
   else if (N && S && E && W && NE && SE && !NW && !SW)   { spriteX = 7;  spriteY = 1 }
+  else if (N && S && E && W && SE && !NE && !NW && !SW)  { spriteX = 8;  spriteY = 44 }
+  else if (N && S && E && W && SW && !NE && !NW && !SE)  { spriteX = 9;  spriteY = 44 }
+  else if (N && S && E && W && NE && !NW && !SE && !SW)  { spriteX = 10; spriteY = 44 }
+  else if (N && S && E && W && NW && !NE && !SE && !SW)  { spriteX = 11; spriteY = 44 }
   else if (N && E && NE && !S && !W)                     { spriteX = 10; spriteY = 2 }
   else if (N && W && NW && !S && !E)                     { spriteX = 12; spriteY = 2 }
   else if (S && E && SE && !N && !W)                     { spriteX = 10; spriteY = 0 }
@@ -249,6 +262,14 @@ function getSandSpriteCoords(x, y) {
   else if (E && S && W && SE && SW && !N)                { spriteX = 11; spriteY = 0 }
   else if (N && S && W && NW && SW && !E)                { spriteX = 12; spriteY = 1 }
   else if (N && E && W && NE && NW && !S)                { spriteX = 11; spriteY = 2 }
+  else if (N && S && E && SE && !NE && !W)               { spriteX = 11; spriteY = 42 }
+  else if (N && S && E && NE && !SE && !W)               { spriteX = 11; spriteY = 43 }
+  else if (E && S && W && SE && !SW && !N)               { spriteX = 8;  spriteY = 42 }
+  else if (E && S && W && SW && !SE && !N)               { spriteX = 8;  spriteY = 43 }
+  else if (N && S && W && SW && !NW && !E)               { spriteX = 9;  spriteY = 42 }
+  else if (N && S && W && NW && !SW && !E)               { spriteX = 9;  spriteY = 43 }
+  else if (N && E && W && NE && !NW && !S)               { spriteX = 10; spriteY = 42 }
+  else if (N && E && W && NW && !NE && !S)               { spriteX = 10; spriteY = 43 }
   else if (N && S && E && !W)                            { spriteX = 4;  spriteY = 1 }
   else if (E && S && W && !N)                            { spriteX = 5;  spriteY = 0 }
   else if (N && S && W && !E)                            { spriteX = 6;  spriteY = 1 }
@@ -277,8 +298,8 @@ function getTileSprite(type, x, y) {
     case 'GRASS': return getGrassSprite(x, y)
     case 'SAND':  return getSandSpriteCoords(x, y)
     case 'WATER': return getWaterSpriteCoords(x, y)
-    case 'TREE':  return getTreeSprite(x, y)
-    case 'ROCK':  return [0, 26]
+    case 'TREE':
+    case 'ROCK':  return getObjectSprite(type, x, y)
     case 'GOLD':  return [1, 26]
     default:      return [0, 0]
   }
@@ -319,7 +340,7 @@ function updateTerrainSwatches() {
   const SW = 28
   const SWATCH_SPRITES = {
     GRASS: [0, 0], SAND: [5, 1], WATER: [8, 11],
-    TREE: [2, 26], ROCK: [0, 26], GOLD: [1, 26],
+    TREE: [2, 26], ROCK: [24, 41], GOLD: [1, 26],
   }
   PALETTE_TILES.forEach(type => {
     const canvas = paletteSwatchCanvases.get(`terrain_${type}`)

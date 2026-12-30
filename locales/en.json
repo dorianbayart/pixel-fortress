@@ -1,19 +1,16 @@
 {
   "menu": {
-    "play": "Play",
     "mapEditor": "Map Editor",
     "options": "Options",
     "about": "About",
     "back": "Back",
     "campaign": "Campaign",
     "skirmish": "Skirmish",
-    "unmuteAudio": "🎵 Unmute Audio",
-    "muteAudio": "🎵 Mute Audio",
-    "fullscreen": "🖥️ Fullscreen",
-    "windowed": "🖥️ Windowed",
-    "loadingAssets": "Loading game assets...",
-    "welcome": "Welcome",
-    "to": "to"
+    "unmuteAudio": "Unmute Audio",
+    "muteAudio": "Mute Audio",
+    "fullscreen": "Fullscreen",
+    "windowed": "Windowed",
+    "loadingAssets": "Loading game assets..."
   },
   "skirmish": {
     "title": "Skirmish Setup",
@@ -58,6 +55,32 @@
       "normal": "Normal",
       "accelerated": "Accelerated",
       "veryFast": "Very Fast"
+    },
+    "mapTypes": {
+      "custom": "Custom",
+      "seed": "Generated"
+    }
+  },
+  "maps": {
+    "seed4698963": {
+      "name": "Map Seed 4698963",
+      "description": "Exported large map from Pixel Fortress"
+    },
+    "landscapes": {
+      "name": "Landscapes",
+      "description": "Explorable landscapes"
+    },
+    "roads": {
+      "name": "Roads",
+      "description": "A map with natural road-like paths"
+    },
+    "paths": {
+      "name": "Paths",
+      "description": "Interconnected pathways across the terrain"
+    },
+    "longPath": {
+      "name": "Long Path",
+      "description": "A long path leads to a dead end"
     }
   },
   "options": {
@@ -72,6 +95,7 @@
     "musicVolume": "Music Volume",
     "language": "Language",
     "extraParticles": "Extra Particle Effects",
+    "lightEffects": "Day and Night, Shadows and Wind",
     "save": "Save",
     "cancel": "Cancel"
   },
@@ -93,15 +117,50 @@
     "close": "Close"
   },
   "gameMenu": {
-    "title": "Game Menu",
-    "mapInformation": "Map Information",
-    "seed": "Seed:",
-    "size": "Size:",
-    "exportMap": "Export Map",
-    "resumeGame": "Resume Game",
+    "title": "Pause",
+    "timePlayed": "{time} played",
+    "resumeGame": "Resume",
+    "escapeKey": "Esc",
     "options": "Options",
-    "resetMap": "Reset Map",
-    "quitToHome": "Quit to Home"
+    "resetMap": "Restart",
+    "quitToHome": "Quit Game",
+    "confirm": {
+      "reset": "Start again from the beginning? The current game ({time}) will be lost.",
+      "resetButton": "Restart",
+      "quit": "Go back to the home menu? The current game ({time}) will be lost.",
+      "quitButton": "Quit",
+      "cancel": "Cancel"
+    },
+    "army": "Your Army",
+    "noArmy": "No fighters yet",
+    "units": {
+      "Soldier": { "one": "soldier", "other": "soldiers" },
+      "Archer": { "one": "archer", "other": "archers" },
+      "Mage": { "one": "mage", "other": "mages" },
+      "HeavyInfantry": { "one": "heavy infantryman", "other": "heavy infantrymen" },
+      "EliteWarrior": { "one": "elite warrior", "other": "elite warriors" },
+      "PeonSoldier": { "one": "armed peon", "other": "armed peons" }
+    },
+    "opponents": "Opponents",
+    "eliminated": "{name}, eliminated",
+    "enemiesKilled": { "one": "enemy killed", "other": "enemies killed" },
+    "unitsLost": { "one": "unit lost", "other": "units lost" },
+    "map": "Map {map}, {size}. {difficulty}.",
+    "sizes": {
+      "small": "small size",
+      "medium": "medium size",
+      "large": "large size",
+      "huge": "huge size",
+      "custom": "{width} × {height} tiles"
+    },
+    "difficulty": {
+      "easy": "Easy difficulty",
+      "medium": "Medium difficulty",
+      "hard": "Hard difficulty"
+    },
+    "exportMap": "Export map",
+    "level": "Campaign, mission {number}",
+    "autoPause": "Come back to the game to continue."
   },
   "game": {
     "gameOver": "Game Over",
@@ -110,6 +169,15 @@
     "winMsg": "You destroyed your opponent's main building ! Congrats !",
     "winSeveralMsg": "You destroyed the last tent of all your opponents! Congrats!",
     "aiEliminated": "AI {number} has been eliminated!"
+  },
+  "summary": {
+    "duration": "Duration",
+    "enemiesKilled": "Enemies killed",
+    "unitsLost": "Units lost",
+    "buildingsDestroyed": "Buildings destroyed",
+    "buildingsBuilt": "Buildings built",
+    "buildingsLost": "Buildings lost",
+    "resourcesGathered": "Resources gathered"
   },
   "campaign": {
     "title": "Campaign",
@@ -123,6 +191,7 @@
   },
   "campaigns": {
     "tutorial01": {
+      "title": "Tutorial",
       "description": "Learn resource gathering in Pixel Fortress — build Wood Huts, Quarries, Wells, and Gold Mines to fuel your economy.",
       "phase1": {
         "banner": "Phase 1 — Wood Gathering",
@@ -186,13 +255,17 @@
     "workers": "Workers",
     "costs": "Costs",
     "sell": "Sell",
+    "buy": "Buy",
     "atk": "Atk",
     "spd": "Spd",
     "range": "Range",
     "tiles": "tiles",
     "selling": "Selling {resource} for {price} money.",
-    "random": "Random",
+    "buying": "Buying {resource} for {price} money.",
+    "sellStop": "Stop selling",
+    "buyStop": "Stop buying",
     "level": "Level",
+    "upgrade": "Upgrade",
     "lifeUpgrade": "Life +{amount}",
     "maxWorkersUpgrade": "Max Workers +{amount}",
     "atkUpgrade": "Damage +{amount}",
@@ -206,6 +279,8 @@
     "selectedForPlacement": "{name} selected for placement",
     "healthBarsOn": "Health bars enabled",
     "healthBarsOff": "Health bars disabled",
+    "mapGenerated": "New map generated!",
+    "mapNotGenerated": "Could not generate a map.",
     "resettingMap": "Resetting map...",
     "returningToMenu": "Returning to main menu...",
     "mapExported": "Map exported: {filename}",
@@ -215,7 +290,22 @@
     "noMoreUpgrades": "No more upgrades available.",
     "upgradedToLevel": "{name} upgraded to Level {level}!",
     "cannotAffordUpgrade": "Cannot afford upgrade (Needs {costs})",
-    "towerSpecialized": "Tower specialized to {name}!"
+    "towerSpecialized": "Tower specialized to {name}!",
+    "strongAgainst": "Strong against: {unit}",
+    "weakAgainst": "Weak against: {unit}"
+  },
+  "resources": {
+    "wood": "wood",
+    "water": "water",
+    "stone": "stone",
+    "gold": "gold",
+    "money": "money"
+  },
+  "units": {
+    "archers": "archers",
+    "mages": "mages",
+    "heavyInfantry": "heavy infantry",
+    "eliteWarriors": "elites"
   },
   "buildings": {
     "tent": {
@@ -270,8 +360,8 @@
     },
     "market": {
       "name": "Market",
-      "description": "Sell resources against money",
-      "details": "Convert resources to money."
+      "description": "Sells and buys resources",
+      "details": "Sells one resource little by little, and buys another one with the money."
     },
     "tower": {
       "name": "Tower",

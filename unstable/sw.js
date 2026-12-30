@@ -1,7 +1,7 @@
 'use strict'
 
 const CACHE_PREFIX = 'PixelFortress_Cache_'
-const CACHE_NAME = 'PixelFortress_Cache_0.0.5'
+const CACHE_NAME = 'PixelFortress_Cache_0.0.6'
 
 // All of them must exist, and only once: otherwise nothing is installed (see tests/sw.test.mjs)
 const CACHED_URLS = [

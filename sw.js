@@ -1,14 +1,16 @@
 'use strict'
 
-const CACHE_NAME = 'PixelFortress_Cache_0.0.5'
+const CACHE_PREFIX = 'PixelFortress_Cache_'
+const CACHE_NAME = 'PixelFortress_Cache_0.0.6'
 
+// All of them must exist, and only once: otherwise nothing is installed (see tests/sw.test.mjs)
 const CACHED_URLS = [
-  '',
+  './',
   'index.html',
   'play.html',
   'manifest.json',
   'sw.js',
-  'favicon.ico',
+  'favicon.png',
 
   // Styles
   'css/game-ui.css',
@@ -19,33 +21,49 @@ const CACHED_URLS = [
 
   // JavaScript modules
   'js/actions.mjs',
+  'js/analytics.mjs',
+  'js/attackAlerts.mjs',
   'js/audio.mjs',
   'js/building.mjs',
+  'js/campaign.mjs',
   'js/constants.mjs',
+  'js/daylight.mjs',
   'js/dimensions.mjs',
   'js/effects.mjs',
   'js/fogBitmaps.mjs',
   'js/fogOfWar.mjs',
   'js/game.mjs',
   'js/gameLoop.mjs',
+  'js/gameSounds.mjs',
   'js/globals.mjs',
+  'js/groundMarks.mjs',
   'js/i18n.mjs',
   'js/index.mjs',
   'js/init.mjs',
   'js/map-preview.mjs',
   'js/mapEditor.mjs',
   'js/mapGeneration.mjs',
+  'js/lastSeen.mjs',
+  'js/lighting.mjs',
+  'js/loading.mjs',
   'js/maps.mjs',
   'js/menu.mjs',
   'js/minimap.mjs',
   'js/mouse.mjs',
+  'js/narrative.mjs',
+  'js/objectives.mjs',
   'js/objectivesPanel.mjs',
+  'js/options.mjs',
   'js/particles.mjs',
   'js/pathfinding.mjs',
-  'js/playerColorFilter.mjs',
+  'js/pauseMenu.mjs',
+  'js/playerColors.mjs',
   'js/players.mjs',
+  'js/playerStats.mjs',
   'js/projectile.mjs',
+  'js/remains.mjs',
   'js/renderer.mjs',
+  'js/shadows.mjs',
   'js/simulation.mjs',
   'js/sprites.mjs',
   'js/state.mjs',
@@ -54,10 +72,14 @@ const CACHED_URLS = [
   'js/tick.mjs',
   'js/ui.mjs',
   'js/unit.mjs',
+  'js/unitLevels.mjs',
   'js/unitSprites.mjs',
   'js/utils.mjs',
   'js/viewport.mjs',
+  'js/viewPicture.mjs',
   'js/visibility.mjs',
+  'js/wear.mjs',
+  'js/wind.mjs',
   'js/worker.mjs',
 
   // Libraries
@@ -72,6 +94,13 @@ const CACHED_URLS = [
 
   // Map data
   'maps/seeds.json',
+  'maps/custom_4698963.json',
+  'maps/campaigns/01_tutorial.json',
+  'maps/campaigns/02_tutorial.json',
+
+  // Campaigns
+  'campaigns/manifest.json',
+  'campaigns/01_tutorial.json',
 
   // Assets - General
   'assets/logo.png',
@@ -83,14 +112,12 @@ const CACHED_URLS = [
   'assets/punyworld-overworld-tileset-Mask.png',
   'assets/unitsSpritesDescription.json',
 
-  // Assets - Screenshots
-  'assets/screenshots/wallpaper.png',
-
   // Assets - Fonts
   'assets/fonts/Jacquarda-Bastarda-9.woff2',
 
   // Assets - Icons
   'assets/icons/external-link.svg',
+  'assets/icons/fullscreen.svg',
   'assets/icons/github.svg',
   'assets/icons/kofi_symbol.png',
   'assets/icons/music.svg',
@@ -103,23 +130,26 @@ const CACHED_URLS = [
   'assets/icons/sound-on.svg',
   'assets/icons/sound-on-solid.svg',
 
-  // Assets - Attack sprites
-  'assets/attacks/fireball.png',
-
   // Assets - Building sprites
   'assets/buildings/axe.png',
   'assets/buildings/balance.png',
   'assets/buildings/bow-and-arrow.png',
+  'assets/buildings/busts-in-silhouette.png',
+  'assets/buildings/coin.png',
   'assets/buildings/crossed-swords.png',
   'assets/buildings/cristal-ball.png',
+  'assets/buildings/droplet.png',
   'assets/buildings/fleur-de-lis.png',
   'assets/buildings/gold-mine.png',
+  'assets/buildings/gold-ore.png',
   'assets/buildings/pick.png',
+  'assets/buildings/rock.png',
   'assets/buildings/shield.png',
   'assets/buildings/tent.png',
   'assets/buildings/tower.png',
   'assets/buildings/tower-2.png',
   'assets/buildings/well-1.png',
+  'assets/buildings/wood.png',
 
   // Assets - Unit sprites
   'assets/units/Archer-Green.png',
@@ -155,14 +185,37 @@ const CACHED_URLS = [
   'assets/units/Warrior-Mask.png',
 
   // Assets - UI
-  'assets/ui/crosshair.png',
+  'assets/ui/menu-scene.webp',
+  'assets/ui/upgrade.png',
 
   // Assets - Sounds
+  'assets/sounds/attacks/Fireball 1.ogg',
+  'assets/sounds/attacks/Fireball 2.ogg',
+  'assets/sounds/attacks/Fireball 3.ogg',
+  'assets/sounds/attacks/Sword Attack 1.ogg',
+  'assets/sounds/attacks/Sword Attack 2.ogg',
+  'assets/sounds/attacks/Sword Attack 3.ogg',
+  'assets/sounds/attacks/Sword Blocked 1.ogg',
+  'assets/sounds/attacks/Sword Blocked 2.ogg',
+  'assets/sounds/attacks/Sword Blocked 3.ogg',
+  'assets/sounds/attacks/Sword Impact Hit 1.ogg',
+  'assets/sounds/attacks/Sword Impact Hit 2.ogg',
+  'assets/sounds/attacks/Sword Impact Hit 3.ogg',
   'assets/sounds/button_fx_mid_002_01_cc0_avr.wav',
   'assets/sounds/button_fx_mid_002_02_cc0_avr.wav',
   'assets/sounds/Chest Close 2.ogg',
   'assets/sounds/confirm_style_2_001.ogg',
+  'assets/sounds/error_style_2_echo_001.ogg',
   'assets/sounds/Forest Day.ogg',
+  'assets/sounds/gathering/chop 1.ogg',
+  'assets/sounds/gathering/chop 2.ogg',
+  'assets/sounds/gathering/chop 3.ogg',
+  'assets/sounds/gathering/chop 4.ogg',
+  'assets/sounds/gathering/mine 1.ogg',
+  'assets/sounds/gathering/mine 2.ogg',
+  'assets/sounds/gathering/mine 3.ogg',
+  'assets/sounds/gathering/mine 4.ogg',
+  'assets/sounds/gathering/mine 5.ogg',
 
   // Assets - Music
   'assets/music/sonatina_letsadventure_3ToArms.ogg',
@@ -172,7 +225,8 @@ const CACHED_URLS = [
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME)
-    await cache.addAll(CACHED_URLS)
+    // Not from the cache of the browser: it may only have a part of a sound the menu is loading, and nothing would be installed
+    await cache.addAll(CACHED_URLS.map(url => new Request(url, { cache: 'reload' })))
     console.log('Service Worker installed')
   })())
 })
@@ -193,17 +247,17 @@ self.addEventListener('fetch', event => {
   if (request.method === 'GET' && request.url.startsWith('http'))
     event.waitUntil(
       Promise.all([fetchedClone, caches.open(CACHE_NAME)])
-        .then(([response, cache]) => cache.put(request, response))
+        .then(([response, cache]) => response.status !== 206 && cache.put(request, response)) // A part of a sound cannot be kept
         .catch(error => console.error('Caching error', event.request.url, error))
     )
 })
 
-// Clean up caches other than current
+// Clean up the caches of the other versions (other projects of the same site have their own)
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const cacheNames = await caches.keys()
     await Promise.all(cacheNames
-      .filter((cacheName) => cacheName !== CACHE_NAME)
+      .filter((cacheName) => cacheName.startsWith(CACHE_PREFIX) && cacheName !== CACHE_NAME)
       .map(cacheName => caches.delete(cacheName))
     )
   })())

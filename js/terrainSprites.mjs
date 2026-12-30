@@ -28,7 +28,8 @@ import * as PIXI from 'pixijs'
 import { app, containers } from 'renderer'
 import { sprites } from 'sprites'
 import gameState from 'state'
-import { generateTerrainBitmaps, regenerateTerrainRegion } from 'terrainBitmaps'
+import { generateTerrainBitmaps } from 'terrainBitmaps'
+import { clearWear } from 'wear'
 
 /**
  * The sprites of the terrain, tile by tile. The map only knows the type of each tile.
@@ -45,6 +46,7 @@ const getTileSprites = (x, y) => tileSprites[x][y]
 /** Choose the sprites of a new map and draw its terrain. Call once the map is created. */
 const prepareTerrain = async () => {
   assignSpritesOnMap()
+  clearWear()
 
   if (CONSTANTS.BITMAP_RENDERING.ENABLED) {
     console.log('Generating terrain bitmaps...')
@@ -117,18 +119,8 @@ const assignSpritesOnMap = () => {
           tileSprite.back = sprites[`tile_${grassSpriteX}_${grassSpriteY}`]
           break
         case TERRAIN_TYPES.TREE.type:
-          spriteX = Math.floor(Math.random() * 
-              (terrainType.spriteRange.x[1] - terrainType.spriteRange.x[0] + 1)) + 
-              terrainType.spriteRange.x[0]
-          spriteY = Math.floor(Math.random() * 
-              (terrainType.spriteRange.y[1] - terrainType.spriteRange.y[0] + 1)) + 
-              terrainType.spriteRange.y[0]
-          tileSprite.sprite = sprites[`tile_${spriteX}_${spriteY}`]
-          tileSprite.back = sprites[`tile_${grassSpriteX}_${grassSpriteY}`]
-          break
         case TERRAIN_TYPES.ROCK.type:
-          spriteX = terrainType.spriteRange.x[0]
-          spriteY = terrainType.spriteRange.y[0]
+          [spriteX, spriteY] = terrainType.tiles[Math.floor(Math.random() * terrainType.tiles.length)]
           tileSprite.sprite = sprites[`tile_${spriteX}_${spriteY}`]
           tileSprite.back = sprites[`tile_${grassSpriteX}_${grassSpriteY}`]
           break
@@ -171,7 +163,5 @@ const regenerateGoldTextures = () => {
 const showDepletedTree = (x, y) => {
   const { spriteRange } = TERRAIN_TYPES.DEPLETED_TREE
   tileSprites[x][y].sprite = sprites[`tile_${spriteRange.x[0]}_${spriteRange.y[0]}`]
-
-  if (CONSTANTS.BITMAP_RENDERING.ENABLED) regenerateTerrainRegion(x, y, 1, 1, app)
   drawBack()
 }

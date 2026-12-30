@@ -41,7 +41,8 @@ export {
 import { Building } from 'building'
 import CONSTANTS from 'constants'
 import { getMapDimensions } from 'dimensions'
-import { clearPathCache, searchPathNow, updateMapInWorker } from 'pathfinding'
+import { getTerrainType } from 'maps'
+import { searchPathNow, updateMapInWorker } from 'pathfinding'
 import { random, seedRandom } from 'simulation'
 import gameState from 'state'
 import { PerlinNoise } from 'utils'
@@ -54,9 +55,6 @@ const TERRAIN_TYPES = CONSTANTS.TERRAIN.TYPES
  * Creates terrain with water, rocks, trees, grass, sand, and gold
  */
 const generateMap = async () => {
-  // Clean the pathfinding algorithm
-  clearPathCache()
-
   // Get map dimensions
   const { width: MAP_WIDTH, height: MAP_HEIGHT, maxWeight: MAX_WEIGHT } = getMapDimensions()
 
@@ -69,32 +67,9 @@ const generateMap = async () => {
 
   const noise = new PerlinNoise(gameState.mapSeed)
 
-  const NOISE_SCALE = CONSTANTS.TERRAIN.NOISE_SCALE
-  const TERRAIN_THRESHOLD = CONSTANTS.TERRAIN.THRESHOLD
-
   for (let x = 0; x < MAP_WIDTH; x++) {
     for (let y = 0; y < MAP_HEIGHT; y++) {
-        const noiseValue = (noise.noise(x * NOISE_SCALE, y * NOISE_SCALE) + 1) / 2
-
-        let terrainType = TERRAIN_TYPES.GRASS
-
-        if (noiseValue < TERRAIN_THRESHOLD.WATER) terrainType = TERRAIN_TYPES.WATER
-        else if (noiseValue < TERRAIN_THRESHOLD.ROCK) terrainType = TERRAIN_TYPES.ROCK
-        else if (noiseValue < TERRAIN_THRESHOLD.TREE_NEXT_TO_WATER) terrainType = TERRAIN_TYPES.TREE
-        else if (noiseValue < TERRAIN_THRESHOLD.GRASS_NEXT_TO_WATER) terrainType = TERRAIN_TYPES.GRASS
-        else if (noiseValue < TERRAIN_THRESHOLD.SAND) terrainType = TERRAIN_TYPES.SAND
-        else if (noiseValue < TERRAIN_THRESHOLD.GRASS) terrainType = TERRAIN_TYPES.GRASS
-        else if (noiseValue < TERRAIN_THRESHOLD.TREE) terrainType = TERRAIN_TYPES.TREE
-
-        if (terrainType.type === 'GRASS') {  // Only place on grass to avoid confusion with actual sand
-          // Use a different offset and scale for secondary noise to get different distribution
-          const goldNoise = (noise.noise((x + 500) * NOISE_SCALE * 3, (y + 500) * NOISE_SCALE * 3) + 1) / 2
-
-          // Only place gold if secondary noise is above threshold (making it rare)
-          if (goldNoise > TERRAIN_THRESHOLD.GOLD) {
-            terrainType = TERRAIN_TYPES.GOLD
-          }
-        }
+        const terrainType = getTerrainType(noise, x, y)
 
         if (terrainType.type === 'TREE') {
           gameState.map[x][y] = {
@@ -442,6 +417,19 @@ const getSandSpriteCoordinates = (x, y, map, MAP_WIDTH, MAP_HEIGHT) => {
   else if (N && S && E && W && NE && SE && !NW && !SW) {
     spriteX = 7; spriteY = 1
   }
+  // Missing 3 diagonals
+  else if (N && S && E && W && SE && !NE && !NW && !SW) {
+    spriteX = 8; spriteY = 44
+  }
+  else if (N && S && E && W && SW && !NE && !NW && !SE) {
+    spriteX = 9; spriteY = 44
+  }
+  else if (N && S && E && W && NE && !NW && !SE && !SW) {
+    spriteX = 10; spriteY = 44
+  }
+  else if (N && S && E && W && NW && !NE && !SE && !SW) {
+    spriteX = 11; spriteY = 44
+  }
 
   // 3. Outer corners (L-shape with diagonal)
   else if (N && E && NE && !S && !W) {
@@ -472,6 +460,31 @@ const getSandSpriteCoordinates = (x, y, map, MAP_WIDTH, MAP_HEIGHT) => {
   }
   else if (N && E && W && NE && NW && !S) {
     spriteX = 11; spriteY = 2 // N, E, W, NE, NW
+  }
+  // One diagonal missing too
+  else if (N && S && E && SE && !NE && !W) {
+    spriteX = 11; spriteY = 42 // Missing W, NE
+  }
+  else if (N && S && E && NE && !SE && !W) {
+    spriteX = 11; spriteY = 43 // Missing W, SE
+  }
+  else if (E && S && W && SE && !SW && !N) {
+    spriteX = 8; spriteY = 42 // Missing N, SW
+  }
+  else if (E && S && W && SW && !SE && !N) {
+    spriteX = 8; spriteY = 43 // Missing N, SE
+  }
+  else if (N && S && W && SW && !NW && !E) {
+    spriteX = 9; spriteY = 42 // Missing E, NW
+  }
+  else if (N && S && W && NW && !SW && !E) {
+    spriteX = 9; spriteY = 43 // Missing E, SW
+  }
+  else if (N && E && W && NE && !NW && !S) {
+    spriteX = 10; spriteY = 42 // Missing S, NW
+  }
+  else if (N && E && W && NW && !NE && !S) {
+    spriteX = 10; spriteY = 43 // Missing S, NE
   }
   else if (N && S && E && !W) {
     spriteX = 4; spriteY = 1 // N, S, E
@@ -630,6 +643,31 @@ const getWaterSpriteCoordinates = (x, y, map, MAP_WIDTH, MAP_HEIGHT) => {
   }
   else if (N && E && W && NE && NW && !S) {
     spriteX = 8; spriteY = 12
+  }
+  // One diagonal missing too
+  else if (N && S && E && SE && !NE && !W) {
+    spriteX = 7; spriteY = 42 // Missing W, NE
+  }
+  else if (N && S && E && NE && !SE && !W) {
+    spriteX = 7; spriteY = 43 // Missing W, SE
+  }
+  else if (E && S && W && SE && !SW && !N) {
+    spriteX = 4; spriteY = 42 // Missing N, SW
+  }
+  else if (E && S && W && SW && !SE && !N) {
+    spriteX = 4; spriteY = 43 // Missing N, SE
+  }
+  else if (N && S && W && SW && !NW && !E) {
+    spriteX = 5; spriteY = 42 // Missing E, NW
+  }
+  else if (N && S && W && NW && !SW && !E) {
+    spriteX = 5; spriteY = 43 // Missing E, SW
+  }
+  else if (N && E && W && NE && !NW && !S) {
+    spriteX = 6; spriteY = 42 // Missing S, NW
+  }
+  else if (N && E && W && NW && !NE && !S) {
+    spriteX = 6; spriteY = 43 // Missing S, NE
   }
   else if (N && S && E && !W) {
     spriteX = 1; spriteY = 11

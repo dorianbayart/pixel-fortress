@@ -2,15 +2,15 @@ export { Mouse }
 
 'use strict'
 
-import * as PIXI from 'pixijs'
 import CONSTANTS from 'constants'
 import { getCanvasDimensions, getMapDimensions, getTileSize } from 'dimensions'
 import { drawBack } from 'globals'
 import { app, updateZoom } from 'renderer'
-import { loadAndSplitImage } from 'sprites'
 import gameState from 'state'
 
 const ZOOM = CONSTANTS.ZOOM.CAMERA
+
+let listeners = null // AbortController of everything the current mouse listens to
 
 class Mouse {
   constructor(xPixels = 0, yPixels = 0) {
@@ -23,14 +23,17 @@ class Mouse {
     this.canvas = null
     this.isDragging = false
     this.isPinching = false
+    this.isSingleFinger = true // False from the second finger on, until all are lifted: a pinch is never a click
     this.clicked = false
     this.dragStartX = 0
     this.dragStartY = 0
     this.lastX = 0
     this.lastY = 0
     this.prevDistance = 0 // distance between fingers
-    this.scale = null,
-    this.sprite = null
+    this.scale = null
+    this.zoom = null // Chosen by the player: the view shows the closest level, see getZoomLevel()
+    this.zoomCenter = { x: 0, y: 0 } // Point of the canvas that stays in place while zooming
+    this.lastWheelTime = -Infinity
     this.zoomChanged = false
 
     // Keyboard movement speed
@@ -54,11 +57,7 @@ class Mouse {
     this._pendingDragDX = 0
     this._pendingDragDY = 0
 
-    // Movement physics for smooth transitions
-    this.velocity = { x: 0, y: 0 }
-    this.maxVelocity = this.keyboardMoveSpeed // Maximum velocity
-    this.acceleration = 2.5 // Acceleration per frame
-    this.friction = 0.85 // Deceleration factor
+    this.friction = 0.85 // Slows down the map after a drag
 
     // Store view transformation for zoom calculation
     this.viewTransform = {
@@ -67,26 +66,24 @@ class Mouse {
       y: 0
     }
 
+    // What was displayed after the last move: see applyBoundaryConstraints()
+    this.lastView = null
+
     // Track if initial position has been set
     this.initialPositionSet = false
   }
 
   /**
-   * Initialize UI components
-   * Sets up the game interface including:
-   * - Mouse cursor
-   * - Debug statistics display
-   * - Event listeners for UI interactions
-   * - Top and bottom UI bars
-   * - Building selection interface
-   * 
-   * @param {Object} mouseInstance - Mouse controller instance
+   * Listen to the mouse, the fingers and the arrow keys
+   * @param {HTMLCanvasElement} canvas - Where the game is drawn
    */
-  async initMouse(canvas) {
+  initMouse(canvas) {
     this.canvas = canvas
 
-    // Load cursor sprite
-    this.sprite = await PIXI.Assets.load('assets/ui/crosshair.png')
+    // Each game has its own mouse, on the same page: the previous one must no longer react
+    listeners?.abort()
+    listeners = new AbortController()
+    const { signal } = listeners
 
     // Update keyboard event handling for continuous movement
     window.addEventListener('keydown', (e) => {
@@ -94,18 +91,18 @@ class Mouse {
         this.keysPressed[e.key] = true
         e.preventDefault()
       }
-    })
+    }, { signal })
     
     window.addEventListener('keyup', (e) => {
       if (this.keysPressed.hasOwnProperty(e.key)) {
         this.keysPressed[e.key] = false
       }
-    })
+    }, { signal })
 
     // Use this method to update mouse position from event handlers
     this.updatePosition = (clientX, clientY) => {
       if (!this._canvasRect || this._rectUpdateNeeded) {
-        this._canvasRect = app.canvas.getBoundingClientRect()
+        this._canvasRect = canvas.getBoundingClientRect()
         this._rectUpdateNeeded = false
       }
 
@@ -120,8 +117,9 @@ class Mouse {
         const normalizedY = this.yPixels / this._canvasRect.height
         
         // Convert to world coordinates based on current view
-        this.worldX = ((normalizedX * app.renderer.width / (this.viewTransform.scale || 1)) + this.viewTransform.x)
-        this.worldY = ((normalizedY * app.renderer.height / (this.viewTransform.scale || 1)) + this.viewTransform.y)
+        const { width, height } = this.getCanvasSize()
+        this.worldX = ((normalizedX * width / (this.viewTransform.scale || 1)) + this.viewTransform.x)
+        this.worldY = ((normalizedY * height / (this.viewTransform.scale || 1)) + this.viewTransform.y)
         
         // Convert to grid coordinates
         this.x = (this.worldX / getTileSize()) | 0
@@ -138,10 +136,14 @@ class Mouse {
     }
 
     // Setup event listeners for Pixi.js view
-    const pixiView = app.canvas;
-    
+    const pixiView = canvas
+
     pixiView.addEventListener('pointerdown', (e) => {
       if (e.button === 0) { // Primary button
+        // The canvas is told of the release wherever it happens, even over the bars of the interface
+        pixiView.setPointerCapture(e.pointerId)
+        this.isSingleFinger = e.isPrimary
+
         this.isDragging = true
         this.dragStartX = e.clientX
         this.dragStartY = e.clientY
@@ -160,14 +162,14 @@ class Mouse {
         this._pendingDragDX = 0
         this._pendingDragDY = 0
       }
-    })
+    }, { signal })
 
     pixiView.addEventListener('pointerup', (e) => {
       if (e.button === 0) { // Primary button
         // If barely moved, treat as a click
         const dx = Math.abs(e.clientX - this.dragStartX)
         const dy = Math.abs(e.clientY - this.dragStartY)
-        if (dx < 5 && dy < 5) {
+        if (this.isSingleFinger && dx < 5 && dy < 5) {
             this.clicked = true
 
             // Handle building selection
@@ -200,57 +202,26 @@ class Mouse {
         this._needWorldCoords = true
         this.updatePosition(e.clientX, e.clientY)
       }
-    })
+    }, { signal })
 
     pixiView.addEventListener('wheel', (e) => {
       e.preventDefault()
-      
+      if (!e.deltaY) return // Sideways, on a touchpad
+
       // Update position first
       this._needWorldCoords = true
       this.updatePosition(e.clientX, e.clientY)
       
-      // Calculate zoom direction
-      const zoomDirection = e.deltaY < 0 ? 1 : -1
-      const zoomFactor = ZOOM.FACTOR * zoomDirection
-      
-      // Get map dimensions
-      const { width: mapWidth, height: mapHeight } = getMapDimensions()
-      const mapPixelWidth = mapWidth * getTileSize()
-      const mapPixelHeight = mapHeight * getTileSize()
-      
-      // Calculate min zoom based on map width and/or height (to prevent zooming out too much)
-      const minZoom = Math.max(ZOOM.MIN, app.renderer.width / mapPixelWidth, app.renderer.height / mapPixelHeight)
-      
-      // Calculate new scale
-      const newScale = Math.max(
-        minZoom, 
-        Math.min((ZOOM.initial || 1) + 1, this.viewTransform.scale * (1 + zoomFactor))
-      )
-      
-      // If scale changed, update transforms
-      if (newScale !== this.viewTransform.scale) {
-        // Store mouse world position before zoom
-        const mouseWorldX = this.worldX
-        const mouseWorldY = this.worldY
-        
-        // Calculate scale ratio
-        const scaleRatio = newScale / this.viewTransform.scale
-        
-        // Calculate new offsets to keep mouse position fixed
-        this.viewTransform.scale = newScale
-
-        // Adjust view transform to keep the mouse position fixed in world space
-        this.viewTransform.x = mouseWorldX - ((mouseWorldX - this.viewTransform.x) / scaleRatio)
-        this.viewTransform.y = mouseWorldY - ((mouseWorldY - this.viewTransform.y) / scaleRatio)
-        
-        // Apply boundary constraints after zoom
-        this.applyBoundaryConstraints()
-
-        // Set flag for renderer to update
-        this.zoomChanged = true
-      }
-
-    })
+      // The first turn always reaches the next level, then the levels follow the distance
+      const now = performance.now()
+      const isNewMove = now - this.lastWheelTime > ZOOM.WHEEL_PAUSE
+      this.lastWheelTime = now
+      const levels = -e.deltaY * (e.deltaMode ? 33 : 1) / ZOOM.WHEEL_STEP // In lines in some browsers
+      const { dpr } = getCanvasDimensions()
+      this.chooseZoom(isNewMove
+        ? this.getZoomLevel(this.zoom) + Math.sign(levels) * Math.max(1, Math.abs(levels)) / dpr
+        : this.zoom + levels / dpr, (ZOOM.initial || 1) + 1)
+    }, { signal })
 
     // Mouse move event
     pixiView.addEventListener('pointermove', (e) => {
@@ -283,7 +254,7 @@ class Mouse {
       // Update mouse position
       this._needWorldCoords = true
       this.updatePosition(e.clientX, e.clientY)
-    })
+    }, { signal })
 
     // Touch start event
     pixiView.addEventListener('touchstart', (e) => {
@@ -312,7 +283,7 @@ class Mouse {
         this._needWorldCoords = true
         this.updatePosition(centerX, centerY)
       }
-    })
+    }, { signal })
 
     // Touch move event
     pixiView.addEventListener('touchmove', (e) => {
@@ -350,41 +321,11 @@ class Mouse {
         this._needWorldCoords = true
         this.updatePosition(centerX, centerY)
         
-        // Store world position before zoom
-        const pinchWorldX = this.worldX
-        const pinchWorldY = this.worldY
-
-        // Get map dimensions
-        const { width: mapWidth, height: mapHeight } = getMapDimensions()
-        const mapPixelWidth = mapWidth * getTileSize()
-        const mapPixelHeight = mapHeight * getTileSize()
-        
-        // Calculate min zoom based on map width and/or height (to prevent zooming out too much)
-        const minZoom = Math.max(ZOOM.MIN, app.renderer.width / mapPixelWidth, app.renderer.height / mapPixelHeight)
-      
-        // Calculate new scale
-        const newScale = Math.max(
-          minZoom,
-          Math.min(this._calculateInitialZoom(), this.viewTransform.scale * scaleChange)
-        )
-        
-        // Calculate scale ratio
-        const scaleRatio = newScale / this.viewTransform.scale
-
-        // Apply new scale
-        this.viewTransform.scale = newScale
-        
-        // Adjust view transform like we do for mouse wheel zoom
-        this.viewTransform.x = pinchWorldX - ((pinchWorldX - this.viewTransform.x) / scaleRatio)
-        this.viewTransform.y = pinchWorldY - ((pinchWorldY - this.viewTransform.y) / scaleRatio)
-        
-        // Apply boundary constraints
-        this.applyBoundaryConstraints()
-
-        // Flag that zoom changed
-        this.zoomChanged = true
+        // The view follows the fingers, then applyZoom() joins the closest level once they are lifted
+        this.chooseZoom(this.viewTransform.scale * scaleChange, this._calculateInitialZoom())
+        this.zoomAround(this.zoom, this.zoomCenter)
       }
-    })
+    }, { signal })
 
     // Touch end event
     pixiView.addEventListener('touchend', (e) => {
@@ -404,7 +345,7 @@ class Mouse {
           const dy = Math.abs(touchY - this.dragStartY)
 
           // If barely moved, treat as a click
-          if (dx < 10 && dy < 10) {
+          if (this.isSingleFinger && dx < 10 && dy < 10) {
             this.clicked = true
             this._needWorldCoords = true
             this.updatePosition(touchX, touchY)
@@ -412,13 +353,13 @@ class Mouse {
         }
         this.isDragging = false
       }
-    })
+    }, { signal })
 
     // Right-click: cancel current action + prevent context menu
     pixiView.addEventListener('contextmenu', (e) => {
       e.preventDefault()
       this.rightClicked = true
-    })
+    }, { signal })
   }
 
   applyKeyboardMovement(deltaTime) {
@@ -426,7 +367,7 @@ class Mouse {
     if (gameState.gameStatus !== 'playing') return false
 
     // Fixed movement speed in pixels per second
-    const moveSpeed = this.maxVelocity * deltaTime / 1000
+    const moveSpeed = this.keyboardMoveSpeed * deltaTime / 1000
     let moveX = 0
     let moveY = 0
 
@@ -447,66 +388,6 @@ class Mouse {
     updateZoom()
     drawBack()
 
-    return true
-  }
-
-  // OLD COMPLEX VERSION - REPLACED WITH SIMPLE VERSION ABOVE
-  _applyKeyboardMovement_OLD(deltaTime) {
-
-    // Acceleration in pixels per second squared (convert frame-based to time-based)
-    const accelerationPerSecond = this.acceleration * 60  // 2.5 * 60 = 150 px/s²
-
-    // Calculate acceleration based on pressed keys
-    let accelX = 0
-    let accelY = 0
-    const timeScaleFactor = deltaTime / 16 // Normalize for 60 FPS
-    
-    if (this.keysPressed.ArrowUp) accelY -= this.acceleration * timeScaleFactor
-    if (this.keysPressed.ArrowDown) accelY += this.acceleration * timeScaleFactor
-    if (this.keysPressed.ArrowLeft) accelX -= this.acceleration * timeScaleFactor
-    if (this.keysPressed.ArrowRight) accelX += this.acceleration * timeScaleFactor
-    
-    // Normalize diagonal acceleration
-    if (accelX !== 0 && accelY !== 0) {
-        const factor = 1 / Math.sqrt(2)
-        accelX *= factor
-        accelY *= factor
-    }
-    
-    // Apply acceleration to velocity
-    this.velocity.x += accelX
-    this.velocity.y += accelY
-    
-    // Apply friction when no keys are pressed in that axis
-    if (accelX === 0) this.velocity.x *= this.friction
-    if (accelY === 0) this.velocity.y *= this.friction
-    
-    // Clamp velocity to maximum
-    const velocityMagnitude = Math.sqrt(this.velocity.x * this.velocity.x + this.velocity.y * this.velocity.y)
-    if (velocityMagnitude > this.maxVelocity) {
-        const scaleFactor = this.maxVelocity / velocityMagnitude
-        this.velocity.x *= scaleFactor
-        this.velocity.y *= scaleFactor
-    }
-    
-    // Stop tiny movements (to prevent endless drift)
-    if (Math.abs(this.velocity.x) < 0.01) this.velocity.x = 0
-    if (Math.abs(this.velocity.y) < 0.01) this.velocity.y = 0
-    
-    // No movement needed if velocity is effectively zero
-    if (this.velocity.x === 0 && this.velocity.y === 0) return false
-    
-    // Apply velocity to position, adjusting for zoom level
-    this.viewTransform.x += this.velocity.x / this.viewTransform.scale
-    this.viewTransform.y += this.velocity.y / this.viewTransform.scale
-    
-    // Apply boundary constraints
-    this.applyBoundaryConstraints()
-
-    updateZoom()
-    drawBack()
-    
-    // Movement was applied
     return true
   }
 
@@ -562,6 +443,66 @@ class Mouse {
   }
 
   /**
+   * Zoom level close to a scale. All the pixels of the game have the same size only when each of them
+   * is a whole number of pixels of the screen: the zoom only stops at these levels.
+   * @param {number} scale - Size of a pixel of the game, in CSS pixels
+   * @param {Function} round - Math.round for the closest level, Math.ceil for the one above
+   * @returns {number} Size of a pixel of the game at this level, in CSS pixels
+   */
+  getZoomLevel(scale, round = Math.round) {
+    const { dpr } = getCanvasDimensions()
+    return Math.max(1, round(scale * dpr)) / dpr
+  }
+
+  /** Lowest level where the map still fills the canvas */
+  getMinZoom() {
+    const { width, height } = getMapDimensions()
+    const canvas = this.getCanvasSize()
+    return this.getZoomLevel(Math.max(ZOOM.MIN, canvas.width / (width * getTileSize()), canvas.height / (height * getTileSize())), Math.ceil)
+  }
+
+  /** The player chooses another zoom, around the mouse or between the fingers */
+  chooseZoom(zoom, maxZoom) {
+    this.zoom = Math.max(this.getMinZoom(), Math.min(maxZoom, zoom))
+    this.zoomCenter = { x: this.xPixels, y: this.yPixels }
+  }
+
+  /** Change the scale of the view: a point of the canvas keeps showing the same place of the map */
+  zoomAround(scale, { x, y }) {
+    this.viewTransform.x += x / this.viewTransform.scale - x / scale
+    this.viewTransform.y += y / this.viewTransform.scale - y / scale
+    this.viewTransform.scale = scale
+    this.applyBoundaryConstraints()
+
+    // Set flag for renderer to update
+    this.zoomChanged = true
+  }
+
+  /** Bring the view smoothly to the level of the chosen zoom. Call every frame. */
+  applyZoom(deltaTime) {
+    const { scale } = this.viewTransform
+    if (!scale || !this.zoom || this.isPinching) return
+
+    const level = this.getZoomLevel(this.zoom)
+    if (scale === level) return
+    const remaining = Math.log(level / scale) * Math.exp(-deltaTime / ZOOM.EASING)
+    this.zoomAround(Math.abs(remaining) < 0.01 ? level : level / Math.exp(remaining), this.zoomCenter)
+  }
+
+  /**
+   * Call when the canvas or the pixels of the screen change size (window, zoom of the browser, other screen).
+   * The levels are no longer the same: show the one closest to the chosen zoom, around the same center.
+   */
+  adaptToScreen() {
+    const level = this.getZoomLevel(this.zoom)
+    if (this.lastView && this.zoom && !this.isPinching && level !== this.viewTransform.scale) {
+      this.viewTransform.scale = level
+      this.lastView = { ...this.lastView, scale: level, width: null } // Like another size: the player did not move the view
+    }
+    this.applyBoundaryConstraints()
+  }
+
+  /**
    * Set the initial Zoom level
    * @returns {number} The initial zoom level
    */
@@ -590,20 +531,44 @@ class Mouse {
     const zoomForPortion = Math.min(canvasWidth / mapPixelWidth, canvasHeight / mapPixelHeight)
     
     // Ensure zoom is within reasonable bounds
-    return Math.min(Math.max(zoomForPortion, ZOOM.MIN), ZOOM.MAX)
+    return this.getZoomLevel(Math.min(Math.max(zoomForPortion, ZOOM.MIN), ZOOM.MAX))
+  }
+
+  /**
+   * Size of the canvas, in CSS pixels
+   * @returns {{width: number, height: number}}
+   */
+  getCanvasSize() {
+    return { width: app.renderer.width, height: app.renderer.height }
   }
 
   /**
    * Apply constraints to keep the map within view bounds
    * This prevents the user from scrolling beyond the edges of the map
    * Centers the map when zoomed out enough to see the entire width/height
+   * When the canvas changes size (window, zoom of the browser, phone turned), the center of the view stays the same
    */
   applyBoundaryConstraints() {
     const { width, height } = getMapDimensions()
     const mapWidth = width * getTileSize()
     const mapHeight = height * getTileSize()
-    const viewWidth = app.renderer.width / this.viewTransform.scale
-    const viewHeight = app.renderer.height / this.viewTransform.scale
+    const canvas = this.getCanvasSize()
+    const { scale } = this.viewTransform
+    const viewWidth = canvas.width / scale
+    const viewHeight = canvas.height / scale
+
+    // The center is the one chosen by the player, not the one imposed by the edges of the map at another size
+    const last = this.lastView
+    let center = last?.center
+    if (!last || last.scale !== scale) {
+      center = { x: this.viewTransform.x + viewWidth / 2, y: this.viewTransform.y + viewHeight / 2 }
+    } else if (last.width !== canvas.width || last.height !== canvas.height) {
+      this.viewTransform.x = center.x - viewWidth / 2
+      this.viewTransform.y = center.y - viewHeight / 2
+    } else {
+      if (this.viewTransform.x !== last.x) center = { ...center, x: this.viewTransform.x + viewWidth / 2 }
+      if (this.viewTransform.y !== last.y) center = { ...center, y: this.viewTransform.y + viewHeight / 2 }
+    }
 
     // If zoomed out enough to see entire map width, center it
     if (viewWidth >= mapWidth) {
@@ -626,6 +591,8 @@ class Mouse {
         Math.min(this.viewTransform.y, mapHeight - viewHeight)
       )
     }
+
+    this.lastView = scale ? { ...canvas, scale, x: this.viewTransform.x, y: this.viewTransform.y, center } : null
   }
   
   /**
@@ -638,6 +605,7 @@ class Mouse {
     const initialZoom = this.setInitialZoom()
     this.scale = initialZoom
     this.viewTransform.scale = initialZoom
+    this.zoom = initialZoom
 
     // Get map dimensions in pixels
     const mapWidth = getMapDimensions().width * getTileSize()

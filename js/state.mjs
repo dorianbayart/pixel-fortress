@@ -56,9 +56,6 @@ class GameState {
   constructor() {
     this.events = new EventSystem()
     
-    // Debug state
-    this._debug = false
-    
     // Rendering state
     this._isDrawBackRequested = true
     
@@ -103,7 +100,9 @@ class GameState {
       fullscreen: false,
       playerHue: 180,  // HSL hue (0–360) for the human player's color; default 180 = cyan
       language: 'en',
-      extraParticles: true
+      extraParticles: true,
+      lightEffects: true, // Light of the day, shadows, clouds, wind
+      debugMode: false // FPS and debug info: see debug
     }
 
     // UI references
@@ -118,7 +117,7 @@ class GameState {
    * @returns {boolean} The debug state value
    */
   get debug() {
-    return this._debug
+    return this._settings.debugMode
   }
 
   /**
@@ -126,8 +125,8 @@ class GameState {
    * @param {boolean} The debug state value
    */
   set debug(value) {
-    const oldValue = this._debug
-    this._debug = value
+    const oldValue = this._settings.debugMode
+    this._settings.debugMode = value
     if (oldValue !== value) {
       this.events.emit('debug-changed', value)
     }
@@ -278,9 +277,12 @@ class GameState {
     }
   }
 
-  /* Game settings getters/setters */
+  /**
+   * The settings themselves, not a copy: they are read many times per frame.
+   * Never change them directly: use updateSettings(), or the setters below.
+   */
   get settings() {
-    return {...this._settings}
+    return this._settings
   }
 
   updateSettings(newSettings) {
@@ -297,6 +299,10 @@ class GameState {
 
     if(oldSettings.musicVolume !== newSettings.musicVolume) {
       this.events.emit('music-volume-changed', this._settings.musicVolume)
+    }
+
+    if(oldSettings.debugMode !== this._settings.debugMode) {
+      this.events.emit('debug-changed', this._settings.debugMode)
     }
   }
 

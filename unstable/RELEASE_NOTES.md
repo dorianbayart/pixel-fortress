@@ -2,36 +2,19 @@
 
 ## Version {{version}}
 
-### Try the Next Version — May Be Unstable
-- **Online preview**: [play the next version in your browser](https://dorianbayart.github.io/pixel-fortress/unstable/play.html) — updated on every commit to `main`
-
 ### New Features
 - **New home menu**: Get into battle faster
 - **Quick start**: The menu opens in a flash, even on a slow connection
 - **Sounds of battle**: Hear swords, arrows, fireballs, axes and pickaxes around what you are looking at
-- **Attack alert**: The minimap shows where your base is attacked, with a sound if you are looking elsewhere
-- **End of game summary**: Duration, kills, losses, buildings and resources gathered
-- **Softer fog of war**: The edges of the fog are smooth
-- **Recognizable buildings**: Every building has its own look, and golden nails show its level
-- **A livelier camp**: The Tent you start with has a flag and a camp fire, with its smoke
-- **Fallen units**: They collapse, and a sword marks the place for a few seconds
-- **New scenery**: Fir trees in the forests, rocks of three shapes, and real arrows in flight
-- **Visible hits**: A unit flashes white when it is hit, and damaged buildings smoke, then burn more and more
-- **Range of the towers**: A circle shows it when you place or select a tower
-- **A map as you last saw it**: Enemy buildings stay in the fog, in grey, and you have to come back to know what has become of them
-- **Sharper zoom**: It stops where all the pixels have the same size
 - **Day and night**: The sun rises and sets, the shadows follow it, and at night your camp, the fires and the fireballs light up what is around them
-- **A living landscape**: Shadows of clouds, trees and leaves in the wind, glints on the water, fireflies at night
-- **Traces of what happened**: Footprints, paths worn in the grass, burns, arrows in the ground and rubble
-- **Collapsing buildings**: Dust, planks and embers when one is destroyed
-- **Level of the units**: A bronze, silver or gold ring at their feet, and a golden flash when they gain a level
-- **New pause menu**: Your army, your opponents and your battles, or the goals of the campaign, next to the game — and it asks before you lose a game
+- **A map as you last saw it**: Enemy buildings stay in the fog, in grey, and you have to come back to know what has become of them
+- **Buy at the market**: Choose what it sells and what it buys with the money, or stop either — the AI trades too
 
 ### Gameplay
 - **Smarter AI**: It saves its resources to train real soldiers, and the difficulty now makes a real difference
 - **Stronger AI armies**: After a few minutes the AI trains archers, mages, heavy infantry and elite warriors, and chooses them according to the enemies it has seen
 - **AI towers**: The AI defends its base with towers, and makes them evolve into Bullet, Rapidfire and Farstrike
-- **Buy at the market**: Choose what it sells and what it buys with the money, or stop either — the AI trades too
+- **Strong and weak points**: Archers beat elite warriors, who beat mages, who beat heavy infantry, who beats archers — select a building to see them
 - **Faster units**: Every unit walks 50% faster
 - **Faster start**: Workers bring back twice as much stone, water and gold
 - **A camp that defends itself**: The Tent you start with shoots arrows at the enemies nearby
@@ -39,8 +22,27 @@
 - **Experienced archers and mages**: They gain levels from the enemies they kill, like the other units
 - **Explore before you build**: Buildings can only be placed where you have already been — the AI follows the same rule
 - **Workers without a building**: They look for another job, or fight, when their building is destroyed
-- **Strong and weak points**: Archers beat elite warriors, who beat mages, who beat heavy infantry, who beats archers — select a building to see them
-- **Work in progress**: Balancing games against 2 or 3 AIs
+
+### Interface
+- **New pause menu**: Your army, your opponents and your battles, or the goals of the campaign, next to the game — and it asks before you lose a game
+- **Attack alert**: The minimap shows where your base is attacked, with a sound if you are looking elsewhere
+- **End of game summary**: Duration, kills, losses, buildings and resources gathered
+- **Range of the towers**: A circle shows it when you place or select a tower
+- **Sharper zoom**: It stops where all the pixels have the same size
+- **Zoom of the browser**: Texts and icons grow together, and the panels still fit on a phone
+- **Options that stay**: Your options are kept from one visit to the next
+
+### Visuals
+- **Recognizable buildings**: Every building has its own look, and golden nails show its level
+- **Level of the units**: A bronze, silver or gold ring at their feet, and a golden flash when they gain a level
+- **A livelier camp**: The Tent you start with has a flag and a camp fire, with its smoke
+- **A living landscape**: Shadows of clouds, trees and leaves in the wind, glints on the water, fireflies at night
+- **New scenery**: Fir trees in the forests, rocks of three shapes, stumps where trees were cut, and real arrows in flight
+- **Softer fog of war**: The edges of the fog are smooth
+- **Visible hits**: A unit flashes white when it is hit, and damaged buildings smoke, then burn more and more
+- **Fallen units**: They collapse, and a sword marks the place for a few seconds
+- **Collapsing buildings**: Dust, planks and embers when one is destroyed
+- **Traces of what happened**: Footprints, paths worn in the grass, burns, arrows in the ground and rubble
 
 ### Performance
 - Much smoother battles with hundreds of units on the screen
@@ -48,6 +50,7 @@
 
 ### Bug Fixes
 - The game can really be played offline once it has been opened or installed
+- The desktop app keeps your progress in the campaign
 - Heavy infantry can strike an enemy next to it
 - Soldiers no longer stand still next to an archer without striking it
 - Buildings can still be selected after restarting the map
@@ -70,6 +73,10 @@
 - The menu music stops when you leave the game on a phone
 - The story text no longer hides the objectives on small phones
 - The names and descriptions of the maps are translated
+- No more bits of grass in the middle of the water and the paths
+- "High Quality Rendering" also works on high-density screens
+- A map preview that could not be drawn tries again instead of staying empty
+- The upgrade button and the names of the resources are translated
 
 ---
 

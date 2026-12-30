@@ -1,19 +1,16 @@
 {
   "menu": {
-    "play": "Jouer",
     "mapEditor": "Éditeur de carte",
     "options": "Options",
     "about": "À propos",
     "back": "Retour",
     "campaign": "Campagne",
     "skirmish": "Escarmouche",
-    "unmuteAudio": "🎵 Activer l'Audio",
-    "muteAudio": "🎵 Couper l'Audio",
-    "fullscreen": "🖥️ Plein écran",
-    "windowed": "🖥️ Fenêtré",
-    "loadingAssets": "Chargement des ressources...",
-    "welcome": "Bienvenue",
-    "to": "dans"
+    "unmuteAudio": "Activer le son",
+    "muteAudio": "Couper le son",
+    "fullscreen": "Plein écran",
+    "windowed": "Fenêtré",
+    "loadingAssets": "Chargement des ressources..."
   },
   "skirmish": {
     "title": "Configuration de la partie",
@@ -58,6 +55,32 @@
       "normal": "Normal",
       "accelerated": "Accéléré",
       "veryFast": "Très rapide"
+    },
+    "mapTypes": {
+      "custom": "Personnalisée",
+      "seed": "Générée"
+    }
+  },
+  "maps": {
+    "seed4698963": {
+      "name": "Carte 4698963",
+      "description": "Grande carte exportée depuis Pixel Fortress"
+    },
+    "landscapes": {
+      "name": "Paysages",
+      "description": "Des paysages à explorer"
+    },
+    "roads": {
+      "name": "Routes",
+      "description": "Le terrain forme des routes naturelles"
+    },
+    "paths": {
+      "name": "Chemins",
+      "description": "Des chemins qui se croisent sur toute la carte"
+    },
+    "longPath": {
+      "name": "Long chemin",
+      "description": "Un long chemin qui finit en impasse"
     }
   },
   "options": {
@@ -72,6 +95,7 @@
     "musicVolume": "Volume de la musique",
     "language": "Langue",
     "extraParticles": "Effets de particules supplémentaires",
+    "lightEffects": "Jour et nuit, ombres et vent",
     "save": "Enregistrer",
     "cancel": "Annuler"
   },
@@ -93,15 +117,50 @@
     "close": "Fermer"
   },
   "gameMenu": {
-    "title": "Menu du jeu",
-    "mapInformation": "Informations de la carte",
-    "seed": "Graine :",
-    "size": "Taille :",
-    "exportMap": "Exporter la carte",
+    "title": "Pause",
+    "timePlayed": "{time} de jeu",
     "resumeGame": "Reprendre",
+    "escapeKey": "Échap",
     "options": "Options",
-    "resetMap": "Réinitialiser",
-    "quitToHome": "Quitter vers l'accueil"
+    "resetMap": "Recommencer",
+    "quitToHome": "Quitter la partie",
+    "confirm": {
+      "reset": "Recommencer depuis le début ? La partie en cours ({time}) sera perdue.",
+      "resetButton": "Recommencer",
+      "quit": "Revenir à l'accueil ? La partie en cours ({time}) sera perdue.",
+      "quitButton": "Quitter",
+      "cancel": "Annuler"
+    },
+    "army": "Votre armée",
+    "noArmy": "Aucun combattant pour l'instant",
+    "units": {
+      "Soldier": { "one": "soldat", "other": "soldats" },
+      "Archer": { "one": "archer", "other": "archers" },
+      "Mage": { "one": "mage", "other": "mages" },
+      "HeavyInfantry": { "one": "fantassin lourd", "other": "fantassins lourds" },
+      "EliteWarrior": { "one": "guerrier d'élite", "other": "guerriers d'élite" },
+      "PeonSoldier": { "one": "paysan armé", "other": "paysans armés" }
+    },
+    "opponents": "Adversaires",
+    "eliminated": "{name}, éliminée",
+    "enemiesKilled": { "one": "ennemi tué", "other": "ennemis tués" },
+    "unitsLost": { "one": "unité perdue", "other": "unités perdues" },
+    "map": "Carte {map}, {size}. {difficulty}.",
+    "sizes": {
+      "small": "petite taille",
+      "medium": "taille moyenne",
+      "large": "grande taille",
+      "huge": "très grande taille",
+      "custom": "{width} × {height} cases"
+    },
+    "difficulty": {
+      "easy": "Difficulté faible",
+      "medium": "Difficulté moyenne",
+      "hard": "Difficulté élevée"
+    },
+    "exportMap": "Exporter la carte",
+    "level": "Campagne, mission {number}",
+    "autoPause": "Revenez dans le jeu pour continuer."
   },
   "game": {
     "gameOver": "Partie terminée",
@@ -110,6 +169,15 @@
     "winMsg": "Vous avez détruit le bâtiment principal de votre adversaire ! Félicitations !",
     "winSeveralMsg": "Vous avez détruit la dernière tente de tous vos adversaires ! Félicitations !",
     "aiEliminated": "L'IA {number} est éliminée !"
+  },
+  "summary": {
+    "duration": "Durée",
+    "enemiesKilled": "Ennemis tués",
+    "unitsLost": "Unités perdues",
+    "buildingsDestroyed": "Bâtiments détruits",
+    "buildingsBuilt": "Bâtiments construits",
+    "buildingsLost": "Bâtiments perdus",
+    "resourcesGathered": "Ressources récoltées"
   },
   "campaign": {
     "title": "Campagne",
@@ -123,6 +191,7 @@
   },
   "campaigns": {
     "tutorial01": {
+      "title": "Tutoriel",
       "description": "Apprenez à récolter des ressources dans Pixel Fortress — construisez des Cabanes de bûcheron, des Carrières, des Puits et des Mines d'or pour alimenter votre économie.",
       "phase1": {
         "banner": "Phase 1 — Récolte de bois",
@@ -186,13 +255,17 @@
     "workers": "Ouvriers",
     "costs": "Coûts",
     "sell": "Vendre",
+    "buy": "Acheter",
     "atk": "Atq",
     "spd": "Vit",
     "range": "Portée",
     "tiles": "cases",
-    "selling": "Vente de {resource} pour {price} pièces.",
-    "random": "Aléatoire",
+    "selling": "Vente de {resource}, prix : {price}",
+    "buying": "Achat de {resource}, prix : {price}",
+    "sellStop": "Arrêter la vente",
+    "buyStop": "Arrêter l'achat",
     "level": "Niveau",
+    "upgrade": "Améliorer",
     "lifeUpgrade": "Vie +{amount}",
     "maxWorkersUpgrade": "Ouvriers max +{amount}",
     "atkUpgrade": "Dégâts +{amount}",
@@ -206,6 +279,8 @@
     "selectedForPlacement": "{name} sélectionné pour placement",
     "healthBarsOn": "Barres de vie activées",
     "healthBarsOff": "Barres de vie désactivées",
+    "mapGenerated": "Nouvelle carte générée !",
+    "mapNotGenerated": "Impossible de générer une carte.",
     "resettingMap": "Réinitialisation de la carte...",
     "returningToMenu": "Retour au menu principal...",
     "mapExported": "Carte exportée : {filename}",
@@ -215,7 +290,22 @@
     "noMoreUpgrades": "Aucune amélioration disponible.",
     "upgradedToLevel": "{name} amélioré au Niveau {level} !",
     "cannotAffordUpgrade": "Pas assez pour l'amélioration (Besoin de {costs})",
-    "towerSpecialized": "Tour spécialisée en {name} !"
+    "towerSpecialized": "Tour spécialisée en {name} !",
+    "strongAgainst": "Fort contre : {unit}",
+    "weakAgainst": "Faible contre : {unit}"
+  },
+  "resources": {
+    "wood": "bois",
+    "water": "eau",
+    "stone": "pierre",
+    "gold": "or",
+    "money": "pièces"
+  },
+  "units": {
+    "archers": "archers",
+    "mages": "mages",
+    "heavyInfantry": "inf. lourde",
+    "eliteWarriors": "élites"
   },
   "buildings": {
     "tent": {
@@ -270,8 +360,8 @@
     },
     "market": {
       "name": "Marché",
-      "description": "Vend des ressources contre de l'argent",
-      "details": "Convertit les ressources en argent."
+      "description": "Vend et achète des ressources",
+      "details": "Vend peu à peu une ressource, et en achète une autre avec l'argent."
     },
     "tower": {
       "name": "Tour",
@@ -321,10 +411,10 @@
       "ai3": "IA3"
     },
     "size": {
-      "small": "Petit",
-      "medium": "Moyen",
-      "large": "Grand",
-      "huge": "Géant"
+      "small": "Petite",
+      "medium": "Moyenne",
+      "large": "Grande",
+      "huge": "Géante"
     },
     "tiles": {
       "grass": "Herbe",

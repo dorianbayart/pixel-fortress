@@ -1,19 +1,16 @@
 {
   "menu": {
-    "play": "Jugar",
     "mapEditor": "Editor de mapas",
     "options": "Opciones",
     "about": "Acerca de",
     "back": "Atrás",
     "campaign": "Campaña",
     "skirmish": "Escaramuza",
-    "unmuteAudio": "🎵 Activar Audio",
-    "muteAudio": "🎵 Silenciar Audio",
-    "fullscreen": "🖥️ Pantalla completa",
-    "windowed": "🖥️ Ventana",
-    "loadingAssets": "Cargando recursos del juego...",
-    "welcome": "Bienvenido",
-    "to": "a"
+    "unmuteAudio": "Activar el sonido",
+    "muteAudio": "Silenciar el sonido",
+    "fullscreen": "Pantalla completa",
+    "windowed": "Ventana",
+    "loadingAssets": "Cargando recursos del juego..."
   },
   "skirmish": {
     "title": "Configuración de escaramuza",
@@ -58,6 +55,32 @@
       "normal": "Normal",
       "accelerated": "Acelerado",
       "veryFast": "Muy rápido"
+    },
+    "mapTypes": {
+      "custom": "Personalizado",
+      "seed": "Generado"
+    }
+  },
+  "maps": {
+    "seed4698963": {
+      "name": "Mapa 4698963",
+      "description": "Mapa grande exportado desde Pixel Fortress"
+    },
+    "landscapes": {
+      "name": "Paisajes",
+      "description": "Paisajes para explorar"
+    },
+    "roads": {
+      "name": "Carreteras",
+      "description": "El terreno forma caminos naturales"
+    },
+    "paths": {
+      "name": "Senderos",
+      "description": "Senderos que se cruzan por todo el mapa"
+    },
+    "longPath": {
+      "name": "Camino largo",
+      "description": "Un camino largo que acaba en un callejón sin salida"
     }
   },
   "options": {
@@ -72,6 +95,7 @@
     "musicVolume": "Volumen de música",
     "language": "Idioma",
     "extraParticles": "Efectos de partículas adicionales",
+    "lightEffects": "Día y noche, sombras y viento",
     "save": "Guardar",
     "cancel": "Cancelar"
   },
@@ -93,15 +117,50 @@
     "close": "Cerrar"
   },
   "gameMenu": {
-    "title": "Menú del juego",
-    "mapInformation": "Información del mapa",
-    "seed": "Semilla:",
-    "size": "Tamaño:",
-    "exportMap": "Exportar mapa",
+    "title": "Pausa",
+    "timePlayed": "{time} de juego",
     "resumeGame": "Continuar",
+    "escapeKey": "Esc",
     "options": "Opciones",
-    "resetMap": "Reiniciar mapa",
-    "quitToHome": "Volver al inicio"
+    "resetMap": "Reiniciar",
+    "quitToHome": "Salir de la partida",
+    "confirm": {
+      "reset": "¿Empezar de nuevo? La partida en curso ({time}) se perderá.",
+      "resetButton": "Reiniciar",
+      "quit": "¿Volver al inicio? La partida en curso ({time}) se perderá.",
+      "quitButton": "Salir",
+      "cancel": "Cancelar"
+    },
+    "army": "Tu ejército",
+    "noArmy": "Todavía no hay combatientes",
+    "units": {
+      "Soldier": { "one": "soldado", "other": "soldados" },
+      "Archer": { "one": "arquero", "other": "arqueros" },
+      "Mage": { "one": "mago", "other": "magos" },
+      "HeavyInfantry": { "one": "infante pesado", "other": "infantes pesados" },
+      "EliteWarrior": { "one": "guerrero de élite", "other": "guerreros de élite" },
+      "PeonSoldier": { "one": "peón armado", "other": "peones armados" }
+    },
+    "opponents": "Adversarios",
+    "eliminated": "{name}, eliminada",
+    "enemiesKilled": { "one": "enemigo eliminado", "other": "enemigos eliminados" },
+    "unitsLost": { "one": "unidad perdida", "other": "unidades perdidas" },
+    "map": "Mapa {map}, {size}. {difficulty}.",
+    "sizes": {
+      "small": "tamaño pequeño",
+      "medium": "tamaño mediano",
+      "large": "tamaño grande",
+      "huge": "tamaño enorme",
+      "custom": "{width} × {height} casillas"
+    },
+    "difficulty": {
+      "easy": "Dificultad baja",
+      "medium": "Dificultad media",
+      "hard": "Dificultad alta"
+    },
+    "exportMap": "Exportar el mapa",
+    "level": "Campaña, misión {number}",
+    "autoPause": "Vuelve al juego para continuar."
   },
   "game": {
     "gameOver": "Fin del juego",
@@ -110,6 +169,15 @@
     "winMsg": "¡Has destruido el edificio principal de tu oponente! ¡Felicitaciones!",
     "winSeveralMsg": "¡Has destruido la última tienda de todos tus oponentes! ¡Felicitaciones!",
     "aiEliminated": "¡La IA {number} ha sido eliminada!"
+  },
+  "summary": {
+    "duration": "Duración",
+    "enemiesKilled": "Enemigos eliminados",
+    "unitsLost": "Unidades perdidas",
+    "buildingsDestroyed": "Edificios destruidos",
+    "buildingsBuilt": "Edificios construidos",
+    "buildingsLost": "Edificios perdidos",
+    "resourcesGathered": "Recursos recolectados"
   },
   "campaign": {
     "title": "Campaña",
@@ -123,6 +191,7 @@
   },
   "campaigns": {
     "tutorial01": {
+      "title": "Tutorial",
       "description": "Aprende a recolectar recursos en Pixel Fortress — construye Cabañas de Madera, Canteras, Pozos y Minas de Oro para impulsar tu economía.",
       "phase1": {
         "banner": "Fase 1 — Recolección de madera",
@@ -186,13 +255,17 @@
     "workers": "Trabajadores",
     "costs": "Costos",
     "sell": "Vender",
+    "buy": "Comprar",
     "atk": "Atq",
     "spd": "Vel",
     "range": "Alcance",
     "tiles": "casillas",
-    "selling": "Vendiendo {resource} por {price} monedas.",
-    "random": "Aleatorio",
+    "selling": "Vendiendo {resource}, precio: {price}",
+    "buying": "Comprando {resource}, precio: {price}",
+    "sellStop": "Dejar de vender",
+    "buyStop": "Dejar de comprar",
     "level": "Nivel",
+    "upgrade": "Mejorar",
     "lifeUpgrade": "Vida +{amount}",
     "maxWorkersUpgrade": "Trab. máx +{amount}",
     "atkUpgrade": "Daño +{amount}",
@@ -206,6 +279,8 @@
     "selectedForPlacement": "{name} seleccionado para colocar",
     "healthBarsOn": "Barras de vida activadas",
     "healthBarsOff": "Barras de vida desactivadas",
+    "mapGenerated": "¡Nuevo mapa generado!",
+    "mapNotGenerated": "No se pudo generar un mapa.",
     "resettingMap": "Reiniciando mapa...",
     "returningToMenu": "Volviendo al menú principal...",
     "mapExported": "Mapa exportado: {filename}",
@@ -215,7 +290,22 @@
     "noMoreUpgrades": "No hay más mejoras disponibles.",
     "upgradedToLevel": "¡{name} mejorado al Nivel {level}!",
     "cannotAffordUpgrade": "No puedes permitirte la mejora (Necesitas {costs})",
-    "towerSpecialized": "¡Torre especializada en {name}!"
+    "towerSpecialized": "¡Torre especializada en {name}!",
+    "strongAgainst": "Fuerte contra: {unit}",
+    "weakAgainst": "Débil contra: {unit}"
+  },
+  "resources": {
+    "wood": "madera",
+    "water": "agua",
+    "stone": "piedra",
+    "gold": "oro",
+    "money": "monedas"
+  },
+  "units": {
+    "archers": "arqueros",
+    "mages": "magos",
+    "heavyInfantry": "inf. pesada",
+    "eliteWarriors": "élites"
   },
   "buildings": {
     "tent": {
@@ -270,8 +360,8 @@
     },
     "market": {
       "name": "Mercado",
-      "description": "Vende recursos por dinero",
-      "details": "Convierte recursos en dinero."
+      "description": "Vende y compra recursos",
+      "details": "Vende poco a poco un recurso y compra otro con el dinero."
     },
     "tower": {
       "name": "Torre",

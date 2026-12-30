@@ -13,12 +13,12 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0  # required by build-sitemap.js (git log for lastmod dates)
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: lts/*
 
@@ -48,6 +48,10 @@ jobs:
           node scripts/build-landing.js
           node scripts/build-sitemap.js
 
+      # Not in sw.js: the stable and the unstable versions share the caches of the site, each would delete that of the other
+      - name: Set the version shown in the menu
+        run: sed -i "s/x\.x\.x-latest/${{ steps.version.outputs.version }}/" manifest.json
+
       - name: Clone or init gh-pages branch
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -73,13 +77,15 @@ jobs:
         run: |
           rsync -a \
             index.html fr/index.html de/index.html es/index.html \
-            release-notes.html sitemap.xml robots.txt manifest.json \
+            release-notes.html sitemap.xml robots.txt \
             gh-pages-dir/
           rsync -a fr/ gh-pages-dir/fr/
           rsync -a de/ gh-pages-dir/de/
           rsync -a es/ gh-pages-dir/es/
           cp css/landing.css gh-pages-dir/css/landing.css
           cp css/release-notes.css gh-pages-dir/css/release-notes.css
+          cp js/landing.js js/release-notes.js gh-pages-dir/js/
+          rsync -a assets/screenshots/ gh-pages-dir/assets/screenshots/
 
       - name: Deploy game files to root (stable release or first-time setup)
         if: steps.version.outputs.is_prerelease == 'false' || steps.gh_pages.outputs.exists == 'false'
@@ -97,7 +103,6 @@ jobs:
             --exclude='release-notes.html' \
             --exclude='sitemap.xml' \
             --exclude='robots.txt' \
-            --exclude='manifest.json' \
             . gh-pages-dir/
 
       - name: Commit and push to gh-pages

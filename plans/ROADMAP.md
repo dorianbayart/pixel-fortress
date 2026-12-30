@@ -19,15 +19,27 @@ Details: Combat units automatically engage and attack enemy units and buildings.
 - [x] **Game Over Condition:** Handling game over scenarios (base health reaches zero).
 - [x] **Win Condition:** Handling win scenarios (enemy base health reaches zero).
 - [x] **AI Opponent:** Implement AI opponent with automated unit management.  
-Details: The AI builds structures and manages units similarly to the player. It never builds towers.
+Details: The AI builds structures and manages units similarly to the player. It builds towers next to its Tents, a first one as soon as a group of enemy soldiers threatens its base, on the side they come from; it makes them evolve into different types, then levels them up. After some time (5, 8 or 12 min depending on the difficulty) it trains every advanced unit, and the medium and hard AIs prefer those that beat the enemies they have seen in the last 2 min. It never knows what is in the fog of war. It gathers first what it lacks the most.
 - [x] **Multiple AI Opponents:** Play against 1, 2 or 3 AIs, every player for itself. *(Done)*  
 Details: a custom map only takes as many AIs as it has starting positions. See `MULTIPLE_AI_PLAYERS.md`.
+- [x] **AI towers:** The AI defends its base with towers of different types. *(Done)*
+- [ ] **AI upgrades:** The AI upgrades its other buildings. *(Planned)*  
+Details: today it only levels up its towers.
+- [ ] **Balance with 2 or 3 AIs:** Test and tune the games against several AIs. *(Planned for 0.0.6)*
 - [x] **Market:** Market sells ressources against Money.
 - [x] **Tower Placement:** Allow players to strategically place towers.
 - [x] **Tower Attacks:** Towers automatically attack enemies within their range.
 - [x] **Explorer:** Add an explorer that will be able to move around the map.
 - [x] **Archery:** Add Archery building to produce archer units.
 - [x] **Mage:** Add Mage building to produce mage units.
+- [ ] **Knight:** A fast mounted unit that goes for the workers first, with its own building. *(Planned)*  
+Details: see `NEW_BUILDING_NEW_UNIT.md`. Its look is chosen (horse with a cloth in the player's colour, 8 directions); it is not in the repository yet. Its Stable is chosen too, on two tiles: buildings only take one today. Three other looks are kept aside: they could be unlocked with achievements.
+- [ ] **Mage Tower:** A tower that fires fireballs. *(Idea)*  
+Details: its image is chosen: a pointed roof on the wall of the Farstrike.
+- [ ] **Chests:** Hidden in the fog, they give resources to the first unit that reaches them. *(Idea)*  
+Details: the images are in the tileset (columns 2 and 3, row 29).
+- [ ] **Bridges:** Units cross the water on them. *(Idea)*  
+Details: the images are in the tileset (columns 10 to 13, rows 30 to 32).
 
 
 ## User Interface
@@ -38,6 +50,8 @@ Details: The menu presents what the User can do: Play on random map, Play a pred
 - [x] **Health Display:** Visual representation of the unit's health.
 - [x] **Resource Display:** Show the player's current resources.
 - [x] **Mini-Map:** Overview of the game world.
+- [x] **Attack Alert:** The minimap shows where the base is attacked, with a sound if the place is not on the screen.
+- [x] **End of Game Summary:** Duration, kills, losses, buildings and resources gathered.
 
 
 ## Gameplay
@@ -49,7 +63,8 @@ Details: The price of a building is based on the amount of buildings already bui
 Details: loader, map IDs, previews and map editor are done; only one hand-exported map and four named seeds exist so far.
 - [ ] **Campaign Mode:** Add campaigns maps with scenarii. *(In progress)*  
 Details: the engine (phases, goals, narrative, AI script) and the first Tutorial level are done; the map of a second level exists without its scenario.
-- [ ] **Unit Resistance:** Implement unit resistance to certain types of damage. *(Not Planned)*
+- [x] **Unit Resistance:** Implement unit resistance to certain types of damage.
+Details: heavy infantry resists arrows and fears fireballs, elite warriors resist fireballs. Nothing between melee units yet.
 
 
 ## Game Modes
@@ -69,15 +84,15 @@ Details: Accelerated resource gathering (5x faster) allows for rapid base expans
 - [x] **Building Upgrades:** Allow players to upgrade buildings to increase their capacity.  
 Details: Can affect more workers, can produce quicklyer units, etc.
 - [x] **Building Specialization:** Upgrades open branching paths — buildings evolve into specialized variants (e.g. Tower → Bullet, Rapidfire or Farstrike).
-- [ ] **Global Upgrades:** Implement upgrades that affect the entire game (e.g., increased resource gain). *(Not Planned)*  
-Details: this will come with a new building: the University.
+- [ ] **Global Upgrades:** Implement upgrades that affect the entire game (e.g., increased resource gain). *(Planned)*  
+Details: this will come with a new building: the University (its image is chosen: a book on the roof). It improves the whole side: faster workers, stronger arrows, sturdier buildings...
 
 
 
 ## Sound and Music
 
-- [ ] **Sound Effects:** Implement sound effects for tower attacks, enemy spawns, etc. *(In Progress)*  
-Details: only menu clicks and building placement play a sound. Attack, gathering and walking sounds are in `assets/sounds/` but not used.
+- [x] **Sound Effects:** Sounds for attacks, gathering, buildings and alerts.  
+Details: `js/gameSounds.mjs`. Only what happens near the screen is heard. Walking sounds are in `assets/sounds/` but not used, and nothing plays when a unit dies.
 - [ ] **Background Music:** Add background music to enhance the game's atmosphere. *(In Progress)*  
 Details: one of the ten tracks in `assets/music/` plays in the menu; a forest ambience plays in game.
 
@@ -103,8 +118,12 @@ Details: This should include: pseudo, host a map, join a map
 ## Future Features and Ideas
 
 - [x] **New Tower Types:** Towers specialize into Bullet, Rapid, or Sniper variants via the branching upgrade system.
-- [ ] **Special Enemies:** Add enemies with special abilities or resistances. *(Not Planned)*
 - [x] **Level Editor:** Map editor allowing players to create their own custom maps.
-- [ ] **Endless Mode:** Implement an endless mode with increasing difficulty. *(Not Planned)*
+- [ ] **Endless Mode:** Hold out against stronger and stronger waves, and beat your record. *(Planned)*  
+Details: the campaign engine already sends waves of enemies.
+- [ ] **Achievements:** Goals to reach across games. *(Planned)*  
+Details: `js/playerStats.mjs` already keeps stats between games; also useful for Steam, see `STEAM_DEPLOYMENT.md`.
+- [ ] **Save a Game:** Save the game in progress and resume it later. *(Planned)*
 - [x] **High Speed:** High speed mode: the time is 1x, 1.33x or 2x accelerated.
-- [ ] **PNJs:** Add PNJs enemies on the map. *(Not Planned)*
+- [ ] **Neutral Monsters:** Camps of monsters that belong to no player and guard gold or a reward, some with special abilities or resistances. *(Planned)*  
+Details: slime and orc sprites are already in `assets/units/`.

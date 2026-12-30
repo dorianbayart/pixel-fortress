@@ -20,8 +20,8 @@ The project can run:
 - **Release notes page:** Never edit `release-notes.html` directly. It is auto-generated from `release-notes.template.html` + `RELEASE_NOTES.md`. Always edit those source files, then rebuild with `node scripts/build-release-notes.js` (or `npm run build-release-notes`). The `{{version}}` placeholder in `RELEASE_NOTES.md` is resolved from `package.json` at build time.
 - **Deploy workflow & stable vs. unstable:** The `deploy.yml` CI workflow deploys to two locations on the `gh-pages` branch:
   - **`/unstable/`** — always updated on every push to `main` (reflects the current state of the repo regardless of version).
-  - **`/` (root, stable)** — only updated when `package.json` version has **no pre-release suffix** (e.g. `0.0.4`, not `0.0.5-unstable`). Game files (`play.html`, `js/`, `assets/`, `css/game-*.css`, etc.) at root are intentionally frozen at the last stable release.
-  - **Landing/static pages** (`index.html`, translated pages, `release-notes.html`, `sitemap.xml`, `css/landing.css`, `css/release-notes.css`) are deployed to root on **every** push, so they always stay current even between stable releases.
+  - **`/` (root, stable)** — only updated when `package.json` version has **no pre-release suffix** (e.g. `0.0.4`, not `0.0.5-unstable`). Game files (`play.html`, `manifest.json`, `js/`, `assets/`, `css/game-*.css`, etc.) at root are intentionally frozen at the last stable release.
+  - **Landing/static pages** (`index.html`, translated pages, `release-notes.html`, `sitemap.xml`, `css/landing.css`, `css/release-notes.css`, `js/landing.js`, `js/release-notes.js`, `assets/screenshots/`) are deployed to root on **every** push, so they always stay current even between stable releases.
   - **Consequence:** changes to landing page templates, locale files, or release notes are immediately visible on the live site after any push. Changes to game code only reach the stable root when a version without a `-` suffix is released.
 - **Releasing a stable version:** pushing a version without suffix updates the stable site, builds the Electron apps and publishes the GitHub release.
   1. Fill the `{{version}}` section of `RELEASE_NOTES.md`; set the new number in `package.json`, `index.template.html` (footer) and `sw.js` (`CACHE_NAME`); rebuild the landing and release notes pages; run the tests (the deployment does not wait for them).
@@ -59,7 +59,8 @@ When making changes, refer to these core files to understand the game's architec
 ### Entry Points
 - **`index.html`**: Landing/marketing page with project information and links.
 - **`play.html`**: Game entry point. Contains the import map defining module paths, inline styles, and the game menu UI.
-- **`js/index.mjs`**: JavaScript entry point that bootstraps the game.
+- **`js/index.mjs`**: JavaScript entry point: shows the menu as soon as it is complete, then loads the game while it is displayed.
+- **`js/loading.mjs`**: The loader, and the loading of the game (`loadGame()`). Nothing the menu imports may need PixiJS or the game: use `import()` after `loadGame()`. `tests/loading.test.mjs` checks it, and the `modulepreload` list of `play.html`.
 
 ### Core Game Logic
 - **`js/game.mjs`**: The simulation: creates a game (`initGame`) and advances it by one step (`tick`). No display.
@@ -67,15 +68,16 @@ When making changes, refer to these core files to understand the game's architec
 - **`js/state.mjs`**: Defines the `GameState` class and `EventSystem` - centralized state management with pub/sub pattern for state changes.
 - **`js/simulation.mjs`**: What the simulation uses instead of the clock, `setTimeout()` and `Math.random()`: `getGameTime()`, `after()`, `random()`, `nextUid()`.
 - **`js/actions.mjs`**: Queue of the player's actions, applied at the start of the next tick.
-- **`js/tick.mjs`**: Length of a tick, and how many ticks each frame has to run (`TickPacer`).
-- **`js/init.mjs`**: Game initialization logic.
+- **`js/tick.mjs`**: Length of a tick, how many ticks each frame has to run (`TickPacer`), and which images of the screen are used when the FPS are capped (`FramePacer`).
+- **`js/init.mjs`**: Game initialization logic (loaded after the menu).
 - **`js/mapGeneration.mjs`**: Perlin-noise terrain, placement of the starting tents (2 to 4 players), path carving, choice of the sand/water tiles.
-- **`js/maps.mjs`**: Map manifest (`maps/seeds.json`), loading and exporting custom maps (`docs/MAP_FORMAT.md`).
+- **`js/maps.mjs`**: Map manifest (`maps/seeds.json`, whose names and descriptions are translation keys), loading and exporting custom maps (`docs/MAP_FORMAT.md`).
 
 ### Campaign
 - **`js/campaign.mjs`**: Runs a level from `campaigns/*.json`: phases, restrictions, timed AI script.
 - **`js/objectives.mjs`**: Goals of the current phase. **`js/objectivesPanel.mjs`**: Displays them, and the phase banner. **`js/narrative.mjs`**: Story text box.
-- **`js/playerStats.mjs`**: Per-level stats (goal evaluation) and persisted game stats.
+- **`js/options.mjs`**: Keeps the options from one visit to the next: add every new option to its list.
+- **`js/playerStats.mjs`**: Stats of the current game (goal evaluation, summary at the end) and persisted game stats.
 
 ### Entities
 - **`js/unit.mjs`**: Class hierarchy for all units (e.g., `Unit`, `WorkerUnit`, `CombatUnit`, `Mage`). Start here for unit-related changes.
@@ -87,20 +89,29 @@ When making changes, refer to these core files to understand the game's architec
 - **`js/renderer.mjs`**: Handles all drawing operations via PixiJS.
 - **`js/ui.mjs`**: Manages in-game UI elements including HUD, selection, and resource display.
 - **`js/menu.mjs`**: Home menu and modal management.
+- **`js/pauseMenu.mjs`**: What the pause menu tells about the game, and the question before losing it. `ui.mjs` opens and closes it.
 - **`js/minimap.mjs`**, **`js/map-preview.mjs`**: Minimap (own 2D canvas) and map previews in the menu.
 - **`js/mapEditor.mjs`**: Map editor.
 - **`js/terrainSprites.mjs`**, **`js/unitSprites.mjs`**: Sprite of each tile, unit and building.
-- **`js/terrainBitmaps.mjs`**, **`js/fogBitmaps.mjs`**: Terrain and fog pre-rendered as bitmaps.
+- **`js/terrainBitmaps.mjs`**: Terrain pre-rendered as one image, plus the chunks of the map with water for the other frames of its animation. **`js/fogBitmaps.mjs`**: Fog as an image of one pixel per tile, stretched over the map.
 - **`js/fogOfWar.mjs`**: Draws the fog of war.
-- **`js/playerColorFilter.mjs`**: Shader recolouring units and buildings per player (`plans/PLAYER_COLOR_SHADER.md`).
+- **`js/remains.mjs`**: Dead units: they fall, then a sword marks the place for a few seconds.
+- **`js/daylight.mjs`**: Light of each hour of the day (10 minutes of game time per day). **`js/lighting.mjs`**: Applies it, with the shadows of the clouds and what gives light: fires, fireballs, windows at night.
+- **`js/shadows.mjs`**: Shadows of the units, buildings and trees: `addShadow()` once per sprite, then they follow it.
+- **`js/viewPicture.mjs`**: A picture of the view drawn at each frame, for the light and the shadows. What follows a unit must be on the pixels of the screen, never rounded to those of the game: it would shake when the unit walks.
+- **`js/groundMarks.mjs`**: Footprints, burns, snow, arrows and rubble. **`js/wear.mjs`**: Grass worn where units often walk, drawn by the shader of `terrainBitmaps`.
+- **`js/wind.mjs`**: Trees leaning in the gusts, and how far the clouds have moved.
+- **`js/unitLevels.mjs`**: Ring at the feet of a unit: bronze, silver, then gold.
+- **`js/lastSeen.mjs`**: What the player last saw in the places now hidden by the fog: enemy buildings (in grey) and trees. Nothing the player does not see may change on the screen, not even when it is destroyed.
+- **`js/playerColors.mjs`**: Recolours the images of the units and buildings, once per player, using their masks.
 - **`js/i18n.mjs`**: Translations, `t(key, vars)`. Game strings live in `locales/{en,fr,de,es}.json`: add every new string to all four.
 - **`js/sprites.mjs`**: Sprite loading and management.
-- **`js/particles.mjs`**: Particle effects system. **`js/effects.mjs`**: Particles and sounds of what happens in the simulation.
+- **`js/particles.mjs`**: Particle effects: one table of settings, `EFFECTS`. Those that shine (`isBright`) are drawn over the light, in `containers.glow`. **`js/effects.mjs`**: Particles and sounds of what happens in the simulation. **`js/gameSounds.mjs`**: List of these sounds, played according to what the screen shows. **`js/attackAlerts.mjs`**: Attacks on the player's base, shown on the minimap.
 
 ### Game Systems
 - **`js/pathfinding.mjs`**: Sends path requests to a pool of 1–5 Web Workers. The A* itself is in **`js/worker.mjs`**.
 - **`js/visibility.mjs`**: What each player sees and has explored.
-- **`js/mouse.mjs`**: Mouse/touch input handling.
+- **`js/mouse.mjs`**: Mouse/touch input handling, and zoom: it only stops where a pixel of the game is a whole number of pixels of the screen (`getZoomLevel()`).
 - **`js/viewport.mjs`**: Camera and viewport management.
 - **`js/audio.mjs`**: Sound effects and music management.
 
@@ -112,6 +123,7 @@ When making changes, refer to these core files to understand the game's architec
 ### Simulation timing
 - The simulation advances by fixed ticks of 1/30 s (`TICK_MS`), whatever the frame rate. The game speed changes how many ticks run, never their length. A frame runs at most 8 ticks; beyond that the game slows down instead of catching up.
 - `tick()` updates players, units, buildings, projectiles, what each player sees, and the campaign script. Input, particles, water, drawing, minimap and UI stay in `gameLoop`, once per frame.
+- PixiJS never draws by itself (`autoStart: false`): `renderFrame()` puts the image on the screen, once per frame. Call it too when something changes while the game is paused.
 - Drawing happens between two ticks: units and projectiles keep their previous position (`previousX`, `previousY`), and the renderer interpolates. Never change the game state from drawing code.
 - The simulation is reproducible: the same map and the same actions at the same ticks give the same game, whatever the frame rate, the speed, the number of workers and their response time. Keep it so:
   - In gameplay code, count time with the `delay` received by `update()`, or `getGameTime()` and `after()`. Never `performance.now()` or `setTimeout()`.
@@ -123,7 +135,7 @@ When making changes, refer to these core files to understand the game's architec
 ### Simulation and display
 - The simulation (`game`, `actions`, `campaign` and all they import) displays nothing and plays no sound. It must never import a display module: `tests/separation.test.mjs` checks it, and lists the modules of the simulation.
 - To show something new, the simulation only gives facts: plain data on units and buildings (`animation`, `directionX`, `kind`...), or an event (`gameState.events.emit('unit-died', { unit })`). The display listens to it (`effects.mjs` for particles and sounds, `ui.mjs` for messages, `objectivesPanel.mjs` for the campaign) or reads the state after each tick.
-- The interface never changes the game directly: it calls `requestAction()` with plain data (`build`, `upgrade`, `specialize`, `branch`, `sell`; the building is identified by its tile, the player by its `id`, the human player by default).
+- The interface never changes the game directly: it calls `requestAction()` with plain data (`build`, `upgrade`, `specialize`, `branch`, `sell`, `buy`; the building is identified by its tile, the player by its `id`, the human player by default).
 
 ### Players
 - The simulation treats all players alike: loop over `gameState.players` (the human first, then the AIs), and use `player.id` (`human`, `ai_1`, `ai_2`, `ai_3`, as in the starting positions of the maps). `gameState.humanPlayer` is for the display, the campaign and the end of the game.
@@ -219,7 +231,9 @@ Tests are located in the `tests/` directory and use `.mjs` extension:
 - `tests/setup.mjs` lets the game modules run under Node: it reads the import map of `play.html`, replaces PixiJS with a stand-in, and runs the pathfinding workers in the same process.
 - `tests/separation.test.mjs` checks that the simulation does not depend on the display
 - `tests/gameplay.test.mjs` plays the real game tick by tick (AI, units, buildings): put regression tests for gameplay bugs there
+- `tests/atmosphere.test.mjs` checks the light of the day and the worn grass
 - `tests/ui.test.mjs` runs the interface with a fake page, for the building panel
+- Offline play cannot be tested on localhost: the service worker is not installed there, and a simple local server never answers with a part of a file (206), as GitHub Pages does for the sounds. Check it on `/unstable/`, in a new browser profile
 
 ## Known Issues
 
@@ -236,9 +250,10 @@ The `plans/` directory contains strategic planning documents for major features 
 
 - **`plans/BUSINESS_MODEL.md`**: Itch.io first, then a paid Steam release
 - **`plans/MULTIPLE_AI_PLAYERS.md`**: Plan for several AI opponents (done, up to 3); kept for the reasoning
-- **`plans/PREDEFINED_MAPS.md`**, **`plans/PLAYER_COLOR_SHADER.md`**, **`plans/PATHFINDING_OPTIMIZATION.md`**, **`plans/HOMEPAGE.md`**: Mostly done; kept for the reasoning
+- **`plans/PLAYER_COLOR_SHADER.md`**: Replaced by `js/playerColors.mjs`; kept for the reasoning
+- **`plans/PREDEFINED_MAPS.md`**, **`plans/PATHFINDING_OPTIMIZATION.md`**, **`plans/HOMEPAGE.md`**: Mostly done; kept for the reasoning
 
-Open work is listed in `plans/ROADMAP.md`.
+Open work is listed in `plans/ROADMAP.md` (features) and `TODO.md` (bugs, performance, graphics).
 
 ## License
 

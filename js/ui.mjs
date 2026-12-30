@@ -13,26 +13,27 @@ import CONSTANTS from 'constants'
 import { t, getLanguage } from 'i18n'
 import { getCanvasDimensions, getMapDimensions, getTileSize } from 'dimensions'
 import { DEBUG, drawBack, toggleDebug } from 'globals'
+import { getHiddenBuildings } from 'lastSeen'
 import { exportMapToJSON } from 'maps'
 import { resetNarratives } from 'narrative'
 import { ParticleEffect, createParticleEmitter } from 'particles'
+import { askToConfirm, formatGameTime, isAskingToConfirm, stopAskingToConfirm, updatePauseMenu } from 'pauseMenu'
 import * as PIXI from 'pixijs'
-import { recordLevelComplete, saveGameStats } from 'playerStats'
-import { sprites } from 'sprites'
-import { app, containers, indicatorMap, updateZoom, unitSpriteMap, backgroundSpriteMap, worldObjectSpriteMap, getRenderStats } from 'renderer'
+import { getLevelStats, recordLevelComplete, saveGameStats } from 'playerStats'
+import { app, containers, createRangeCircle, indicatorMap, updateZoom, unitSpriteMap, backgroundSpriteMap, worldObjectSpriteMap, getRenderStats } from 'renderer'
 import gameState from 'state'
 import { getPathfindingStats } from 'pathfinding'
+import { getBuildingSprite } from 'unitSprites'
 import { viewportChange } from 'viewport'
+import { isPositionExplored, isPositionVisible } from 'visibility'
 
 const UI_FONTS = CONSTANTS.UI.FONTS
 
 // Mouse object (will be initialized in initUI)
 let mouse = null
 let elapsedUI = -5000
-let cursorUpdateRafId = null
 
 // UI elements
-let cursorSprite = null
 let statsText = null
 let statsBackground = null
 
@@ -45,8 +46,8 @@ let selectedBuildingType = null
 let selectedBuildingIndex = -1
 let currentSpecMode = false
 let panelUpdates = [] // What the building panel shows and changes while it is open: see keepUpToDate()
-let _resourcesChangedHandler = null
-let _selectedBuildingChangedHandler = null
+let playerWithResourcesShown = null
+let keptIcons = [] // See keepIcons()
 let _gameModeMenuBtnBound = null
 
 function getBuildingList() {
@@ -70,6 +71,46 @@ const RESOURCE_IMG = {
   gold: 'assets/buildings/gold-ore.png',
   water: 'assets/buildings/droplet.png',
   money: 'assets/buildings/coin.png',
+}
+const UPGRADE_IMG = 'assets/ui/upgrade.png'
+
+/**
+ * What the units of a combat building are good and bad at
+ * @param {object} type - The building type
+ * @param {boolean} isShort - Symbols only, for the buttons
+ * @returns {HTMLElement|null} Null if its units have no strong and weak point
+ */
+function _makeMatchupEl(type, isShort = false) {
+  if (!type.matchup) return null
+  const el = document.createElement('div')
+  el.className = isShort ? 'bi-matchup bi-matchup-short' : 'bi-matchup'
+  for (const [side, symbol] of [['strongAgainst', '▲'], ['weakAgainst', '▼']]) {
+    const unit = t(`units.${type.matchup[side]}`)
+    const line = document.createElement('span')
+    line.className = side === 'strongAgainst' ? 'bi-strong' : 'bi-weak'
+    line.textContent = `${symbol} ${isShort ? unit : t(`ui.${side}`, { unit })}`
+    line.title = t(`ui.${side}`, { unit })
+    el.appendChild(line)
+  }
+  return el
+}
+
+/**
+ * Keep the icons of the building panel in memory. The panel is built again each time it opens:
+ * otherwise the browser forgets the icons once it is closed, and asks for them again.
+ */
+function keepIcons() {
+  const sources = new Set([...Object.values(Building.TYPES).map(type => type.sprite), ...Object.values(RESOURCE_IMG), UPGRADE_IMG])
+  keptIcons = [...sources].filter(Boolean).map(src => {
+    const img = document.createElement('img')
+    img.src = src
+    return img
+  })
+}
+
+/** Costs in words, for the messages: "wood: 10, stone: 5" in the language of the player */
+function getCostText(costs) {
+  return Object.entries(costs).map(([resource, amount]) => `${t(`resources.${resource}`)}: ${amount}`).join(', ')
 }
 
 function _makeCostEl(costs) {
@@ -101,7 +142,7 @@ function showGameUI() {
 
   const btn = document.getElementById('game-menu-btn')
   if (!_gameModeMenuBtnBound) {
-    _gameModeMenuBtnBound = (e) => { e.stopPropagation(); openGameMenu() }
+    _gameModeMenuBtnBound = (e) => { e.stopPropagation(); toggleGameMenu() }
   }
   btn.removeEventListener('click', _gameModeMenuBtnBound)
   btn.addEventListener('click', _gameModeMenuBtnBound)
@@ -119,7 +160,7 @@ function hideGameUI() {
 }
 
 function updateResourceDisplay(resources) {
-  const keys = ['wood', 'stone', 'gold', 'water', 'money', 'population']
+  const keys = ['wood', 'stone', 'gold', 'water', 'money']
   for (const key of keys) {
     const el = document.getElementById(`res-${key}`)
     if (el && resources[key] !== undefined) {
@@ -128,6 +169,13 @@ function updateResourceDisplay(resources) {
   }
   // Also refresh affordability on slots (the building panel does it by itself, at every frame)
   _refreshSlotAffordability()
+}
+
+/** Not with the resources: a unit is born or dies without changing them */
+function updatePopulation() {
+  const el = document.getElementById('res-population')
+  const population = String(gameState.humanPlayer.getUnits().length)
+  if (el.textContent !== population) el.textContent = population
 }
 
 function _refreshSlotAffordability() {
@@ -207,9 +255,7 @@ function showTooltip(bt, slotEl) {
   if (Object.keys(costs).length > 0) {
     const costEl = document.createElement('span')
     costEl.className = 'tooltip-costs'
-    costEl.textContent = t('ui.costs') + ': ' + Object.entries(costs)
-      .map(([r, a]) => `${r} ${a}`)
-      .join('  ')
+    costEl.textContent = `${t('ui.costs')}: ${getCostText(costs)}`
     tooltip.appendChild(costEl)
   }
 
@@ -271,6 +317,60 @@ function makeActionButton(isAffordable, needsResources = true) {
   return btn
 }
 
+function _makeResourceImg(resource) {
+  const img = document.createElement('img')
+  img.src = RESOURCE_IMG[resource]
+  img.alt = resource
+  return img
+}
+
+/**
+ * What a Market can sell or buy: one button per resource. The chosen one is lit and fills up until
+ * the next trade, clicking it again stops.
+ * @param {Building} market
+ * @param {'sell'|'buy'} action - Requested by the buttons, and name of the row
+ * @param {string|null} chosen - Resource sold or bought at the moment
+ * @param {Function} describe - Text of the button of a resource which is not chosen
+ */
+function _makeMarketRow(market, action, chosen, describe) {
+  const row = document.createElement('div')
+  row.className = 'bi-market-row'
+  const label = document.createElement('span')
+  label.className = 'bi-market-label'
+  label.textContent = t(`ui.${action}`)
+  row.appendChild(label)
+
+  for (const resource of Object.keys(market.type.buyingPrices)) {
+    const isChosen = resource === chosen
+    const button = document.createElement('button')
+    button.className = 'bi-market-btn'
+    button.classList.toggle('active', isChosen)
+    button.title = isChosen ? t(`ui.${action}Stop`) : describe(resource)
+    button.appendChild(_makeResourceImg(resource))
+    if (action === 'buy') button.appendChild(_makePriceEl(market.type.buyingPrices[resource]))
+    if (isChosen) keepUpToDate(() => {
+      const timer = action === 'sell' ? market.sellingTimer : market.buyingTimer
+      const size = `${Math.round(100 * timer / market.productionCooldown)}% 100%`
+      if (button.style.backgroundSize !== size) button.style.backgroundSize = size
+    })
+    button.addEventListener('click', (e) => {
+      e.stopPropagation()
+      requestAction({ type: action, x: market.x, y: market.y, resource: isChosen ? null : resource })
+    })
+    row.appendChild(button)
+  }
+  return row
+}
+
+/** An amount of money, with its image */
+function _makePriceEl(text) {
+  const el = document.createElement('span')
+  el.className = 'bi-market-price'
+  el.appendChild(document.createTextNode(text))
+  el.appendChild(_makeResourceImg('money'))
+  return el
+}
+
 function renderBuildingInfo(building, specMode = false) {
   currentSpecMode = specMode
   panelUpdates = []
@@ -312,8 +412,8 @@ function renderBuildingInfo(building, specMode = false) {
 
   addLiveText(main, 'bi-life', () => `${t('ui.life')}: ${Math.max(0, building.life).toFixed(0)}/${building.maxLife}`)
 
-  // Production info
-  if (building.attackDamage === undefined && building.productionCooldown > 1000 && building.productionTimer !== undefined) {
+  // Production info. A Market has two timers, shown by its buttons
+  if (building.type !== Building.TYPES.MARKET && building.attackDamage === undefined && building.productionCooldown > 1000 && building.productionTimer !== undefined) {
     addLiveText(main, 'bi-extra', () => `${t('ui.producing')}: ${(building.productionTimer / 1000).toFixed(1)}s / ${(building.productionCooldown / 1000).toFixed(1)}s`)
   }
 
@@ -332,47 +432,21 @@ function renderBuildingInfo(building, specMode = false) {
 
   infoPanel.appendChild(main)
 
+  const matchupEl = _makeMatchupEl(building.type)
+  if (matchupEl) infoPanel.appendChild(matchupEl)
+
   // Market UI
   if (building.type === Building.TYPES.MARKET) {
     const marketArea = document.createElement('div')
-    marketArea.className = 'bi-actions'
-    marketArea.style.flexDirection = 'column'
-    marketArea.style.alignItems = 'flex-start'
-    marketArea.style.gap = '4px'
+    marketArea.className = 'bi-market'
 
-    const sellRow = document.createElement('div')
-    sellRow.className = 'bi-sell-row'
-    const sellLabel = document.createElement('span')
-    sellLabel.style.color = '#FFD700'
-    sellLabel.style.fontFamily = 'system-ui'
-    sellLabel.style.fontSize = '13px'
-    sellLabel.textContent = `${t('ui.sell')}: `
-    sellRow.appendChild(sellLabel)
-
-    const sellResources = [
-      { name: 'wood', icon: '🪵' },
-      { name: 'water', icon: '💧' },
-      { name: 'stone', icon: '🪨' },
-      { name: 'gold', icon: '🪙' }
-    ]
-    for (const res of sellResources) {
-      const sb = document.createElement('button')
-      sb.className = 'bi-sell-btn' + (building.sellingResource === res.name ? ' active' : '')
-      sb.textContent = res.icon
-      sb.addEventListener('click', (e) => {
-        e.stopPropagation()
-        requestAction({ type: 'sell', x: building.x, y: building.y, resource: res.name })
-      })
-      sellRow.appendChild(sb)
-    }
+    const sellRow = _makeMarketRow(building, 'sell', building.sellingResource,
+      resource => t('ui.selling', { resource: t(`resources.${resource}`), price: building.sellingPrice }))
+    sellRow.appendChild(_makePriceEl(`+${building.sellingPrice}`))
     marketArea.appendChild(sellRow)
 
-    const sellingInfo = document.createElement('span')
-    sellingInfo.style.color = '#fff'
-    sellingInfo.style.fontFamily = 'system-ui'
-    sellingInfo.style.fontSize = '12px'
-    sellingInfo.textContent = t('ui.selling', { resource: building.sellingResource, price: building.sellingPrice })
-    marketArea.appendChild(sellingInfo)
+    marketArea.appendChild(_makeMarketRow(building, 'buy', building.buyingResource,
+      resource => t('ui.buying', { resource: t(`resources.${resource}`), price: building.type.buyingPrices[resource] })))
 
     infoPanel.appendChild(marketArea)
   }
@@ -465,6 +539,12 @@ function renderBuildingInfo(building, specMode = false) {
         t2.textContent = choiceDesc
         textEl.appendChild(t2)
 
+        const matchupEl = _makeMatchupEl(choice.type, true)
+        if (matchupEl) {
+          textEl.className += ' bi-btn-text-dense'
+          textEl.appendChild(matchupEl)
+        }
+
         textEl.appendChild(_makeCostEl(choice.costs))
         btn.appendChild(textEl)
 
@@ -527,6 +607,12 @@ function renderBuildingInfo(building, specMode = false) {
       t2.textContent = choiceDesc
       textEl.appendChild(t2)
 
+      const matchupEl = _makeMatchupEl(choice.type, true)
+      if (matchupEl) {
+        textEl.className += ' bi-btn-text-dense'
+        textEl.appendChild(matchupEl)
+      }
+
       textEl.appendChild(_makeCostEl(choice.costs))
       btn.appendChild(textEl)
 
@@ -551,7 +637,7 @@ function _makeUpgradeButton(building, benefits, costs) {
 
   const iconEl = document.createElement('img')
   iconEl.className = 'bi-btn-icon'
-  iconEl.src = 'assets/ui/upgrade.png'
+  iconEl.src = UPGRADE_IMG
   iconEl.alt = ''
   btn.appendChild(iconEl)
 
@@ -560,7 +646,7 @@ function _makeUpgradeButton(building, benefits, costs) {
 
   const titleEl3 = document.createElement('span')
   titleEl3.className = 'bi-btn-title'
-  titleEl3.textContent = 'Upgrade'
+  titleEl3.textContent = t('ui.upgrade')
   textEl.appendChild(titleEl3)
 
   // Benefits summary
@@ -608,7 +694,9 @@ function hideBuildingInfoDOM() {
  */
 async function initUI(mouseInstance) {
   if(!mouse) {
-    // Subscribe to state changes
+    keepIcons()
+
+    // Subscribe to state changes, only once: 'playing' also comes back after each pause
     gameState.events.on('debug-changed', (value) => {
       statsText.visible = value
       if (statsBackground) statsBackground.visible = value
@@ -634,40 +722,18 @@ async function initUI(mouseInstance) {
           objPanel?.classList.remove('visible')
         }
 
-        // Re-render building slots when campaign phase changes (allowed buildings may change)
-        gameState.events.on('campaign-phase-changed', () => {
-          renderBuildingSlots()
-          if (gameState.selectedBuilding) renderBuildingInfo(gameState.selectedBuilding, currentSpecMode)
-        })
-
-        // Subscribe to resource changes
-        if (_resourcesChangedHandler) {
-          gameState.humanPlayer?.events.off?.('resources-changed', _resourcesChangedHandler)
-        }
-        _resourcesChangedHandler = () => {
-          updateResourceDisplay(gameState.humanPlayer.getResources())
-        }
-        if (gameState.humanPlayer) {
-          gameState.humanPlayer.events.on('resources-changed', _resourcesChangedHandler)
+        // Resources: each game has its own player
+        const human = gameState.humanPlayer
+        if (human) {
+          if (human !== playerWithResourcesShown) {
+            human.events.on('resources-changed', () => updateResourceDisplay(human.getResources()))
+            playerWithResourcesShown = human
+          }
           // Initial resource display
-          updateResourceDisplay(gameState.humanPlayer.getResources())
+          updateResourceDisplay(human.getResources())
         }
         // The language may have changed during the pause
         if (gameState.selectedBuilding) renderBuildingInfo(gameState.selectedBuilding, currentSpecMode)
-
-        // Subscribe to building selection
-        if (_selectedBuildingChangedHandler) {
-          gameState.events.off?.('selected-building-changed', _selectedBuildingChangedHandler)
-        }
-        _selectedBuildingChangedHandler = (building) => {
-          currentSpecMode = false
-          if (building) {
-            renderBuildingInfo(building)
-          } else {
-            hideBuildingInfoDOM()
-          }
-        }
-        gameState.events.on('selected-building-changed', _selectedBuildingChangedHandler)
 
         // Resize canvas for bars
         viewportChange()
@@ -712,6 +778,21 @@ async function initUI(mouseInstance) {
       }
     })
 
+    // Re-render building slots when campaign phase changes (allowed buildings may change)
+    gameState.events.on('campaign-phase-changed', () => {
+      renderBuildingSlots()
+      if (gameState.selectedBuilding) renderBuildingInfo(gameState.selectedBuilding, currentSpecMode)
+    })
+
+    gameState.events.on('selected-building-changed', (building) => {
+      currentSpecMode = false
+      if (building) {
+        renderBuildingInfo(building)
+      } else {
+        hideBuildingInfoDOM()
+      }
+    })
+
     followActions()
   } else if (gameState.gameStatus === 'playing') {
     showGameUI()
@@ -720,16 +801,6 @@ async function initUI(mouseInstance) {
 
   mouse = mouseInstance
   gameState.UI = { mouse: mouse }
-
-  // Create cursor sprite
-  if (mouse?.sprite) {
-    cursorSprite = new PIXI.Sprite(mouse.sprite)
-    cursorSprite.pivot.set(4.5, 4.5) // Center the cursor
-    containers.ui.addChild(cursorSprite)
-
-    // Start dedicated cursor update loop
-    updateCursor()
-  }
 
   // Create debug stats background
   statsBackground = new PIXI.Graphics()
@@ -782,13 +853,6 @@ function recreateUIElements() {
   statsText.scale.set(1 / (window.devicePixelRatio || 1))
   statsText.visible = DEBUG()
   containers.ui.addChild(statsText)
-
-  // Recreate cursor sprite if mouse exists
-  if (mouse?.sprite) {
-    cursorSprite = new PIXI.Sprite(mouse.sprite)
-    cursorSprite.pivot.set(4.5, 4.5)
-    containers.ui.addChild(cursorSprite)
-  }
 }
 
 /**
@@ -829,7 +893,6 @@ function setupEventListeners() {
  */
 function setupGameMenuEventListeners() {
   const gameMenuSection = document.getElementById('gameMenuSection')
-  const closeButton = gameMenuSection.querySelector('.close')
   const resumeGameButton = document.getElementById('resumeGame')
   const openOptionsButton = document.getElementById('openOptionsFromGame')
   const resetMapButton = document.getElementById('resetMap')
@@ -839,41 +902,50 @@ function setupGameMenuEventListeners() {
   // Resume game button
   resumeGameButton.addEventListener('click', closeGameMenu)
 
-  // Close button
-  closeButton.addEventListener('click', closeGameMenu)
-
   // Options button - open options on top of the game menu (keep game menu open)
   openOptionsButton.addEventListener('click', () => {
     playClickSound()
     openOptionsModal()
   })
 
-  // Reset map button
-  resetMapButton.addEventListener('click', resetCurrentMap)
-
-  // Quit to home button
-  quitToHomeButton.addEventListener('click', quitToHome)
+  // Restart and quit buttons: the game would be lost, so ask first
+  resetMapButton.addEventListener('click', () => {
+    playClickSound()
+    askToConfirm('reset', resetCurrentMap)
+  })
+  quitToHomeButton.addEventListener('click', () => {
+    playClickSound()
+    askToConfirm('quit', quitToHome)
+  })
+  document.getElementById('pauseCancelButton').addEventListener('click', () => {
+    playCloseSound()
+    stopAskingToConfirm()
+  })
 
   // Export map button
   exportMapButton.addEventListener('click', handleExportMap)
 
-  // Close the modal if the user clicks outside of it
+  // Resume the game if the user clicks on it
   window.addEventListener('click', (event) => {
     if (event.target === gameMenuSection) {
       closeGameMenu('game')
     }
   })
 
-  // Escape key toggles the menu
-  window.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') {
-      if (gameMenuSection.classList.contains('show')) {
-        closeGameMenu('game')
-      } else if (gameState.gameStatus === 'playing') {
-        openGameMenu()
-      }
-    }
+  // The language can be changed in the options, opened from the menu
+  gameState.events.on('language-changed', () => {
+    if (!gameMenuSection.classList.contains('show')) return
+    updatePauseMenu()
+    stopAskingToConfirm()
   })
+
+  // Escape key toggles the menu, but only closes the options when they are open over it.
+  // Captured, to come before the listener that closes them: afterwards, nothing tells that they were open
+  window.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || document.getElementById('optionsSection').classList.contains('show')) return
+    if (gameMenuSection.classList.contains('show') && isAskingToConfirm()) stopAskingToConfirm()
+    else toggleGameMenu()
+  }, { capture: true })
 }
 
 /**
@@ -883,17 +955,19 @@ function openOptionsModal() {
   const optionsSection = document.getElementById('optionsSection')
   const debugToggle = document.getElementById('debugToggle')
   const healthBarsToggle = document.getElementById('healthBarsToggle')
+  const extraParticlesToggle = document.getElementById('extraParticlesToggle')
   const fullscreenToggle = document.getElementById('fullscreenToggle')
   const antialiasingToggle = document.getElementById('antialiasingToggle')
   const antialiasingStatus = document.getElementById('antialiasingStatus')
   const fpsCapSelect = document.getElementById('fpsCapSelect')
-  const fpsCapValue = document.getElementById('fpsCapValue')
   const sfxVolumeSlider = document.getElementById('sfxVolumeSlider')
   const musicVolumeSlider = document.getElementById('musicVolumeSlider')
 
   // Set current values based on game settings
   debugToggle.checked = gameState.settings?.debugMode === true
   healthBarsToggle.checked = gameState.settings?.showHealthBars === true
+  extraParticlesToggle.checked = gameState.settings?.extraParticles ?? true
+  document.getElementById('lightEffectsToggle').checked = gameState.settings?.lightEffects ?? true
   fullscreenToggle.checked = gameState.settings?.fullscreen ?? false
   antialiasingToggle.checked = gameState.settings?.antialiasing ?? false
   fpsCapSelect.value = gameState.settings?.fpsCap ?? 0
@@ -983,16 +1057,6 @@ function handleMouseInteraction(map, player) {
   }
 }
 
-function updateCursor() {
-  // Only update if cursor sprite and mouse exist
-  if (cursorSprite && mouse) {
-    cursorSprite.position.set(mouse.xPixels, mouse.yPixels);
-  }
-
-  // Continue the cursor update loop
-  cursorUpdateRafId = requestAnimationFrame(updateCursor);
-}
-
 /**
  * Update UI elements
  * @param {{fps: number, ticksPerSecond: number}} rates - Images displayed and simulation ticks per second
@@ -1001,6 +1065,7 @@ function updateUI(rates) {
   const now = performance.now()
 
   panelUpdates.forEach(update => update())
+  updatePopulation()
 
   // Only update debug UI every 250ms (4 times per second) to reduce CPU usage
   if ((DEBUG() && now - elapsedUI > 250)) {
@@ -1101,11 +1166,10 @@ function handleBuildingSelect(index) {
   _refreshSlotAffordability()
 
   const costs = gameState.humanPlayer.getBuildingCost(bt)
-  const costText = Object.entries(costs).map(([r, a]) => `${r}: ${a}`).join(', ')
   const slotName = bt.key ? t(`buildings.${bt.key}.name`) : bt.name
   const statusMessage = canAfford ?
     t('ui.selectedForPlacement', { name: slotName }) :
-    t('ui.cannotAfford', { name: slotName, costs: costText })
+    t('ui.cannotAfford', { name: slotName, costs: getCostText(costs) })
   showDebugMessage(statusMessage)
 
   if (!canAfford) {
@@ -1121,14 +1185,22 @@ function isValidBuildingPosition(x, y) {
   // Check if coordinates are in bounds
   if (!gameState.map[x] || !gameState.map[x][y]) return false
 
+  // Nothing can be built on an unknown tile, and the preview must not tell what is there
+  if (!isPositionExplored(x, y)) return false
+
+  // Same in the fog: the preview must not tell that a building is gone, nor that there is a new one
+  if (getHiddenBuildings().some(building => building.x === x && building.y === y)) return false
+  const { type, originalType } = gameState.map[x][y]
+  const knownType = isPositionVisible(x, y) ? type : originalType ?? type
+
   // For quarry, check if it's placed on ROCK tile
   if (selectedBuildingType === Building.TYPES.QUARRY) {
-    return gameState.map[x][y].type === 'ROCK';
+    return knownType === 'ROCK';
   }
 
   // For gold mine, check if it's placed on GOLD tile
   if (selectedBuildingType === Building.TYPES.GOLD_MINE) {
-    return gameState.map[x][y].type === 'GOLD';
+    return knownType === 'GOLD';
   }
 
   // For well, check if it's placed next to WATER tile
@@ -1147,7 +1219,7 @@ function isValidBuildingPosition(x, y) {
           // Check if this neighbor is water
           if (gameState.map[nx][ny].type === 'WATER') {
             // Target tile must be grass or sand
-            return ['GRASS', 'SAND'].includes(gameState.map[x][y].type)
+            return ['GRASS', 'SAND'].includes(knownType)
           }
         }
       }
@@ -1156,7 +1228,7 @@ function isValidBuildingPosition(x, y) {
   }
 
   // For other buildings, only allow building on grass or sand tiles
-  return ['GRASS', 'SAND'].includes(gameState.map[x][y].type)
+  return ['GRASS', 'SAND'].includes(knownType)
 }
 
 /**
@@ -1169,11 +1241,11 @@ async function updateBuildingPreview() {
 
   // Create preview sprite if it doesn't exist
   if (!buildingPreviewSprite) {
-    // Load the building sprite texture
-    const spriteX = selectedBuildingType.sprite_coords.cyan.x
-    const spriteY = selectedBuildingType.sprite_coords.cyan.y
-    buildingPreviewSprite = new PIXI.Sprite(sprites[`tile_${spriteX}_${spriteY}`])
-    buildingPreviewSprite.anchor.set(0.5, 0.5)
+    const texture = getBuildingSprite({ type: selectedBuildingType })
+    buildingPreviewSprite = new PIXI.Sprite(texture)
+    buildingPreviewSprite.anchor.set(0.5, 1 - getTileSize() / 2 / texture.height) // Centre of its tile
+    const { attackRangeTiles } = selectedBuildingType
+    if (attackRangeTiles) buildingPreviewSprite.addChild(createRangeCircle(attackRangeTiles * getTileSize()))
     containers.ui.addChild(buildingPreviewSprite)
   }
 
@@ -1222,56 +1294,32 @@ function addButtonSparkles(event) {
 
 // ── Game menu ──────────────────────────────────────────────────
 
+function toggleGameMenu() {
+  if (document.getElementById('gameMenuSection').classList.contains('show')) closeGameMenu('game')
+  else if (gameState.gameStatus === 'playing') openGameMenu()
+}
+
 /**
- * Open the game menu modal, pausing the game
+ * Open the pause menu, pausing the game
  */
 function openGameMenu() {
   gameState.gameStatus = 'paused'
 
-  // Update map info display
-  updateMapInfo()
+  updatePauseMenu()
+  stopAskingToConfirm()
 
   // Show the menu
   const gameMenuSection = document.getElementById('gameMenuSection')
   gameMenuSection.style.display = 'block'
 
-  // Slight delay for fade-in effect
+  // Slight delay for the fog to come
   setTimeout(() => {
     gameMenuSection.classList.add('show')
   }, 20)
 }
 
 /**
- * Update the map information display in the game menu
- */
-function updateMapInfo() {
-  const seedElement = document.getElementById('currentMapSeed')
-  const sizeElement = document.getElementById('currentMapSize')
-
-  // Check if this is a custom map
-  if (gameState.customMapId) {
-    // Display custom map ID
-    seedElement.textContent = gameState.customMapId
-    // Show custom map name if available
-    if (gameState.customMapData?.name) {
-      seedElement.title = gameState.customMapData.name
-    }
-  } else {
-    // Display seed or "Random" if no seed
-    if (gameState.mapSeed !== null && gameState.mapSeed !== undefined) {
-      seedElement.textContent = gameState.mapSeed
-    } else {
-      seedElement.textContent = t('ui.random')
-    }
-  }
-
-  // Display map size
-  const mapSizeLabel = gameState.settings.mapSize || 'medium'
-  sizeElement.textContent = mapSizeLabel.charAt(0).toUpperCase() + mapSizeLabel.slice(1)
-}
-
-/**
- * Close the game menu modal, resuming the game
+ * Close the pause menu, resuming the game
  */
 function closeGameMenu(destination) {
   const gameMenuSection = document.getElementById('gameMenuSection')
@@ -1395,10 +1443,7 @@ function followActions() {
   tell('building-upgraded', ({ building, level }) => t('ui.upgradedToLevel', { name: nameOf(building), level }))
   tell('building-specialized', ({ building }) => t('ui.specializedInto', { name: nameOf(building) }))
   tell('tower-specialized', ({ building }) => t('ui.towerSpecialized', { name: nameOf(building) }))
-  tell('action-refused', ({ reason, costs = {} }) => {
-    const costText = Object.entries(costs).map(([resource, amount]) => `${resource}: ${amount}`).join(', ')
-    return t(`ui.${reason}`, { costs: costText })
-  })
+  tell('action-refused', ({ reason, costs = {} }) => t(`ui.${reason}`, { costs: getCostText(costs) }))
 
   gameState.events.on('building-destroyed', ({ building }) => {
     if (gameState.selectedBuilding === building) gameState.selectedBuilding = null
@@ -1409,7 +1454,7 @@ function followActions() {
     showDebugMessage(t('game.aiEliminated', { number: gameState.aiPlayers.indexOf(player) + 1 }))
   })
 
-  for (const event of ['building-upgraded', 'building-specialized', 'tower-specialized', 'selling-resource-changed']) {
+  for (const event of ['building-upgraded', 'building-specialized', 'tower-specialized', 'selling-resource-changed', 'buying-resource-changed']) {
     gameState.events.on(event, ({ building }) => {
       if (gameState.selectedBuilding === building) gameState.events.emit('selected-building-changed', building)
     })
@@ -1441,11 +1486,54 @@ const showDebugMessage = async (message) => {
 
 // ── Generic modal ──────────────────────────────────────────────
 
+/** Show in the generic modal what the player did during the game */
+function showGameSummary() {
+  const stats = getLevelStats()
+  const format = (number) => number.toLocaleString(getLanguage())
+  const sum = (counts) => Object.values(counts).reduce((total, count) => total + count, 0)
+
+  const details = document.getElementById('genericModalDetails')
+  details.innerHTML = ''
+  const add = (parent, tag, className, text = '') => {
+    const el = document.createElement(tag)
+    el.className = className
+    el.textContent = text
+    parent.appendChild(el)
+    return el
+  }
+
+  const list = add(details, 'dl', 'summary-list')
+  for (const [name, value] of [
+    ['duration', formatGameTime()],
+    ['enemiesKilled', format(sum(stats.unitsKilled))],
+    ['unitsLost', format(stats.unitsLost)],
+    ['buildingsDestroyed', format(stats.buildingsDestroyed)],
+    ['buildingsBuilt', format(sum(stats.buildingsBuilt))],
+    ['buildingsLost', format(stats.buildingsLost)],
+  ]) {
+    const row = add(list, 'div', 'summary-row')
+    add(row, 'dt', '', t(`summary.${name}`))
+    add(row, 'dd', '', value)
+  }
+
+  add(details, 'h3', 'summary-title', t('summary.resourcesGathered'))
+  const resources = add(details, 'div', 'summary-resources')
+  for (const resource of ['wood', 'stone', 'gold', 'water', 'money']) {
+    const amount = resource === 'money' ? stats.moneyEarned : stats.resourcesGathered[resource] ?? 0
+    const item = add(resources, 'span', 'summary-resource')
+    const img = add(item, 'img', '')
+    img.src = RESOURCE_IMG[resource]
+    img.alt = resource
+    add(item, 'span', '', format(amount))
+  }
+}
+
 /**
  * Tell the player that the game is over
  * @param {'win'|'gameOver'} status
  */
 function showEndOfGame(status) {
+  showGameSummary()
   const isCampaign = gameState.settings.gameMode === 'campaign'
 
   if (status === 'gameOver') {
@@ -1460,19 +1548,17 @@ function showEndOfGame(status) {
     return
   }
   resetNarratives()
-  const levelId = gameState.campaignLevelId
-  showModal(t('campaign.levelComplete'), t('campaign.levelCompleteMsg'), 'menu', () => {
-    if (levelId) {
-      recordLevelComplete(levelId)
-      saveGameStats()
-    }
-  })
+  if (gameState.campaignLevelId) {
+    recordLevelComplete(gameState.campaignLevelId)
+    saveGameStats()
+  }
+  showModal(t('campaign.levelComplete'), t('campaign.levelCompleteMsg'), 'menu')
 }
 
 /**
  * Show a generic modal with a title, message, and a close button.
  */
-function showModal(title, message, destinationStatus, onCloseCallback) {
+function showModal(title, message, destinationStatus) {
   const modalSection = document.getElementById('genericModalSection')
   const modalTitle = document.getElementById('genericModalTitle')
   const modalMessage = document.getElementById('genericModalMessage')
@@ -1486,9 +1572,6 @@ function showModal(title, message, destinationStatus, onCloseCallback) {
   const newCloseHandler = (event) => {
     event.stopPropagation()
     closeModal(destinationStatus)
-    if (onCloseCallback) {
-      onCloseCallback()
-    }
     genericCloseButton.removeEventListener('click', newCloseHandler)
     closeButton.removeEventListener('click', newCloseHandler)
   }

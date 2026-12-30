@@ -51,13 +51,6 @@ const anything = new Proxy(function () {}, {
 })
 globalThis.__anything = anything
 
-/** Keeps its options, so that they can be checked */
-globalThis.__Filter = class {
-  constructor(options) {
-    Object.assign(this, options)
-  }
-}
-
 /** What the game uses from PixiJS */
 function pixiNames() {
   const sources = readdirSync(new URL('js/', root)).filter(file => file.endsWith('.mjs')).map(file => read(`js/${file}`))
@@ -72,10 +65,22 @@ registerHooks({
   },
   load(url, context, nextLoad) {
     if (url !== pixiUrl) return nextLoad(url, context)
-    const source = [...pixiNames()].map(exported => `export const ${exported} = globalThis.${exported === 'Filter' ? '__Filter' : '__anything'}`).join('\n')
+    const source = [...pixiNames()].map(exported => `export const ${exported} = globalThis.__anything`).join('\n')
     return { format: 'module', source, shortCircuit: true }
   }
 })
+
+// ── Sounds ─────────────────────────────────────────────────────
+
+// The sounds of the interface are created as soon as their module is loaded
+globalThis.Audio = class {
+  static all = []
+  paused = true
+  constructor() { Audio.all.push(this) }
+  play() { this.paused = false; return Promise.resolve() }
+  pause() { this.paused = true }
+  load() {}
+}
 
 // ── Messages ───────────────────────────────────────────────────
 

@@ -42,7 +42,7 @@ The mask must be a 2-bit indexed palette PNG:
 - Index 1: `(0,0,0)` alpha=255 — opaque black (not player-colored)
 - Index 2: `(255,255,255)` alpha=255 — white (player-colored zone)
 
-The player color shader (`js/playerColorFilter.mjs`) maps white pixels to the player's team color via HSL hue rotation.
+`js/playerColors.mjs` gives the white pixels the hue of the player. The mask must have the same size as the image.
 
 ---
 
@@ -160,6 +160,8 @@ class MyUnit extends RangedUnit {
 >
 > Never create particles, sounds or messages here either: emit an event, and display it in `js/effects.mjs`. See "Simulation and display" in `CLAUDE.md`.
 
+> **Resistances:** `this.damageFactors = { arrow: 0.5, fireball: 2 }` halves the damage of arrows and doubles that of fireballs. Leave it out if the unit has none. If it has a strong and a weak point, add `matchup` to its building too (step 4a): the building panel shows it.
+
 > **`applyGameModeModifiers` placement**: always call it after `this.life = X` / `this.maxLife = X`, and before any post-modifier stat overrides (like `this.attack`, `this.speed`). The modifier may override `life` to 1 in One Shot mode.
 
 ### 3c. Export the class
@@ -189,6 +191,7 @@ MY_BUILDING: {
   UPGRADES: {
     benefits: { life: 50, productionSpeed: 10 }
   },
+  matchup: { strongAgainst: 'archers', weakAgainst: 'mages' }, // optional, keys of `units` in the locale files
   description: 'Trains XYZ',
   details: 'Short tooltip detail.',
   sprite_coords: {
@@ -199,7 +202,7 @@ MY_BUILDING: {
 },
 ```
 
-`sprite_coords` references the overworld tileset (`punyworld-overworld-tileset.png`). `x` is the column, `y` is the row of the tile to render in-world. `cyan` and `red` can point to different tiles if different colors are available; otherwise they can be the same.
+`sprite_coords` references the overworld tileset (`punyworld-overworld-tileset.png`). `x` is the column, `y` is the row of the tile to render in-world. Rows 40 and 41 hold the images made for the game. An image taller than 16 pixels also needs its `height`: `y` is then its bottom row, and it goes over the tile behind. `cyan` and `red` can point to different tiles if different colors are available; otherwise they can be the same.
 
 ### 4b. Add the building class
 
@@ -275,25 +278,12 @@ addMyUnit(x, y) {
 }
 ```
 
-### 5c. Update AI build logic (`decideNextBuildingType`)
+### 5c. Update AI build logic
 
-Add a counter at the top of the method:
+The AI does not build combat buildings: it builds Tents, then specializes them.
 
-```js
-const myBuildings = buildings.filter(b => b.type === Building.TYPES.MY_BUILDING).length
-```
-
-Then add `canBuild` checks in the appropriate difficulty blocks. Place them at a sensible priority — after basic resource buildings, near other combat buildings:
-
-```js
-// medium difficulty
-if (await canBuild(Building.TYPES.MY_BUILDING, myBuildings, 2)) return { type: Building.TYPES.MY_BUILDING, placement }
-
-// hard difficulty
-if (await canBuild(Building.TYPES.MY_BUILDING, myBuildings, 2)) return { type: Building.TYPES.MY_BUILDING, placement }
-```
-
-Omit from `easy` difficulty unless the unit is intentionally part of the easy AI strategy.
+- `ADVANCED_UNITS`: add your unit and the building that trains it. The AI then builds it like the others, after some time (`advancedUnitsFrom` in `AI_LEVELS`), and more of it when it has seen the enemies it beats (`matchup`, step 4a: required here).
+- `decideNextBuildingType()`: add your building to `combatCapacity`, otherwise the AI believes that it has no army and never stops building Tents.
 
 ---
 
@@ -352,7 +342,7 @@ Before considering the implementation complete:
 - [ ] `js/building.mjs` — class exported
 - [ ] `js/players.mjs` — unit imported
 - [ ] `js/players.mjs` — `addMyUnit()` method added
-- [ ] `js/players.mjs` — AI counters and `canBuild` checks added for medium + hard
+- [ ] `js/players.mjs` — AI: `ADVANCED_UNITS` and `combatCapacity` updated
 - [ ] `js/ui.mjs` — building added to build menu array
 - [ ] All 4 locale files updated
 - [ ] `npm run test` passes

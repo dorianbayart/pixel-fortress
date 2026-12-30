@@ -66,8 +66,7 @@ async function loadLocale(lang) {
 async function saveLanguagePreference(lang) {
   if (window.electronAPI) {
     try {
-      const existing = await window.electronAPI.loadSettings()
-      await window.electronAPI.saveSettings({ ...existing, language: lang })
+      await window.electronAPI.saveSettings({ language: lang })
     } catch (e) {
       console.warn('[i18n] Failed to save language via electronAPI:', e)
     }

@@ -1,191 +1,117 @@
-[![Pixel Fortress Logo](assets/logo_banner.svg)](https://dorianbayart.github.io/pixel-fortress/) 
+[![Pixel Fortress, a free base-building strategy game](assets/logo_banner.svg)](https://dorianbayart.github.io/pixel-fortress/)
 
-# <img src="assets/base_512_pixelated.png" alt="Favicon" width="auto" height="32"> Pixel Fortress
+# Pixel Fortress: free, open source base-building strategy game
 
-**Pixel Fortress combines strategic base-building with automated warfare.** Design your fortress, establish resource production, and deploy self-directed units that explore, gather, and battle autonomously. Strategic depth without the micro-management.
+**Laissez-Faire: build smart, let them fight.** Pixel Fortress is a 2D pixel art auto-battler you play in your browser. You choose what to build and where; your units gather resources, explore the map and fight on their own. Strategic depth without the micromanagement.
 
-➡️ [Play live](https://dorianbayart.github.io/pixel-fortress/play.html) — stable release
+**[▶ Play now in your browser](https://dorianbayart.github.io/pixel-fortress/play.html)** (free, no download) · [Website](https://dorianbayart.github.io/pixel-fortress/) · [Release notes](https://dorianbayart.github.io/pixel-fortress/release-notes.html) · [Downloads for Windows and Linux](https://github.com/dorianbayart/pixel-fortress/releases)
 
-🧪 [Try the unstable next version](https://dorianbayart.github.io/pixel-fortress/unstable/play.html) — updated on every commit to `main`
+Want to see what comes next? [Try the unstable version](https://dorianbayart.github.io/pixel-fortress/unstable/play.html), updated on every commit to `main`.
 
-## 🎯 Genre
-**Base Building • Automated Strategy • Resource Management • Auto-battler • Pixel Art**
+![Pixel art base with tents, workers and soldiers at the edge of a forest](assets/screenshots/InGame_Screenshot_01_building-placement-paths.png)
 
-<!-- Marketing Tagline Options:
-- "Build smart. Let them fight."
-- "Strategy without the stress."
-- "Your fortress. Their war."
-- "Design. Deploy. Dominate."
--->
+## Features
 
+- **Base building:** choose what to build and where. Buildings produce workers and soldiers automatically.
+- **Automated battles:** units move, explore, gather and fight by themselves. You never give them orders.
+- **Resource management:** collect wood, stone, water and gold, sell them at the market for money, and buy the ones you lack.
+- **1 to 3 AI opponents:** easy, normal or hard. Every player for itself: the AIs fight each other too.
+- **Specialized buildings:** turn a tent into a Barracks, an Archery or an Arcana, then a Barracks into an Armory or a Citadel.
+- **Defensive towers:** they shoot approaching enemies, and specialize into Bullet, Rapidfire or Farstrike.
+- **Many units:** workers, soldiers, archers, mages, heavy infantry and elite warriors.
+- **Procedural maps:** randomly generated maps in 4 sizes, plus a selection of predefined maps.
+- **Fog of war:** your units reveal the map as they explore it.
+- **Map editor:** create and export your own maps.
+- **4 languages:** English, French, German and Spanish.
+- **Plays anywhere:** in the browser, on small screens, installed as a web app (PWA), or on Windows and Linux.
 
+## Game modes
 
+- **Skirmish:** play against 1 to 3 AIs on a generated, predefined or custom map.
+  - **Classic:** standard gameplay.
+  - **One Shot:** every unit and building has a single life point.
+  - **Turbo Gathering:** workers gather resources much faster.
+- **Campaign:** a first tutorial mission is available. More missions are in progress.
 
-## ✨ Features
+Online multiplayer is an idea for later, not a planned release.
 
-* **Strategic Base Building:** Choose what and where to build - buildings automatically produce specialized units
-* **Automated Warfare:** Units move, explore, gather resources, and battle enemies autonomously
-* **Resource Management:** Build gathering buildings (lumberjacks, quarries, wells) to fuel your economy
-* **Multiple AI Opponents:** Play against up to 3 AI players with different difficulty levels (easy, normal, hard)
-* **Diverse Unit Types:** Deploy workers, soldiers, archers, and mages - each with unique abilities and stats
-* **Procedural Maps:** Unlimited randomly generated maps in 3 different sizes, plus many predefined scenarios
-* **Dynamic Exploration:** Huge maps with fog of war - your units automatically explore uncharted territory
-* **Intelligent Pathfinding:** Units navigate complex terrain autonomously using A* pathfinding
-* **Defensive Towers:** Place towers that automatically detect and shoot down approaching enemies
-* **Building Specialization:** Upgrade buildings along branching paths to unlock specialized variants tailored to your strategy
-* **Game Modes:** Classic, speedier gameplay, fast gathering units, and more variants (planned)
-* **Campaign Mode:** Story-driven missions (planned)
-* **Privacy-friendly Analytics:** Cookie-free game session tracking via self-hosted [Umami](https://umami.is/) — no consent banner needed
+## Screenshots
 
-## 🎮 Game Modes
+![Large pixel art map with lakes, forests, paths and a base, partly hidden by the fog of war](assets/screenshots/InGame_Screenshot_02_big-maps.png)
+*Huge generated maps hidden by the fog of war*
 
-**Single-player (vs AI):** Face off against 1-3 AI opponents across:
-- **Classic Mode:** Standard gameplay with balanced pacing
-- **Speed Variants:** Faster game speed multipliers for quick matches
-- **Difficulty Levels:** Easy, Normal, and Hard AI challenges
-- **Map Selection:** Choose from predefined scenarios or procedurally generated maps (small, medium, large)
+![Dozens of pixel art soldiers marching along a path between two lakes](assets/screenshots/InGame_Screenshot_03_lots-of-units-going-battle.png)
+*Armies of units march and fight without any orders*
 
-**Campaign Mode (Planned):** Story-driven missions with unique objectives and challenges.
+## How to play
 
-**Multiplayer (Planned):** Online player-versus-player functionality is planned for a future release.
+1. **Start your economy.** Your first tent produces peons. Place a Wood Hut next to trees, a Quarry on rock, a Well next to water and a Gold Mine on gold ore: peons become workers and gather on their own.
+2. **Raise an army.** Build another tent, then specialize it to train soldiers, archers or mages.
+3. **Choose: upgrade or specialize.** Upgrading a tent or a Barracks makes it stronger, but it can no longer be specialized.
+4. **Defend your base.** Towers attack the enemies within range.
+5. **Win.** A player who has no tent left is eliminated. In a skirmish, eliminate every AI to win.
 
-## 📸 Screenshots
+All the stats are in the [game reference](plans/GAME_REFERENCE.md).
 
-<p align="center">
-  <img src="assets/screenshots/InGame_Screenshot_01_building-placement-paths.png" alt="Base building and unit pathfinding" width="100%">
-  <em>Strategic base building and unit pathfinding gameplay</em>
-</p>
+## Run it locally
 
-<p align="center">
-  <img src="assets/screenshots/InGame_Screenshot_02_big-maps.png" alt="Large map exploration" width="100%">
-  <em>Huge procedurally generated map exploration with large bases and resource management</em>
-</p>
+The game is written in vanilla JavaScript (ES modules) with no build step. It needs a web server, because browsers do not load modules from `file://`.
 
-<p align="center">
-  <img src="assets/screenshots/InGame_Screenshot_03_lots-of-units-going-battle.png" alt="Epic automated battles" width="100%">
-  <em>Epic battles with numerous units engaging in automated combat</em>
-</p>
+```bash
+git clone https://github.com/dorianbayart/pixel-fortress.git
+cd pixel-fortress
+python3 -m http.server 8000
+```
 
-## 💻 Technologies Used
+Then open `http://localhost:8000/play.html` for the game, or `http://localhost:8000/` for the website.
 
-* **HTML/2D Canvas:** Provides the structure and visuals of the game.
-* **JavaScript:** Handles game logic, rendering, and player interactions.
-* **Pixi.js:** Used for rendering, animation and in-game UI.
-* **Web Workers:** To enhance performance, the pathfinding calculations are offloaded to a web worker thread.
+For the desktop version (Electron), use the Node version of `.nvmrc`:
 
+```bash
+nvm install && nvm use
+npm install
+npm run start
+```
 
-## 🕹️ Game Mechanics (Brief Overview)
+Run the tests with `npm run test`.
 
-* **Automated Unit System**
-Buildings automatically produce units that operate completely independently. You **never** directly command individual units. Instead, you make strategic decisions about:
-  - **What to build:** Economy (resource gatherers) vs military (unit producers)
-  - **Where to place buildings:** Proximity to resources, defensive positioning, expansion strategy
-  - **Resource allocation:** Balancing wood, stone, water, and gold production
+### Desktop builds
 
-* **Unit Behavior**
-Units handle everything autonomously:
-  - **Workers:** Automatically gather resources (wood, stone, water, gold) and return to your base
-  - **Combat Units:** Explore the map, engage enemies within range, and defend your territory
-  - **Pathfinding:** All units intelligently navigate terrain using A* pathfinding
-  - **Exploration:** Units automatically reveal fog of war and discover enemy positions
+Each stable version is built by GitHub Actions and published on the [releases page](https://github.com/dorianbayart/pixel-fortress/releases):
 
-* **Combat**
-Combat is fully automated - units attack nearby enemies within range or move to engage threats. Your strategic choices in building composition and placement determine the outcome.
+- **Windows:** `.exe` installer
+- **Linux:** `.AppImage`
+- **macOS:** the `.dmg` does not work yet, because it is not signed with an Apple Developer account. Play in the browser instead.
 
-* **Victory Conditions**
-Eliminate all enemy players by destroying their buildings and units. The AI opponents use the same automated systems you do.
+## Technologies
 
+- **JavaScript (ES modules)**, without framework or build tool
+- **[PixiJS](https://pixijs.com/)** for the WebGL rendering
+- **HTML and CSS** for the menus and the in-game interface
+- **Web Workers** for the A* pathfinding
+- **Electron** for the desktop version
 
-## 🚀 Getting Started
+Game sessions are measured with a self-hosted [Umami](https://umami.is/), without cookies.
 
-### ✅ Prerequisites
+## Contributing
 
-* A modern web browser (such as Chrome)
+Bug reports, ideas and pull requests are welcome.
 
-### 💾 Installation
+1. Report a bug or suggest an idea in the [issues](https://github.com/dorianbayart/pixel-fortress/issues). The known bugs are in [KNOWN_BUGS.md](KNOWN_BUGS.md).
+2. To change the code, fork the repository and read [CLAUDE.md](CLAUDE.md): it describes the architecture and the code style, for people as well as for AI assistants.
+3. Run `npm run test`, then open a pull request.
 
-1. Clone the repository: `git clone https://github.com/dorianbayart/pixel-fortress.git`
-2. Navigate to the project directory: `cd pixel-fortress`
-3. Use `nvm install` and `nvm use` to install the required Node version (stored in .nvmrc)
-4. Install dependencies with `npm install` if you want to use the Electron version
-5. Run the unit tests with `npm run test`command
+The [roadmap](plans/ROADMAP.md) lists what is done, in progress and planned. To create a map, see the [map format](docs/MAP_FORMAT.md).
 
-### ▶️ Running the Game
+You can also support the game on [Ko-fi](https://ko-fi.com/0xdba) or star this repository.
 
-1. Open `index.html` (landing page) or `play.html` (game) in your web browser, or run `npm run start` to launch the Electron app.
-2. Enjoy!
+## Credits
 
-### ⚠️ Troubleshooting
+- Main game assets: [Puny World by Merchant-Shade](https://merchant-shade.itch.io/16x16-puny-world)
+- Original game assets: [Mini World by Merchant-Shade](https://merchant-shade.itch.io/16x16-mini-world-sprites)
+- SVG icons: [Pixel Icon Library](https://github.com/hackernoon/pixel-icon-library)
 
-* **Game Doesn't Load:** Ensure you have properly cloned the repository.
-* **Performance Issues:** Try closing other browser tabs or applications to free up system resources.
-* **Unexpected Behavior:** If you encounter bugs or glitches, please report them on the project's issue tracker. Please remember it is still a work in progress.
-
-## 📦 Releases & Builds
-
-The project utilizes GitHub Actions for continuous integration and release management.
-
-### GitHub Workflow
-
-Upon every push to the `main` branch, a GitHub Actions workflow is triggered. This workflow performs the following steps:
-1.  **Build:** The game is built into platform-specific executables for Windows, macOS and Linux.
-2.  **Release:** A new GitHub release is created (or an existing one with the same version is updated/overwritten).
-3.  **Artifact Upload:** The built executables are uploaded to this release.
-
-### Releases
-
-You can find all official releases and their corresponding build artifacts on the [GitHub Releases page](https://github.com/dorianbayart/pixel-fortress/releases).
-
-### Build Artifacts
-
-For each release, the following platform-specific executables are provided:
-*   **Windows:** `.exe` installer/executable
-*   **macOS:** `.dmg` installer/disk image - does not work as of now due to missing Apple Developper account
-*   **Linux:** `.AppImage` executable
-
-These artifacts allow you to run the game natively on your preferred operating system without needing a web browser.
-
-## 🎯 Roadmap
-
-Here's a look at the planned features and improvements:
-
-1. **Enhanced AI:** Improve the AI opponent's decision-making and strategic capabilities.
-2. **Multiplayer Support:** Implement online multiplayer functionality for player-versus-player battles.
-3. **Campaign Mode:** Create a single-player campaign with a series of missions and objectives.
-4. **New Units and Buildings:** Introduce new unit types and buildings with unique abilities and roles.
-5. **Advanced Resource Management:** Expand resource gathering and management systems with new resources and strategies.
-6. **Terrain and Environment Effects:** Add more diverse terrain types and environmental elements that impact gameplay.
-7. **Improved Graphics and Animations:** Enhance the visual fidelity of the game with better sprites and animations.
-8. **Sound Effects and Music:** Integrate sound effects and music to create a more immersive experience.
-9. **User Interface Enhancements:** Improve the user interface for better clarity and usability.
-   
-These are just some of the ideas I have in mind, and I am open to suggestions and feedback.
-Stay tuned for updates as I continue to develop and expand Pixel Fortress!
-
-A detailed roadmap can be found here: [plans/ROADMAP.md](plans/ROADMAP.md)
-
-## 📋 Planning & Documentation
-
-The `plans/` directory contains strategic planning documents for major features and development milestones:
-- **[ROADMAP.md](plans/ROADMAP.md)**: Development roadmap with planned features and their status
-- **[LICENSING_BUSINESS_MODEL.md](plans/LICENSING_BUSINESS_MODEL.md)**: Open source licensing strategy and freemium business model
-- **[STEAM_DEPLOYMENT.md](plans/STEAM_DEPLOYMENT.md)**: Comprehensive guide for Steam platform deployment
-
-## 🤖 AI Assistant Guidelines
-
-This project includes `CLAUDE.md` and `GEMINI.md` files with detailed context for AI code assistants. If you are using an AI to help with development, please ensure it has access to these files to understand the project's conventions and architecture.
-
-
-
-## 🙌 Credits
-
-* Very useful SVG icons: [Pixel Icon Library](https://github.com/hackernoon/pixel-icon-library)
-* Main game assets: [Puny World from Merchant-Shade](https://merchant-shade.itch.io/16x16-puny-world)
-* Original game assets: [Mini World from Merchant-Shade](https://merchant-shade.itch.io/16x16-mini-world-sprites)
-
-
-
-## 📜 License
+## License
 
 This project is licensed under the **GNU General Public License v3.0 or later (GPL-3.0-or-later)**.
 
@@ -206,8 +132,3 @@ Under the following terms:
 **Full License Text:** See the [LICENSE](LICENSE) file in the repository root.
 
 **Learn More:** [https://www.gnu.org/licenses/gpl-3.0.html](https://www.gnu.org/licenses/gpl-3.0.html)
-
-
-## #️⃣ Keywords
-
-pixel fortress, base building, automated strategy, auto-battler, resource management, pixel art, 2D strategy, HTML5 game, JavaScript, canvas, web game, browser game, pixijs, open source, achievements, procedural generation, AI opponent, autonomous units, strategic gameplay, casual strategy, idle strategy, automated warfare, exploration, fog of war, pathfinding

@@ -9,8 +9,8 @@ import { Player } from 'players'
 import { Projectile } from 'projectile'
 import { after, getGameTime, nextUid } from 'simulation'
 import gameState from 'state'
-import { GoldMiner, LumberjackWorker, Peon, QuarryMiner, WaterCarrier } from 'unit'
-import { distance } from 'utils'
+import { GoldMiner, LumberjackWorker, Peon, QuarryMiner, WaterCarrier, isFreeTile, isHarvestable } from 'unit'
+import { distance, neighborsOf } from 'utils'
 
 const TERRAIN_TYPES = CONSTANTS.TERRAIN.TYPES
 
@@ -125,10 +125,6 @@ function findAdjacentWalkableTile(x, y) {
 }
 
 
-const TREE_PROCESSING_BATCH_SIZE = CONSTANTS.BUILDINGS.TREE_PROCESSING_BATCH_SIZE
-const TREE_PROCESSING_DELAY = CONSTANTS.BUILDINGS.TREE_PROCESSING_DELAY
-
-
 /**
  * Base Building class for all game buildings
  * Handles common building properties and behaviors including:
@@ -152,8 +148,7 @@ class Building {
           description: "Harvests wood from nearby trees",
           details: "Should be placed next to trees.",
           sprite_coords: {
-            cyan: { x: 5, y: 33 },
-            red: { x: 15, y: 33 },
+            cyan: { x: 11, y: 41 },
           },
           sprite: './assets/buildings/axe.png'
         },
@@ -168,8 +163,7 @@ class Building {
           description: "Mines gold",
           details: "Must be placed on gold ore.",
           sprite_coords: {
-            cyan: { x: 6, y: 33 },
-            red: { x: 16, y: 33 },
+            cyan: { x: 0, y: 41 },
           },
           sprite: './assets/buildings/gold-mine.png'
         },
@@ -184,8 +178,7 @@ class Building {
           description: "Extracts stone",
           details: "Must be placed on rock.",
           sprite_coords: {
-            cyan: { x: 6, y: 33 },
-            red: { x: 16, y: 33 },
+            cyan: { x: 1, y: 41 },
           },
           sprite: './assets/buildings/pick.png'
         },
@@ -200,13 +193,13 @@ class Building {
           description: "Produces water",
           details: "Must be placed next to water.",
           sprite_coords: {
-            cyan: { x: 4, y: 37 },
-            red: { x: 14, y: 37 },
+            cyan: { x: 2, y: 41 },
           },
           sprite: './assets/buildings/well-1.png'
         },
         ARCANA: {
           key: 'arcana',
+          matchup: { strongAgainst: 'heavyInfantry', weakAgainst: 'eliteWarriors' }, // Of its units
           name: 'Arcana',
           icon: '🔮',
           costs: { wood: 20, stone: 15, water: 10, gold: 25 },
@@ -216,13 +209,13 @@ class Building {
           description: 'Trains mages',
           details: 'Ranged unit, fires fireballs at long range.',
           sprite_coords: {
-            cyan: { x: 9, y: 34 },
-            red: { x: 9, y: 34 },
+            cyan: { x: 7, y: 41 },
           },
           sprite: './assets/buildings/cristal-ball.png'
         },
         ARCHERY: {
           key: 'archery',
+          matchup: { strongAgainst: 'eliteWarriors', weakAgainst: 'heavyInfantry' }, // Of its units
           name: 'Archery',
           icon: '🏹',
           costs: { wood: 20, stone: 10, water: 15, gold: 10 },
@@ -232,8 +225,7 @@ class Building {
           description: 'Trains archers',
           details: 'Ranged unit, good range and moderate damage.',
           sprite_coords: {
-            cyan: { x: 6, y: 34 },
-            red: { x: 6, y: 34 },
+            cyan: { x: 6, y: 41 },
           },
           sprite: './assets/buildings/bow-and-arrow.png'
         },
@@ -249,13 +241,13 @@ class Building {
           description: "Trains soldiers",
           details: "Soldier is basic and versatile.",
           sprite_coords: {
-            cyan: { x: 5, y: 34 },
-            red: { x: 15, y: 34 },
+            cyan: { x: 3, y: 41 },
           },
           sprite: './assets/buildings/crossed-swords.png'
         },
         ARMORY: {
           key: 'armory',
+          matchup: { strongAgainst: 'archers', weakAgainst: 'mages' }, // Of its units
           name: "Armory",
           icon: "🛡️",
           costs: { wood: 25, water: 20, money: 10, gold: 20 },
@@ -265,13 +257,13 @@ class Building {
           description: "Trains heavy infantry",
           details: "Heavy infantry is strong but slow.",
           sprite_coords: {
-            cyan: { x: 7, y: 33 },
-            red: { x: 17, y: 33 },
+            cyan: { x: 4, y: 41 },
           },
           sprite: './assets/buildings/shield.png'
         },
         CITADEL: {
           key: 'citadel',
+          matchup: { strongAgainst: 'mages', weakAgainst: 'archers' }, // Of its units
           name: "Citadel",
           icon: "🏰",
           costs: { wood: 40, water: 40, money: 20, gold: 50 },
@@ -281,8 +273,7 @@ class Building {
           description: "Trains elite warriors",
           details: "Elite warrior has high attack power.",
           sprite_coords: {
-            cyan: { x: 8, y: 35 },
-            red: { x: 18, y: 35 },
+            cyan: { x: 5, y: 41 },
           },
           sprite: './assets/buildings/fleur-de-lis.png'
         },
@@ -294,11 +285,11 @@ class Building {
           UPGRADES: {
             benefits: { life: 50, sellingPrice: 1 } // +50 life, +1 selling price
           },
-          description: "Sell resources against money",
-          details: "Automatic exchange of resources for money.",
+          buyingPrices: { wood: 2, water: 2, stone: 2, gold: 3 }, // Money for one unit: always more than a new Market sells it
+          description: "Sells and buys resources",
+          details: "Sells one resource little by little, and buys another one with the money.",
           sprite_coords: {
-            cyan: { x: 5, y: 35 },
-            red: { x: 15, y: 35 },
+            cyan: { x: 12, y: 41 },
           },
           sprite: './assets/buildings/balance.png'
         },
@@ -307,6 +298,7 @@ class Building {
           name: "Tower",
           icon: "🗼",
           costs: { wood: 15, stone: 25 },
+          attackRangeTiles: 5,
           BRANCHES: [
             {
               key: 'bulletTower',
@@ -355,8 +347,7 @@ class Building {
           description: "Balanced tower with all-around stats",
           details: "Medium attack power, speed and range.",
           sprite_coords: {
-            cyan: { x: 15, y: 26 },
-            red: { x: 15, y: 26 },
+            cyan: { x: 8, y: 41 },
           },
           sprite: './assets/buildings/tower.png'
         },
@@ -371,8 +362,7 @@ class Building {
           description: "Fast-firing tower with short range",
           details: "High attack speed, lower damage and range.",
           sprite_coords: {
-            cyan: { x: 15, y: 26 },
-            red: { x: 15, y: 26 },
+            cyan: { x: 9, y: 41 },
           },
           sprite: './assets/buildings/tower.png'
         },
@@ -387,8 +377,7 @@ class Building {
           description: "Long-range tower with heavy damage",
           details: "Very slow but hits hard from extreme range.",
           sprite_coords: {
-            cyan: { x: 15, y: 26 },
-            red: { x: 15, y: 26 },
+            cyan: { x: 10, y: 41, height: 24 },
           },
           sprite: './assets/buildings/tower.png'
         },
@@ -509,8 +498,6 @@ class Building {
     const targetType = Building.TYPES[targetTypeName]
     if (!targetType) return
 
-    const currentLife = this.life
-
     // Base max-life values per target type
     const baseMaxLifeMap = {
       BARRACKS: 50, ARCHERY: 100, ARCANA: 120, ARMORY: 150, CITADEL: 250
@@ -520,13 +507,12 @@ class Building {
     // Update type and HP
     this.type = targetType
     this.name = targetType.name
-    this.maxLife = Math.max(baseMaxLife, currentLife)
-    this.life = currentLife
+    this.maxLife = Math.max(baseMaxLife, this.maxLife) // A wounded building stays wounded
     applyGameModeModifiers(this)
 
     // Update production settings
     const cooldownMap = {
-      BARRACKS: 12000, ARCHERY: 16000, ARCANA: 20000, ARMORY: 20000, CITADEL: 30000
+      BARRACKS: 12000, ARCHERY: 16000, ARCANA: 20000, ARMORY: 20000, CITADEL: 25000
     }
     this.productionCooldown = cooldownMap[targetTypeName] || 15000
     this.productionTimer = 0
@@ -768,6 +754,70 @@ class Building {
 
     return building
   }
+
+  /**
+   * Shoot at the nearest enemy each time the cooldown is over (towers, and the starting Tent)
+   * @param {number} delay - Time elapsed since last update (ms)
+   */
+  shoot(delay) {
+    this.attackTimer += delay
+    if (this.attackTimer < this.attackCooldown) return
+
+    const enemy = this.findNearestEnemy()
+    if (enemy) {
+      this.attackTimer -= this.attackCooldown
+      this.fireProjectile(enemy)
+    } else {
+      this.attackTimer = this.attackCooldown // Ready for the next one
+    }
+  }
+
+  /**
+   * Find the nearest visible enemy within attack range.
+   * @returns {Object|null} The closest enemy unit or building, or null if none in range
+   */
+  findNearestEnemy() {
+    const SPRITE_SIZE = getTileSize()
+    const centerX = this.x * SPRITE_SIZE + SPRITE_SIZE / 2
+    const centerY = this.y * SPRITE_SIZE + SPRITE_SIZE / 2
+
+    const enemies = this.owner.getVisibleEnemies()
+    let nearest = null
+    let nearestDist = Infinity
+
+    for (const enemy of enemies) {
+      if (enemy.life <= 0) continue
+
+      const enemyX = enemy.currentNode
+        ? enemy.x + SPRITE_SIZE / 2
+        : enemy.x * SPRITE_SIZE + SPRITE_SIZE / 2
+      const enemyY = enemy.currentNode
+        ? enemy.y + SPRITE_SIZE / 2
+        : enemy.y * SPRITE_SIZE + SPRITE_SIZE / 2
+
+      const dx = enemyX - centerX
+      const dy = enemyY - centerY
+      const dist = Math.sqrt(dx * dx + dy * dy)
+
+      if (dist <= this.attackRange && dist < nearestDist) {
+        nearestDist = dist
+        nearest = enemy
+      }
+    }
+
+    return nearest
+  }
+
+  /**
+   * Create and launch an arrow projectile toward the given target.
+   * @param {Object} target - Enemy unit or building to attack
+   */
+  fireProjectile(target) {
+    const SPRITE_SIZE = getTileSize()
+    const centerX = this.x * SPRITE_SIZE + SPRITE_SIZE / 2
+    const centerY = this.y * SPRITE_SIZE + SPRITE_SIZE / 2
+    new Projectile(centerX, centerY, target, this.attackDamage, this.owner)
+  }
 }
 
 /**
@@ -787,6 +837,19 @@ class WorkerBuilding extends Building {
     this.productionCooldown = 1000 // Small delay to convert a worker
     this.convertingWorker = null
     this.searchingWorker = false // Whether the paths of possible workers are being searched
+  }
+
+  /**
+   * Update building state, and free the workers when it is destroyed
+   * @param {number} delay - Time elapsed since last update (ms)
+   */
+  update(delay) {
+    super.update(delay)
+    if (this.life > 0) return
+
+    this.assignedWorkers.filter(worker => worker.life > 0).forEach(worker => this.owner.releaseWorker(worker))
+    this.assignedWorkers = []
+    this.convertingWorker = null
   }
 
   /**
@@ -902,11 +965,25 @@ class Tent extends WorkerBuilding {
   }
 
   /**
+   * Make it the Tent a player starts with: it cannot specialize, and it defends itself.
+   * Without this, whoever loses the first fight between peon soldiers never recovers.
+   */
+  becomeStartingTent() {
+    this.isInitialTent = true
+    this.attackRange = 5 * getTileSize()
+    this.attackDamage = 3
+    this.attackCooldown = 1000
+    this.attackTimer = 0
+  }
+
+  /**
    * Update building and produce workers
    * @param {number} delay - Time elapsed since last update (ms)
    */
   update(delay) {
     super.update(delay)
+
+    if (this.isInitialTent) this.shoot(delay)
 
     // Campaign restrictions: check production limits for the human player
     let campaignLocked = false
@@ -940,7 +1017,7 @@ class Tent extends WorkerBuilding {
     this.showProgressIndicator = this.owner === gameState.humanPlayer
 
     // Update production timer
-    this.productionTimer += delay
+    this.productionTimer += delay * this.owner.peonProductionSpeed
 
     // Update progress for indicator
     this.progress = this.productionTimer / this.productionCooldown
@@ -974,7 +1051,7 @@ class Tent extends WorkerBuilding {
 /**
  * Lumberjack building for wood harvesting
  * Converts regular idle workers to specialized lumberjack workers.
- * Identifies harvestable trees in the vicinity and assigns workers to them.
+ * Gives each worker a tree of its own in the vicinity, and a free tile beside it.
  * Processes harvested wood and transfers it to the player's resources.
  */
 class Lumberjack extends WorkerBuilding {
@@ -987,17 +1064,7 @@ class Lumberjack extends WorkerBuilding {
 
         this.maxWorkers = 1
 
-        // Add nearby trees array
-        this.nearbyTrees = []
         this.treeSearchRadius = 10 // Search within 10 tiles radius
-
-        this.treeProcessingInProgress = false
-        this.treeProcessingQueue = []
-
-        this.lastTreeReevaluationTime = getGameTime()
-
-        // Find and order nearby trees after construction
-        this.findAndOrderNearbyTrees()
     }
 
     /**
@@ -1018,11 +1085,6 @@ class Lumberjack extends WorkerBuilding {
         if (this.convertingWorker) {
             this.productionTimer += delay
 
-            // Launch tree ordering before the end of the conversion
-            if(this.productionTimer > this.productionCooldown * 0.4) {
-              this.findAndOrderNearbyTrees()
-            }
-            
             // Check if conversion is complete
             if (this.productionTimer >= this.productionCooldown) {
                 this.completeWorkerConversion()
@@ -1030,185 +1092,59 @@ class Lumberjack extends WorkerBuilding {
                 this.convertingWorker = null
             }
         }
-
-        if (this.lastTreeReevaluationTime + 20000 < getGameTime()) {
-          // Refresh the list every 20 seconds
-          this.findAndOrderNearbyTrees()
-        }
     }
 
     /**
-     * Find and order nearby trees by path distance
+     * Find where a worker can cut wood: the nearest tree on foot from here that no other worker
+     * of the player cuts, and the free tile beside it to stand on.
+     * If there is none, it shares a tree, from a tile of its own. It only stands on this building
+     * when trees enclose it, and only crosses water or buildings when no tree is left on this side.
+     * @returns {{tree: {x: number, y: number}, tile: {x: number, y: number}}|null}
      */
-    async findAndOrderNearbyTrees() {
-        // If already processing, don't start again
-        if (this.treeProcessingInProgress) {
-            return
-        }
-        this.lastTreeReevaluationTime = getGameTime()
+    findWorkplace() {
+        const { maxWeight } = getMapDimensions()
+        const key = ({ x, y }) => `${x},${y}`
+        const taken = this.owner.getUnits().map(unit => unit.workplace).filter(Boolean)
+        const takenTrees = new Set(taken.filter(({ tree }) => tree).map(({ tree }) => key(tree)))
+        const takenTiles = new Set(taken.map(({ tile }) => key(tile)))
 
-        this.treeProcessingInProgress = true
-        const { width, height } = getMapDimensions()
-        this.treeProcessingQueue = []
+        const treesBeside = (tile) => neighborsOf(tile).filter(({ x, y }) => isHarvestable(gameState.map[x]?.[y]))
+        const isTreeFree = (tree) => !takenTrees.has(key(tree))
 
-        // First, find all trees within radius
-        for (let dx = -this.treeSearchRadius; dx <= this.treeSearchRadius; dx++) {
-            for (let dy = -this.treeSearchRadius; dy <= this.treeSearchRadius; dy++) {
-                const tileX = this.x + dx
-                const tileY = this.y + dy
+        const treesHere = treesBeside(this)
+        const treeFromHere = treesHere.find(isTreeFree) ?? treesHere[0]
+        let sharedWorkplace = null
 
-                // Check if coordinates are valid
-                if (tileX >= 0 && tileX < width && tileY >= 0 && tileY < height) {
-                    const tile = gameState.map[tileX][tileY]
+        // Visit the tiles around, the nearest first
+        const costs = new Map([[key(this), 0]])
+        const toVisit = [{ x: this.x, y: this.y, cost: 0 }]
+        while (toVisit.length > 0) {
+            const nearest = toVisit.reduce((a, b) => b.cost < a.cost ? b : a)
+            toVisit.splice(toVisit.indexOf(nearest), 1)
+            const { x, y, cost } = nearest
+            if (cost > costs.get(key(nearest))) continue // Visited by a shorter way
 
-                    // Check if it's a harvestable tree
-                    if (tile?.type === 'TREE' && tile?.resource > 0) {
-                        // Use geometric distance for initial filtering
-                        const geoDist = Math.sqrt(dx * dx + dy * dy)
-                        if (geoDist <= this.treeSearchRadius) {
-                            this.treeProcessingQueue.push({ x: tileX, y: tileY, geoDist })
-                        }
-                    }
-                }
+            // From now on, there is something to cross
+            if (cost >= TERRAIN_TYPES.TREE.weight && (sharedWorkplace || treeFromHere)) break
+
+            if (isFreeTile(gameState.map[x][y]) && !takenTiles.has(key(nearest))) {
+                const trees = treesBeside(nearest)
+                const tree = trees.find(isTreeFree)
+                if (tree) return { tree, tile: { x, y } }
+                if (trees.length > 0) sharedWorkplace ??= { tree: trees[0], tile: { x, y } }
+            }
+
+            for (const next of neighborsOf(nearest)) {
+                const weight = gameState.map[next.x]?.[next.y]?.weight ?? maxWeight
+                if (weight >= maxWeight || distance(next, this) > this.treeSearchRadius) continue
+                next.cost = cost + weight
+                if (next.cost >= (costs.get(key(next)) ?? Infinity)) continue
+                costs.set(key(next), next.cost)
+                toVisit.push(next)
             }
         }
 
-        // Sort by geometric distance
-        this.treeProcessingQueue.sort((a, b) => a.geoDist - b.geoDist)
-
-        // Build new list in temporary array (keep old list available)
-        this.tempNearbyTrees = []
-
-        // Process trees in background
-        if (this.treeProcessingQueue.length > 0) {
-            this.processNextTreeInQueue()
-        } else {
-            this.treeProcessingInProgress = false
-        }
-    }
-
-    /**
-     * Sort trees by path quality and limit the number stored
-     */
-    sortTreesByPathQuality() {
-        this.tempNearbyTrees.sort((a, b) => {
-            // First compare by path weight
-            if (a.pathWeight !== b.pathWeight) {
-                return a.pathWeight - b.pathWeight
-            }
-            // Then by path distance as a tiebreaker
-            return a.pathDistance - b.pathDistance
-        });
-
-        // Limit to 10 trees max to avoid memory issues
-        if (this.tempNearbyTrees.length > 10) {
-            this.tempNearbyTrees = this.tempNearbyTrees.slice(0, 10)
-        }
-    }
-
-    /**
-     * Process next tree in the queue without blocking the main thread
-     */
-    async processNextTreeInQueue() {
-        // If building is destroyed, stop
-        if (!this.owner || this.life <= 0) {
-            this.treeProcessingInProgress = false
-            this.treeProcessingQueue = []
-            return
-        }
-
-        // If no more trees to process, finalize
-        if (this.treeProcessingQueue.length === 0) {
-            this.treeProcessingInProgress = false
-            // Swap the completed list
-            this.nearbyTrees = this.tempNearbyTrees
-            this.tempNearbyTrees = []
-            return
-        }
-
-        const startX = this.x
-        const startY = this.y
-
-        const batchPromises = []
-        const treesToProcess = []
-
-        // Process a batch of trees
-        for (let i = 0; i < TREE_PROCESSING_BATCH_SIZE && this.treeProcessingQueue.length > 0; i++) {
-            const tree = this.treeProcessingQueue.shift()
-            treesToProcess.push(tree)
-            batchPromises.push(searchPath(startX, startY, tree.x, tree.y))
-        }
-
-        const paths = await Promise.all(batchPromises)
-
-        paths.forEach((path, index) => {
-            const tree = treesToProcess[index]
-            if (path?.length > 0) {
-                this.tempNearbyTrees.push({
-                    x: tree.x,
-                    y: tree.y,
-                    pathDistance: path.length,
-                    pathWeight: path.reduce((sum, node) => sum + node.weight, 0)
-                })
-            }
-        })
-
-        // Re-sort and trim the list after processing the batch
-        this.sortTreesByPathQuality()
-
-        // Process next batch after a delay
-        after(TREE_PROCESSING_DELAY, () => this.processNextTreeInQueue())
-    }
-
-
-    /**
-     * Get the next available tree for harvesting
-     * @returns {Object|null} The next tree to harvest or null if none available
-     */
-    getNextHarvestableTree() {
-        // Get list of trees already assigned to other workers from this hut
-        // Check assignedTree, not goal (goal changes to building when returning)
-        const assignedTrees = this.assignedWorkers
-            .filter(w => w instanceof LumberjackWorker && w.assignedTree)
-            .map(w => ({ x: w.assignedTree.x, y: w.assignedTree.y }))
-
-        // Return the first valid tree that's not already assigned
-        for (let i = 0; i < this.nearbyTrees?.length; i++) {
-            const tree = this.nearbyTrees[i]
-
-            // Check if tree is already assigned to another worker
-            const isAssigned = assignedTrees.some(t => t.x === tree.x && t.y === tree.y)
-            if (isAssigned) continue
-
-            // Verify the tree still exists and harvestable
-            if (gameState.map[tree.x][tree.y].type === 'TREE' && gameState.map[tree.x][tree.y].resource > 0) {
-                return tree
-            } else {
-                this.removeTree(tree)
-            }
-        }
-
-        // No valid trees found
-        return null
-    }
-
-    /**
-     * Remove a tree from the nearbyTrees list
-     * @param {Object} tree - The tree to remove
-     */
-    async removeTree(tree) {
-        // Remove from current trees list
-        this.nearbyTrees = this.nearbyTrees.filter(t => 
-            !(t.x === tree.x && t.y === tree.y)
-        )
-
-        // Also remove from processing queue if it's there
-        this.treeProcessingQueue = this.treeProcessingQueue.filter(t => 
-            !(t.x === tree.x && t.y === tree.y)
-        )
-
-        // Update the available trees in background
-        after(40, () => this.findAndOrderNearbyTrees())
+        return sharedWorkplace ?? (treeFromHere ? { tree: treeFromHere, tile: { x: this.x, y: this.y } } : null)
     }
 
     /**
@@ -1223,6 +1159,7 @@ class Lumberjack extends WorkerBuilding {
             this.convertingWorker.currentNode.y,
             this
         )
+        lumberjackWorker.takePlaceOf(this.convertingWorker)
 
         // Remove the regular worker
         const assignedWorkerIndex = this.assignedWorkers.indexOf(this.convertingWorker)
@@ -1292,6 +1229,7 @@ class Quarry extends WorkerBuilding {
           this.convertingWorker.currentNode.y,
           this
       )
+      quarryMiner.takePlaceOf(this.convertingWorker)
 
       // Remove the regular worker
       const assignedWorkerIndex = this.assignedWorkers.indexOf(this.convertingWorker)
@@ -1360,6 +1298,7 @@ class Well extends WorkerBuilding {
       this.convertingWorker.currentNode.y,
       this
     )
+    waterCarrier.takePlaceOf(this.convertingWorker)
 
     // Remove the regular worker
     const assignedWorkerIndex = this.assignedWorkers.indexOf(this.convertingWorker)
@@ -1429,6 +1368,7 @@ class GoldMine extends WorkerBuilding {
       this.convertingWorker.currentNode.y,
       this
     )
+    goldMiner.takePlaceOf(this.convertingWorker)
 
     // Remove the regular worker
     const assignedWorkerIndex = this.assignedWorkers.indexOf(this.convertingWorker)
@@ -1588,7 +1528,7 @@ class Citadel extends CombatBuilding {
     this.life = 250
     this.maxLife = 250
     applyGameModeModifiers(this)
-    this.productionCooldown = 30000 // 30 seconds to train an elite warrior
+    this.productionCooldown = 25000 // 25 seconds to train an elite warrior
   }
 
   /**
@@ -1622,32 +1562,44 @@ class Market extends Building {
     this.life = 100
     this.maxLife = 100
     applyGameModeModifiers(this)
-    this.productionCooldown = 15000 // Sell every 15 seconds
+    this.productionCooldown = 15000 // At most one sale and one purchase every 15 seconds
     this.indicatorColor = 0xFFA500 // Orange color for market
-    this.sellingResource = 'wood' // Default resource to sell
+    this.sellingResource = 'wood' // Null to sell nothing
+    this.buyingResource = null // Same, to buy
+    this.sellingTimer = 0
+    this.buyingTimer = 0
     this.sellingPrice = 1 // Default price per unit
     this.showProgressIndicator = owner === gameState.humanPlayer
   }
 
   /**
-   * Update building state and sell resources
+   * Update building state, sell and buy resources
    * @param {number} delay - Time elapsed since last update (ms)
    */
   update(delay) {
     super.update(delay)
 
-    // Update production timer
-    this.productionTimer += delay
+    // In this order, to use the money at once
+    this.sellingTimer = this.advanceTimer(this.sellingTimer, delay, this.sellingResource, () => this.sellResources())
+    this.buyingTimer = this.advanceTimer(this.buyingTimer, delay, this.buyingResource, () => this.buyResources())
 
     // Update progress for indicator
-    this.progress = this.productionTimer / this.productionCooldown
+    this.progress = (this.sellingResource ? this.sellingTimer : this.buyingTimer) / this.productionCooldown
+  }
 
-    // Check if it's time to sell resources
-    if (this.productionTimer >= this.productionCooldown) {
-      this.sellResources()
-      this.productionTimer -= this.productionCooldown
-      this.progress = 0 // Reset progress after selling
-    }
+  /**
+   * Advance the timer of the sales or of the purchases. Once full, it stays full until the trade is possible.
+   * @param {number} timer
+   * @param {number} delay - Time elapsed since last update (ms)
+   * @param {string|null} resource - Resource sold or bought, null for none
+   * @param {Function} trade - Returns true if the trade has been made
+   * @returns {number} The new value of the timer
+   */
+  advanceTimer(timer, delay, resource, trade) {
+    if (!resource) return 0
+    timer += delay
+    if (timer < this.productionCooldown) return timer
+    return trade() ? timer - this.productionCooldown : this.productionCooldown
   }
 
   getValidSellingResources() {
@@ -1656,12 +1608,13 @@ class Market extends Building {
 
   /**
    * Set the resource to be sold by the market.
-   * @param {string} resourceType - The type of resource to sell ('wood', 'water', 'stone', 'gold').
+   * @param {string|null} resourceType - The type of resource to sell ('wood', 'water', 'stone', 'gold'), null for none.
    */
   setSellingResource(resourceType) {
     const validResources = this.getValidSellingResources()
-    if (validResources.includes(resourceType)) {
+    if (resourceType === null || validResources.includes(resourceType)) {
       this.sellingResource = resourceType
+      if (this.buyingResource === resourceType) this.buyingResource = null // Buying it back would only lose money
       gameState.events.emit('selling-resource-changed', { building: this })
       // // Adjust selling price based on resource type (example logic, can be refined)
       // switch (resourceType) {
@@ -1687,17 +1640,42 @@ class Market extends Building {
 
   /**
    * Sell resources to gain money
+   * @returns {boolean} False if there is nothing left to sell
    */
   sellResources() {
-    if (this.owner) {
-      const resourceAmount = 1 // Sell 1 unit of resource at a time
-      if (this.owner.resources[this.sellingResource] >= resourceAmount) {
-        this.owner.addResource(this.sellingResource, -resourceAmount)
-        const moneyEarned = this.sellingPrice * resourceAmount | 0
-        gameState.events.emit('money-earned', { amount: moneyEarned, player: this.owner })
-        this.owner.addResource('money', moneyEarned)
-      }
+    const resourceAmount = 1 // Sell 1 unit of resource at a time
+    if (!(this.owner?.resources[this.sellingResource] >= resourceAmount)) return false
+    this.owner.addResource(this.sellingResource, -resourceAmount)
+    const moneyEarned = this.sellingPrice * resourceAmount | 0
+    gameState.events.emit('money-earned', { amount: moneyEarned, player: this.owner })
+    this.owner.addResource('money', moneyEarned)
+    return true
+  }
+
+  /**
+   * Set the resource to be bought by the market.
+   * @param {string|null} resourceType - The type of resource to buy ('wood', 'water', 'stone', 'gold'), null for none.
+   */
+  setBuyingResource(resourceType) {
+    if (resourceType !== null && !this.type.buyingPrices[resourceType]) {
+      console.warn(`Invalid resource type for Market: ${resourceType}`)
+      return
     }
+    this.buyingResource = resourceType
+    if (this.sellingResource === resourceType) this.sellingResource = null
+    gameState.events.emit('buying-resource-changed', { building: this })
+  }
+
+  /**
+   * Buy one unit of a resource
+   * @returns {boolean} False without enough money
+   */
+  buyResources() {
+    const price = this.type.buyingPrices[this.buyingResource]
+    if (!(this.owner?.resources.money >= price)) return false
+    this.owner.addResource(this.buyingResource, 1, false)
+    this.owner.addResource('money', -price) // Last: the goals of the campaign are checked when something is spent
+    return true
   }
 }
 
@@ -1712,7 +1690,7 @@ class Tower extends Building {
     this.life = 200
     this.maxLife = 200
     applyGameModeModifiers(this)
-    this.attackRange = 5 * getTileSize() // Attack range in pixels
+    this.attackRange = this.type.attackRangeTiles * getTileSize() // Attack range in pixels
     this.visibilityRange = this.attackRange + 2 * getTileSize()
     this.attackDamage = 5 // Base attack damage
     this.attackCooldown = 2000 // 2 seconds between attacks
@@ -1785,61 +1763,6 @@ class Tower extends Building {
   update(delay) {
     super.update(delay)
 
-    this.attackTimer += delay
-
-    if (this.attackTimer >= this.attackCooldown) {
-      this.attackTimer -= this.attackCooldown
-      const enemy = this.findNearestEnemy()
-      if (enemy) {
-        this.fireProjectile(enemy)
-      }
-    }
-  }
-
-  /**
-   * Find the nearest visible enemy within attack range.
-   * @returns {Object|null} The closest enemy unit or building, or null if none in range
-   */
-  findNearestEnemy() {
-    const SPRITE_SIZE = getTileSize()
-    const towerCX = this.x * SPRITE_SIZE + SPRITE_SIZE / 2
-    const towerCY = this.y * SPRITE_SIZE + SPRITE_SIZE / 2
-
-    const enemies = this.owner.getVisibleEnemies()
-    let nearest = null
-    let nearestDist = Infinity
-
-    for (const enemy of enemies) {
-      if (enemy.life <= 0) continue
-
-      const enemyX = enemy.currentNode
-        ? enemy.x + SPRITE_SIZE / 2
-        : enemy.x * SPRITE_SIZE + SPRITE_SIZE / 2
-      const enemyY = enemy.currentNode
-        ? enemy.y + SPRITE_SIZE / 2
-        : enemy.y * SPRITE_SIZE + SPRITE_SIZE / 2
-
-      const dx = enemyX - towerCX
-      const dy = enemyY - towerCY
-      const dist = Math.sqrt(dx * dx + dy * dy)
-
-      if (dist <= this.attackRange && dist < nearestDist) {
-        nearestDist = dist
-        nearest = enemy
-      }
-    }
-
-    return nearest
-  }
-
-  /**
-   * Create and launch an arrow projectile toward the given target.
-   * @param {Object} target - Enemy unit or building to attack
-   */
-  fireProjectile(target) {
-    const SPRITE_SIZE = getTileSize()
-    const towerCX = this.x * SPRITE_SIZE + SPRITE_SIZE / 2
-    const towerCY = this.y * SPRITE_SIZE + SPRITE_SIZE / 2
-    new Projectile(towerCX, towerCY, target, this.attackDamage, this.owner)
+    this.shoot(delay)
   }
 }

@@ -6,7 +6,7 @@ import { Building } from 'building'
 import CONSTANTS from 'constants'
 import gameState, { EventSystem } from 'state'
 import { getMapDimensions } from 'dimensions'
-import { Archer, EliteWarrior, GoldMiner, HeavyInfantry, LumberjackWorker, Mage, Peon, PeonSoldier, QuarryMiner, Soldier, WaterCarrier, WorkerUnit } from 'unit'
+import { Archer, CombatUnit, EliteWarrior, GoldMiner, HeavyInfantry, LumberjackWorker, Mage, Peon, PeonSoldier, QuarryMiner, Soldier, WaterCarrier, WorkerUnit } from 'unit'
 import { searchPath } from 'pathfinding'
 import { after, getGameTime, random } from 'simulation'
 import { distance } from 'utils'
@@ -39,6 +39,41 @@ const PlayerType = {
   HUMAN: 'human',
   AI: 'ai'
 }
+
+// What changes with the difficulty of an AI
+const AI_LEVELS = {
+  easy: {
+    cooldown: 25000, // Between two building decisions (ms)
+    peonProductionSpeed: 0.75, // 1 is the speed of the human player
+    lumberjacks: 2, // Wood Huts it starts with
+    lumberjacksPerStage: 1, // More of them at each stage of its growth
+    stages: 8, // When it stops growing
+    advancedUnitsFrom: 12 * 60000, // When it starts to want better units than soldiers (ms)
+    towersPerStage: 0.5, // Towers it adds at each stage
+    firstMarketFrom: 3, // Combat buildings it has before its first Market becomes urgent
+    maxMarkets: 1,
+    adaptsToEnemies: false // Whether it chooses them according to the enemies it has seen
+  },
+  medium: { cooldown: 9500, peonProductionSpeed: 1, lumberjacks: 3, lumberjacksPerStage: 2, stages: 12, advancedUnitsFrom: 8 * 60000, towersPerStage: 1, firstMarketFrom: 2, maxMarkets: 2, adaptsToEnemies: true },
+  hard: { cooldown: 5000, peonProductionSpeed: 1.3, lumberjacks: 4, lumberjacksPerStage: 2, stages: 20, advancedUnitsFrom: 5 * 60000, towersPerStage: 1, firstMarketFrom: 1, maxMarkets: Infinity, adaptsToEnemies: true }
+}
+const AI_MEMORY = 120000 // How long an AI remembers an enemy it no longer sees (ms)
+const AI_PLENTY = 30 // Above this stock of a resource, an AI does not build anything to gather more of it
+const AI_SURPLUS = 200 // Each time it has this much of a resource, an AI wants one more Market to sell it
+const AI_MAX_TOWERS = 8
+const AI_THREAT_DISTANCE = 10 // Enemy soldiers this close to one of its buildings threaten the base of an AI (tiles)
+const AI_THREAT_SIZE = 3 // How many of them it takes: a tower is not worth it against a lone peon
+const AI_TOWER_DISTANCE = 5 // Between a tower of an AI and the Tent it protects, at most (tiles)
+const AI_ARMY_PER_IMPROVEMENT = 2 // How many combat buildings an AI wants for each improvement of its towers
+const TOWER_IMPROVEMENT = 'tower-improvement' // A goal of an AI, among the types of buildings it wants
+
+// The building that trains each advanced unit. The names are those of `matchup` in Building.TYPES
+const ADVANCED_UNITS = [
+  { name: 'archers', isOne: unit => unit instanceof Archer, building: 'ARCHERY' },
+  { name: 'mages', isOne: unit => unit instanceof Mage, building: 'ARCANA' },
+  { name: 'heavyInfantry', isOne: unit => unit instanceof HeavyInfantry, building: 'ARMORY' },
+  { name: 'eliteWarriors', isOne: unit => unit instanceof EliteWarrior, building: 'CITADEL' }
+]
 
 class Player {
   /**
@@ -90,6 +125,8 @@ class Player {
     // Track first tent placement so it is marked as non-specializable
     this.initialTentPlaced = false
 
+    this.peonProductionSpeed = 1 // How fast its Tents produce peons (depends on the difficulty for the AIs)
+
     if(this.isHuman()) {
       gameState.humanPlayer = this
 
@@ -106,16 +143,13 @@ class Player {
       this.difficulty = difficulty
       this.aiBuildingTimer = 0
       this.isDeciding = false // Whether the AI is choosing its next building (takes a few ticks)
+      this.seenUnits = new Map() // Advanced enemy units it has seen: uid -> { name, time }
+      this.lastThreat = null // Where and when it last saw a group of enemy soldiers near its base: { x, y, time }
 
       console.log(gameState)
 
-      // Set cooldowns based on difficulty
-      const difficultySettings = {
-        'easy': { cooldown: 25000 }, // 25 seconds
-        'medium': { cooldown: 9500 }, // 9.5 seconds
-        'hard': { cooldown: 5000 }    // 5 seconds
-      }
-      this.aiBuildingCooldown = difficultySettings[this.difficulty].cooldown
+      this.aiBuildingCooldown = AI_LEVELS[this.difficulty].cooldown
+      this.peonProductionSpeed = AI_LEVELS[this.difficulty].peonProductionSpeed
 
       // Pre-calculate resource tile locations for AI
       this.goldTiles = []
@@ -163,6 +197,18 @@ class Player {
 
   getTents() {
     return this.buildings.filter(building => building.type === Building.TYPES.TENT)
+  }
+
+  /** The towers, specialized or not */
+  getTowers() {
+    const { TOWER, BULLET_TOWER, RAPID_TOWER, SNIPER_TOWER } = Building.TYPES
+    return this.buildings.filter(({ type }) => [TOWER, BULLET_TOWER, RAPID_TOWER, SNIPER_TOWER].includes(type))
+  }
+
+  /** The buildings that train an army */
+  getCombatBuildings() {
+    const { BARRACKS, ARCHERY, ARCANA, ARMORY, CITADEL } = Building.TYPES
+    return this.buildings.filter(({ type }) => [BARRACKS, ARCHERY, ARCANA, ARMORY, CITADEL].includes(type))
   }
 
   /** @deprecated Use `player.color` (hex integer) directly. */
@@ -270,12 +316,18 @@ class Player {
     }
   }
 
-  // Add wood, subtract wood, etc.
-  addResource(type, amount) {
+  /**
+   * Add wood, subtract wood, etc.
+   * @param {string} type - Name of the resource
+   * @param {number} amount - Negative to subtract
+   * @param {boolean} isGathered - False for what is bought: it does not count as gathered
+   */
+  addResource(type, amount, isGathered = true) {
     if (this.resources[type] !== undefined) {
       this.resources[type] += amount
       this.events.emit('resources-changed', this.resources)
       if (amount > 0 && type !== 'money') {
+        if (!isGathered) return
         gameState.events.emit('resource-gathered', { type, amount, player: this })
       } else if (amount < 0) {
         gameState.events.emit('resource-spent', { type, amount: -amount, player: this })
@@ -328,12 +380,15 @@ class Player {
     const tents = this.getTents()
 
     if (tents.length === 0) return null // No base to build from
+    if (buildingType === Building.TYPES.TOWER) return this.findTowerPlacement()
 
-    // Helper to check if a tile is occupied
-    const isOccupied = (x, y) => {
-      const tile = gameState.map[x][y]
-      return tile.building || this.getUnits().some(unit => unit.x === x && unit.y === y) || this.getEnemies().some(enemy => enemy.x === x && enemy.y === y)
-    }
+    // Tiles where it sees a unit
+    const unitTiles = new Set([...this.getUnits(), ...this.getVisibleEnemies()]
+      .filter(({ currentNode }) => currentNode)
+      .map(({ currentNode: { x, y } }) => `${x},${y}`))
+
+    // Helper to check if a tile is occupied, or still unknown: like the human player, an AI only builds where it has been
+    const isOccupied = (x, y) => gameState.map[x][y].building || !isPositionExplored(x, y, this) || unitTiles.has(`${x},${y}`)
 
     // Helper to check for water adjacency for Well
     const isAdjacentToWater = (x, y) => {
@@ -495,165 +550,310 @@ class Player {
   }
 
   /**
+   * Find a spot for a tower of the AI: next to the Tent with the fewest towers around it, on the side
+   * where it last saw enemies, or else towards the middle of the map.
+   * @returns {{x: number, y: number}|null}
+   */
+  findTowerPlacement() {
+    const { width: MAP_WIDTH, height: MAP_HEIGHT } = getMapDimensions()
+    const front = this.lastThreat ?? { x: MAP_WIDTH / 2, y: MAP_HEIGHT / 2 }
+    const towers = this.getTowers()
+    const countTowersAround = tent => towers.filter(tower => distance(tower, tent) <= AI_TOWER_DISTANCE).length
+    const tents = this.getTents()
+      .map(tent => ({ tent, towerCount: countTowersAround(tent), toFront: distance(tent, front) }))
+      .sort((a, b) => a.towerCount - b.towerCount || a.toFront - b.toFront)
+
+    for (const { tent } of tents) {
+      let best = null
+      for (let x = Math.max(0, tent.x - AI_TOWER_DISTANCE); x <= Math.min(MAP_WIDTH - 1, tent.x + AI_TOWER_DISTANCE); x++) {
+        for (let y = Math.max(0, tent.y - AI_TOWER_DISTANCE); y <= Math.min(MAP_HEIGHT - 1, tent.y + AI_TOWER_DISTANCE); y++) {
+          const tile = gameState.map[x][y]
+          if (tile.building || (tile.type !== TERRAIN_TYPES.GRASS.type && tile.type !== TERRAIN_TYPES.SAND.type)) continue
+          if (distance({ x, y }, tent) > AI_TOWER_DISTANCE) continue
+          if (this.getBuildings().some(building => distance({ x, y }, building) < 2)) continue // Leaves room to walk
+          if (towers.some(tower => distance({ x, y }, tower) < 3)) continue
+
+          const toFront = distance({ x, y }, front)
+          if (!best || toFront < best.toFront) best = { x, y, toFront }
+        }
+      }
+      if (best) return { x: best.x, y: best.y }
+    }
+    return null
+  }
+
+  /** How many towers the AI wants at a stage of its growth */
+  countWantedTowers(stage) {
+    return Math.min(AI_MAX_TOWERS, Math.floor(stage * AI_LEVELS[this.difficulty].towersPerStage))
+  }
+
+  /** Whether the AI has recently seen a group of enemy soldiers near its base */
+  isThreatened() {
+    return this.lastThreat !== null && getGameTime() - this.lastThreat.time < AI_MEMORY
+  }
+
+  /**
+   * The next improvement of its towers the AI wants: first specialize them all, into the type it has the least of
+   * (the one it can pay for the soonest if there are several), then level up the lowest one.
+   * @returns {{tower: Building, branch: object|null, costs: object}|null}
+   */
+  chooseTowerImprovement() {
+    const towers = this.getTowers()
+    const tower = towers.find(({ type }) => type === Building.TYPES.TOWER)
+    if (tower) {
+      const countOf = ({ typeName }) => towers.filter(({ type }) => type === Building.TYPES[typeName]).length
+      const lackingFor = ({ costs }) => Math.max(0, ...Object.entries(costs).map(([resource, cost]) => cost - (this.resources[resource] ?? 0)))
+      const [branch] = [...Building.TYPES.TOWER.BRANCHES].sort((a, b) => countOf(a) - countOf(b) || lackingFor(a) - lackingFor(b))
+      return { tower, branch, costs: branch.costs }
+    }
+    if (towers.length === 0) return null
+    const lowest = towers.reduce((best, other) => other.level < best.level ? other : best)
+    return { tower: lowest, branch: null, costs: lowest.getUpgradeCosts() }
+  }
+
+  /** How many times its towers have been improved: 1 for a specialized tower, then 1 for each level */
+  countTowerImprovements() {
+    return this.getTowers().reduce((sum, { type, level }) => sum + (type === Building.TYPES.TOWER ? 0 : level), 0)
+  }
+
+  /**
+   * The improvement of a tower that comes before the next specialization of the AI, if its army is big enough.
+   * Otherwise its army would take all the gold, and its towers would never improve.
+   * @returns {{tower: Building, branch: object|null, costs: object}|null}
+   */
+  chooseUrgentTowerImprovement() {
+    if (!this.getBuildings().some(({ type }) => type === Building.TYPES.GOLD_MINE)) return null // It may never have the gold
+    const wantedArmy = AI_ARMY_PER_IMPROVEMENT * (this.countTowerImprovements() + 1)
+    return this.getCombatBuildings().length >= wantedArmy ? this.chooseTowerImprovement() : null
+  }
+
+  /**
+   * What the next Market costs, if the AI wants it before the rest of its army: to buy the gold it lacks.
+   * The first one once it has a few combat buildings, the next ones to sell what it has too much of.
+   * @returns {object|null}
+   */
+  getUrgentMarketCost() {
+    const { MARKET, GOLD_MINE } = Building.TYPES
+    const { firstMarketFrom, maxMarkets } = AI_LEVELS[this.difficulty]
+    const countOf = wanted => this.getBuildings().filter(({ type }) => type === wanted).length
+    if (countOf(GOLD_MINE) === 0 || this.getCombatBuildings().length < firstMarketFrom) return null
+    const { wood, stone, water } = this.resources
+    const wantedMarkets = Math.min(maxMarkets, 1 + Math.floor(Math.max(wood, stone, water) / AI_SURPLUS))
+    return countOf(MARKET) < wantedMarkets ? this.getBuildingCost(MARKET) : null
+  }
+
+  /**
    * AI logic to decide the next building type to construct based on difficulty.
+   * Its goals are in order: what the first ones cost is set aside, and the next ones only use the rest.
+   * Otherwise it would spend everything on the cheapest buildings, and never have an army.
    * Combat buildings (Barracks, Archery, etc.) are no longer built directly;
    * instead the AI builds Tents and then calls decideSpecialization() to convert them.
    * A building without any valid spot is skipped, so it never blocks the next ones.
-   * @returns {Promise<{type: object, placement: {x: number, y: number}}|null>} - The building type and its spot, or null if no building is decided.
+   * It may also decide to improve one of its towers instead of building.
+   * @returns {Promise<{type: object, placement: {x: number, y: number}}|{improvement: object}|null>} - The building type
+   *   and its spot, or the improvement of a tower (see chooseTowerImprovement), or null if nothing is decided.
    */
   async decideNextBuildingType() {
+    const types = Building.TYPES
     const buildings = this.getBuildings()
-    const lumberjacks = buildings.filter(b => b.type === Building.TYPES.LUMBERJACK).length
-    const quarries = buildings.filter(b => b.type === Building.TYPES.QUARRY).length
-    const wells = buildings.filter(b => b.type === Building.TYPES.WELL).length
-    const goldMines = buildings.filter(b => b.type === Building.TYPES.GOLD_MINE).length
-    const markets = buildings.filter(b => b.type === Building.TYPES.MARKET).length
-    const tents = buildings.filter(b => b.type === Building.TYPES.TENT).length
+    const lumberjacks = buildings.filter(b => b.type === types.LUMBERJACK).length
+    const quarries = buildings.filter(b => b.type === types.QUARRY).length
+    const wells = buildings.filter(b => b.type === types.WELL).length
+    const goldMines = buildings.filter(b => b.type === types.GOLD_MINE).length
+    const markets = buildings.filter(b => b.type === types.MARKET).length
+    const tents = buildings.filter(b => b.type === types.TENT).length
+    const towers = this.getTowers()
+    const towerImprovements = this.countTowerImprovements()
 
     // Combat capacity: all specialized combat buildings + unspecialized Tents (potential slots)
-    const combatCapacity = buildings.filter(b =>
-      b.type === Building.TYPES.BARRACKS ||
-      b.type === Building.TYPES.ARCHERY ||
-      b.type === Building.TYPES.ARCANA ||
-      b.type === Building.TYPES.ARMORY ||
-      b.type === Building.TYPES.CITADEL ||
-      (b.type === Building.TYPES.TENT && b.canSpecialize)
-    ).length
+    const combatCapacity = this.getCombatBuildings().length + buildings.filter(b => b.type === types.TENT && b.canSpecialize).length
 
-    let placement = null // Spot found by the last successful canBuild()
-
-    // Helper to check if a building type is needed, if AI can afford it and if there is a spot for it
-    const canBuild = async (buildingType, currentCount, targetCount) => {
-      if (currentCount >= targetCount || !this.canAffordBuilding(buildingType)) return false
-      placement = await this.findBuildingPlacement(buildingType)
-      return placement !== null
+    // What must be kept for a more important goal
+    const reserved = {}
+    const reserve = (costs) => {
+      for (const [resource, cost] of Object.entries(costs)) reserved[resource] = (reserved[resource] ?? 0) + cost
     }
-    // Helper to build a combat Tent (for later specialization)
-    const canBuildCombatTent = (targetCapacity) => canBuild(Building.TYPES.TENT, combatCapacity, targetCapacity)
+    const isAffordable = (costs) => Object.entries(costs)
+      .every(([resource, cost]) => (this.resources[resource] ?? 0) >= cost + (reserved[resource] ?? 0))
 
-    switch (this.difficulty) {
-      case 'easy':
-        // Simple, sequential priorities
-        if (await canBuild(Building.TYPES.LUMBERJACK, lumberjacks, 2)) return { type: Building.TYPES.LUMBERJACK, placement }
-        if (await canBuild(Building.TYPES.QUARRY, quarries, 1)) return { type: Building.TYPES.QUARRY, placement }
-        if (await canBuild(Building.TYPES.WELL, wells, 1)) return { type: Building.TYPES.WELL, placement }
-        if (await canBuild(Building.TYPES.GOLD_MINE, goldMines, 1)) return { type: Building.TYPES.GOLD_MINE, placement }
-        if (await canBuild(Building.TYPES.LUMBERJACK, lumberjacks, 3)) return { type: Building.TYPES.LUMBERJACK, placement }
-        if (await canBuild(Building.TYPES.QUARRY, quarries, 2)) return { type: Building.TYPES.QUARRY, placement }
-        if (await canBuild(Building.TYPES.WELL, wells, 2)) return { type: Building.TYPES.WELL, placement }
-        if (await canBuildCombatTent(1)) return { type: Building.TYPES.TENT, placement }
-        if (await canBuild(Building.TYPES.GOLD_MINE, goldMines, 3)) return { type: Building.TYPES.GOLD_MINE, placement }
-        if (await canBuild(Building.TYPES.LUMBERJACK, lumberjacks, 5)) return { type: Building.TYPES.LUMBERJACK, placement }
-        if (await canBuild(Building.TYPES.QUARRY, quarries, 4)) return { type: Building.TYPES.QUARRY, placement }
-        if (await canBuild(Building.TYPES.MARKET, markets, 2)) return { type: Building.TYPES.MARKET, placement }
-        if (await canBuildCombatTent(3)) return { type: Building.TYPES.TENT, placement }
-        if (await canBuild(Building.TYPES.WELL, wells, 4)) return { type: Building.TYPES.WELL, placement }
-        // Keep building, basic growth
-        if (await canBuild(Building.TYPES.LUMBERJACK, lumberjacks, 8)) return { type: Building.TYPES.LUMBERJACK, placement }
-        if (await canBuild(Building.TYPES.QUARRY, quarries, 7)) return { type: Building.TYPES.QUARRY, placement }
-        if (await canBuild(Building.TYPES.WELL, wells, 6)) return { type: Building.TYPES.WELL, placement }
-        if (await canBuild(Building.TYPES.GOLD_MINE, goldMines, this.goldTiles.length/4)) return { type: Building.TYPES.GOLD_MINE, placement }
-        if (await canBuild(Building.TYPES.MARKET, markets, 4)) return { type: Building.TYPES.MARKET, placement }
-        if (await canBuildCombatTent(8)) return { type: Building.TYPES.TENT, placement }
-        if (await canBuild(Building.TYPES.TENT, tents, 5)) return { type: Building.TYPES.TENT, placement }
-        break
+    // First of all the improvement of a tower when its turn has come, then a Market, then the next specialization
+    const urgentImprovement = this.chooseUrgentTowerImprovement()
+    if (urgentImprovement) {
+      if (isAffordable(urgentImprovement.costs)) return { improvement: urgentImprovement }
+      reserve(urgentImprovement.costs)
+    }
+    const urgentMarketCost = this.getUrgentMarketCost()
+    if (urgentMarketCost && isAffordable(urgentMarketCost)) {
+      const placement = await this.findBuildingPlacement(types.MARKET)
+      if (placement) return { type: types.MARKET, placement }
+    } else if (urgentMarketCost) reserve(urgentMarketCost)
+    const specialization = this.chooseSpecialization()
+    if (specialization) reserve(types[specialization.typeName].costs)
 
-      case 'medium':
-        // First, gather resources
-        if (await canBuild(Building.TYPES.LUMBERJACK, lumberjacks, 3)) return { type: Building.TYPES.LUMBERJACK, placement }
-        if (await canBuild(Building.TYPES.QUARRY, quarries, 3)) return { type: Building.TYPES.QUARRY, placement }
-        if (await canBuild(Building.TYPES.WELL, wells, 2)) return { type: Building.TYPES.WELL, placement }
-        if (await canBuild(Building.TYPES.GOLD_MINE, goldMines, 2)) return { type: Building.TYPES.GOLD_MINE, placement }
-        // Early combat Tent
-        if (await canBuildCombatTent(1)) return { type: Building.TYPES.TENT, placement }
-        // Then grow
-        if (await canBuild(Building.TYPES.MARKET, markets, 5)) return { type: Building.TYPES.MARKET, placement }
-        if (await canBuild(Building.TYPES.LUMBERJACK, lumberjacks, 10)) return { type: Building.TYPES.LUMBERJACK, placement }
-        if (await canBuild(Building.TYPES.QUARRY, quarries, 10)) return { type: Building.TYPES.QUARRY, placement }
-        if (await canBuild(Building.TYPES.WELL, wells, 6)) return { type: Building.TYPES.WELL, placement }
-        if (await canBuild(Building.TYPES.GOLD_MINE, goldMines, this.goldTiles.length/2)) return { type: Building.TYPES.GOLD_MINE, placement }
-        if (await canBuildCombatTent(12)) return { type: Building.TYPES.TENT, placement }
-        if (await canBuild(Building.TYPES.TENT, tents, 10)) return { type: Building.TYPES.TENT, placement }
-        break
+    // The AI grows by stages: it wants a bit more of everything at each one
+    const { lumberjacks: firstLumberjacks, lumberjacksPerStage, stages, advancedUnitsFrom, maxMarkets } = AI_LEVELS[this.difficulty]
+    const withoutSpot = new Set()
+    if (quarries >= this.rockTiles.length) withoutSpot.add(types.QUARRY)
+    if (goldMines >= this.goldTiles.length) withoutSpot.add(types.GOLD_MINE)
 
-      case 'hard':
-        // More aggressive resources gathering
-        if (await canBuild(Building.TYPES.LUMBERJACK, lumberjacks, 5)) return { type: Building.TYPES.LUMBERJACK, placement }
-        if (await canBuild(Building.TYPES.QUARRY, quarries, 4)) return { type: Building.TYPES.QUARRY, placement }
-        if (await canBuild(Building.TYPES.WELL, wells, 3)) return { type: Building.TYPES.WELL, placement }
-        if (await canBuild(Building.TYPES.GOLD_MINE, goldMines, 3)) return { type: Building.TYPES.GOLD_MINE, placement }
-        if (await canBuild(Building.TYPES.MARKET, markets, 2)) return { type: Building.TYPES.MARKET, placement }
-        // Build-up with unlimited combat Tents
-        if (await canBuild(Building.TYPES.LUMBERJACK, lumberjacks, 12)) return { type: Building.TYPES.LUMBERJACK, placement }
-        if (await canBuild(Building.TYPES.QUARRY, quarries, 12)) return { type: Building.TYPES.QUARRY, placement }
-        if (await canBuild(Building.TYPES.WELL, wells, 12)) return { type: Building.TYPES.WELL, placement }
-        if (await canBuild(Building.TYPES.GOLD_MINE, goldMines, this.goldTiles.length)) return { type: Building.TYPES.GOLD_MINE, placement }
-        if (await canBuild(Building.TYPES.MARKET, markets, 5)) return { type: Building.TYPES.MARKET, placement }
-        if (await canBuild(Building.TYPES.TENT, tents, 8)) return { type: Building.TYPES.TENT, placement }
-        // Default: keep building combat Tents indefinitely
-        if (await canBuild(Building.TYPES.TENT, tents, Infinity)) return { type: Building.TYPES.TENT, placement }
-        break
+    // Whether it will never have enough of a resource: it must not wait for it (a map without gold...)
+    const sources = { wood: [types.LUMBERJACK, lumberjacks], stone: [types.QUARRY, quarries], water: [types.WELL, wells], gold: [types.GOLD_MINE, goldMines] }
+    const isOutOfReach = (costs) => Object.entries(costs).some(([resource, cost]) => {
+      const [source, count] = sources[resource] ?? []
+      return count === 0 && withoutSpot.has(source) && (this.resources[resource] ?? 0) < cost + (reserved[resource] ?? 0)
+    })
+
+    // After the first stage, it gathers first what it lacks the most
+    const stockOf = (resource) => (this.resources[resource] ?? 0) - (reserved[resource] ?? 0)
+    const scarceResources = ['stone', 'water', 'gold']
+      .filter(resource => stockOf(resource) < AI_PLENTY)
+      .sort((a, b) => stockOf(a) - stockOf(b))
+    const wantsArmy = goldMines > 0 && getGameTime() >= advancedUnitsFrom
+
+    for (let stage = 0; stage < stages; stage++) {
+      const gatherers = {
+        stone: [types.QUARRY, quarries, 2 + stage],
+        water: [types.WELL, wells, 1 + stage],
+        gold: [types.GOLD_MINE, goldMines, 1 + stage]
+      }
+      const armyTent = [types.TENT, combatCapacity, 1 + stage] // Specialized later
+      const goals = [
+        [types.LUMBERJACK, lumberjacks, 2],
+        [types.TOWER, towers.length, this.isThreatened() ? 1 : 0],
+        ...(wantsArmy ? [armyTent] : []),
+        ...(stage === 0 ? [gatherers.stone] : []),
+        [types.LUMBERJACK, lumberjacks, firstLumberjacks + stage * lumberjacksPerStage],
+        ...(stage === 0 ? [gatherers.water, gatherers.gold] : scarceResources.map(resource => gatherers[resource])),
+        ...(wantsArmy ? [] : [armyTent]),
+        [types.TOWER, towers.length, this.countWantedTowers(stage)],
+        [TOWER_IMPROVEMENT, towerImprovements, urgentImprovement ? 0 : this.countWantedTowers(stage)],
+        [types.MARKET, markets, Math.min(stage, maxMarkets)],
+        [types.TENT, tents, 1 + (stage >> 1)]
+      ]
+
+      let isStageOver = true
+      for (const [type, count, target] of goals) {
+        if (count >= target || withoutSpot.has(type)) continue
+
+        const improvement = type === TOWER_IMPROVEMENT ? this.chooseTowerImprovement() : null
+        if (type === TOWER_IMPROVEMENT && !improvement) continue // No tower yet
+
+        const costs = improvement ? improvement.costs : this.getBuildingCost(type)
+        if (isAffordable(costs)) {
+          if (improvement) return { improvement }
+          const placement = await this.findBuildingPlacement(type)
+          if (placement) return { type, placement }
+          withoutSpot.add(type) // Never blocks the next goals
+        } else if (improvement && stockOf('gold') < costs.gold) {
+          continue // Its army needs gold more, until the improvement becomes urgent
+        } else if (!isOutOfReach(costs)) {
+          reserve(costs)
+          isStageOver = false
+        }
+      }
+      if (!isStageOver) break
     }
 
     return null // No building to construct at this time
   }
 
   /**
-   * AI logic to specialize existing Tents and Barracks based on difficulty.
-   * Called each AI tick before decideNextBuildingType.
+   * Remember the advanced units of the enemies, and where they threaten its base. Only those that
+   * its own units and buildings can see: an AI never knows what is in the fog of war.
+   */
+  rememberEnemies() {
+    const time = getGameTime()
+    const attackers = []
+    for (const enemy of this.getVisibleEnemies()) {
+      const kind = ADVANCED_UNITS.find(({ isOne }) => isOne(enemy))
+      if (kind) this.seenUnits.set(enemy.uid, { name: kind.name, time })
+      if (enemy instanceof CombatUnit && enemy.life > 0
+        && this.getBuildings().some(building => distance(building, enemy.currentNode) <= AI_THREAT_DISTANCE)) attackers.push(enemy.currentNode)
+    }
+    if (attackers.length >= AI_THREAT_SIZE) this.lastThreat = { x: attackers[0].x, y: attackers[0].y, time }
+    for (const [uid, seen] of this.seenUnits) {
+      if (time - seen.time > AI_MEMORY) this.seenUnits.delete(uid)
+    }
+  }
+
+  /**
+   * What the AI wants to turn one of its Tents or Barracks into. It saves what it costs.
+   * Barracks first, then better and better units after some time.
+   * @returns {{building: Building, typeName: string}|null}
+   */
+  chooseSpecialization() {
+    const types = Building.TYPES
+    const buildings = this.getBuildings()
+    const countOf = typeName => buildings.filter(b => b.type === types[typeName]).length
+    const tent = buildings.find(b => b.type === types.TENT && b.canSpecialize)
+    const barracks = buildings.find(b => b.type === types.BARRACKS && b.canSpecialize)
+
+    const { advancedUnitsFrom, adaptsToEnemies } = AI_LEVELS[this.difficulty]
+    const hasArmy = ['BARRACKS', ...ADVANCED_UNITS.map(({ building }) => building)].some(countOf)
+    if (!hasArmy || getGameTime() < advancedUnitsFrom) return tent ? { building: tent, typeName: 'BARRACKS' } : null
+
+    const seen = adaptsToEnemies ? [...this.seenUnits.values()] : []
+    const seenCount = name => seen.filter(unit => unit.name === name).length
+    let best = null
+    for (const { building: typeName } of ADVANCED_UNITS) {
+      const needsBarracks = types.BARRACKS.canSpecializeInto.includes(typeName)
+      const building = needsBarracks ? barracks : tent
+      if (!building && !(needsBarracks && tent)) continue
+      const { costs, matchup } = types[typeName]
+      if (costs.money > this.resources.money && countOf('MARKET') === 0) continue // No way to earn money yet
+
+      // Something of everything, rather what it can soon pay for, and above all what beats the enemies it has seen
+      const advantage = (seenCount(matchup.strongAgainst) - seenCount(matchup.weakAgainst)) / Math.max(1, seen.length)
+      const lacking = Math.max(0, ...Object.entries(costs).map(([resource, cost]) => cost - (this.resources[resource] ?? 0)))
+      const score = 3 * advantage - countOf(typeName) - lacking / 10
+      if (best && score <= best.score) continue
+      best = building ? { building, typeName, score } : { building: tent, typeName: 'BARRACKS', score } // Barracks first
+    }
+    return best
+  }
+
+  /**
+   * Specialize a Tent or a Barracks of the AI, if it can afford what it wants.
    * @returns {boolean} True if a specialization was performed.
    */
   decideSpecialization() {
-    const buildings = this.getBuildings()
+    const choice = this.chooseSpecialization()
+    if (!choice) return false
+    const saved = [this.chooseUrgentTowerImprovement()?.costs, this.getUrgentMarketCost()]
+    const isAffordable = Object.entries(Building.TYPES[choice.typeName].costs)
+      .every(([resource, cost]) => this.resources[resource] >= saved.reduce((sum, costs) => sum + (costs?.[resource] ?? 0), cost))
+    return isAffordable && choice.building.handleSpecialization(choice.typeName)
+  }
 
-    const specializableTents = buildings.filter(b =>
-      b.type === Building.TYPES.TENT && b.canSpecialize
-    )
-    const specializableBarracks = buildings.filter(b =>
-      b.type === Building.TYPES.BARRACKS && b.canSpecialize
-    )
-
-    const archeries = buildings.filter(b => b.type === Building.TYPES.ARCHERY).length
-    const arcanas = buildings.filter(b => b.type === Building.TYPES.ARCANA).length
-    const armories = buildings.filter(b => b.type === Building.TYPES.ARMORY).length
-    const citadels = buildings.filter(b => b.type === Building.TYPES.CITADEL).length
-
-    const trySpec = (building, typeName) => building.handleSpecialization(typeName)
-
-    switch (this.difficulty) {
-      case 'easy':
-        // Specialize all available Tents into Barracks only
-        if (specializableTents.length > 0)
-          return trySpec(specializableTents[0], 'BARRACKS')
-        break
-
-      case 'medium':
-        // Diversify: 1 Archery, 1 Arcana, rest Barracks; Barracks → Armory/Citadel alternately
-        if (specializableTents.length > 0) {
-          if (archeries < 1 && trySpec(specializableTents[0], 'ARCHERY')) return true
-          if (arcanas < 1 && trySpec(specializableTents[0], 'ARCANA')) return true
-          if (trySpec(specializableTents[0], 'BARRACKS')) return true
-        }
-        if (specializableBarracks.length > 0) {
-          if (armories <= citadels && trySpec(specializableBarracks[0], 'ARMORY')) return true
-          if (trySpec(specializableBarracks[0], 'CITADEL')) return true
-        }
-        break
-
-      case 'hard':
-        // Aggressive: specialize everything as fast as possible
-        if (specializableTents.length > 0) {
-          if (archeries < 2 && trySpec(specializableTents[0], 'ARCHERY')) return true
-          if (arcanas < 2 && trySpec(specializableTents[0], 'ARCANA')) return true
-          if (trySpec(specializableTents[0], 'BARRACKS')) return true
-        }
-        if (specializableBarracks.length > 0) {
-          if (armories <= citadels && trySpec(specializableBarracks[0], 'ARMORY')) return true
-          if (trySpec(specializableBarracks[0], 'CITADEL')) return true
-        }
-        break
+  /** The Markets of the AI sell what it has the most of, but never gold: it lacks it for its army */
+  chooseWhatToSell() {
+    const resource = ['wood', 'stone', 'water'].reduce((best, name) => this.resources[name] > this.resources[best] ? name : best)
+    for (const building of this.getBuildings()) {
+      if (building.type === Building.TYPES.MARKET && building.sellingResource !== resource) building.setSellingResource(resource)
     }
-    return false
+  }
+
+  /** The Markets of the AI buy what it lacks for its next goal, and keep the money this goal costs */
+  chooseWhatToBuy() {
+    const markets = this.getBuildings().filter(({ type }) => type === Building.TYPES.MARKET)
+    if (markets.length === 0) return
+    const { buyingPrices } = Building.TYPES.MARKET
+    const specialization = this.chooseSpecialization()
+    const unitCosts = specialization ? Building.TYPES[specialization.typeName].costs : {}
+    const costs = this.chooseUrgentTowerImprovement()?.costs ?? unitCosts
+    const lacking = { ...costs }
+    for (const resource in lacking) lacking[resource] -= this.resources[resource]
+    let money = this.resources.money - (unitCosts.money ?? 0)
+
+    for (const market of markets) {
+      // The scarcest first. Each Market only buys one unit at a time
+      const resource = ['gold', 'stone', 'water', 'wood'].find(name => lacking[name] > 0 && buyingPrices[name] <= money) ?? null
+      if (resource) {
+        lacking[resource]--
+        money -= buyingPrices[resource]
+      }
+      if (market.buyingResource !== resource) market.setBuyingResource(resource)
+    }
   }
 
   /** The player has lost its last tent: it is out of the game, with everything it owns. */
@@ -679,7 +879,7 @@ class Player {
 
       if(unit instanceof WorkerUnit && unit.timeSinceLastTask > 75 && unit.task === 'idle') {
         // inactive Peons are converted to PeonSoldier
-        this.addPeonSoldier(unit.currentNode.x, unit.currentNode.y)
+        this.addPeonSoldier(unit.currentNode.x, unit.currentNode.y).takePlaceOf(unit)
         unit.life = 0
       }
     })
@@ -698,6 +898,10 @@ class Player {
       if (this.aiBuildingTimer >= this.aiBuildingCooldown && !this.isDeciding) {
         this.aiBuildingTimer -= this.aiBuildingCooldown
 
+        this.rememberEnemies()
+        this.chooseWhatToSell()
+        this.chooseWhatToBuy()
+
         // First try to specialize an existing Tent or Barracks, otherwise build a new building
         if (!this.decideSpecialization()) this.buildNextBuilding()
       }
@@ -705,7 +909,7 @@ class Player {
   }
 
   /**
-   * Let the AI choose its next building and build it.
+   * Let the AI choose its next building and build it, or improve one of its towers.
    * The simulation goes on in the meantime: the choice waits for paths, which come a few ticks later.
    */
   async buildNextBuilding() {
@@ -713,14 +917,17 @@ class Player {
     const decision = await this.decideNextBuildingType().finally(() => { this.isDeciding = false })
 
     if (!decision || this.isEliminated) return
+    if (decision.improvement) {
+      const { tower, branch } = decision.improvement
+      if (tower.life <= 0) return // Destroyed in the meantime
+      if (branch) tower.handleBranchUpgrade(branch)
+      else tower.handleBuildingUpgrade()
+      return
+    }
     const { type, placement } = decision
     if (gameState.map[placement.x][placement.y].building) return // The spot has been taken in the meantime
 
-    const building = this.addBuilding(placement.x, placement.y, type)
-    if(building.type === Building.TYPES.MARKET) { // Sell a random resource
-      const resources = building.getValidSellingResources()
-      building.setSellingResource(resources[random() * resources.length | 0])
-    }
+    this.addBuilding(placement.x, placement.y, type)
   }
 
   /**
@@ -761,7 +968,7 @@ class Player {
     // Mark the very first Tent as the initial tent (cannot specialize)
     if (buildingType === Building.TYPES.TENT && !this.initialTentPlaced) {
       this.initialTentPlaced = true
-      building.isInitialTent = true
+      building.becomeStartingTent()
     }
 
     gameState.events.emit('building-built', { building, player: this })
@@ -773,6 +980,23 @@ class Player {
     this.units.push(unit)
     gameState.events.emit('unit-produced', { unit, player: this })
     return unit
+  }
+
+  /**
+   * The building of this worker is destroyed: it is a peon again, free for another job.
+   * What it carried is lost.
+   */
+  releaseWorker(worker) {
+    if (worker instanceof Peon) { // It had not started yet
+      worker.path = worker.assignedPath = worker.goal = null
+      worker.task = 'idle'
+      worker.timeSinceLastTask = 0 // Leaves another building the time to call it
+      return
+    }
+    const index = this.units.indexOf(worker)
+    if (index === -1) return
+    this.units[index] = new Peon(worker.currentNode.x, worker.currentNode.y, this)
+    this.units[index].takePlaceOf(worker)
   }
 
   addLumberjackWorker(x, y, assignedBuilding) {
