@@ -23,6 +23,7 @@ class Mouse {
     this.canvas = null
     this.isDragging = false
     this.isPinching = false
+    this.isSingleFinger = true // False from the second finger on, until all are lifted: a pinch is never a click
     this.clicked = false
     this.dragStartX = 0
     this.dragStartY = 0
@@ -141,6 +142,7 @@ class Mouse {
       if (e.button === 0) { // Primary button
         // The canvas is told of the release wherever it happens, even over the bars of the interface
         pixiView.setPointerCapture(e.pointerId)
+        this.isSingleFinger = e.isPrimary
 
         this.isDragging = true
         this.dragStartX = e.clientX
@@ -167,7 +169,7 @@ class Mouse {
         // If barely moved, treat as a click
         const dx = Math.abs(e.clientX - this.dragStartX)
         const dy = Math.abs(e.clientY - this.dragStartY)
-        if (dx < 5 && dy < 5) {
+        if (this.isSingleFinger && dx < 5 && dy < 5) {
             this.clicked = true
 
             // Handle building selection
@@ -343,7 +345,7 @@ class Mouse {
           const dy = Math.abs(touchY - this.dragStartY)
 
           // If barely moved, treat as a click
-          if (dx < 10 && dy < 10) {
+          if (this.isSingleFinger && dx < 10 && dy < 10) {
             this.clicked = true
             this._needWorldCoords = true
             this.updatePosition(touchX, touchY)

@@ -48,6 +48,10 @@ jobs:
           node scripts/build-landing.js
           node scripts/build-sitemap.js
 
+      # Not in sw.js: the stable and the unstable versions share the caches of the site, each would delete that of the other
+      - name: Set the version shown in the menu
+        run: sed -i "s/x\.x\.x-latest/${{ steps.version.outputs.version }}/" manifest.json
+
       - name: Clone or init gh-pages branch
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -73,7 +77,7 @@ jobs:
         run: |
           rsync -a \
             index.html fr/index.html de/index.html es/index.html \
-            release-notes.html sitemap.xml robots.txt manifest.json \
+            release-notes.html sitemap.xml robots.txt \
             gh-pages-dir/
           rsync -a fr/ gh-pages-dir/fr/
           rsync -a de/ gh-pages-dir/de/
@@ -99,7 +103,6 @@ jobs:
             --exclude='release-notes.html' \
             --exclude='sitemap.xml' \
             --exclude='robots.txt' \
-            --exclude='manifest.json' \
             . gh-pages-dir/
 
       - name: Commit and push to gh-pages

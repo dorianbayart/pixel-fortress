@@ -35,7 +35,7 @@ class FakeCanvas extends EventTarget {
   captured = []
   getBoundingClientRect() { return { left: 0, top: 0, width: WIDTH, height: HEIGHT } }
   setPointerCapture(id) { this.captured.push(id) }
-  send(type, x, y, data) { this.dispatchEvent(Object.assign(new Event(type), { button: 0, pointerId: 7, clientX: x, clientY: y, ...data })) }
+  send(type, x, y, data) { this.dispatchEvent(Object.assign(new Event(type), { button: 0, pointerId: 7, isPrimary: true, clientX: x, clientY: y, ...data })) }
   click(x, y) {
     this.send('pointerdown', x, y)
     this.send('pointerup', x, y)
@@ -98,6 +98,38 @@ test('The canvas is told when the button is released, wherever the mouse is', ()
   canvas.send('pointermove', 100, 400) // Over the bottom bar
   canvas.send('pointerup', 100, 400)
   assertEqual(mouse.isDragging, false, 'Once it is released:')
+}))
+
+/** Puts a finger down or lifts it, with the two kinds of events a browser sends. `others`: the fingers that stay on the screen */
+const finger = (canvas, type, id, [x, y], others = []) => {
+  const touches = [...others, ...type === 'down' ? [[x, y]] : []].map(([clientX, clientY]) => ({ clientX, clientY }))
+  canvas.send(type === 'down' ? 'pointerdown' : 'pointerup', x, y, { pointerId: id, isPrimary: id === 1 })
+  canvas.send(type === 'down' ? 'touchstart' : 'touchend', x, y, { touches, changedTouches: [{ clientX: x, clientY: y }] })
+}
+
+test('A pinch is never a click, even when a finger does not move', () => withWindow(async () => {
+  const { map } = gameState
+  gameState.map = Array.from({ length: 20 }, () => Array.from({ length: 10 }, () => ({})))
+  const canvas = new FakeCanvas()
+  const mouse = await createMouse(canvas)
+  const still = [200, 80]
+  for (const lifted of ['the still finger', 'the other finger']) {
+    finger(canvas, 'down', 1, [40, 80])
+    finger(canvas, 'down', 2, still, [[40, 80]])
+    if (lifted === 'the still finger') {
+      finger(canvas, 'up', 2, still, [[100, 80]])
+      finger(canvas, 'up', 1, [100, 80])
+    } else {
+      finger(canvas, 'up', 1, [100, 80], [still])
+      finger(canvas, 'up', 2, still)
+    }
+    assertEqual(mouse.clicked, false, `Lifting ${lifted} first:`)
+  }
+
+  finger(canvas, 'down', 1, still)
+  finger(canvas, 'up', 1, still)
+  assertEqual(mouse.clicked, true, 'A tap with a single finger, afterwards:')
+  gameState.map = map
 }))
 
 /** Start a game with a map of 60x60 tiles, at zoom 3 */

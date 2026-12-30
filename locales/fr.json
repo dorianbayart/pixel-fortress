@@ -55,6 +55,32 @@
       "normal": "Normal",
       "accelerated": "Accéléré",
       "veryFast": "Très rapide"
+    },
+    "mapTypes": {
+      "custom": "Personnalisée",
+      "seed": "Générée"
+    }
+  },
+  "maps": {
+    "seed4698963": {
+      "name": "Carte 4698963",
+      "description": "Grande carte exportée depuis Pixel Fortress"
+    },
+    "landscapes": {
+      "name": "Paysages",
+      "description": "Des paysages à explorer"
+    },
+    "roads": {
+      "name": "Routes",
+      "description": "Le terrain forme des routes naturelles"
+    },
+    "paths": {
+      "name": "Chemins",
+      "description": "Des chemins qui se croisent sur toute la carte"
+    },
+    "longPath": {
+      "name": "Long chemin",
+      "description": "Un long chemin qui finit en impasse"
     }
   },
   "options": {
@@ -165,6 +191,7 @@
   },
   "campaigns": {
     "tutorial01": {
+      "title": "Tutoriel",
       "description": "Apprenez à récolter des ressources dans Pixel Fortress — construisez des Cabanes de bûcheron, des Carrières, des Puits et des Mines d'or pour alimenter votre économie.",
       "phase1": {
         "banner": "Phase 1 — Récolte de bois",
@@ -380,10 +407,10 @@
       "ai3": "IA3"
     },
     "size": {
-      "small": "Petit",
-      "medium": "Moyen",
-      "large": "Grand",
-      "huge": "Géant"
+      "small": "Petite",
+      "medium": "Moyenne",
+      "large": "Grande",
+      "huge": "Géante"
     },
     "tiles": {
       "grass": "Herbe",

@@ -3,6 +3,12 @@
 No known bug at the moment.
 
 ## Recently Fixed
+- ✓ Touch screens: Zooming with two fingers no longer places a building, nor selects one, when a finger does not move
+- ✓ Touch screens: A building button no longer looks chosen once the choice is cancelled
+- ✓ Music: That of the menu stops when the page is hidden, for example on the home screen of a phone
+- ✓ Campaign: The story text no longer hides the objectives on small phones
+- ✓ Translations: The maps of the skirmish, their size and difficulty, and the campaign levels are translated
+- ✓ Version: The menu shows the version number instead of "vx.x.x-latest", once the game is online
 - ✓ Water and sand: No more bits of grass in the middle of the water and the paths (20 sprites were missing)
 - ✓ Pause: The game tells that it is paused when the mouse or the player leaves the page
 - ✓ Pause: Escape closes the options and goes back to the pause menu, instead of resuming the game
@@ -31,7 +37,7 @@ No known bug at the moment.
 - ✓ Workers: Those of a destroyed building are free again, instead of working without it or waiting forever
 - ✓ Fog of war: Nobody can build in an unknown place, not even the AI
 - ✓ Minimap: It no longer shows that a building is on a rock or gold hidden by the fog
-- ✓ Offline play: The game starts without a connection once it has been opened (the service worker was never installed)
+- ✓ Offline play: The game starts without a connection once it has been opened (the service worker was never installed: a list with wrong files, then a sound the browser only had a part of)
 - ✓ Player colours: No more wrong colours on units and buildings partly out of the screen
 - ✓ Predefined maps: "Landscapes", "Roads", "Paths" and "Long Path" no longer start a random map
 - ✓ Building panel: It closes when the building is destroyed, and at the end of the game

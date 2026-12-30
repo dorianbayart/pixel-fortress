@@ -46,3 +46,13 @@ test('Every resource has a name', () => {
     assertEqual(keys.en.includes(`resources.${resource}`), true, `${resource}:`)
   }
 })
+
+test('The maps and the campaign levels of the menu are translated', () => {
+  const { predefined_maps: maps } = JSON.parse(read('maps/seeds.json'))
+  const { levels } = JSON.parse(read('campaigns/manifest.json'))
+  const asked = [
+    ...maps.flatMap(({ name, description, difficulty, size, type }) => [name, description, `skirmish.difficulty.${difficulty}`, `mapEditor.size.${size}`, `skirmish.mapTypes.${type}`]),
+    ...levels.flatMap(({ title, description, difficulty }) => [title, description, `skirmish.difficulty.${difficulty}`])
+  ]
+  assertEqual(asked.filter(key => !keys.en.includes(key)).join(', '), '', 'Unknown:')
+})

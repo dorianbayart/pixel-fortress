@@ -20,7 +20,7 @@ The project can run:
 - **Release notes page:** Never edit `release-notes.html` directly. It is auto-generated from `release-notes.template.html` + `RELEASE_NOTES.md`. Always edit those source files, then rebuild with `node scripts/build-release-notes.js` (or `npm run build-release-notes`). The `{{version}}` placeholder in `RELEASE_NOTES.md` is resolved from `package.json` at build time.
 - **Deploy workflow & stable vs. unstable:** The `deploy.yml` CI workflow deploys to two locations on the `gh-pages` branch:
   - **`/unstable/`** — always updated on every push to `main` (reflects the current state of the repo regardless of version).
-  - **`/` (root, stable)** — only updated when `package.json` version has **no pre-release suffix** (e.g. `0.0.4`, not `0.0.5-unstable`). Game files (`play.html`, `js/`, `assets/`, `css/game-*.css`, etc.) at root are intentionally frozen at the last stable release.
+  - **`/` (root, stable)** — only updated when `package.json` version has **no pre-release suffix** (e.g. `0.0.4`, not `0.0.5-unstable`). Game files (`play.html`, `manifest.json`, `js/`, `assets/`, `css/game-*.css`, etc.) at root are intentionally frozen at the last stable release.
   - **Landing/static pages** (`index.html`, translated pages, `release-notes.html`, `sitemap.xml`, `css/landing.css`, `css/release-notes.css`, `js/landing.js`, `js/release-notes.js`, `assets/screenshots/`) are deployed to root on **every** push, so they always stay current even between stable releases.
   - **Consequence:** changes to landing page templates, locale files, or release notes are immediately visible on the live site after any push. Changes to game code only reach the stable root when a version without a `-` suffix is released.
 - **Releasing a stable version:** pushing a version without suffix updates the stable site, builds the Electron apps and publishes the GitHub release.
@@ -71,7 +71,7 @@ When making changes, refer to these core files to understand the game's architec
 - **`js/tick.mjs`**: Length of a tick, how many ticks each frame has to run (`TickPacer`), and which images of the screen are used when the FPS are capped (`FramePacer`).
 - **`js/init.mjs`**: Game initialization logic (loaded after the menu).
 - **`js/mapGeneration.mjs`**: Perlin-noise terrain, placement of the starting tents (2 to 4 players), path carving, choice of the sand/water tiles.
-- **`js/maps.mjs`**: Map manifest (`maps/seeds.json`), loading and exporting custom maps (`docs/MAP_FORMAT.md`).
+- **`js/maps.mjs`**: Map manifest (`maps/seeds.json`, whose names and descriptions are translation keys), loading and exporting custom maps (`docs/MAP_FORMAT.md`).
 
 ### Campaign
 - **`js/campaign.mjs`**: Runs a level from `campaigns/*.json`: phases, restrictions, timed AI script.
@@ -233,6 +233,7 @@ Tests are located in the `tests/` directory and use `.mjs` extension:
 - `tests/gameplay.test.mjs` plays the real game tick by tick (AI, units, buildings): put regression tests for gameplay bugs there
 - `tests/atmosphere.test.mjs` checks the light of the day and the worn grass
 - `tests/ui.test.mjs` runs the interface with a fake page, for the building panel
+- Offline play cannot be tested on localhost: the service worker is not installed there, and a simple local server never answers with a part of a file (206), as GitHub Pages does for the sounds. Check it on `/unstable/`, in a new browser profile
 
 ## Known Issues
 
