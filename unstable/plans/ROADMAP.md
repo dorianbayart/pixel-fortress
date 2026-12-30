@@ -25,7 +25,7 @@ Details: a custom map only takes as many AIs as it has starting positions. See `
 - [x] **AI towers:** The AI defends its base with towers of different types. *(Done)*
 - [ ] **AI upgrades:** The AI upgrades its other buildings. *(Planned)*  
 Details: today it only levels up its towers.
-- [ ] **Balance with 2 or 3 AIs:** Test and tune the games against several AIs. *(Planned for 0.0.6)*
+- [ ] **Balance with 2 or 3 AIs:** Test and tune the games against several AIs. *(Planned for 0.0.7)*
 - [x] **Market:** Market sells ressources against Money.
 - [x] **Tower Placement:** Allow players to strategically place towers.
 - [x] **Tower Attacks:** Towers automatically attack enemies within their range.

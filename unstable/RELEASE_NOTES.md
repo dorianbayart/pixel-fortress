@@ -2,6 +2,16 @@
 
 ## Version {{version}}
 
+### Try the Next Version — May Be Unstable
+- **Online preview**: [play the next version in your browser](https://dorianbayart.github.io/pixel-fortress/unstable/play.html) — updated on every commit to `main`
+
+### Gameplay
+- **Work in progress**: Balancing games against 2 or 3 AIs
+
+---
+
+## Version 0.0.6
+
 ### New Features
 - **New home menu**: Get into battle faster
 - **Quick start**: The menu opens in a flash, even on a slow connection
