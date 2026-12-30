@@ -276,9 +276,12 @@ class GameState {
     }
   }
 
-  /* Game settings getters/setters */
+  /**
+   * The settings themselves, not a copy: they are read many times per frame.
+   * Never change them directly: use updateSettings(), or the setters below.
+   */
   get settings() {
-    return {...this._settings}
+    return this._settings
   }
 
   updateSettings(newSettings) {

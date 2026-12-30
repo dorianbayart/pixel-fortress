@@ -105,6 +105,7 @@ const healthBarMap = new Map()
 const unitSpriteMap = new Map()
 const backgroundSpriteMap = new Map()
 const worldObjectSpriteMap = new Map()
+const worldRowMap = new Map() // Depth → PIXI.Container of the trees, stumps... of this depth
 const arrowMap = new Map() // Projectile → PIXI.Sprite
 let selectionSquare = null // Around the selected building
 
@@ -540,7 +541,7 @@ function resizeCanvases() {
 }
 
 /**
- * Check if viewport has changed significantly enough to warrant sprite cleanup
+ * Check if viewport has changed significantly enough to warrant sprite cleanup, since the last time it had
  * Only run expensive sprite map iteration when viewport moves significantly
  *
  * @returns {boolean} - True if viewport changed significantly
@@ -555,7 +556,43 @@ function hasViewportChangedSignificantly() {
   const resized = viewport.width !== lastViewportCheck.width ||
                   viewport.height !== lastViewportCheck.height
 
-  return moved || resized
+  if (!moved && !resized) return false
+  lastViewportCheck.x = viewport.x
+  lastViewportCheck.y = viewport.y
+  lastViewportCheck.width = viewport.width
+  lastViewportCheck.height = viewport.height
+  return true
+}
+
+/**
+ * Show what stands on a tile and never moves (tree, stump, rock...), creating its sprite if needed.
+ * The sprites of the same depth share a container: when a unit moves, only these containers
+ * are sorted again with the units and the buildings, not each tree.
+ * @param {number} depth - zIndex among the units and the buildings
+ */
+function showWorldObject(uid, x, y, texture, depth) {
+  let sprite = worldObjectSpriteMap.get(uid)
+
+  if (!sprite || sprite.texture !== texture) {
+    sprite?.removeFromParent()
+    sprite = new PIXI.Sprite(texture)
+    sprite.x = x * getTileSize()
+    sprite.y = y * getTileSize()
+    sprite._tileX = x // Store tile position for cleanup
+    sprite._tileY = y
+    worldObjectSpriteMap.set(uid, sprite)
+
+    // The containers are emptied or replaced for a new game or a new renderer
+    let row = worldRowMap.get(depth)
+    if (row?.parent !== containers.world) {
+      row = new PIXI.Container()
+      row.zIndex = depth
+      worldRowMap.set(depth, row)
+      containers.world.addChild(row)
+    }
+    row.addChild(sprite)
+  }
+  sprite.visible = true
 }
 
 /**
@@ -848,23 +885,9 @@ function renderWorldObjects(map, viewport) {
       if (isStump || (tileType === TERRAIN_TYPES.TREE.type && tile.resource > 0)) {
         visibleWorldObjectSprites.add(tile.uid)
 
-        const texture = getTileSprites(x, y).sprite
-        let worldSprite = worldObjectSpriteMap.get(tile.uid)
-
-        if (!worldSprite || worldSprite.texture !== texture) {
-          if (worldSprite) {
-            containers.world.removeChild(worldSprite)
-          }
-          worldSprite = new PIXI.Sprite(texture)
-          worldSprite.x = x * SPRITE_SIZE
-          worldSprite.y = y * SPRITE_SIZE
-          worldSprite._tileX = x
-          worldSprite._tileY = y
-          worldSprite.zIndex = isStump ? worldSprite.y : worldSprite.y + worldSprite.height // Units walk over a stump
-          worldObjectSpriteMap.set(tile.uid, worldSprite)
-          containers.world.addChild(worldSprite)
-        }
-        worldSprite.visible = true
+        const { sprite } = getTileSprites(x, y)
+        const top = y * SPRITE_SIZE
+        showWorldObject(tile.uid, x, y, sprite, isStump ? top : top + sprite.height) // Units walk over a stump
       }
 
       // Note: Buildings are rendered by drawMain(), not here
@@ -890,13 +913,13 @@ function renderWorldObjects(map, viewport) {
         const y = sprite._tileY
 
         if (x === undefined || y === undefined) {
-          containers.world.removeChild(sprite)
+          sprite.removeFromParent()
           worldObjectSpriteMap.delete(key)
           continue
         }
 
         if (x < farStartX || x >= farEndX || y < farStartY || y >= farEndY) {
-          containers.world.removeChild(sprite)
+          sprite.removeFromParent()
           worldObjectSpriteMap.delete(key)
         } else {
           sprite.visible = false
@@ -1039,22 +1062,7 @@ function drawBackground(map) {
         // This is a tree, rock or gold - add it to the sortable world container
         // (buildings are rendered by drawMain)
         visibleWorldObjectSprites.add(tileKey)
-        let worldSprite = worldObjectSpriteMap.get(tileKey)
-
-        if (!worldSprite || worldSprite.texture !== tileSprites.sprite) {
-            if (worldSprite) {
-                containers.world.removeChild(worldSprite)
-            }
-            worldSprite = new PIXI.Sprite(tileSprites.sprite)
-            worldSprite.x = x * SPRITE_SIZE
-            worldSprite.y = y * SPRITE_SIZE
-            worldSprite._tileX = x  // Store tile position for cleanup
-            worldSprite._tileY = y
-            worldSprite.zIndex = worldSprite.y + worldSprite.height // Set zIndex based on visual bottom
-            worldObjectSpriteMap.set(tileKey, worldSprite)
-            containers.world.addChild(worldSprite)
-        }
-        worldSprite.visible = true
+        showWorldObject(tileKey, x, y, tileSprites.sprite, y * SPRITE_SIZE + tileSprites.sprite.height)
       } else {
         // This is flat ground - add it to the non-sorted background container
         visibleBackgroundSprites.add(tileKey)
@@ -1096,12 +1104,6 @@ function drawBackground(map) {
   const shouldCleanup = hasViewportChangedSignificantly()
 
   if (shouldCleanup) {
-    // Update last viewport check state
-    lastViewportCheck.x = viewport.x
-    lastViewportCheck.y = viewport.y
-    lastViewportCheck.width = viewport.width
-    lastViewportCheck.height = viewport.height
-
     // Define extended viewport for memory management
     const extendedBuffer = viewport.buffer * 3
     const farStartX = Math.max(0, viewport.x - extendedBuffer)
@@ -1134,13 +1136,13 @@ function drawBackground(map) {
 
             // If position not stored, remove sprite (shouldn't happen with current code)
             if (x === undefined || y === undefined) {
-                containers.world.removeChild(sprite)
+                sprite.removeFromParent()
                 worldObjectSpriteMap.delete(key)
                 continue
             }
 
             if (x < farStartX || x >= farEndX || y < farStartY || y >= farEndY) {
-                containers.world.removeChild(sprite)
+                sprite.removeFromParent()
                 worldObjectSpriteMap.delete(key)
             } else {
                 sprite.visible = false

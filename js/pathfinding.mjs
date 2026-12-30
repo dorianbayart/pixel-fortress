@@ -238,31 +238,30 @@ async function updateMapDimensionsInWorker() {
   sendToAllWorkers({ type: 'UPDATE_MAP_DIMENSIONS', mapDimensions: getMapDimensions() })
 }
 
+/** Send the cost of each tile to the workers, with the units that are in the way */
 async function updateMapInWorker() {
-  // Start with base tile weights
-  const mapData = gameState.map.map(column => column.map(tile => ({ weight: tile.weight })))
+  const { width, height } = getMapDimensions()
 
-  // Collect all units from all players
-  const allUnits = gameState.players.flatMap(player => player.getUnits())
+  // Row by row, as in worker.mjs. Not an Int32Array: the weights are not all integers,
+  // and a unit on a tile of the highest weight would make it negative
+  const weights = new Float64Array(width * height)
+  for (let x = 0; x < width; x++) {
+    const column = gameState.map[x]
+    for (let y = 0; y < height; y++) weights[y * width + x] = column[y].weight
+  }
+
+  const addWeight = ({ x, y }, weight) => {
+    if (x >= 0 && x < width && y >= 0 && y < height) weights[y * width + x] += weight
+  }
 
   // Add weight for each unit on a tile (10 per unit at current position, 5 at next position)
-  const mapWidth = mapData.length
-  const mapHeight = mapData[0].length
-  allUnits.forEach(unit => {
-    const cx = unit.currentNode?.x
-    const cy = unit.currentNode?.y
-    if (cx !== undefined && cx >= 0 && cx < mapWidth && cy >= 0 && cy < mapHeight) {
-      mapData[cx][cy].weight += 10
+  for (const player of gameState.players) {
+    for (const { currentNode, nextNode } of player.getUnits()) {
+      if (currentNode) addWeight(currentNode, 10)
+      if (nextNode && (nextNode.x !== currentNode?.x || nextNode.y !== currentNode?.y)) addWeight(nextNode, 5)
     }
-
-    const nx = unit.nextNode?.x
-    const ny = unit.nextNode?.y
-    if (nx !== undefined && nx >= 0 && nx < mapWidth && ny >= 0 && ny < mapHeight &&
-        (nx !== cx || ny !== cy)) {
-      mapData[nx][ny].weight += 5
-    }
-  })
+  }
 
   mapVersion++
-  sendToAllWorkers({ type: 'UPDATE_MAP', map: mapData })
+  sendToAllWorkers({ type: 'UPDATE_MAP', weights })
 }

@@ -30,10 +30,11 @@ function findPaths(rows, ...requests) {
   const context = vm.createContext({ self: { postMessage: ({ path }) => answers.push(path) }, console })
   vm.runInContext(readFileSync(new URL('../js/worker.mjs', import.meta.url), 'utf8'), context)
 
-  const map = Array.from(rows[0], (_, x) => rows.map(row => ({ weight: WEIGHTS[row[x]] ?? 1 })))
+  const width = rows[0].length
+  const weights = Float64Array.from(rows.join(''), tile => WEIGHTS[tile] ?? 1)
   const messages = [
-    { type: 'UPDATE_MAP_DIMENSIONS', mapDimensions: { width: map.length, height: rows.length, maxWeight: WALL } },
-    { type: 'UPDATE_MAP', map },
+    { type: 'UPDATE_MAP_DIMENSIONS', mapDimensions: { width, height: rows.length, maxWeight: WALL } },
+    { type: 'UPDATE_MAP', weights },
     ...requests.map(([startX, startY, endX, endY]) => ({ type: 'FIND_PATH', startX, startY, endX, endY }))
   ]
   for (const data of messages) {

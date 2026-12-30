@@ -29,14 +29,14 @@ import { initCampaign, resetCampaign } from 'campaign'
 import CONSTANTS from 'constants'
 import { initMapDimensions } from 'dimensions'
 import { initGame, tick } from 'game'
-import { searchPath, updateMapInWorker } from 'pathfinding'
+import { searchPath, searchPathNow, updateMapInWorker } from 'pathfinding'
 import { getLevelStats, initLevelStats } from 'playerStats'
 import { FireballProjectile, Projectile, SnowballProjectile } from 'projectile'
 import { getGameTime, getTick, nextTick } from 'simulation'
 import gameState from 'state'
 import { TICKS_PER_SECOND } from 'tick'
 import { Archer, EliteWarrior, GoldMiner, HeavyInfantry, LumberjackWorker, Mage, Peon, PeonSoldier, QuarryMiner, Soldier, WaterCarrier } from 'unit'
-import { isPositionExplored, updateVisibility } from 'visibility'
+import { getExplorationPercent, isPositionExplored, updateVisibility } from 'visibility'
 
 /** Start a skirmish without a display. */
 async function startGame({ seed = 734, difficulty = 'hard', gameMode = 'classic', fogOfWar = false, aiCount = 1, customMapId = null } = {}) {
@@ -409,6 +409,46 @@ test('A path is searched on the map as it was when requested, even if the worker
   gameState.map.forEach((column, x) => column.forEach((tile, y) => { tile.weight = weights[x][y] }))
   await tick()
   assertEqual(JSON.stringify(await paths) === expected, true, 'The paths should not change because of a later map.')
+})
+
+test('A unit standing on a rock does not make it a way through', async () => {
+  const { human } = await startGame()
+  const tent = human.getTents()[0]
+  const soldier = human.addSoldier(tent.x, tent.y - 1)
+  const x = 30
+  gameState.map.forEach(column => column.forEach(tile => { tile.weight = 1 }))
+  gameState.map[x].forEach(tile => { tile.weight = CONSTANTS.TERRAIN.TYPES.ROCK.weight })
+  soldier.currentNode = { x, y: 30 }
+  soldier.nextNode = null
+  updateMapInWorker()
+  assertEqual(await searchPathNow(x - 2, 30, x + 2, 30), null, 'Nobody crosses a wall of rocks:')
+})
+
+test('The explored part of the map is counted without mistake, and completes its goal', async () => {
+  const { human } = await startGame({ gameMode: 'campaign', fogOfWar: true })
+  const tent = human.getTents()[0]
+  const countTiles = () => {
+    const tiles = gameState.map.flatMap((column, x) => column.map((_, y) => isPositionExplored(x, y, human)))
+    return 100 * tiles.filter(Boolean).length / tiles.length
+  }
+  const start = countTiles()
+  assertClose(getExplorationPercent(), start, 1e-9, 'At the start:')
+
+  initCampaign({ id: 'test', phases: [{ id: 'explore', goals: [{ id: 'explore', type: 'explore_percent', percent: start + 5 }] }] })
+  let updates = 0
+  const stop = gameState.events.on('objectives-changed', () => updates++)
+  const soldier = human.addSoldier(tent.x, tent.y - 1)
+  for (let x = 5; x < 55 && gameState.gameStatus === 'playing'; x += 5) {
+    soldier.x = soldier.y = x * 16
+    updateVisibility(0, true)
+    assertClose(getExplorationPercent(), countTiles(), 1e-9, `Soldier at ${x}:`)
+  }
+  stop()
+  assertEqual(getExplorationPercent() >= start + 5, true, 'The soldier should have explored enough.')
+  assertEqual(updates > 0 && updates <= 101, true, `The goals are not displayed again for each tile (${updates} times):`)
+  await tick()
+  assertEqual(gameState.gameStatus, 'win', 'Status:')
+  resetCampaign()
 })
 
 test('An action that is no longer possible does nothing', async () => {

@@ -92,7 +92,7 @@ When making changes, refer to these core files to understand the game's architec
 - **`js/minimap.mjs`**, **`js/map-preview.mjs`**: Minimap (own 2D canvas) and map previews in the menu.
 - **`js/mapEditor.mjs`**: Map editor.
 - **`js/terrainSprites.mjs`**, **`js/unitSprites.mjs`**: Sprite of each tile, unit and building.
-- **`js/terrainBitmaps.mjs`**: Terrain pre-rendered as bitmaps. **`js/fogBitmaps.mjs`**: Fog as an image of one pixel per tile, stretched over the map.
+- **`js/terrainBitmaps.mjs`**: Terrain pre-rendered as one image, plus the chunks of the map with water for the other frames of its animation. **`js/fogBitmaps.mjs`**: Fog as an image of one pixel per tile, stretched over the map.
 - **`js/fogOfWar.mjs`**: Draws the fog of war.
 - **`js/remains.mjs`**: Dead units: they fall, then a sword marks the place for a few seconds.
 - **`js/playerColors.mjs`**: Recolours the images of the units and buildings, once per player, using their masks.
