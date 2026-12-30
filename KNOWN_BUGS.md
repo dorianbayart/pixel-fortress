@@ -3,6 +3,7 @@
 No known bug at the moment.
 
 ## Recently Fixed
+- ✓ Water and sand: No more bits of grass in the middle of the water and the paths (20 sprites were missing)
 - ✓ Pause: The game tells that it is paused when the mouse or the player leaves the page
 - ✓ Pause: Escape closes the options and goes back to the pause menu, instead of resuming the game
 - ✓ Pause: The minimap no longer empties when the window changes size

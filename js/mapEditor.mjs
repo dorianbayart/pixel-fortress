@@ -197,6 +197,14 @@ function getWaterSpriteCoords(x, y) {
   else if (E && S && W && SE && SW && !N)                { spriteX = 8;  spriteY = 10 }
   else if (N && S && W && NW && SW && !E)                { spriteX = 9;  spriteY = 11 }
   else if (N && E && W && NE && NW && !S)                { spriteX = 8;  spriteY = 12 }
+  else if (N && S && E && SE && !NE && !W)               { spriteX = 7;  spriteY = 42 }
+  else if (N && S && E && NE && !SE && !W)               { spriteX = 7;  spriteY = 43 }
+  else if (E && S && W && SE && !SW && !N)               { spriteX = 4;  spriteY = 42 }
+  else if (E && S && W && SW && !SE && !N)               { spriteX = 4;  spriteY = 43 }
+  else if (N && S && W && SW && !NW && !E)               { spriteX = 5;  spriteY = 42 }
+  else if (N && S && W && NW && !SW && !E)               { spriteX = 5;  spriteY = 43 }
+  else if (N && E && W && NE && !NW && !S)               { spriteX = 6;  spriteY = 42 }
+  else if (N && E && W && NW && !NE && !S)               { spriteX = 6;  spriteY = 43 }
   else if (N && S && E && !W)                            { spriteX = 1;  spriteY = 11 }
   else if (E && S && W && !N)                            { spriteX = 2;  spriteY = 10 }
   else if (N && S && W && !E)                            { spriteX = 3;  spriteY = 11 }
@@ -241,6 +249,10 @@ function getSandSpriteCoords(x, y) {
   else if (N && S && E && W && NW && SW && !NE && !SE)   { spriteX = 9;  spriteY = 1 }
   else if (N && S && E && W && SE && SW && !NW && !NE)   { spriteX = 8;  spriteY = 0 }
   else if (N && S && E && W && NE && SE && !NW && !SW)   { spriteX = 7;  spriteY = 1 }
+  else if (N && S && E && W && SE && !NE && !NW && !SW)  { spriteX = 8;  spriteY = 44 }
+  else if (N && S && E && W && SW && !NE && !NW && !SE)  { spriteX = 9;  spriteY = 44 }
+  else if (N && S && E && W && NE && !NW && !SE && !SW)  { spriteX = 10; spriteY = 44 }
+  else if (N && S && E && W && NW && !NE && !SE && !SW)  { spriteX = 11; spriteY = 44 }
   else if (N && E && NE && !S && !W)                     { spriteX = 10; spriteY = 2 }
   else if (N && W && NW && !S && !E)                     { spriteX = 12; spriteY = 2 }
   else if (S && E && SE && !N && !W)                     { spriteX = 10; spriteY = 0 }
@@ -250,6 +262,14 @@ function getSandSpriteCoords(x, y) {
   else if (E && S && W && SE && SW && !N)                { spriteX = 11; spriteY = 0 }
   else if (N && S && W && NW && SW && !E)                { spriteX = 12; spriteY = 1 }
   else if (N && E && W && NE && NW && !S)                { spriteX = 11; spriteY = 2 }
+  else if (N && S && E && SE && !NE && !W)               { spriteX = 11; spriteY = 42 }
+  else if (N && S && E && NE && !SE && !W)               { spriteX = 11; spriteY = 43 }
+  else if (E && S && W && SE && !SW && !N)               { spriteX = 8;  spriteY = 42 }
+  else if (E && S && W && SW && !SE && !N)               { spriteX = 8;  spriteY = 43 }
+  else if (N && S && W && SW && !NW && !E)               { spriteX = 9;  spriteY = 42 }
+  else if (N && S && W && NW && !SW && !E)               { spriteX = 9;  spriteY = 43 }
+  else if (N && E && W && NE && !NW && !S)               { spriteX = 10; spriteY = 42 }
+  else if (N && E && W && NW && !NE && !S)               { spriteX = 10; spriteY = 43 }
   else if (N && S && E && !W)                            { spriteX = 4;  spriteY = 1 }
   else if (E && S && W && !N)                            { spriteX = 5;  spriteY = 0 }
   else if (N && S && W && !E)                            { spriteX = 6;  spriteY = 1 }
