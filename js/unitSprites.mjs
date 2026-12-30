@@ -16,11 +16,12 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-export { getBuildingSprite, getUnitSprite, updateUnitSprites }
+export { getBuildingSprite, getFallSprite, getLevelSprite, getUnitSprite, updateUnitSprites }
 
 'use strict'
 
 import CONSTANTS from 'constants'
+import * as PIXI from 'pixijs'
 import { getGameTime } from 'simulation'
 import { sprites, unitsSprites, unitsSpritesDescription } from 'sprites'
 import gameState from 'state'
@@ -33,18 +34,49 @@ import { TICK_MS } from 'tick'
 
 const PI = CONSTANTS.MATH.PI
 const FRAME_DURATION = 300 // Time of game each frame of an animation lasts (ms)
+const FIRE_FRAME_DURATION = 180 // Same for the camp fire
+const FALL_FRAME_DURATION = 130 // Same for a dying unit
+
+// The Tent a player starts with, one image per frame of its camp fire
+const STARTING_TENT = [13, 14, 15, 16].map(x => ({ x, y: 41, height: 20 }))
 
 const animations = new WeakMap() // Unit → { timer, sprite }
+const tallSprites = new WeakMap() // Bottom tile → texture of a building taller than its tile
 
 /** Texture of a unit */
 function getUnitSprite(unit) {
   return animations.get(unit)?.sprite ?? unitsSprites[unit.spriteName]['static']['_0']['s']
 }
 
+/** Texture of a dying unit: a white flash, then it falls and stays on the ground */
+function getFallSprite(unit, age) {
+  const frames = unitsSprites[unit.spriteName].death
+  const last = Object.keys(frames).length - 1
+  return frames[`_${Math.min(last, Math.floor(age / FALL_FRAME_DURATION))}`][unit.directionX === null ? 's' : getDirection(unit)]
+}
+
+/** Golden nails showing the level of a building: 1 at level 2, up to 3 from level 4. Null at level 1. */
+function getLevelSprite(level) {
+  return level > 1 ? sprites[`tile_${15 + Math.min(level, 4)}_41`] : null
+}
+
 /** Texture of a building (always the cyan one: see playerColors.mjs for the colour of its player) */
-function getBuildingSprite(building) {
-  const { x, y } = building.type.sprite_coords.cyan
-  return sprites[`tile_${x}_${y}`]
+function getBuildingSprite({ type, isInitialTent }) {
+  const { x, y, height } = isInitialTent
+    ? STARTING_TENT[Math.floor(getGameTime() / FIRE_FRAME_DURATION) % STARTING_TENT.length]
+    : type.sprite_coords.cyan
+  const tile = sprites[`tile_${x}_${y}`]
+  if (!height) return tile
+
+  // Taller than its tile: it also takes what is above in the tileset
+  if (!tallSprites.has(tile)) {
+    const { x: left, bottom, width } = tile.frame
+    tallSprites.set(tile, new PIXI.Texture({
+      source: tile.source,
+      frame: new PIXI.Rectangle(left, bottom - height, width, height)
+    }))
+  }
+  return tallSprites.get(tile)
 }
 
 /** Move on the animation of the units. Call after each tick. */

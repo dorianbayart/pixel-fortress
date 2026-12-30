@@ -26,6 +26,7 @@ import { getTileSize } from 'dimensions'
 import { loadGameSounds, playSoundAt } from 'gameSounds'
 import { ParticleEffect, createParticleEmitter } from 'particles'
 import { getProjectiles } from 'projectile'
+import { addRemains, clearRemains } from 'remains'
 import { getGameTime } from 'simulation'
 import gameState from 'state'
 import { showDepletedTree } from 'terrainSprites'
@@ -60,8 +61,9 @@ const WALK_EFFECTS = {
   DEPLETED_TREE: ParticleEffect.WALK_TREE
 }
 const WALK_INTERVAL = 250 // Time of game between two particle bursts of a walking unit (ms)
+const SMOKE_INTERVAL = 350 // Same for the smoke of a camp fire
 
-const timers = new WeakMap() // Unit or projectile → time since its last particle burst (ms)
+const timers = new WeakMap() // Unit, building or projectile → time since its last particle burst (ms)
 const shot = new WeakSet() // Projectiles whose sound has been played
 
 /** Follow the events of the simulation. Call once, when the page loads. */
@@ -69,9 +71,15 @@ function initEffects() {
   const on = (event, callback) => gameState.events.on(event, callback)
 
   initAttackAlerts()
-  on('game-status-changed', (status) => { if (status === 'playing') loadGameSounds() })
+  on('game-status-changed', (status) => {
+    if (status === 'playing') loadGameSounds()
+    if (status === 'initialize') clearRemains()
+  })
 
-  on('unit-died', ({ unit }) => emitOn(unit, ParticleEffect.UNIT_DEATH, 1000))
+  on('unit-died', ({ unit }) => {
+    emitOn(unit, ParticleEffect.UNIT_DEATH, 1000)
+    addRemains(unit)
+  })
   on('target-hit', ({ target, continuous }) => {
     if (continuous && Math.random() >= 0.36) return // Hit at each tick: 36% of them are enough
     emitOn(target, ParticleEffect.UNIT_ATTACK, 500)
@@ -128,10 +136,14 @@ function updateEffects() {
       const effect = WALK_EFFECTS[tile?.type]
       if (effect) createParticleEmitter(effect, { x: unit.x + SPRITE_SIZE / 2, y: unit.y + SPRITE_SIZE * 0.9, duration: 400 })
     }
+    for (const building of player.getBuildings()) {
+      if (!building.isInitialTent || !countBursts(building, SMOKE_INTERVAL)) continue
+      createParticleEmitter(ParticleEffect.CAMPFIRE_SMOKE, { x: (building.x + 0.75) * SPRITE_SIZE, y: (building.y + 0.5) * SPRITE_SIZE, duration: 3500 })
+    }
   }
 }
 
-/** Add a tick to the timer of a unit or projectile, and tell how many particle bursts are due */
+/** Add a tick to the timer of a unit, building or projectile, and tell how many particle bursts are due */
 function countBursts(entity, interval) {
   const time = (timers.get(entity) ?? 0) + TICK_MS
   timers.set(entity, time % interval)

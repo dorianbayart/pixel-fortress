@@ -185,7 +185,7 @@ const loadSprites = async () => {
 
       const unitFrames = {}
       for (const animationType in unitDesc) {
-        if (['static', 'walk', 'attack', 'lumberjack'].includes(animationType) && unitDesc.hasOwnProperty(animationType)) {
+        if (['static', 'walk', 'attack', 'lumberjack', 'death'].includes(animationType) && unitDesc.hasOwnProperty(animationType)) {
           for (const frameKey in unitDesc[animationType]) {
             if (unitDesc[animationType].hasOwnProperty(frameKey)) {
               for (const direction in unitDesc[animationType][frameKey]) {
@@ -218,7 +218,7 @@ const loadSprites = async () => {
       
       unitsSprites[spriteName] = {}
       for (const animationType in unitDesc) {
-        if (['static', 'walk', 'attack', 'lumberjack'].includes(animationType) && unitDesc.hasOwnProperty(animationType)) {
+        if (['static', 'walk', 'attack', 'lumberjack', 'death'].includes(animationType) && unitDesc.hasOwnProperty(animationType)) {
           unitsSprites[spriteName][animationType] = {}
           for (const frameKey in unitDesc[animationType]) {
             if (unitDesc[animationType].hasOwnProperty(frameKey)) {

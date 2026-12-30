@@ -148,8 +148,7 @@ class Building {
           description: "Harvests wood from nearby trees",
           details: "Should be placed next to trees.",
           sprite_coords: {
-            cyan: { x: 5, y: 33 },
-            red: { x: 15, y: 33 },
+            cyan: { x: 11, y: 41 },
           },
           sprite: './assets/buildings/axe.png'
         },
@@ -164,8 +163,7 @@ class Building {
           description: "Mines gold",
           details: "Must be placed on gold ore.",
           sprite_coords: {
-            cyan: { x: 6, y: 33 },
-            red: { x: 16, y: 33 },
+            cyan: { x: 0, y: 41 },
           },
           sprite: './assets/buildings/gold-mine.png'
         },
@@ -180,8 +178,7 @@ class Building {
           description: "Extracts stone",
           details: "Must be placed on rock.",
           sprite_coords: {
-            cyan: { x: 6, y: 33 },
-            red: { x: 16, y: 33 },
+            cyan: { x: 1, y: 41 },
           },
           sprite: './assets/buildings/pick.png'
         },
@@ -196,8 +193,7 @@ class Building {
           description: "Produces water",
           details: "Must be placed next to water.",
           sprite_coords: {
-            cyan: { x: 4, y: 37 },
-            red: { x: 14, y: 37 },
+            cyan: { x: 2, y: 41 },
           },
           sprite: './assets/buildings/well-1.png'
         },
@@ -213,8 +209,7 @@ class Building {
           description: 'Trains mages',
           details: 'Ranged unit, fires fireballs at long range.',
           sprite_coords: {
-            cyan: { x: 9, y: 34 },
-            red: { x: 9, y: 34 },
+            cyan: { x: 7, y: 41 },
           },
           sprite: './assets/buildings/cristal-ball.png'
         },
@@ -230,8 +225,7 @@ class Building {
           description: 'Trains archers',
           details: 'Ranged unit, good range and moderate damage.',
           sprite_coords: {
-            cyan: { x: 6, y: 34 },
-            red: { x: 6, y: 34 },
+            cyan: { x: 6, y: 41 },
           },
           sprite: './assets/buildings/bow-and-arrow.png'
         },
@@ -247,8 +241,7 @@ class Building {
           description: "Trains soldiers",
           details: "Soldier is basic and versatile.",
           sprite_coords: {
-            cyan: { x: 5, y: 34 },
-            red: { x: 15, y: 34 },
+            cyan: { x: 3, y: 41 },
           },
           sprite: './assets/buildings/crossed-swords.png'
         },
@@ -264,8 +257,7 @@ class Building {
           description: "Trains heavy infantry",
           details: "Heavy infantry is strong but slow.",
           sprite_coords: {
-            cyan: { x: 7, y: 33 },
-            red: { x: 17, y: 33 },
+            cyan: { x: 4, y: 41 },
           },
           sprite: './assets/buildings/shield.png'
         },
@@ -281,8 +273,7 @@ class Building {
           description: "Trains elite warriors",
           details: "Elite warrior has high attack power.",
           sprite_coords: {
-            cyan: { x: 8, y: 35 },
-            red: { x: 18, y: 35 },
+            cyan: { x: 5, y: 41 },
           },
           sprite: './assets/buildings/fleur-de-lis.png'
         },
@@ -297,8 +288,7 @@ class Building {
           description: "Sell resources against money",
           details: "Automatic exchange of resources for money.",
           sprite_coords: {
-            cyan: { x: 5, y: 35 },
-            red: { x: 15, y: 35 },
+            cyan: { x: 12, y: 41 },
           },
           sprite: './assets/buildings/balance.png'
         },
@@ -355,8 +345,7 @@ class Building {
           description: "Balanced tower with all-around stats",
           details: "Medium attack power, speed and range.",
           sprite_coords: {
-            cyan: { x: 15, y: 26 },
-            red: { x: 15, y: 26 },
+            cyan: { x: 8, y: 41 },
           },
           sprite: './assets/buildings/tower.png'
         },
@@ -371,8 +360,7 @@ class Building {
           description: "Fast-firing tower with short range",
           details: "High attack speed, lower damage and range.",
           sprite_coords: {
-            cyan: { x: 15, y: 26 },
-            red: { x: 15, y: 26 },
+            cyan: { x: 9, y: 41 },
           },
           sprite: './assets/buildings/tower.png'
         },
@@ -387,8 +375,7 @@ class Building {
           description: "Long-range tower with heavy damage",
           details: "Very slow but hits hard from extreme range.",
           sprite_coords: {
-            cyan: { x: 15, y: 26 },
-            red: { x: 15, y: 26 },
+            cyan: { x: 10, y: 41, height: 24 },
           },
           sprite: './assets/buildings/tower.png'
         },

@@ -41,7 +41,7 @@ import gameState from 'state'
 import { isTerrainBitmapEnabled, updateTerrainBitmapDisplay, clearTerrainBitmaps } from 'terrainBitmaps'
 import { getCurrentWaterFrame, getTileSprites, regenerateGoldTextures } from 'terrainSprites'
 import { recreateUIElements } from 'ui'
-import { getBuildingSprite, getUnitSprite } from 'unitSprites'
+import { getBuildingSprite, getLevelSprite, getUnitSprite } from 'unitSprites'
 import { isPositionExplored, isPositionVisible } from 'visibility'
 
 const TERRAIN_TYPES = CONSTANTS.TERRAIN.TYPES
@@ -105,7 +105,7 @@ const healthBarMap = new Map()
 const unitSpriteMap = new Map()
 const backgroundSpriteMap = new Map()
 const worldObjectSpriteMap = new Map()
-const arrowMap = new Map() // Projectile → PIXI.Graphics
+const arrowMap = new Map() // Projectile → PIXI.Sprite
 let selectionSquare = null // Around the selected building
 
 // Position of the current frame between the last two simulation ticks (0 to 1)
@@ -711,8 +711,9 @@ function drawMain(player, AIs, progress = 1) {
       sprite.zIndex = drawY + UNIT_SPRITE_SIZE/2
     } else {
       sprite.x = entity.x * SPRITE_SIZE
-      sprite.y = entity.y * SPRITE_SIZE
-      sprite.zIndex = sprite.y + sprite.height
+      sprite.y = getBuildingTop(entity)
+      sprite.zIndex = (entity.y + 1) * SPRITE_SIZE
+      drawLevel(sprite, entity.level)
     }
 
     // Track visible unit sprites
@@ -795,22 +796,23 @@ function drawProjectiles(progress) {
   for (const arrow of projectiles) {
     if (arrow.kind !== 'arrow') continue
 
-    let graphics = arrowMap.get(arrow)
-    if (!graphics) {
-      graphics = new PIXI.Graphics().rect(-4, -1, 8, 2).fill({ color: 0x6D5226 })
-      containers.particles.addChild(graphics)
-      arrowMap.set(arrow, graphics)
+    let sprite = arrowMap.get(arrow)
+    if (!sprite) {
+      sprite = new PIXI.Sprite(sprites.tile_20_41)
+      sprite.anchor.set(0.5)
+      containers.particles.addChild(sprite)
+      arrowMap.set(arrow, sprite)
     }
     const x = arrow.previousX + (arrow.x - arrow.previousX) * progress
     const y = arrow.previousY + (arrow.y - arrow.previousY) * progress
-    graphics.position.set(x, y)
-    graphics.visible = isPositionVisible(Math.floor(x / SPRITE_SIZE), Math.floor(y / SPRITE_SIZE))
-    graphics.rotation = Math.atan2(arrow.lastTargetPos.y - arrow.y, arrow.lastTargetPos.x - arrow.x)
+    sprite.position.set(x, y)
+    sprite.visible = isPositionVisible(Math.floor(x / SPRITE_SIZE), Math.floor(y / SPRITE_SIZE))
+    sprite.rotation = Math.atan2(arrow.lastTargetPos.y - arrow.y, arrow.lastTargetPos.x - arrow.x)
   }
 
-  for (const [arrow, graphics] of arrowMap) {
+  for (const [arrow, sprite] of arrowMap) {
     if (projectiles.has(arrow)) continue
-    graphics.destroy() // Also removes it from its container
+    sprite.destroy() // Also removes it from its container
     arrowMap.delete(arrow)
   }
 }
@@ -1282,6 +1284,22 @@ function createProgressIndicator(entity, width = 10, color = 0x00FF00) {
   return indicator
 }
 
+/** Show the level of a building at the bottom of its image */
+function drawLevel(sprite, level) {
+  const texture = getLevelSprite(level)
+  let nails = sprite.children[0]
+  if (!nails && texture) nails = sprite.addChild(new PIXI.Sprite())
+  if (!nails) return
+  nails.visible = !!texture
+  if (texture) nails.texture = texture
+  nails.y = sprite.texture.height - getTileSize()
+}
+
+/** Top of the image of a building, in pixels: the tall ones go over the tile behind */
+function getBuildingTop(building) {
+  return (building.y + 1) * getTileSize() - getBuildingSprite(building).height
+}
+
 /** Draw a square around the selected building, if any */
 function drawSelection() {
   const building = gameState.selectedBuilding
@@ -1327,7 +1345,7 @@ async function updateProgressIndicator(entity, progress) {
   } else {
     // Building
     indicator.x = entity.x * SPRITE_SIZE + SPRITE_SIZE/4 - 1
-    indicator.y = entity.y * SPRITE_SIZE - 5
+    indicator.y = getBuildingTop(entity) - 5
   }
 
   // Update progress bar using scale instead of redrawing (avoids GC)
@@ -1432,7 +1450,7 @@ async function updateHealthBar(entity) {
   } else {
     // Building
     healthBar.x = entity.x * SPRITE_SIZE + SPRITE_SIZE/4 - 1
-    healthBar.y = entity.y * SPRITE_SIZE - 3
+    healthBar.y = getBuildingTop(entity) - 3
   }
 
   // Update health bar using scale and tint (avoids GC)

@@ -26,6 +26,7 @@ import { tick } from 'game'
 import { isDrawBackRequested } from 'globals'
 import { updateAllParticles } from 'particles'
 import { drawBackground, drawMain, drawMinimap, drawProjectiles, renderFrame } from 'renderer'
+import { drawRemains } from 'remains'
 import gameState from 'state'
 import { animateWater } from 'terrainSprites'
 import { FramePacer, TickPacer } from 'tick'
@@ -149,6 +150,7 @@ const gameLoop = async (loop) => {
   // Render game, between the last two ticks
   drawMain(gameState.humanPlayer, gameState.aiPlayers, pacer.progress)
   drawProjectiles(pacer.progress)
+  drawRemains()
 
   // Render minimap (throttled to once per second)
   drawMinimap(now)

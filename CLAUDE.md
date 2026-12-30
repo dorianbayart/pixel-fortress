@@ -94,6 +94,7 @@ When making changes, refer to these core files to understand the game's architec
 - **`js/terrainSprites.mjs`**, **`js/unitSprites.mjs`**: Sprite of each tile, unit and building.
 - **`js/terrainBitmaps.mjs`**: Terrain pre-rendered as bitmaps. **`js/fogBitmaps.mjs`**: Fog as an image of one pixel per tile, stretched over the map.
 - **`js/fogOfWar.mjs`**: Draws the fog of war.
+- **`js/remains.mjs`**: Dead units: they fall, then a sword marks the place for a few seconds.
 - **`js/playerColors.mjs`**: Recolours the images of the units and buildings, once per player, using their masks.
 - **`js/i18n.mjs`**: Translations, `t(key, vars)`. Game strings live in `locales/{en,fr,de,es}.json`: add every new string to all four.
 - **`js/sprites.mjs`**: Sprite loading and management.

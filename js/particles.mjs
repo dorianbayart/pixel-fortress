@@ -27,7 +27,8 @@ const ParticleEffect = {
   WALK_SAND: 'walk_sand',
   WALK_WATER: 'walk_water',
   WALK_TREE: 'walk_tree',
-  ARROW_TRAIL: 'arrow_trail'
+  ARROW_TRAIL: 'arrow_trail',
+  CAMPFIRE_SMOKE: 'campfire_smoke'
 }
 
 const STEP_MS = 16 // The speeds below are per step of this length
@@ -136,6 +137,10 @@ const EFFECTS = {
   [ParticleEffect.WALK_TREE]: [{
     count: [2, 3], sizes: squares(1, 2), colors: [0x558844, 0x66AA55, 0x447733, 0xAA7744, 0x886633],
     ring: [0, 0.3], vx: [-0.03, 0.03], vy: [-0.08, -0.03], gravity: [0.004, 0.004], spin: 0.075, decay: [0.03, 0.06]
+  }],
+  [ParticleEffect.CAMPFIRE_SMOKE]: [{ // Rises for 2 or 3 seconds, pushed a little by the wind
+    count: [1, 1], sizes: squares(1, 2), colors: [0xB8B8B0, 0xA0A098, 0x888880],
+    box: [0.08, 0], vx: [0, 0.04], vy: [-0.12, -0.07], spin: 0.01, decay: [0.0055, 0.009]
   }]
 }
 

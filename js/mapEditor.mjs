@@ -151,11 +151,12 @@ function getGrassSprite(x, y) {
   return [h % 3, (h >> 2) % 3]
 }
 
-/** Random tree sprite: one of 4 variants across cols 2-3, rows 26-27 */
-function getTreeSprite(x, y) {
+/** Random sprite of a tree or a rock */
+function getObjectSprite(type, x, y) {
   const h = tileHash(x + 100, y + 100)
-  // bit0 of tileHash is always 0 (parity cancels in XOR), use bits 1 and 2 instead
-  return [2 + ((h >> 1) & 1), 26 + ((h >> 2) & 1)]
+  // bit0 of tileHash is always 0 (parity cancels in XOR)
+  const { tiles } = CONSTANTS.TERRAIN.TYPES[type]
+  return tiles[(h >>> 1) % tiles.length]
 }
 
 /** Water auto-tile – ported from getWaterSpriteCoordinates in mapGeneration.mjs */
@@ -277,8 +278,8 @@ function getTileSprite(type, x, y) {
     case 'GRASS': return getGrassSprite(x, y)
     case 'SAND':  return getSandSpriteCoords(x, y)
     case 'WATER': return getWaterSpriteCoords(x, y)
-    case 'TREE':  return getTreeSprite(x, y)
-    case 'ROCK':  return [0, 26]
+    case 'TREE':
+    case 'ROCK':  return getObjectSprite(type, x, y)
     case 'GOLD':  return [1, 26]
     default:      return [0, 0]
   }
@@ -319,7 +320,7 @@ function updateTerrainSwatches() {
   const SW = 28
   const SWATCH_SPRITES = {
     GRASS: [0, 0], SAND: [5, 1], WATER: [8, 11],
-    TREE: [2, 26], ROCK: [0, 26], GOLD: [1, 26],
+    TREE: [2, 26], ROCK: [24, 41], GOLD: [1, 26],
   }
   PALETTE_TILES.forEach(type => {
     const canvas = paletteSwatchCanvases.get(`terrain_${type}`)

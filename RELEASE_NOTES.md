@@ -12,6 +12,10 @@
 - **Attack alert**: The minimap shows where your base is attacked, with a sound if you are looking elsewhere
 - **End of game summary**: Duration, kills, losses, buildings and resources gathered
 - **Softer fog of war**: The edges of the fog are smooth
+- **Recognizable buildings**: Every building has its own look, and golden nails show its level
+- **A livelier camp**: The Tent you start with has a flag and a camp fire, with its smoke
+- **Fallen units**: They collapse, and a sword marks the place for a few seconds
+- **New scenery**: Fir trees in the forests, rocks of three shapes, and real arrows in flight
 
 ### Gameplay
 - **Smarter AI**: It saves its resources to train real soldiers, and the difficulty now makes a real difference

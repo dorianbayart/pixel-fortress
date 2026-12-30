@@ -19,10 +19,10 @@ import { ParticleEffect, createParticleEmitter } from 'particles'
 import * as PIXI from 'pixijs'
 import { getLevelStats, recordLevelComplete, saveGameStats } from 'playerStats'
 import { getGameTime } from 'simulation'
-import { sprites } from 'sprites'
 import { app, containers, indicatorMap, updateZoom, unitSpriteMap, backgroundSpriteMap, worldObjectSpriteMap, getRenderStats } from 'renderer'
 import gameState from 'state'
 import { getPathfindingStats } from 'pathfinding'
+import { getBuildingSprite } from 'unitSprites'
 import { viewportChange } from 'viewport'
 import { isPositionExplored } from 'visibility'
 
@@ -1202,11 +1202,9 @@ async function updateBuildingPreview() {
 
   // Create preview sprite if it doesn't exist
   if (!buildingPreviewSprite) {
-    // Load the building sprite texture
-    const spriteX = selectedBuildingType.sprite_coords.cyan.x
-    const spriteY = selectedBuildingType.sprite_coords.cyan.y
-    buildingPreviewSprite = new PIXI.Sprite(sprites[`tile_${spriteX}_${spriteY}`])
-    buildingPreviewSprite.anchor.set(0.5, 0.5)
+    const texture = getBuildingSprite({ type: selectedBuildingType })
+    buildingPreviewSprite = new PIXI.Sprite(texture)
+    buildingPreviewSprite.anchor.set(0.5, 1 - getTileSize() / 2 / texture.height) // Centre of its tile
     containers.ui.addChild(buildingPreviewSprite)
   }
 

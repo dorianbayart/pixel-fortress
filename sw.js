@@ -56,6 +56,7 @@ const CACHED_URLS = [
   'js/players.mjs',
   'js/playerStats.mjs',
   'js/projectile.mjs',
+  'js/remains.mjs',
   'js/renderer.mjs',
   'js/simulation.mjs',
   'js/sprites.mjs',

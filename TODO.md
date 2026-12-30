@@ -18,15 +18,12 @@ Improvements found by reading and measuring the game on 2026-12-29. Bigger featu
 
 ## Graphics
 
-- [ ] **Towers:** The Tower, Bullet, Rapidfire and Farstrike share the same image, and so do the Quarry and the Gold Mine.
-  Either other images of the tileset, or a small badge on the building.
-- [ ] **Levels:** Nothing shows the level of a unit or a building. Small stars or stripes.
-- [ ] **Hits:** A white flash on the unit that is hit, and smoke then fire on damaged buildings.
+- [ ] **Levels:** Nothing shows the level of a unit (buildings have golden nails).
+- [ ] **Hits:** A white flash on the unit that is hit (first image of the `death` animation), and smoke then fire on damaged buildings.
 - [ ] **Range:** A circle around a tower, when placing it and when it is selected.
 - [ ] **Enemy buildings already seen:** Keep them greyed out in the fog, as the player last saw them.
-- [ ] **Arrows:** They are brown rectangles, while `assets/attacks/` has images of arrows.
 - [ ] **Zoom:** Pixels of uneven size at most zoom levels. Stop at levels where a pixel of the game is a whole number of pixels of the screen.
-- [ ] **Atmosphere:** Bodies left for a while on the ground, shadows of clouds, trees moving in the wind, light changing with the time of day.
+- [ ] **Atmosphere:** Shadows of clouds, trees moving in the wind, light changing with the time of day.
 
 ## Gameplay
 

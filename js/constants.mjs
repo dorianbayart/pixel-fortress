@@ -94,9 +94,9 @@ export default {
         // Terrain type definitions with sprite ranges and weights
         TYPES: {
             WATER: { type: 'WATER', weight: 0x7FFFFFFF / 4 | 0, spriteRange: { x: [0, 0], y: [17, 17] } },
-            ROCK: { type: 'ROCK', weight: 0x7FFFFFFF, spriteRange: { x: [0], y: [26] } },
+            ROCK: { type: 'ROCK', weight: 0x7FFFFFFF, tiles: [[22, 41], [23, 41], [24, 41]] },
             GOLD: { type: 'GOLD', weight: 0x7FFFFFFF, spriteRange: { x: [1], y: [26] } },
-            TREE: { type: 'TREE', weight: 1024, spriteRange: { x: [2, 3], y: [26, 27] } },
+            TREE: { type: 'TREE', weight: 1024, tiles: [[2, 26], [3, 26], [2, 27], [3, 27], [0, 29], [0, 30]] },
             DEPLETED_TREE: { type: 'DEPLETED_TREE', weight: 3, spriteRange: { x: [1], y: [27] } },
             GRASS: { type: 'GRASS', weight: 2, spriteRange: { x: [0, 2], y: [0, 2] } },
             SAND: { type: 'SAND', weight: 1, spriteRange: { x: [3, 3], y: [3, 3] } },

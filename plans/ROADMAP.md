@@ -33,7 +33,13 @@ Details: today it only levels up its towers.
 - [x] **Archery:** Add Archery building to produce archer units.
 - [x] **Mage:** Add Mage building to produce mage units.
 - [ ] **Knight:** A fast mounted unit that goes for the workers first, with its own building. *(Planned)*  
-Details: see `NEW_BUILDING_NEW_UNIT.md`. Mini World, already credited in the README, has knight sprites: check its licence first.
+Details: see `NEW_BUILDING_NEW_UNIT.md`. Its look is chosen (horse with a cloth in the player's colour, 8 directions); it is not in the repository yet. Its Stable is chosen too, on two tiles: buildings only take one today. Three other looks are kept aside: they could be unlocked with achievements.
+- [ ] **Mage Tower:** A tower that fires fireballs. *(Idea)*  
+Details: its image is chosen: a pointed roof on the wall of the Farstrike.
+- [ ] **Chests:** Hidden in the fog, they give resources to the first unit that reaches them. *(Idea)*  
+Details: the images are in the tileset (columns 2 and 3, row 29).
+- [ ] **Bridges:** Units cross the water on them. *(Idea)*  
+Details: the images are in the tileset (columns 10 to 13, rows 30 to 32).
 
 
 ## User Interface
@@ -79,7 +85,7 @@ Details: Accelerated resource gathering (5x faster) allows for rapid base expans
 Details: Can affect more workers, can produce quicklyer units, etc.
 - [x] **Building Specialization:** Upgrades open branching paths — buildings evolve into specialized variants (e.g. Tower → Bullet, Rapidfire or Farstrike).
 - [ ] **Global Upgrades:** Implement upgrades that affect the entire game (e.g., increased resource gain). *(Planned)*  
-Details: this will come with a new building: the University. It improves the whole side: faster workers, stronger arrows, sturdier buildings...
+Details: this will come with a new building: the University (its image is chosen: a book on the roof). It improves the whole side: faster workers, stronger arrows, sturdier buildings...
 
 
 
