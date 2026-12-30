@@ -4,7 +4,7 @@ This document describes the JSON format used for custom maps in Pixel Fortress.
 
 ## Overview
 
-Custom maps allow you to create pre-designed terrain layouts for the game. Maps are defined in JSON format and can be created by exporting an existing game map or by manually crafting the JSON structure.
+A custom map is a JSON file with its terrain and its starting positions. Create it with the map editor of the menu, or export the map of a game.
 
 ## JSON Structure
 
@@ -37,10 +37,12 @@ Custom maps allow you to create pre-designed terrain layouts for the game. Maps 
 
 ## Field Descriptions
 
-### Required Fields
+### Main Fields
 
-- **`id`** (string): Unique identifier for the map. Should use lowercase with underscores.
-  - Example: `"valley_crossing"`, `"custom_123456"`
+The game cannot load a map without `terrain`, `mapSize` and `startingPositions`. The others describe it.
+
+- **`id`** (string): Unique identifier of the map: the name of its file in `maps/`, without `.json`.
+  - Example: `"valley_crossing"`, `"custom_123456"`, `"campaigns/01_tutorial"`
 
 - **`version`** (string): Map format version. Currently `"1.0"`.
 
@@ -53,20 +55,17 @@ Custom maps allow you to create pre-designed terrain layouts for the game. Maps 
 - **`category`** (string): Map category. Valid values:
   - `"custom"` - User-created custom map
   - `"skirmish"` - Official skirmish map
-  - `"campaign"` - Campaign map (future use)
+  - `"campaign"` - Campaign map
 
 - **`difficulty`** (string): Suggested difficulty level. Valid values:
   - `"easy"`
   - `"medium"`
   - `"hard"`
 
-- **`size`** (string): Map size category. Valid values:
-  - `"small"` - 40x80 tiles
-  - `"medium"` - 60x120 tiles
-  - `"large"` - 80x160 tiles
-  - `"huge"` - 100x200 tiles
+- **`size`** (string): `"small"`, `"medium"`, `"large"` or `"huge"`, or the dimensions (`"40x75"`) for a map of the editor with its own size. It is only a label: `mapSize` gives the real dimensions.
+  - The generated maps are squares of 60, 90, 120 and 150 tiles.
 
-- **`mapSize`** (object): Exact map dimensions in tiles.
+- **`mapSize`** (object): Exact map dimensions in tiles. The editor accepts 20 to 400 tiles on each side.
   - `width` (number): Map width in tiles
   - `height` (number): Map height in tiles
 
@@ -89,6 +88,8 @@ Custom maps allow you to create pre-designed terrain layouts for the game. Maps 
 
 - **`exportDate`** (string): ISO 8601 timestamp of when the map was exported.
 
+- **`buildings`** (array): Buildings placed with the map editor (`type`, `owner`, `x`, `y`). The game ignores them for now: see `KNOWN_BUGS.md`.
+
 ## Terrain Types
 
 Valid terrain type strings for the `terrain` array:
@@ -96,84 +97,37 @@ Valid terrain type strings for the `terrain` array:
 | Type | Description | Walkable | Resource |
 |------|-------------|----------|----------|
 | `GRASS` | Standard grass terrain | Yes | - |
-| `TREE` | Forest with wood resource | No | Wood |
+| `TREE` | Forest | Yes, but units avoid it | Wood |
 | `DEPLETED_TREE` | Tree stump (no resources) | Yes | - |
 | `ROCK` | Stone deposits | No | Stone |
 | `GOLD` | Gold deposits | No | Gold |
-| `WATER` | Water (impassable) | No | - |
+| `WATER` | Water | Units swim across it if there is no other way | Water |
 | `SAND` | Sandy terrain (beach) | Yes | - |
 
-**Note:** Buildings should NOT be included in the terrain array. Only place starting positions (tents) via the `startingPositions` field.
-
-## Example: Complete Map
-
-```json
-{
-  "id": "valley_crossing",
-  "version": "1.0",
-  "name": "Valley Crossing",
-  "description": "A narrow valley forces tactical positioning",
-  "category": "custom",
-  "difficulty": "medium",
-  "size": "medium",
-  "mapSize": {
-    "width": 60,
-    "height": 120
-  },
-  "seed": 574821,
-  "terrain": [
-    ["GRASS", "GRASS", "TREE", "TREE", ...],
-    ["GRASS", "GRASS", "GRASS", "TREE", ...],
-    ["WATER", "WATER", "GRASS", "GRASS", ...],
-    ...
-  ],
-  "startingPositions": [
-    { "player": "human", "x": 10, "y": 100 },
-    { "player": "ai_1", "x": 50, "y": 20 }
-  ],
-  "exportDate": "2026-01-23T15:30:45.123Z"
-}
-```
+**Note:** The terrain never contains buildings. The first Tent of each player comes from `startingPositions`.
 
 ## Creating Maps
 
-### Method 1: Export from Game
+- **With the map editor:** "Map Editor" in the menu. Paint the terrain or start from a random one, place the starting positions, then "Export".
+- **From a game:** pause with `ESC`, then "Export map". Not available in the campaign. The ground under a building is saved as grass: the rock or the gold under a Quarry or a Gold Mine is lost.
 
-1. Start a game with your desired seed or random generation
-2. During gameplay, press `ESC` to open the game menu
-3. View the current map seed in the "Map Information" section
-4. Click the "Export Map" button
-5. The map will be downloaded as a JSON file
+## Adding a Map to the Game
 
-### Method 2: Manual Creation
+1. Put the file in `maps/`, with its `id` as its name.
+2. Add it to `predefined_maps` in `maps/seeds.json`, with `"type": "custom"` and its `data_file`. `name` and `description` are translation keys: add them to `maps` in the four files of `locales/`.
+3. Add the file to the list of `sw.js`, to play it offline too.
 
-1. Create a new JSON file following the structure above
-2. Define your terrain layout in the `terrain` 2D array
-3. Set starting positions for players
-4. Validate the JSON structure (future: use `npm run validate-map`)
+`npm run test` checks the last step.
 
-## File Location
-
-Custom map files should be placed in:
-```
-/maps/custom/your_map_name.json
-```
-
-## Future Enhancements
-
-- **Compression**: RLE (Run-Length Encoding) for large maps
-- **Validation tool**: `npm run validate-map <filepath>`
-- **Preview tool**: `npm run preview-map <filepath>`
-- **Map editor**: Web-based visual map editor
+A map can also be only a seed and a size, without a file: `"type": "seed"`.
 
 ## Technical Notes
 
 - The `terrain` array is indexed as `terrain[x][y]`
 - Coordinate system origin (0,0) is at the top-left corner
 - Maps must have at least one starting position for the human player
-- Starting positions should be placed on walkable terrain (GRASS, SAND, or DEPLETED_TREE)
+- Starting positions should be on `GRASS`, `SAND` or `DEPLETED_TREE`
 
 ---
 
-*Last Updated: 2026-01-23*
 *Format Version: 1.0*

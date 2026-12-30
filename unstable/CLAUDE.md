@@ -237,7 +237,7 @@ Tests are located in the `tests/` directory and use `.mjs` extension:
 
 ## Known Issues
 
-See `KNOWN_BUGS.md`.
+See `KNOWN_BUGS.md`. It only lists the bugs that remain: when one is fixed, remove it and write it in `RELEASE_NOTES.md`.
 
 ## Planning Documents
 
@@ -249,9 +249,7 @@ The `plans/` directory contains strategic planning documents for major features 
 - **`plans/GAME_REFERENCE.md`**: Complete reference of all buildings and units (stats, costs, descriptions). **Read this to understand existing game entities before adding or modifying them.**
 
 - **`plans/BUSINESS_MODEL.md`**: Itch.io first, then a paid Steam release
-- **`plans/MULTIPLE_AI_PLAYERS.md`**: Plan for several AI opponents (done, up to 3); kept for the reasoning
-- **`plans/PLAYER_COLOR_SHADER.md`**: Replaced by `js/playerColors.mjs`; kept for the reasoning
-- **`plans/PREDEFINED_MAPS.md`**, **`plans/PATHFINDING_OPTIMIZATION.md`**, **`plans/HOMEPAGE.md`**: Mostly done; kept for the reasoning
+- **`plans/MULTIPLE_AI_PLAYERS.md`**, **`plans/PLAYER_COLOR_SHADER.md`**, **`plans/PREDEFINED_MAPS.md`**, **`plans/PATHFINDING_OPTIMIZATION.md`**, **`plans/HOMEPAGE.md`**: Done or mostly done. They only keep the choices, their reasons and what is left; the full plans are in the git history
 
 Open work is listed in `plans/ROADMAP.md` (features) and `TODO.md` (bugs, performance, graphics).
 

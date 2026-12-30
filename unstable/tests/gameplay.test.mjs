@@ -35,7 +35,7 @@ import { FireballProjectile, Projectile, SnowballProjectile } from 'projectile'
 import { getGameTime, getTick, nextTick } from 'simulation'
 import gameState from 'state'
 import { TICKS_PER_SECOND } from 'tick'
-import { Archer, EliteWarrior, GoldMiner, HeavyInfantry, LumberjackWorker, Mage, Peon, PeonSoldier, QuarryMiner, Soldier, WaterCarrier } from 'unit'
+import { Archer, EliteWarrior, GoldMiner, HeavyInfantry, LumberjackWorker, Mage, Peon, PeonSoldier, QuarryMiner, Repairer, Soldier, WaterCarrier } from 'unit'
 import { getExplorationPercent, isPositionExplored, updateVisibility } from 'visibility'
 
 /** Start a skirmish without a display. */
@@ -1316,6 +1316,166 @@ test('A wounded Tent stays wounded when it is specialized', async () => {
   tent.life = 90
   tent.specializeInPlace('BARRACKS')
   assertEqual(`${tent.life}/${tent.maxLife}`, `90/${maxLife}`, 'Life:')
+})
+
+test('A new Citadel has all its life, a wounded one only misses what it had lost', async () => {
+  const { human } = await startGame()
+  const { x, y } = human.getTents()[0]
+  for (const lost of [0, 60]) {
+    const building = human.addBuilding(x + 3 + lost / 20, y - 2, Building.TYPES.TENT)
+    building.life -= lost
+    for (const typeName of ['BARRACKS', 'CITADEL']) {
+      building.specializeInPlace(typeName)
+      assertEqual(building.maxLife - building.life, lost, `Life lost, ${typeName}:`)
+    }
+    assertEqual(building.maxLife, 250, 'Maximum life:')
+  }
+})
+
+// ── Repairs ────────────────────────────────────────────────────
+
+/** Play until something happens, at most `seconds` of game */
+async function playUntil(isDone, seconds, what) {
+  for (let i = 0; i < seconds * TICKS_PER_SECOND; i++) {
+    if (isDone()) return
+    await tick()
+  }
+  assertEqual(!!isDone(), true, `${what}, after ${seconds} s:`)
+}
+const stockOf = ({ resources: { wood, stone, water, gold, money } }) => [wood, stone, water, gold, money].join(' ')
+
+test('A free peon repairs a damaged building from beside it, for a part of its price, then becomes a soldier', async () => {
+  const human = await startInMeadow([])
+  giveResources(human, 100)
+  const citadel = human.addBuilding(20, 20, Building.TYPES.CITADEL)
+  giveResources(human, 100)
+  const events = listen('building-repairing')
+  citadel.productionCooldown = Infinity
+  citadel.life = citadel.maxLife / 2
+  human.addWorker(20, 26)
+  await playUntil(() => human.units[0] instanceof Repairer, 1, 'It should be sent')
+  assertEqual(stockOf(human), '100 100 100 100 100', 'Nothing is paid before it works:')
+
+  await playUntil(() => citadel.life > citadel.maxLife * 0.75, 40, 'It should repair')
+  const { x, y } = tileUnder(human.units[0])
+  assertEqual(`${x},${y}`, '20,21', 'Where it stands:')
+  assertEqual(human.units[0].animation, 'lumberjack', 'What it does:')
+  await playUntil(() => citadel.life === citadel.maxLife, 30, 'It should finish')
+  assertEqual(stockOf(human), '90 100 90 88 95', 'Half of the price for a whole repair, so a quarter here (12.5 gold):')
+  assertEqual(events.length > 0, true, 'The display is told of it:')
+  await playUntil(() => human.units[0] instanceof PeonSoldier, 1, 'It should become a soldier')
+  assertEqual(human.units.length, 1, 'Units:')
+})
+
+test('Several small repairs cost as much as a big one', async () => {
+  const human = await startInMeadow([])
+  const tower = human.addBuilding(20, 20, Building.TYPES.TOWER)
+  giveResources(human, 100)
+  for (let i = 0; i < 20; i++) {
+    tower.life = tower.maxLife * 0.95
+    while (tower.repair(1000 / TICKS_PER_SECOND));
+    assertEqual(tower.life, tower.maxLife, 'Life:')
+  }
+  assertEqual(stockOf(human), '93 88 100 100 100', 'Half of 15 wood and 25 stone:')
+})
+
+test('A building that needs a worker comes before the repairs', async () => {
+  const human = await startInMeadow([[20, 13]])
+  giveResources(human, 100)
+  const tower = human.addBuilding(20, 20, Building.TYPES.TOWER)
+  human.addBuilding(20, 14, Building.TYPES.LUMBERJACK)
+  tower.life = 100
+  human.addWorker(20, 22)
+  await playUntil(() => human.units[0] instanceof LumberjackWorker, 30, 'The first peon should cut wood')
+  assertEqual(tower.life, 100, 'Life of the tower:')
+  human.addWorker(20, 22)
+  await playUntil(() => human.units.some(unit => unit instanceof Repairer), 1, 'The second one should repair')
+})
+
+test('Only one peon repairs each building, the most damaged one first', async () => {
+  const human = await startInMeadow([])
+  giveResources(human, 300)
+  const [scratched, ruined] = [15, 25].map(x => human.addBuilding(x, 20, Building.TYPES.TOWER))
+  scratched.life = 150
+  ruined.life = 20
+  const jobs = []
+  for (let i = 0; i < 3; i++) {
+    const peon = human.addWorker(20, 20)
+    await playUntil(() => !human.units.includes(peon), 1, 'It should get a job')
+    const unit = human.units.at(-1)
+    jobs.push(unit.assignedBuilding === ruined ? 'ruined' : unit.assignedBuilding === scratched ? 'scratched' : unit.constructor.name)
+  }
+  assertEqual(jobs.join(' '), 'ruined scratched PeonSoldier', 'Jobs:')
+})
+
+test('Without enough resources, a repair is partial, and nobody comes when there is nothing to begin with', async () => {
+  const human = await startInMeadow([])
+  giveResources(human, 300)
+  const mages = human.addBuilding(20, 20, Building.TYPES.ARCANA)
+  mages.productionCooldown = Infinity
+  mages.life = mages.maxLife / 2
+  const jobOf = async (gold) => {
+    human.updateResources({ gold })
+    human.units = []
+    const peon = human.addWorker(20, 23)
+    await playUntil(() => !human.units.includes(peon), 1, 'It should get a job')
+    return human.units.at(-1)
+  }
+  /** Repair with this gold, 12.5 for all the life. Returns the part of the life at the end (%) */
+  const repairWith = async (gold) => {
+    const repairer = await jobOf(gold)
+    assertEqual(repairer.constructor.name, 'Repairer', `With ${gold} gold:`)
+    await playUntil(() => !human.units.includes(repairer), 60, 'It should stop')
+    assertEqual(human.units.at(-1).constructor.name, 'PeonSoldier', 'It becomes:')
+    return 100 * mages.life / mages.maxLife
+  }
+  assertClose(await repairWith(2), 50 + 3 * 8, 0.1, 'Life with 2 gold, until the third one is missing:')
+  assertEqual(human.resources.gold, 0, 'Gold left:')
+  assertEqual((await jobOf(0)).constructor.name, 'PeonSoldier', 'Without the gold it needs now, a peon does not go there for nothing:')
+  assertClose(await repairWith(1), 74 + 8, 0.1, 'With one more gold, the repair goes on:')
+})
+
+test('Nobody repairs a building in the middle of a fight', async () => {
+  const human = await startInMeadow([])
+  giveResources(human, 100)
+  const tower = human.addBuilding(20, 20, Building.TYPES.TOWER)
+  await tick()
+  tower.life -= 100
+  await tick()
+  human.addWorker(20, 23)
+  await playUntil(() => human.units[0] instanceof PeonSoldier, 1, 'It should fight')
+  human.units = []
+  for (let i = 0; i < 10 * TICKS_PER_SECOND; i++) await tick()
+
+  human.addWorker(20, 23)
+  await playUntil(() => human.units[0].task === 'repairing', 20, 'Once it is over, it should repair')
+  tower.life -= 20
+  await tick()
+  const { life } = tower
+  for (let i = 0; i < 5 * TICKS_PER_SECOND; i++) await tick()
+  assertEqual(tower.life, life, 'Hit again, it waits:')
+  assertEqual(human.units[0].task, 'waiting', 'Task:')
+  await playUntil(() => tower.life > life, 6, 'Then it goes on')
+
+  tower.life = 0
+  await playUntil(() => human.units[0] instanceof PeonSoldier, 1, 'Without the building, it should fight')
+  assertEqual(human.getBuildings().includes(tower), false, 'The tower is still there:')
+})
+
+test('A peon that cannot reach the building becomes a soldier', async () => {
+  const human = await startInMeadow([])
+  giveResources(human, 100)
+  const tower = human.addBuilding(20, 20, Building.TYPES.TOWER)
+  tower.life = 100
+  for (let x = 18; x <= 22; x++) {
+    for (let y = 18; y <= 22; y++) {
+      if (Math.max(Math.abs(x - 20), Math.abs(y - 20)) === 2) Object.assign(gameState.map[x][y], { type: 'ROCK', weight: CONSTANTS.TERRAIN.TYPES.ROCK.weight })
+    }
+  }
+  updateMapInWorker()
+  human.addWorker(20, 26)
+  await playUntil(() => human.units[0] instanceof PeonSoldier, 2, 'It should give up')
+  assertEqual(tower.life, 100, 'Life:')
 })
 
 test('A tower that has waited shoots as soon as it sees an enemy', async () => {

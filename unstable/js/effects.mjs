@@ -113,6 +113,10 @@ function initEffects() {
     if (Math.random() < 0.28) emitOnTile(x, y, GATHERING_EFFECTS[resource], 800) // Occasionally, not every tick
   })
   on('tree-depleted', onTreeDepleted)
+  on('building-repairing', ({ building }) => {
+    playSoundOn(building, 'repair')
+    if (Math.random() < 0.28) emitOn(building, ParticleEffect.WOOD_HARVEST, 800)
+  })
 
   on('building-built', ({ building, player }) => {
     emitOn(building, ParticleEffect.BUILDING_PLACE, 1500)
@@ -223,7 +227,7 @@ function getBuildingEffect({ life, maxLife, isInitialTent }) {
   const health = life / maxLife
   const fires = health < 1 / 3 ? 3 : health <= 1 / 2 ? 2 : health <= 2 / 3 ? 1 : 0
   if (fires) return { ...FIRE, spots: FIRE_SPOTS.slice(0, fires) }
-  if (health <= 3 / 4) return SMOKE // Not above: Barracks that become a Citadel have 80% of its life
+  if (health <= 3 / 4) return SMOKE
   return isInitialTent && gameState.settings.extraParticles ? CAMPFIRE : null
 }
 

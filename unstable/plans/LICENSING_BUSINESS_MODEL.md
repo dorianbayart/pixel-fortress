@@ -530,7 +530,7 @@ pixel-fortress/
 │   └── workflows/
 │       ├── build.yml           # Free builds
 │       └── steam-build.yml     # Steam builds
-├── LICENSE                     # MIT License
+├── LICENSE                     # GPL v3
 └── README.md
 ```
 
@@ -920,10 +920,10 @@ Open an issue or reach out on Discord: [link]
 
 ### Phase 4: Documentation (1 week)
 - [ ] Update README.md with clear free vs premium
-- [ ] Update LICENSE to MIT
+- [x] License under GPL v3 (`LICENSE`)
 - [ ] Create CREDITS.md
 - [ ] Create CONTRIBUTING.md
-- [ ] Update package.json license field
+- [x] Update package.json license field
 
 ### Phase 5: Steam Preparation (2-3 weeks)
 - [ ] Follow STEAM_DEPLOYMENT.md
@@ -1011,8 +1011,8 @@ Open an issue or reach out on Discord: [link]
 1. **Immediate**:
    - [ ] Create `js/buildConfig.mjs`
    - [ ] Add feature flag system
-   - [ ] Update LICENSE to GPL v3
-   - [ ] Update package.json
+   - [x] Update LICENSE to GPL v3
+   - [x] Update package.json
 
 2. **Short Term** (This Week):
    - [ ] Create `maps/predefined_maps.json` structure

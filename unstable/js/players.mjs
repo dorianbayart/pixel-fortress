@@ -6,7 +6,7 @@ import { Building } from 'building'
 import CONSTANTS from 'constants'
 import gameState, { EventSystem } from 'state'
 import { getMapDimensions } from 'dimensions'
-import { Archer, CombatUnit, EliteWarrior, GoldMiner, HeavyInfantry, LumberjackWorker, Mage, Peon, PeonSoldier, QuarryMiner, Soldier, WaterCarrier, WorkerUnit } from 'unit'
+import { Archer, CombatUnit, EliteWarrior, GoldMiner, HeavyInfantry, LumberjackWorker, Mage, Peon, PeonSoldier, QuarryMiner, Repairer, Soldier, WaterCarrier, WorkerUnit } from 'unit'
 import { searchPath } from 'pathfinding'
 import { after, getGameTime, random } from 'simulation'
 import { distance } from 'utils'
@@ -878,9 +878,13 @@ class Player {
       unit.update(delay)
 
       if(unit instanceof WorkerUnit && unit.timeSinceLastTask > 75 && unit.task === 'idle') {
-        // inactive Peons are converted to PeonSoldier
-        this.addPeonSoldier(unit.currentNode.x, unit.currentNode.y).takePlaceOf(unit)
+        // A peon that no building needs repairs a damaged one. If there is none, or once it has finished, it becomes a soldier
+        const { x, y } = unit.currentNode
+        const damaged = unit instanceof Peon ? this.findBuildingToRepair() : null
+        const replacement = damaged ? this.addRepairer(x, y, damaged) : this.addPeonSoldier(x, y)
+        replacement.takePlaceOf(unit)
         unit.life = 0
+        unit.lastHitBy = null // Not killed
       }
     })
 
@@ -1053,6 +1057,22 @@ class Player {
     this.units.push(miner)
     gameState.events.emit('unit-produced', { unit: miner, player: this })
     return miner
+  }
+
+  /** The most damaged building that can be repaired, and that nobody repairs yet */
+  findBuildingToRepair() {
+    const taken = this.units.filter(unit => unit instanceof Repairer && unit.task !== 'idle').map(unit => unit.assignedBuilding)
+    return this.getBuildings()
+      .filter(building => building.canBeRepaired() && !taken.includes(building))
+      .reduce((worst, building) => !worst || building.life / building.maxLife < worst.life / worst.maxLife ? building : worst, null)
+  }
+
+  addRepairer(x, y, assignedBuilding) {
+    const repairer = new Repairer(x, y, this)
+    repairer.assignedBuilding = assignedBuilding
+    this.units.push(repairer)
+    gameState.events.emit('unit-produced', { unit: repairer, player: this })
+    return repairer
   }
 
   addPeonSoldier(x, y) {

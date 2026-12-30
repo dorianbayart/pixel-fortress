@@ -153,6 +153,13 @@ export default {
         TREE_SEARCH_COOLDOWN: 1000 // ms before a lumberjack without a tree searches again
     },
 
+    // ===== REPAIRS =====
+    REPAIRS: {
+        PRICE: 0.5, // Part of the price of a building that its entire repair costs
+        SPEED: 0.01, // Part of its life given back per second
+        CALM: 10000 // Time without being hit before a building can be repaired (ms)
+    },
+
     // ===== PATHFINDING =====
     PATHFINDING: {
         NUM_WORKERS: Math.max(1, Math.min(navigator.hardwareConcurrency - 1 || 2, 5)), // Dynamic: 1-5 workers based on CPU cores
