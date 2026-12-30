@@ -14,7 +14,7 @@ Want to see what comes next? [Try the unstable version](https://dorianbayart.git
 
 - **Base building:** choose what to build and where. Buildings produce workers and soldiers automatically.
 - **Automated battles:** units move, explore, gather and fight by themselves. You never give them orders.
-- **Resource management:** collect wood, stone, water and gold, and sell them at the market for money.
+- **Resource management:** collect wood, stone, water and gold, sell them at the market for money, and buy the ones you lack.
 - **1 to 3 AI opponents:** easy, normal or hard. Every player for itself: the AIs fight each other too.
 - **Specialized buildings:** turn a tent into a Barracks, an Archery or an Arcana, then a Barracks into an Armory or a Citadel.
 - **Defensive towers:** they shoot approaching enemies, and specialize into Bullet, Rapidfire or Farstrike.

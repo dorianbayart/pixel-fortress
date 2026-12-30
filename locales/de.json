@@ -255,11 +255,15 @@
     "workers": "Arbeiter",
     "costs": "Kosten",
     "sell": "Verkauf",
+    "buy": "Kaufen",
     "atk": "Ang",
     "spd": "Gsch",
     "range": "Reichweite",
     "tiles": "Felder",
     "selling": "Verkaufe {resource} für {price} Geld.",
+    "buying": "Kaufe {resource} für {price} Geld.",
+    "sellStop": "Verkauf stoppen",
+    "buyStop": "Kauf stoppen",
     "level": "Level",
     "upgrade": "Upgrade",
     "lifeUpgrade": "Leben +{amount}",
@@ -356,8 +360,8 @@
     },
     "market": {
       "name": "Markt",
-      "description": "Verkauft Ressourcen gegen Geld",
-      "details": "Wandelt Ressourcen in Geld um."
+      "description": "Verkauft und kauft Ressourcen",
+      "details": "Verkauft nach und nach eine Ressource und kauft mit dem Geld eine andere."
     },
     "tower": {
       "name": "Turm",

@@ -135,7 +135,7 @@ When making changes, refer to these core files to understand the game's architec
 ### Simulation and display
 - The simulation (`game`, `actions`, `campaign` and all they import) displays nothing and plays no sound. It must never import a display module: `tests/separation.test.mjs` checks it, and lists the modules of the simulation.
 - To show something new, the simulation only gives facts: plain data on units and buildings (`animation`, `directionX`, `kind`...), or an event (`gameState.events.emit('unit-died', { unit })`). The display listens to it (`effects.mjs` for particles and sounds, `ui.mjs` for messages, `objectivesPanel.mjs` for the campaign) or reads the state after each tick.
-- The interface never changes the game directly: it calls `requestAction()` with plain data (`build`, `upgrade`, `specialize`, `branch`, `sell`; the building is identified by its tile, the player by its `id`, the human player by default).
+- The interface never changes the game directly: it calls `requestAction()` with plain data (`build`, `upgrade`, `specialize`, `branch`, `sell`, `buy`; the building is identified by its tile, the player by its `id`, the human player by default).
 
 ### Players
 - The simulation treats all players alike: loop over `gameState.players` (the human first, then the AIs), and use `player.id` (`human`, `ai_1`, `ai_2`, `ai_3`, as in the starting positions of the maps). `gameState.humanPlayer` is for the display, the campaign and the end of the game.

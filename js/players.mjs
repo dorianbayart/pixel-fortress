@@ -50,13 +50,16 @@ const AI_LEVELS = {
     stages: 8, // When it stops growing
     advancedUnitsFrom: 12 * 60000, // When it starts to want better units than soldiers (ms)
     towersPerStage: 0.5, // Towers it adds at each stage
+    firstMarketFrom: 3, // Combat buildings it has before its first Market becomes urgent
+    maxMarkets: 1,
     adaptsToEnemies: false // Whether it chooses them according to the enemies it has seen
   },
-  medium: { cooldown: 9500, peonProductionSpeed: 1, lumberjacks: 3, lumberjacksPerStage: 2, stages: 12, advancedUnitsFrom: 8 * 60000, towersPerStage: 1, adaptsToEnemies: true },
-  hard: { cooldown: 5000, peonProductionSpeed: 1.3, lumberjacks: 4, lumberjacksPerStage: 2, stages: 20, advancedUnitsFrom: 5 * 60000, towersPerStage: 1, adaptsToEnemies: true }
+  medium: { cooldown: 9500, peonProductionSpeed: 1, lumberjacks: 3, lumberjacksPerStage: 2, stages: 12, advancedUnitsFrom: 8 * 60000, towersPerStage: 1, firstMarketFrom: 2, maxMarkets: 2, adaptsToEnemies: true },
+  hard: { cooldown: 5000, peonProductionSpeed: 1.3, lumberjacks: 4, lumberjacksPerStage: 2, stages: 20, advancedUnitsFrom: 5 * 60000, towersPerStage: 1, firstMarketFrom: 1, maxMarkets: Infinity, adaptsToEnemies: true }
 }
 const AI_MEMORY = 120000 // How long an AI remembers an enemy it no longer sees (ms)
 const AI_PLENTY = 30 // Above this stock of a resource, an AI does not build anything to gather more of it
+const AI_SURPLUS = 200 // Each time it has this much of a resource, an AI wants one more Market to sell it
 const AI_MAX_TOWERS = 8
 const AI_THREAT_DISTANCE = 10 // Enemy soldiers this close to one of its buildings threaten the base of an AI (tiles)
 const AI_THREAT_SIZE = 3 // How many of them it takes: a tower is not worth it against a lone peon
@@ -313,12 +316,18 @@ class Player {
     }
   }
 
-  // Add wood, subtract wood, etc.
-  addResource(type, amount) {
+  /**
+   * Add wood, subtract wood, etc.
+   * @param {string} type - Name of the resource
+   * @param {number} amount - Negative to subtract
+   * @param {boolean} isGathered - False for what is bought: it does not count as gathered
+   */
+  addResource(type, amount, isGathered = true) {
     if (this.resources[type] !== undefined) {
       this.resources[type] += amount
       this.events.emit('resources-changed', this.resources)
       if (amount > 0 && type !== 'money') {
+        if (!isGathered) return
         gameState.events.emit('resource-gathered', { type, amount, player: this })
       } else if (amount < 0) {
         gameState.events.emit('resource-spent', { type, amount: -amount, player: this })
@@ -619,6 +628,21 @@ class Player {
   }
 
   /**
+   * What the next Market costs, if the AI wants it before the rest of its army: to buy the gold it lacks.
+   * The first one once it has a few combat buildings, the next ones to sell what it has too much of.
+   * @returns {object|null}
+   */
+  getUrgentMarketCost() {
+    const { MARKET, GOLD_MINE } = Building.TYPES
+    const { firstMarketFrom, maxMarkets } = AI_LEVELS[this.difficulty]
+    const countOf = wanted => this.getBuildings().filter(({ type }) => type === wanted).length
+    if (countOf(GOLD_MINE) === 0 || this.getCombatBuildings().length < firstMarketFrom) return null
+    const { wood, stone, water } = this.resources
+    const wantedMarkets = Math.min(maxMarkets, 1 + Math.floor(Math.max(wood, stone, water) / AI_SURPLUS))
+    return countOf(MARKET) < wantedMarkets ? this.getBuildingCost(MARKET) : null
+  }
+
+  /**
    * AI logic to decide the next building type to construct based on difficulty.
    * Its goals are in order: what the first ones cost is set aside, and the next ones only use the rest.
    * Otherwise it would spend everything on the cheapest buildings, and never have an army.
@@ -652,17 +676,22 @@ class Player {
     const isAffordable = (costs) => Object.entries(costs)
       .every(([resource, cost]) => (this.resources[resource] ?? 0) >= cost + (reserved[resource] ?? 0))
 
-    // First of all the improvement of a tower when its turn has come, then the next specialization
+    // First of all the improvement of a tower when its turn has come, then a Market, then the next specialization
     const urgentImprovement = this.chooseUrgentTowerImprovement()
     if (urgentImprovement) {
       if (isAffordable(urgentImprovement.costs)) return { improvement: urgentImprovement }
       reserve(urgentImprovement.costs)
     }
+    const urgentMarketCost = this.getUrgentMarketCost()
+    if (urgentMarketCost && isAffordable(urgentMarketCost)) {
+      const placement = await this.findBuildingPlacement(types.MARKET)
+      if (placement) return { type: types.MARKET, placement }
+    } else if (urgentMarketCost) reserve(urgentMarketCost)
     const specialization = this.chooseSpecialization()
     if (specialization) reserve(types[specialization.typeName].costs)
 
     // The AI grows by stages: it wants a bit more of everything at each one
-    const { lumberjacks: firstLumberjacks, lumberjacksPerStage, stages, advancedUnitsFrom } = AI_LEVELS[this.difficulty]
+    const { lumberjacks: firstLumberjacks, lumberjacksPerStage, stages, advancedUnitsFrom, maxMarkets } = AI_LEVELS[this.difficulty]
     const withoutSpot = new Set()
     if (quarries >= this.rockTiles.length) withoutSpot.add(types.QUARRY)
     if (goldMines >= this.goldTiles.length) withoutSpot.add(types.GOLD_MINE)
@@ -698,7 +727,7 @@ class Player {
         ...(wantsArmy ? [] : [armyTent]),
         [types.TOWER, towers.length, this.countWantedTowers(stage)],
         [TOWER_IMPROVEMENT, towerImprovements, urgentImprovement ? 0 : this.countWantedTowers(stage)],
-        [types.MARKET, markets, stage],
+        [types.MARKET, markets, Math.min(stage, maxMarkets)],
         [types.TENT, tents, 1 + (stage >> 1)]
       ]
 
@@ -790,9 +819,9 @@ class Player {
   decideSpecialization() {
     const choice = this.chooseSpecialization()
     if (!choice) return false
-    const saved = this.chooseUrgentTowerImprovement()?.costs ?? {}
+    const saved = [this.chooseUrgentTowerImprovement()?.costs, this.getUrgentMarketCost()]
     const isAffordable = Object.entries(Building.TYPES[choice.typeName].costs)
-      .every(([resource, cost]) => this.resources[resource] >= cost + (saved[resource] ?? 0))
+      .every(([resource, cost]) => this.resources[resource] >= saved.reduce((sum, costs) => sum + (costs?.[resource] ?? 0), cost))
     return isAffordable && choice.building.handleSpecialization(choice.typeName)
   }
 
@@ -801,6 +830,29 @@ class Player {
     const resource = ['wood', 'stone', 'water'].reduce((best, name) => this.resources[name] > this.resources[best] ? name : best)
     for (const building of this.getBuildings()) {
       if (building.type === Building.TYPES.MARKET && building.sellingResource !== resource) building.setSellingResource(resource)
+    }
+  }
+
+  /** The Markets of the AI buy what it lacks for its next goal, and keep the money this goal costs */
+  chooseWhatToBuy() {
+    const markets = this.getBuildings().filter(({ type }) => type === Building.TYPES.MARKET)
+    if (markets.length === 0) return
+    const { buyingPrices } = Building.TYPES.MARKET
+    const specialization = this.chooseSpecialization()
+    const unitCosts = specialization ? Building.TYPES[specialization.typeName].costs : {}
+    const costs = this.chooseUrgentTowerImprovement()?.costs ?? unitCosts
+    const lacking = { ...costs }
+    for (const resource in lacking) lacking[resource] -= this.resources[resource]
+    let money = this.resources.money - (unitCosts.money ?? 0)
+
+    for (const market of markets) {
+      // The scarcest first. Each Market only buys one unit at a time
+      const resource = ['gold', 'stone', 'water', 'wood'].find(name => lacking[name] > 0 && buyingPrices[name] <= money) ?? null
+      if (resource) {
+        lacking[resource]--
+        money -= buyingPrices[resource]
+      }
+      if (market.buyingResource !== resource) market.setBuyingResource(resource)
     }
   }
 
@@ -848,6 +900,7 @@ class Player {
 
         this.rememberEnemies()
         this.chooseWhatToSell()
+        this.chooseWhatToBuy()
 
         // First try to specialize an existing Tent or Barracks, otherwise build a new building
         if (!this.decideSpecialization()) this.buildNextBuilding()

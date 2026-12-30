@@ -255,11 +255,15 @@
     "workers": "Trabajadores",
     "costs": "Costos",
     "sell": "Vender",
+    "buy": "Comprar",
     "atk": "Atq",
     "spd": "Vel",
     "range": "Alcance",
     "tiles": "casillas",
     "selling": "Vendiendo {resource}, precio: {price}",
+    "buying": "Comprando {resource}, precio: {price}",
+    "sellStop": "Dejar de vender",
+    "buyStop": "Dejar de comprar",
     "level": "Nivel",
     "upgrade": "Mejorar",
     "lifeUpgrade": "Vida +{amount}",
@@ -356,8 +360,8 @@
     },
     "market": {
       "name": "Mercado",
-      "description": "Vende recursos por dinero",
-      "details": "Convierte recursos en dinero."
+      "description": "Vende y compra recursos",
+      "details": "Vende poco a poco un recurso y compra otro con el dinero."
     },
     "tower": {
       "name": "Torre",

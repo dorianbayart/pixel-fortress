@@ -255,11 +255,15 @@
     "workers": "Workers",
     "costs": "Costs",
     "sell": "Sell",
+    "buy": "Buy",
     "atk": "Atk",
     "spd": "Spd",
     "range": "Range",
     "tiles": "tiles",
     "selling": "Selling {resource} for {price} money.",
+    "buying": "Buying {resource} for {price} money.",
+    "sellStop": "Stop selling",
+    "buyStop": "Stop buying",
     "level": "Level",
     "upgrade": "Upgrade",
     "lifeUpgrade": "Life +{amount}",
@@ -356,8 +360,8 @@
     },
     "market": {
       "name": "Market",
-      "description": "Sell resources against money",
-      "details": "Convert resources to money."
+      "description": "Sells and buys resources",
+      "details": "Sells one resource little by little, and buys another one with the money."
     },
     "tower": {
       "name": "Tower",

@@ -317,6 +317,60 @@ function makeActionButton(isAffordable, needsResources = true) {
   return btn
 }
 
+function _makeResourceImg(resource) {
+  const img = document.createElement('img')
+  img.src = RESOURCE_IMG[resource]
+  img.alt = resource
+  return img
+}
+
+/**
+ * What a Market can sell or buy: one button per resource. The chosen one is lit and fills up until
+ * the next trade, clicking it again stops.
+ * @param {Building} market
+ * @param {'sell'|'buy'} action - Requested by the buttons, and name of the row
+ * @param {string|null} chosen - Resource sold or bought at the moment
+ * @param {Function} describe - Text of the button of a resource which is not chosen
+ */
+function _makeMarketRow(market, action, chosen, describe) {
+  const row = document.createElement('div')
+  row.className = 'bi-market-row'
+  const label = document.createElement('span')
+  label.className = 'bi-market-label'
+  label.textContent = t(`ui.${action}`)
+  row.appendChild(label)
+
+  for (const resource of Object.keys(market.type.buyingPrices)) {
+    const isChosen = resource === chosen
+    const button = document.createElement('button')
+    button.className = 'bi-market-btn'
+    button.classList.toggle('active', isChosen)
+    button.title = isChosen ? t(`ui.${action}Stop`) : describe(resource)
+    button.appendChild(_makeResourceImg(resource))
+    if (action === 'buy') button.appendChild(_makePriceEl(market.type.buyingPrices[resource]))
+    if (isChosen) keepUpToDate(() => {
+      const timer = action === 'sell' ? market.sellingTimer : market.buyingTimer
+      const size = `${Math.round(100 * timer / market.productionCooldown)}% 100%`
+      if (button.style.backgroundSize !== size) button.style.backgroundSize = size
+    })
+    button.addEventListener('click', (e) => {
+      e.stopPropagation()
+      requestAction({ type: action, x: market.x, y: market.y, resource: isChosen ? null : resource })
+    })
+    row.appendChild(button)
+  }
+  return row
+}
+
+/** An amount of money, with its image */
+function _makePriceEl(text) {
+  const el = document.createElement('span')
+  el.className = 'bi-market-price'
+  el.appendChild(document.createTextNode(text))
+  el.appendChild(_makeResourceImg('money'))
+  return el
+}
+
 function renderBuildingInfo(building, specMode = false) {
   currentSpecMode = specMode
   panelUpdates = []
@@ -358,8 +412,8 @@ function renderBuildingInfo(building, specMode = false) {
 
   addLiveText(main, 'bi-life', () => `${t('ui.life')}: ${Math.max(0, building.life).toFixed(0)}/${building.maxLife}`)
 
-  // Production info
-  if (building.attackDamage === undefined && building.productionCooldown > 1000 && building.productionTimer !== undefined) {
+  // Production info. A Market has two timers, shown by its buttons
+  if (building.type !== Building.TYPES.MARKET && building.attackDamage === undefined && building.productionCooldown > 1000 && building.productionTimer !== undefined) {
     addLiveText(main, 'bi-extra', () => `${t('ui.producing')}: ${(building.productionTimer / 1000).toFixed(1)}s / ${(building.productionCooldown / 1000).toFixed(1)}s`)
   }
 
@@ -384,44 +438,15 @@ function renderBuildingInfo(building, specMode = false) {
   // Market UI
   if (building.type === Building.TYPES.MARKET) {
     const marketArea = document.createElement('div')
-    marketArea.className = 'bi-actions'
-    marketArea.style.flexDirection = 'column'
-    marketArea.style.alignItems = 'flex-start'
-    marketArea.style.gap = '4px'
+    marketArea.className = 'bi-market'
 
-    const sellRow = document.createElement('div')
-    sellRow.className = 'bi-sell-row'
-    const sellLabel = document.createElement('span')
-    sellLabel.style.color = '#FFD700'
-    sellLabel.style.fontFamily = 'system-ui'
-    sellLabel.style.fontSize = '13px'
-    sellLabel.textContent = `${t('ui.sell')}: `
-    sellRow.appendChild(sellLabel)
-
-    const sellResources = [
-      { name: 'wood', icon: '🪵' },
-      { name: 'water', icon: '💧' },
-      { name: 'stone', icon: '🪨' },
-      { name: 'gold', icon: '🪙' }
-    ]
-    for (const res of sellResources) {
-      const sb = document.createElement('button')
-      sb.className = 'bi-sell-btn' + (building.sellingResource === res.name ? ' active' : '')
-      sb.textContent = res.icon
-      sb.addEventListener('click', (e) => {
-        e.stopPropagation()
-        requestAction({ type: 'sell', x: building.x, y: building.y, resource: res.name })
-      })
-      sellRow.appendChild(sb)
-    }
+    const sellRow = _makeMarketRow(building, 'sell', building.sellingResource,
+      resource => t('ui.selling', { resource: t(`resources.${resource}`), price: building.sellingPrice }))
+    sellRow.appendChild(_makePriceEl(`+${building.sellingPrice}`))
     marketArea.appendChild(sellRow)
 
-    const sellingInfo = document.createElement('span')
-    sellingInfo.style.color = '#fff'
-    sellingInfo.style.fontFamily = 'system-ui'
-    sellingInfo.style.fontSize = '12px'
-    sellingInfo.textContent = t('ui.selling', { resource: t(`resources.${building.sellingResource}`), price: building.sellingPrice })
-    marketArea.appendChild(sellingInfo)
+    marketArea.appendChild(_makeMarketRow(building, 'buy', building.buyingResource,
+      resource => t('ui.buying', { resource: t(`resources.${resource}`), price: building.type.buyingPrices[resource] })))
 
     infoPanel.appendChild(marketArea)
   }
@@ -1429,7 +1454,7 @@ function followActions() {
     showDebugMessage(t('game.aiEliminated', { number: gameState.aiPlayers.indexOf(player) + 1 }))
   })
 
-  for (const event of ['building-upgraded', 'building-specialized', 'tower-specialized', 'selling-resource-changed']) {
+  for (const event of ['building-upgraded', 'building-specialized', 'tower-specialized', 'selling-resource-changed', 'buying-resource-changed']) {
     gameState.events.on(event, ({ building }) => {
       if (gameState.selectedBuilding === building) gameState.events.emit('selected-building-changed', building)
     })

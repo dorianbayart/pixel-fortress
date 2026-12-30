@@ -343,34 +343,71 @@
   image-rendering: pixelated;
 }
 
-/* Market sell buttons */
-.bi-sell-row {
+/* Market: what it sells, then what it buys */
+.bi-market {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.bi-market-row {
   display: flex;
   align-items: center;
   gap: 4px;
+  color: #fff;
+  font-family: system-ui, sans-serif;
+  font-size: 13px;
 }
 
-.bi-sell-btn {
+.bi-market-label {
+  min-width: 62px;
+  color: #FFD700;
+}
+
+.bi-market-btn {
   background: rgba(50, 50, 50, 0.7);
   border: 1px solid rgba(255, 215, 0, 0.6);
-  color: #fff;
-  font-size: 15px;
+  color: inherit;
+  font: inherit;
   cursor: pointer;
-  width: 34px;
+  min-width: 34px;
   height: 28px;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0;
+  gap: 5px;
+  padding: 0 6px;
 }
 
-.bi-sell-btn.active {
-  background: rgba(0, 100, 0, 0.8);
+.bi-market-btn img {
+  width: 18px;
+  height: 18px;
+  image-rendering: pixelated;
+}
+
+.bi-market-price {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  color: #FFD700;
+}
+
+.bi-market-price img {
+  width: 14px;
+  height: 14px;
+  image-rendering: pixelated;
+}
+
+/* Fills up until the next trade: its background-size is set by ui.mjs */
+.bi-market-btn.active {
+  background: linear-gradient(rgb(46, 160, 46), rgb(46, 160, 46)) no-repeat 0 0 / 0 100% rgba(0, 70, 0, 0.8);
   border-color: #FFD700;
 }
 
 @media (hover: hover) {
-  .bi-sell-btn:hover {
+  .bi-market-btn:not(.active):hover {
     background: rgba(34, 139, 34, 0.7);
   }
 }
@@ -769,6 +806,10 @@ body.minimap-minimized #objectives-panel {
     min-width: 0;
     max-width: none;
   }
+
+  .bi-market { gap: 3px; }
+  .bi-market-label { min-width: 0; width: 54px; }
+  .bi-market-btn { height: 25px; }
 
   .bi-btn-text { gap: 0; }
   .bi-btn-cost { flex-wrap: nowrap; }

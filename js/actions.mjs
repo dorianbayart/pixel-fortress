@@ -33,10 +33,10 @@ let requested = []
 
 /**
  * Request an action, applied at the next tick.
- * @param {{type: 'build'|'upgrade'|'specialize'|'branch'|'sell', x: number, y: number}} action
+ * @param {{type: 'build'|'upgrade'|'specialize'|'branch'|'sell'|'buy', x: number, y: number}} action
  *   With `building` (key of Building.TYPES) to build, `into` (same) to specialize a building
- *   or a tower, `resource` to choose what a market sells. `player` is the id of the player
- *   who acts, the human player by default.
+ *   or a tower, `resource` to choose what a market sells or buys (null for nothing). `player` is
+ *   the id of the player who acts, the human player by default.
  */
 function requestAction(action) {
   requested.push(action)
@@ -83,6 +83,9 @@ function applyAction(action) {
     }
     case 'sell':
       building.setSellingResource(action.resource)
+      break
+    case 'buy':
+      building.setBuyingResource(action.resource)
       break
   }
 }
