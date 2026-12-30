@@ -815,7 +815,7 @@ test('Some units resist arrows or fireballs, others fear them', async () => {
   assertClose(lifeLost(Projectile, HeavyInfantry), 6, 1e-9, 'Arrow on heavy infantry:')
   assertClose(lifeLost(FireballProjectile, HeavyInfantry), 24, 1e-9, 'Fireball on heavy infantry:')
   assertClose(lifeLost(Projectile, EliteWarrior), 12, 1e-9, 'Arrow on an elite warrior:')
-  assertClose(lifeLost(FireballProjectile, EliteWarrior), 3, 1e-9, 'Fireball on an elite warrior:')
+  assertClose(lifeLost(FireballProjectile, EliteWarrior), 2.4, 1e-9, 'Fireball on an elite warrior:')
   assertClose(lifeLost(Projectile, Soldier), 12, 1e-9, 'Arrow on a soldier:')
   assertClose(lifeLost(FireballProjectile, Soldier), 12, 1e-9, 'Fireball on a soldier:')
 

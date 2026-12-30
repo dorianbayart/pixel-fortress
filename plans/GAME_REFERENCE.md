@@ -387,7 +387,7 @@ Each advanced unit has a strong and a weak point: **Archer > Elite Warrior > Mag
 | Unit | Damage from arrows | Damage from fireballs |
 |------|--------------------|-----------------------|
 | Heavy Infantry | ×0.5 | ×2 |
-| Elite Warrior | ×1 | ×1/4 |
+| Elite Warrior | ×1 | ×1/5 |
 | All others, and buildings | ×1 | ×1 |
 
 > Towers and the starting Tent shoot arrows: Heavy Infantry resists them too.
