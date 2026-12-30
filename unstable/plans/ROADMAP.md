@@ -13,14 +13,12 @@ Details: one of the ten tracks in `assets/music/` plays in the menu; a forest am
 
 ## Planned
 
-- [ ] **Knight:** A fast mounted unit that goes for the workers first, with its own building.  
-Details: see `NEW_BUILDING_NEW_UNIT.md`. Its look is chosen (horse with a cloth in the player's colour, 8 directions); it is not in the repository yet. Its Stable is chosen too, on two tiles: buildings only take one today. Three other looks are kept aside: they could be unlocked with achievements.
 - [ ] **Balance with 2 or 3 AIs:** Test and tune the games against several AIs again.  
-Details: already well balanced before the University, the chests and the upgrades of the AI. These were only measured with 1 AI.
+Details: already well balanced before the University, the chests, the upgrades of the AI and the knights. These were only measured with 1 AI.
 - [ ] **Endless mode:** Hold out against stronger and stronger waves, and beat your record.  
 Details: the campaign engine already sends waves of enemies.
 - [ ] **Achievements:** Goals to reach across games.  
-Details: `js/playerStats.mjs` already keeps stats between games; also useful for Steam, see `STEAM_DEPLOYMENT.md`.
+Details: `js/playerStats.mjs` already keeps stats between games; also useful for Steam, see `STEAM_DEPLOYMENT.md`. They could unlock the three other looks of the knight, which are kept aside.
 - [ ] **Save a game:** Save the game in progress and resume it later.
 - [ ] **Neutral monsters:** Camps of monsters that belong to no player and guard gold or a reward, some with special abilities or resistances.  
 Details: slime and orc sprites are already in `assets/units/`.
@@ -51,6 +49,7 @@ Details: the groundwork is done: fixed ticks, reproducible simulation, separate 
 
 **Buildings and units**
 - [x] Archery and archers, Arcana and mages
+- [x] Stable and knights, who go for the workers first: the first building on two tiles
 - [x] Towers, and their specializations: Volley, Rapidfire, Farstrike and Fireblast
 - [x] Upgrades and specializations of the buildings, for the player and the AIs
 - [x] University: upgrades for the whole side

@@ -214,6 +214,7 @@ function _spawnWave(entry) {
     'Mage': 'addMage',
     'HeavyInfantry': 'addHeavyInfantry',
     'EliteWarrior': 'addEliteWarrior',
+    'Knight': 'addKnight',
     'PeonSoldier': 'addPeonSoldier'
   }
 

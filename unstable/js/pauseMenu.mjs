@@ -27,7 +27,7 @@ import { getGoals } from 'objectives'
 import { getPlayerTexture } from 'playerColors'
 import { getLevelStats } from 'playerStats'
 import { getGameTime } from 'simulation'
-import { unitsMaskTextures, unitsSprites } from 'sprites'
+import { UNIT_SPRITE_SIZE, unitsMaskTextures, unitsSprites } from 'sprites'
 import gameState from 'state'
 
 /**
@@ -36,9 +36,9 @@ import gameState from 'state'
  */
 
 /** The units that fight, in the order of the menu */
-const ARMY = ['Soldier', 'Archer', 'Mage', 'HeavyInfantry', 'EliteWarrior', 'PeonSoldier']
+const ARMY = ['Soldier', 'Archer', 'Mage', 'HeavyInfantry', 'EliteWarrior', 'Knight', 'PeonSoldier']
 
-/** Part of the image of a unit where it stands, the same for all of them. The rest is empty. */
+/** Part of the image of a unit where it stands, the same for all of them, but higher for a rider. The rest is empty. */
 const PORTRAIT = { x: 8, y: 4, width: 16, height: 20 }
 
 const byId = (id) => document.getElementById(id)
@@ -98,9 +98,9 @@ function showArmy() {
 /** The unit seen from the front, in the colour of its player */
 function createPortrait({ spriteName, owner }) {
   const canvas = document.createElement('canvas')
-  canvas.width = PORTRAIT.width
-  canvas.height = PORTRAIT.height
   const { source, frame } = getPlayerTexture(unitsSprites[spriteName].static._0.s, unitsMaskTextures[spriteName], owner.color)
+  canvas.width = PORTRAIT.width
+  canvas.height = PORTRAIT.height + frame.height - UNIT_SPRITE_SIZE
   canvas.getContext('2d').drawImage(source.resource, -frame.x - PORTRAIT.x, -frame.y - PORTRAIT.y)
   return canvas
 }

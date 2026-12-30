@@ -147,6 +147,7 @@
       "Mage": { "one": "Magier", "other": "Magier" },
       "HeavyInfantry": { "one": "schwerer Infanterist", "other": "schwere Infanteristen" },
       "EliteWarrior": { "one": "Elitekrieger", "other": "Elitekrieger" },
+      "Knight": { "one": "Ritter", "other": "Ritter" },
       "PeonSoldier": { "one": "bewaffneter Bauer", "other": "bewaffnete Bauern" }
     },
     "opponents": "Gegner",
@@ -295,6 +296,7 @@
     "errorExportingMap": "Fehler beim Exportieren",
     "specializedInto": "Spezialisiert auf {name}!",
     "cannotAffordSpec": "Nicht genug für Spezialisierung (Benötigt {costs})",
+    "needsFreeTile": "Rechts oder links muss ein Feld frei sein",
     "noMoreUpgrades": "Keine weiteren Upgrades verfügbar.",
     "upgradedToLevel": "{name} auf Level {level} aufgerüstet!",
     "cannotAffordUpgrade": "Nicht genug für Upgrade (Benötigt {costs})",
@@ -324,7 +326,9 @@
     "archers": "Bogenschützen",
     "mages": "Magier",
     "heavyInfantry": "schwere Inf.",
-    "eliteWarriors": "Elite"
+    "eliteWarriors": "Elite",
+    "knights": "Ritter",
+    "workers": "Arbeiter"
   },
   "buildings": {
     "tent": {
@@ -376,6 +380,11 @@
       "name": "Zitadelle",
       "description": "Trainiert Elite-Krieger",
       "details": "Trainiert Elite-Kampfeinheiten."
+    },
+    "stable": {
+      "name": "Stall",
+      "description": "Trainiert Ritter, auf zwei Feldern",
+      "details": "Der Ritter ist schnell und greift zuerst die Arbeiter an. Der Stall belegt das freie Feld rechts oder links daneben."
     },
     "market": {
       "name": "Markt",

@@ -147,6 +147,7 @@
       "Mage": { "one": "mage", "other": "mages" },
       "HeavyInfantry": { "one": "cuirassier", "other": "cuirassiers" },
       "EliteWarrior": { "one": "champion", "other": "champions" },
+      "Knight": { "one": "chevalier", "other": "chevaliers" },
       "PeonSoldier": { "one": "milicien", "other": "miliciens" }
     },
     "opponents": "Adversaires",
@@ -295,6 +296,7 @@
     "errorExportingMap": "Erreur lors de l'exportation",
     "specializedInto": "Spécialisé en {name} !",
     "cannotAffordSpec": "Pas assez pour la spécialisation (Besoin de {costs})",
+    "needsFreeTile": "Il faut une case libre à droite ou à gauche",
     "noMoreUpgrades": "Aucune amélioration disponible.",
     "upgradedToLevel": "{name} amélioré au Niveau {level} !",
     "cannotAffordUpgrade": "Pas assez pour l'amélioration (Besoin de {costs})",
@@ -324,7 +326,9 @@
     "archers": "archers",
     "mages": "mages",
     "heavyInfantry": "cuirassiers",
-    "eliteWarriors": "champions"
+    "eliteWarriors": "champions",
+    "knights": "chevaliers",
+    "workers": "ouvriers"
   },
   "buildings": {
     "tent": {
@@ -376,6 +380,11 @@
       "name": "Citadelle",
       "description": "Entraîne des champions",
       "details": "Entraîne des unités de combat d'élite."
+    },
+    "stable": {
+      "name": "Écurie",
+      "description": "Entraîne des chevaliers, sur deux cases",
+      "details": "Le chevalier est rapide et s'en prend d'abord aux ouvriers. L'écurie occupe la case libre à sa droite, ou à sa gauche."
     },
     "market": {
       "name": "Marché",

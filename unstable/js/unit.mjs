@@ -1,5 +1,5 @@
 export {
-  Archer, CombatUnit, EliteWarrior, GoldMiner, HeavyInfantry, LumberjackWorker, Mage, MeleeUnit, Peon, PeonSoldier, QuarryMiner, RangedUnit, Repairer, Soldier, Unit, WaterCarrier, WorkerUnit, isFreeTile, isHarvestable
+  Archer, CombatUnit, EliteWarrior, GoldMiner, HeavyInfantry, Knight, LumberjackWorker, Mage, MeleeUnit, Peon, PeonSoldier, QuarryMiner, RangedUnit, Repairer, Soldier, Unit, WaterCarrier, WorkerUnit, isFreeTile, isHarvestable
 }
 
 'use strict'
@@ -300,10 +300,16 @@ class Unit {
    */
   isAtGoal() {
     if (!this.goal) return false;
-    const goalX = this.goal.currentNode?.x || this.goal.x;
-    const goalY = this.goal.currentNode?.y || this.goal.y;
-    const dist = distance({ x: this.currentNode.x, y: this.currentNode.y }, { x: goalX, y: goalY });
-    return dist <= this.getEffectiveRange();
+    return this.getDistanceToGoal() <= this.getEffectiveRange();
+  }
+
+  /** Distance to its goal (tiles): to the nearest of its tiles if it is a wide building */
+  getDistanceToGoal() {
+    const { currentNode, extraTile } = this.goal
+    const goalX = currentNode?.x || this.goal.x;
+    const goalY = currentNode?.y || this.goal.y;
+    const dist = distance(this.currentNode, { x: goalX, y: goalY });
+    return extraTile ? Math.min(dist, distance(this.currentNode, extraTile)) : dist
   }
 
   /**
@@ -312,11 +318,8 @@ class Unit {
    */
   isNearGoal() {
     if (!this.goal) return false;
-    const goalX = this.goal.currentNode?.x || this.goal.x;
-    const goalY = this.goal.currentNode?.y || this.goal.y;
-    const dist = distance({ x: this.currentNode.x, y: this.currentNode.y }, { x: goalX, y: goalY });
     // Consider "near" as within 5 tiles or the unit's effective range * 2, whichever is larger
-    return dist <= Math.max(5, this.getEffectiveRange() * 2);
+    return this.getDistanceToGoal() <= Math.max(5, this.getEffectiveRange() * 2);
   }
 
   /**
@@ -1527,20 +1530,29 @@ class CombatUnit extends Unit {
     const enemies = this.owner.getVisibleEnemies()
     let nearestEnemy = null
     let nearestDistance = maxDistance
+    let isNearestPreferred = false
 
     for (const enemy of enemies) {
       if (enemy.life <= 0) continue // Skip dead enemies
 
       const enemyPos = enemy.currentNode ?? { x: enemy.x, y: enemy.y }
       const dist = distance(referencePos, enemyPos)
+      if (dist >= maxDistance) continue
 
-      if (dist < nearestDistance) {
+      const isPreferred = this.isPreferredTarget(enemy)
+      if (isPreferred === isNearestPreferred ? dist < nearestDistance : isPreferred) {
         nearestDistance = dist
         nearestEnemy = enemy
+        isNearestPreferred = isPreferred
       }
     }
 
     return nearestEnemy
+  }
+
+  /** Whether this unit goes for this enemy before the others, even if it is further */
+  isPreferredTarget(enemy) {
+    return false
   }
 
   /**
@@ -1556,13 +1568,15 @@ class CombatUnit extends Unit {
       .filter(enemy => enemy.life > 0) // The list is only refreshed from time to time: it may hold dead enemies
       //.filter(enemy => distance(this.currentNode, enemy.currentNode ?? { x: enemy.x, y: enemy.y }) < this.visibilityRange * 2) // Only consider enemies within 2x visibility range
       .map(enemy => {
-        return { enemy, distance: distance(this.currentNode, enemy.currentNode ?? { x: enemy.x, y: enemy.y }) || 1 }
+        return { enemy, isPreferred: this.isPreferredTarget(enemy), distance: distance(this.currentNode, enemy.currentNode ?? { x: enemy.x, y: enemy.y }) || 1 }
       })
-      .sort((a, b) => a.distance - b.distance)
+      .sort((a, b) => b.isPreferred - a.isPreferred || a.distance - b.distance)
       //.slice(0, 4)
 
-    if (enemies.length > 0) {
-      const nearestEnemy = enemies[0].enemy
+    // The first one, or the nearest of the others if it was preferred but cannot be reached
+    const others = enemies[0]?.isPreferred ? enemies.filter(({ isPreferred }) => !isPreferred).slice(0, 1) : []
+    for (const { enemy: nearestEnemy } of [...enemies.slice(0, 1), ...others]) {
+      if (nearestEnemy.life <= 0) continue // It has died during the search for the first one
       let tempPath
       if (nearestEnemy instanceof Unit) {
         // Where it is going if it walks, otherwise where it is: it keeps its next node when it stops to attack
@@ -1574,7 +1588,7 @@ class CombatUnit extends Unit {
         tempPath = await searchPath(this.nextNextNode?.x ?? (this.nextNode?.x ?? this.currentNode.x), this.nextNextNode?.y ?? (this.nextNode?.y ?? this.currentNode.y), nearestEnemy.x, nearestEnemy.y)
       }
 
-      if (!tempPath) return null // This enemy cannot be reached
+      if (!tempPath) continue // This enemy cannot be reached
       path = tempPath
       this.goal = nearestEnemy
 
@@ -1890,5 +1904,25 @@ class EliteWarrior extends MeleeUnit {
     this.attack = 12
     this.speed = 0.85
     this.damageFactors = { fireball: 1 / 5 }
+  }
+}
+
+/**
+ * Knight unit implementation (fast rider, who goes for the workers first)
+ */
+class Knight extends MeleeUnit {
+  constructor(x, y, owner) {
+    super(x, y, owner)
+    this.spriteName = 'knight'
+    this.life = 20
+    this.maxLife = this.life // Set maxLife to match life
+    applyGameModeModifiers(this)
+    this.attack = 6
+    this.speed = 1.6
+  }
+
+  /** The workers it sees, wherever they are. The other enemies only when there is none. */
+  isPreferredTarget(enemy) {
+    return enemy instanceof WorkerUnit
   }
 }

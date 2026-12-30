@@ -1,4 +1,4 @@
-export { Arcana, Archery, Building, CombatBuilding, GoldMine, Quarry, Tent, Well, WorkerBuilding, Barracks, Armory, Citadel, Market, Tower, University }
+export { Arcana, Archery, Building, CombatBuilding, GoldMine, Quarry, Tent, Well, WorkerBuilding, Barracks, Armory, Citadel, Market, Stable, Tower, University, findExtraTile }
 
 'use strict'
 
@@ -129,6 +129,17 @@ function findAdjacentWalkableTile(x, y) {
 
 
 /**
+ * Second tile of a wide building: the one on its right if it is free, otherwise the one on its left
+ * @param {{x: number, y: number}} place - Its first tile
+ * @returns {{x: number, y: number}|null} Null if there is no room
+ */
+function findExtraTile({ x, y }) {
+    const isFree = (tile) => tile && !tile.building && !tile.chest && [TERRAIN_TYPES.GRASS.type, TERRAIN_TYPES.SAND.type].includes(tile.type)
+    const extraX = [x + 1, x - 1].find(nextX => isFree(gameState.map[nextX]?.[y]))
+    return extraX === undefined ? null : { x: extraX, y }
+}
+
+/**
  * Base Building class for all game buildings
  * Handles common building properties and behaviors including:
  * - Health and damage
@@ -240,7 +251,7 @@ class Building {
           UPGRADES: {
             benefits: { life: 50, productionSpeed: 10 } // +50 life, 10% faster production
           },
-          canSpecializeInto: ['ARMORY', 'CITADEL'],
+          canSpecializeInto: ['ARMORY', 'CITADEL', 'STABLE'],
           description: "Trains soldiers",
           details: "Soldier is basic and versatile.",
           sprite_coords: {
@@ -279,6 +290,24 @@ class Building {
             cyan: { x: 5, y: 41 },
           },
           sprite: './assets/buildings/fleur-de-lis.png'
+        },
+        STABLE: {
+          key: 'stable',
+          matchup: { strongAgainst: 'workers', weakAgainst: 'heavyInfantry' }, // Of its units
+          name: "Stable",
+          icon: "🐴",
+          costs: { wood: 30, water: 25, gold: 15 },
+          UPGRADES: {
+            benefits: { life: 60, productionSpeed: 10 } // +60 life, 10% faster production
+          },
+          isWide: true, // It also takes the tile on its right, or on its left
+          description: "Trains knights",
+          details: "The knight is fast, and goes for the workers first.",
+          sprite_coords: {
+            cyan: { x: 17, y: 40, width: 32 },
+            mirrored: { x: 19, y: 40, width: 32 }, // When it takes the tile on its left
+          },
+          sprite: './assets/buildings/horse.png'
         },
         MARKET: {
           key: 'market',
@@ -458,6 +487,7 @@ class Building {
     this.maxLife = 100
     this.lastLife = 0 // At the previous tick, to know when it is hit
     this.lastHitTime = -Infinity
+    this.extraTile = null // { x, y } of the second tile of a wide building
     this.repairDebt = {} // Parts of units of each resource already used by its repairs, but not paid yet
     applyGameModeModifiers(this)
     this.productionTimer = 0
@@ -532,6 +562,23 @@ class Building {
     }))
   }
 
+  /** Whether there is room here for a type of building: a wide one needs a free tile on its right or on its left */
+  hasRoomFor(type) {
+    return !type.isWide || !!this.extraTile || !!findExtraTile(this)
+  }
+
+  /** Take the second tile of a wide building. Call only if hasRoomFor() its type. */
+  takeExtraTile() {
+    this.extraTile ??= findExtraTile(this)
+    const tile = gameState.map[this.extraTile.x][this.extraTile.y]
+    tile.originalType = tile.type
+    tile.originalWeight = tile.weight
+    tile.type = this.type
+    tile.weight = Building.WEIGHT
+    tile.building = this
+    updateMapInWorker()
+  }
+
   /**
    * Morph this building in-place into the target specialization.
    * Inherits current HP. Replaces type and production behavior.
@@ -543,7 +590,7 @@ class Building {
 
     // Base max-life values per target type
     const baseMaxLifeMap = {
-      BARRACKS: 50, ARCHERY: 100, ARCANA: 120, ARMORY: 150, CITADEL: 250
+      BARRACKS: 50, ARCHERY: 100, ARCANA: 120, ARMORY: 150, CITADEL: 250, STABLE: 120
     }
     const baseMaxLife = baseMaxLifeMap[targetTypeName] || 100
 
@@ -551,13 +598,14 @@ class Building {
     const maxLife = Math.max(baseMaxLife, this.maxLife)
     this.type = targetType
     this.name = targetType.name
+    if (targetType.isWide) this.takeExtraTile()
     this.life += maxLife - this.maxLife
     this.maxLife = maxLife
     applyGameModeModifiers(this)
 
     // Update production settings
     const cooldownMap = {
-      BARRACKS: 12000, ARCHERY: 16000, ARCANA: 20000, ARMORY: 20000, CITADEL: 25000
+      BARRACKS: 12000, ARCHERY: 16000, ARCANA: 20000, ARMORY: 20000, CITADEL: 25000, STABLE: 18000
     }
     this.productionCooldown = cooldownMap[targetTypeName] || 15000
     this.productionTimer = 0
@@ -586,6 +634,7 @@ class Building {
       ARCANA: 'addMage',
       ARMORY: 'addHeavyInfantry',
       CITADEL: 'addEliteWarrior',
+      STABLE: 'addKnight',
     }
     const addMethod = unitMethodMap[targetTypeName]
     this.produceWarrior = async function() {
@@ -616,6 +665,10 @@ class Building {
 
     const targetType = Building.TYPES[targetTypeName]
     if (!targetType) return false
+    if (!this.hasRoomFor(targetType)) {
+      gameState.events.emit('action-refused', { reason: 'needsFreeTile', player: this.owner })
+      return false
+    }
 
     const costs = targetType.costs
     const canAfford = Object.entries(costs).every(
@@ -790,14 +843,15 @@ class Building {
     this.lastLife = this.life
 
     if(this.life <= 0) {
-      const tile = gameState.map[this.x][this.y]
-
       // Restore original terrain
-      tile.type = tile.originalType
-      tile.weight = tile.originalWeight
-      tile.originalType = undefined
-      tile.originalWeight = undefined
-      tile.building = undefined
+      for (const { x, y } of [this, this.extraTile].filter(Boolean)) {
+        const tile = gameState.map[x][y]
+        tile.type = tile.originalType
+        tile.weight = tile.originalWeight
+        tile.originalType = undefined
+        tile.originalWeight = undefined
+        tile.building = undefined
+      }
 
       gameState.events.emit('building-destroyed', { building: this, owner: this.owner })
 
@@ -848,6 +902,9 @@ class Building {
           break
         case Building.TYPES.CITADEL:
           building = new Citadel(x, y, color, owner)
+          break
+        case Building.TYPES.STABLE:
+          building = new Stable(x, y, color, owner)
           break
         case Building.TYPES.TOWER:
           building = new Tower(x, y, color, owner)
@@ -1659,6 +1716,41 @@ class Citadel extends CombatBuilding {
         this.owner.addEliteWarrior(spawnLocation.x, spawnLocation.y)
       } else {
         console.warn(`No valid spawn location found for elite warrior from ${this.type.name} at (${this.x}, ${this.y})`)
+      }
+    }
+  }
+}
+
+/**
+ * Stable for training knights. It takes two tiles.
+ */
+class Stable extends CombatBuilding {
+  constructor(x, y, color, owner) {
+    super(x, y, color, owner)
+    this.type = Building.TYPES.STABLE
+    this.life = 120
+    this.maxLife = 120
+    applyGameModeModifiers(this)
+    this.productionCooldown = 18000 // 18 seconds to train a knight
+    this.takeExtraTile()
+  }
+
+  /**
+   * Produce a knight
+   */
+  async produceWarrior() {
+    if (this.owner) {
+      const enemy = this.owner.getEnemies()[0]
+      if (!enemy) {
+        console.warn('No enemy tent found to target for combat unit spawn.')
+        return
+      }
+      const target = enemy.currentNode ? enemy.currentNode : enemy
+      const spawnLocation = await findBestSpawnLocation(this.x, this.y, target.x, target.y)
+      if (spawnLocation) {
+        this.owner.addKnight(spawnLocation.x, spawnLocation.y)
+      } else {
+        console.warn(`No valid spawn location found for knight from ${this.type.name} at (${this.x}, ${this.y})`)
       }
     }
   }

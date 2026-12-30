@@ -21,7 +21,7 @@ export { initGame, tick }
 'use strict'
 
 import { applyActions, clearActions } from 'actions'
-import { Building } from 'building'
+import { Building, findExtraTile } from 'building'
 import { onGameLoop as campaignTick } from 'campaign'
 import { placeChests, updateChests } from 'chests'
 import CONSTANTS from 'constants'
@@ -52,13 +52,17 @@ let gameNumber = 0 // Incremented for each new game
  * @param {Object} mapData - Map data from JSON
  */
 const placeMapBuildings = ({ buildings = [] }) => {
-  buildings.forEach(({ type, owner, x, y }) => {
+  // The wide ones last: they take a tile that the others have left free
+  const typeOf = ({ type }) => Object.values(Building.TYPES).find(({ key }) => key === type)
+  const isWide = (building) => !!typeOf(building)?.isWide
+  const inOrder = [...buildings].sort((a, b) => isWide(a) - isWide(b))
+  inOrder.forEach(({ type, owner, x, y }) => {
     const player = gameState.players.find(({ id }) => id === owner)
     if (!player) return // The game may have fewer AIs than the map
 
-    const buildingType = Object.values(Building.TYPES).find(({ key }) => key === type)
+    const buildingType = typeOf({ type })
     const tile = gameState.map[x]?.[y]
-    if (!buildingType || !tile || tile.building) {
+    if (!buildingType || !tile || tile.building || (buildingType.isWide && !findExtraTile({ x, y }))) {
       console.warn(`Building of the map ignored: ${type} at [${x},${y}]`)
       return
     }

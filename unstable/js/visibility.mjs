@@ -16,7 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-export { getExplorationPercent, getHumanGrids, initVisibility, isPositionExplored, isPositionVisible, updateVisibility }
+export { getExplorationPercent, getHumanGrids, initVisibility, isBuildingVisible, isPositionExplored, isPositionVisible, updateVisibility }
 
 'use strict'
 
@@ -306,4 +306,13 @@ function isPositionExplored(x, y, player = null) {
 
   // Return true if the position has been explored
   return exploredGrid[x][y]
+}
+
+/**
+ * Whether a player sees a building: one of its tiles is enough for a wide one
+ * @param {{x: number, y: number, extraTile: ?{x: number, y: number}}} building
+ * @param {Player} player - The human player by default
+ */
+function isBuildingVisible({ x, y, extraTile }, player = null) {
+  return isPositionVisible(x, y, player) || (!!extraTile && isPositionVisible(extraTile.x, extraTile.y, player))
 }

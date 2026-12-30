@@ -46,8 +46,8 @@ import { getCurrentWaterFrame, getTileSprites, regenerateGoldTextures } from 'te
 import { ShadowKind, addShadow } from 'shadows'
 import { recreateUIElements } from 'ui'
 import { setUnitLevel } from 'unitLevels'
-import { getBuildingSprite, getLevelSprite, getUnitSprite } from 'unitSprites'
-import { isPositionExplored, isPositionVisible } from 'visibility'
+import { getBuildingLeft, getBuildingSprite, getLevelSprite, getUnitSprite } from 'unitSprites'
+import { isBuildingVisible, isPositionExplored, isPositionVisible } from 'visibility'
 import { getSwayingTexture } from 'wind'
 
 const TERRAIN_TYPES = CONSTANTS.TERRAIN.TYPES
@@ -718,7 +718,7 @@ function drawMain(player, AIs, progress = 1) {
           tileY >= viewport.startY &&
           tileY <= viewport.endY
         )) {
-          if (!gameState.settings.fogOfWar || isPositionVisible(tileX, tileY)) {
+          if (!gameState.settings.fogOfWar || (entity.currentNode ? isPositionVisible(tileX, tileY) : isBuildingVisible(entity))) {
             _allEntitiesScratch.push(entity)
           }
         }
@@ -776,7 +776,7 @@ function drawMain(player, AIs, progress = 1) {
 
     if (!sprite) {
       sprite = new PIXI.Sprite(texture)
-      if (isUnit) addShadow(sprite, ShadowKind.UNIT, UNIT_FOOT)
+      if (isUnit) addShadow(sprite, ShadowKind.UNIT, UNIT_FOOT + texture.height - UNIT_SPRITE_SIZE)
       else addShadow(sprite, ShadowKind.BUILDING, texture.height)
       unitSpriteMap.set(entity.uid, sprite)
       containers.world.addChild(sprite)
@@ -789,11 +789,11 @@ function drawMain(player, AIs, progress = 1) {
     if (isUnit) {
       const drawY = getUnitDrawY(entity)
       sprite.x = getUnitDrawX(entity) - UNIT_SPRITE_SIZE/4
-      sprite.y = drawY - UNIT_SPRITE_SIZE/4 - 2
+      sprite.y = drawY + UNIT_SPRITE_SIZE*3/4 - 2 - texture.height // A rider is taller
       sprite.zIndex = drawY + UNIT_SPRITE_SIZE/2
       setUnitLevel(sprite, entity.level)
     } else {
-      sprite.x = entity.x * SPRITE_SIZE
+      sprite.x = getBuildingLeft(entity) * SPRITE_SIZE
       sprite.y = getBuildingTop(entity)
       sprite.zIndex = (entity.y + 1) * SPRITE_SIZE
       drawLevel(sprite, getLevelSprite(entity.level))
@@ -1351,6 +1351,16 @@ function getBuildingTop(building) {
   return (building.y + 1) * getTileSize() - getBuildingSprite(building).height
 }
 
+/** Middle of a building, in pixels */
+function getBuildingCenter(building) {
+  return (getBuildingLeft(building) + (building.extraTile ? 1 : 0.5)) * getTileSize()
+}
+
+/** How much higher than the others a unit is, in pixels: a rider */
+function getExtraHeight(unit) {
+  return (unitSpriteMap.get(unit.uid)?.texture.height ?? UNIT_SPRITE_SIZE) - UNIT_SPRITE_SIZE
+}
+
 /** Draw a square around the selected building, if any */
 function drawSelection() {
   const building = gameState.selectedBuilding
@@ -1358,17 +1368,20 @@ function drawSelection() {
   const SPRITE_SIZE = getTileSize()
   drawSelectionRange(isSelected ? building : null)
 
-  // The containers are emptied or replaced for a new game or a new renderer
-  if (isSelected && selectionSquare?.parent !== containers.indicators) {
+  // Another width, or the containers are emptied or replaced for a new game or a new renderer
+  const width = building?.extraTile ? 2 * SPRITE_SIZE : SPRITE_SIZE
+  if (isSelected && (selectionSquare?.parent !== containers.indicators || selectionSquare.tileWidth !== width)) {
+    if (!selectionSquare?.destroyed) selectionSquare?.destroy()
     selectionSquare = new PIXI.Graphics()
-      .rect(0, 0, SPRITE_SIZE, SPRITE_SIZE)
+      .rect(0, 0, width, SPRITE_SIZE)
       .stroke({ width: 0.25, color: 0xFFFF00 })
+    selectionSquare.tileWidth = width
     containers.indicators.addChild(selectionSquare)
   }
 
   if (!selectionSquare || selectionSquare.destroyed) return
   selectionSquare.visible = isSelected
-  if (isSelected) selectionSquare.position.set(building.x * SPRITE_SIZE, building.y * SPRITE_SIZE)
+  if (isSelected) selectionSquare.position.set(getBuildingLeft(building) * SPRITE_SIZE, building.y * SPRITE_SIZE)
 }
 
 /**
@@ -1421,11 +1434,11 @@ async function updateProgressIndicator(entity, progress) {
     } else {
       // Unit is visible, position indicator on the unit
       indicator.x = getUnitDrawX(entity) + 3
-      indicator.y = getUnitDrawY(entity) - 8
+      indicator.y = getUnitDrawY(entity) - 8 - getExtraHeight(entity)
     }
   } else {
     // Building
-    indicator.x = entity.x * SPRITE_SIZE + SPRITE_SIZE/4 - 1
+    indicator.x = getBuildingCenter(entity) - SPRITE_SIZE/4 - 1
     indicator.y = getBuildingTop(entity) - 5
   }
 
@@ -1527,10 +1540,10 @@ async function updateHealthBar(entity) {
   if (entity.currentNode) {
     // Unit
     healthBar.x = getUnitDrawX(entity) + 3
-    healthBar.y = getUnitDrawY(entity) - 6
+    healthBar.y = getUnitDrawY(entity) - 6 - getExtraHeight(entity)
   } else {
     // Building
-    healthBar.x = entity.x * SPRITE_SIZE + SPRITE_SIZE/4 - 1
+    healthBar.x = getBuildingCenter(entity) - SPRITE_SIZE/4 - 1
     healthBar.y = getBuildingTop(entity) - 3
   }
 

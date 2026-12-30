@@ -318,6 +318,13 @@ function makeActionButton(isAffordable, needsResources = true) {
   return btn
 }
 
+/** The button of a type of building that this one can become. It says why when there is no room for it. */
+function makeSpecializationButton(building, { type, costs }) {
+  const btn = makeActionButton(() => building.hasRoomFor(type) && canAfford(costs))
+  keepUpToDate(() => { btn.title = building.hasRoomFor(type) ? '' : t('ui.needsFreeTile') })
+  return btn
+}
+
 function _makeResourceImg(resource) {
   const img = document.createElement('img')
   img.src = RESOURCE_IMG[resource]
@@ -525,7 +532,7 @@ function renderBuildingInfo(building, specMode = false) {
 
       // Spec choices
       for (const choice of specializationChoices) {
-        const btn = makeActionButton(() => canAfford(choice.costs))
+        const btn = makeSpecializationButton(building, choice)
 
         const choiceName = choice.type.key ? t(`buildings.${choice.type.key}.name`) : choice.type.name
         const choiceDesc = choice.type.key ? t(`buildings.${choice.type.key}.description`) : choice.type.description
@@ -548,7 +555,7 @@ function renderBuildingInfo(building, specMode = false) {
 
         const t2 = document.createElement('span')
         t2.className = 'bi-btn-sub'
-        t2.textContent = choiceDesc
+        keepUpToDate(() => { t2.textContent = building.hasRoomFor(choice.type) ? choiceDesc : t('ui.needsFreeTile') })
         textEl.appendChild(t2)
 
         const matchupEl = _makeMatchupEl(choice.type, true)
@@ -593,7 +600,7 @@ function renderBuildingInfo(building, specMode = false) {
   } else if (specializationChoices) {
     // Only specialization
     for (const choice of specializationChoices) {
-      const btn = makeActionButton(() => canAfford(choice.costs))
+      const btn = makeSpecializationButton(building, choice)
 
       const choiceName = choice.type.key ? t(`buildings.${choice.type.key}.name`) : choice.type.name
       const choiceDesc = choice.type.key ? t(`buildings.${choice.type.key}.description`) : choice.type.description
@@ -616,7 +623,7 @@ function renderBuildingInfo(building, specMode = false) {
 
       const t2 = document.createElement('span')
       t2.className = 'bi-btn-sub'
-      t2.textContent = choiceDesc
+      keepUpToDate(() => { t2.textContent = building.hasRoomFor(choice.type) ? choiceDesc : t('ui.needsFreeTile') })
       textEl.appendChild(t2)
 
       const matchupEl = _makeMatchupEl(choice.type, true)
@@ -1241,7 +1248,7 @@ function isValidBuildingPosition(x, y) {
   if (!isPositionExplored(x, y)) return false
 
   // Same in the fog: the preview must not tell that a building is gone, nor that there is a new one
-  if (getHiddenBuildings().some(building => building.x === x && building.y === y)) return false
+  if (getHiddenBuildings().some(({ x: left, y: top, extraTile }) => top === y && (left === x || extraTile?.x === x))) return false
   if (gameState.humanPlayer.isChestKnownAt(x, y)) return false
   const { type, originalType } = gameState.map[x][y]
   const knownType = isPositionVisible(x, y) ? type : originalType ?? type

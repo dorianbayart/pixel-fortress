@@ -185,15 +185,15 @@ const loadSprites = async () => {
 
       const unitFrames = {}
       for (const animationType in unitDesc) {
-        if (['static', 'walk', 'attack', 'lumberjack', 'death'].includes(animationType) && unitDesc.hasOwnProperty(animationType)) {
+        if (['static', 'walk', 'attack', 'lumberjack', 'death', 'flee'].includes(animationType) && unitDesc.hasOwnProperty(animationType)) {
           for (const frameKey in unitDesc[animationType]) {
             if (unitDesc[animationType].hasOwnProperty(frameKey)) {
               for (const direction in unitDesc[animationType][frameKey]) {
                 if (unitDesc[animationType][frameKey].hasOwnProperty(direction)) {
                   let { x, y } = unitDesc[animationType][frameKey][direction]
-                  x *= UNIT_SPRITE_SIZE
-                  y *= UNIT_SPRITE_SIZE
-                  const w = UNIT_SPRITE_SIZE, h = UNIT_SPRITE_SIZE
+                  const w = UNIT_SPRITE_SIZE, h = unitDesc.height ?? UNIT_SPRITE_SIZE // A rider is taller
+                  x *= w
+                  y *= h
                   const frameName = `${animationType}_${frameKey}_${direction}`
                   unitFrames[frameName] = {
                     frame: { x, y, w, h },
@@ -218,7 +218,7 @@ const loadSprites = async () => {
       
       unitsSprites[spriteName] = {}
       for (const animationType in unitDesc) {
-        if (['static', 'walk', 'attack', 'lumberjack', 'death'].includes(animationType) && unitDesc.hasOwnProperty(animationType)) {
+        if (['static', 'walk', 'attack', 'lumberjack', 'death', 'flee'].includes(animationType) && unitDesc.hasOwnProperty(animationType)) {
           unitsSprites[spriteName][animationType] = {}
           for (const frameKey in unitDesc[animationType]) {
             if (unitDesc[animationType].hasOwnProperty(frameKey)) {

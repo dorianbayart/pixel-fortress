@@ -6,11 +6,11 @@ import { Building } from 'building'
 import CONSTANTS from 'constants'
 import gameState, { EventSystem } from 'state'
 import { getMapDimensions } from 'dimensions'
-import { Archer, CombatUnit, EliteWarrior, GoldMiner, HeavyInfantry, LumberjackWorker, Mage, Peon, PeonSoldier, QuarryMiner, Repairer, Soldier, WaterCarrier, WorkerUnit } from 'unit'
+import { Archer, CombatUnit, EliteWarrior, GoldMiner, HeavyInfantry, Knight, LumberjackWorker, Mage, Peon, PeonSoldier, QuarryMiner, Repairer, Soldier, WaterCarrier, WorkerUnit } from 'unit'
 import { searchPath } from 'pathfinding'
 import { after, getGameTime, random } from 'simulation'
 import { distance } from 'utils'
-import { isPositionVisible, isPositionExplored } from 'visibility'
+import { isBuildingVisible, isPositionVisible, isPositionExplored } from 'visibility'
 
 const TERRAIN_TYPES = CONSTANTS.TERRAIN.TYPES
 const RESEARCH = CONSTANTS.RESEARCH
@@ -76,7 +76,8 @@ const ADVANCED_UNITS = [
   { name: 'archers', isOne: unit => unit instanceof Archer, building: 'ARCHERY' },
   { name: 'mages', isOne: unit => unit instanceof Mage, building: 'ARCANA' },
   { name: 'heavyInfantry', isOne: unit => unit instanceof HeavyInfantry, building: 'ARMORY' },
-  { name: 'eliteWarriors', isOne: unit => unit instanceof EliteWarrior, building: 'CITADEL' }
+  { name: 'eliteWarriors', isOne: unit => unit instanceof EliteWarrior, building: 'CITADEL' },
+  { name: 'knights', isOne: unit => unit instanceof Knight, building: 'STABLE' }
 ]
 
 class Player {
@@ -223,8 +224,8 @@ class Player {
 
   /** The buildings that train an army */
   getCombatBuildings() {
-    const { BARRACKS, ARCHERY, ARCANA, ARMORY, CITADEL } = Building.TYPES
-    return this.buildings.filter(({ type }) => [BARRACKS, ARCHERY, ARCANA, ARMORY, CITADEL].includes(type))
+    const { BARRACKS, ARCHERY, ARCANA, ARMORY, CITADEL, STABLE } = Building.TYPES
+    return this.buildings.filter(({ type }) => [BARRACKS, ARCHERY, ARCANA, ARMORY, CITADEL, STABLE].includes(type))
   }
 
   /** @deprecated Use `player.color` (hex integer) directly. */
@@ -307,10 +308,8 @@ class Player {
       return this._cachedVisibleEnemies
     }
     const result = this.getEnemies().filter(enemy => {
-      const x = enemy.currentNode?.x !== undefined ? enemy.currentNode.x : enemy.x
-      const y = enemy.currentNode?.y !== undefined ? enemy.currentNode.y : enemy.y
       // Use this player's visibility grid
-      return isPositionVisible(x, y, this)
+      return enemy.currentNode ? isPositionVisible(enemy.currentNode.x, enemy.currentNode.y, this) : isBuildingVisible(enemy, this)
     })
     this._cachedVisibleEnemies = result
     this._lastVisibleEnemiesCacheTime = now
@@ -738,8 +737,8 @@ class Player {
    * @returns {Building|null}
    */
   chooseSpareUpgrade(isAffordable) {
-    const { GOLD_MINE, MARKET, TENT, BARRACKS, ARCHERY, ARMORY, ARCANA, CITADEL, QUARRY } = Building.TYPES
-    const order = [GOLD_MINE, MARKET, TENT, CITADEL, ARMORY, ARCANA, ARCHERY, BARRACKS, QUARRY]
+    const { GOLD_MINE, MARKET, TENT, BARRACKS, ARCHERY, ARMORY, ARCANA, CITADEL, STABLE, QUARRY } = Building.TYPES
+    const order = [GOLD_MINE, MARKET, TENT, CITADEL, ARMORY, ARCANA, STABLE, ARCHERY, BARRACKS, QUARRY]
     const canUpgrade = (building) => order.includes(building.type) && !building.canSpecialize
       && isAffordable(Object.fromEntries(Object.entries(building.getUpgradeCosts()).map(([resource, cost]) => [resource, resource === 'gold' ? cost : cost + AI_SPARE])))
     return this.getBuildings().filter(canUpgrade)
@@ -898,25 +897,33 @@ class Player {
     const types = Building.TYPES
     const buildings = this.getBuildings()
     const countOf = typeName => buildings.filter(b => b.type === types[typeName]).length
-    const tent = buildings.find(b => b.type === types.TENT && b.canSpecialize)
-    const barracks = buildings.find(b => b.type === types.BARRACKS && b.canSpecialize)
+    const findOne = (type, wideType = null) => buildings.find(b => b.type === type && b.canSpecialize && (!wideType || b.hasRoomFor(wideType)))
 
     const { advancedUnitsFrom, adaptsToEnemies } = AI_LEVELS[this.difficulty]
     const hasArmy = ['BARRACKS', ...ADVANCED_UNITS.map(({ building }) => building)].some(countOf)
+    const tent = findOne(types.TENT)
     if (!hasArmy || getGameTime() < advancedUnitsFrom) return tent ? { building: tent, typeName: 'BARRACKS' } : null
 
     const seen = adaptsToEnemies ? [...this.seenUnits.values()] : []
-    const seenCount = name => seen.filter(unit => unit.name === name).length
+    // How many of the enemies it has seen these units beat, less those that beat them. It is told on either side
+    const beats = (winner, loser) => winner.matchup.strongAgainst === loser.name || types[loser.building].matchup.weakAgainst === winner.name
+    const countBeaten = (unit) => ADVANCED_UNITS.reduce((sum, enemy) => {
+      const [one, other] = [unit, enemy].map(({ name, building }) => ({ name, building, matchup: types[building].matchup }))
+      return sum + (beats(one, other) - beats(other, one)) * seen.filter(({ name }) => name === enemy.name).length
+    }, 0)
     let best = null
-    for (const { building: typeName } of ADVANCED_UNITS) {
+    for (const unit of ADVANCED_UNITS) {
+      const typeName = unit.building
       const needsBarracks = types.BARRACKS.canSpecializeInto.includes(typeName)
+      const { costs, isWide } = types[typeName]
+      // A Stable needs a free tile beside it: another Barracks or Tent than the first one may have it
+      const [barracks, tent] = [types.BARRACKS, types.TENT].map(type => findOne(type, isWide ? types[typeName] : null))
       const building = needsBarracks ? barracks : tent
       if (!building && !(needsBarracks && tent)) continue
-      const { costs, matchup } = types[typeName]
       if (costs.money > this.resources.money && countOf('MARKET') === 0) continue // No way to earn money yet
 
       // Something of everything, rather what it can soon pay for, and above all what beats the enemies it has seen
-      const advantage = (seenCount(matchup.strongAgainst) - seenCount(matchup.weakAgainst)) / Math.max(1, seen.length)
+      const advantage = countBeaten(unit) / Math.max(1, seen.length)
       const lacking = Math.max(0, ...Object.entries(costs).map(([resource, cost]) => cost - (this.resources[resource] ?? 0)))
       const score = 3 * advantage - countOf(typeName) - lacking / 10
       if (best && score <= best.score) continue
@@ -1247,6 +1254,13 @@ class Player {
 
   addEliteWarrior(x, y) {
     const unit = new EliteWarrior(x, y, this)
+    this.units.push(unit)
+    gameState.events.emit('unit-produced', { unit, player: this })
+    return unit
+  }
+
+  addKnight(x, y) {
+    const unit = new Knight(x, y, this)
     this.units.push(unit)
     gameState.events.emit('unit-produced', { unit, player: this })
     return unit

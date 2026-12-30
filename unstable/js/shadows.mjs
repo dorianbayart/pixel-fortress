@@ -190,6 +190,7 @@ function drawShadows() {
     // Not rounded: it would shake under a unit that walks
     shadow.position.set(sprite.x + sprite.texture.width / 2, sprite.y + cast.foot)
     stain?.position.set(shadow.x, shadow.y - cast.kind.stainRise)
+    if (stain && cast.kind === ShadowKind.BUILDING) stain.scale.x = (sprite.texture.width + 2) / (getTileSize() + 2) // 1 pixel on each side
   }
   picture.render()
 }

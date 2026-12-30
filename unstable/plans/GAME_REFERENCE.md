@@ -22,7 +22,7 @@ The game has **5 distinct resources**:
 
 ## Buildings
 
-TILE_SIZE = 16px. All buildings are 1×1 tile unless noted.
+TILE_SIZE = 16px. All buildings are 1×1 tile, except the Stable (2×1).
 
 ### Resource Buildings
 
@@ -152,7 +152,10 @@ Combat buildings are **not built directly** from the build menu. They are obtain
  │    ├─ [specialize] 🛡️  Armory    (only if not yet upgraded)
  │    │               └─ upgrade only: +HP, faster production
  │    │
- │    └─ [specialize] 🏰  Citadel   (only if not yet upgraded)
+ │    ├─ [specialize] 🏰  Citadel   (only if not yet upgraded)
+ │    │               └─ upgrade only: +HP, faster production
+ │    │
+ │    └─ [specialize] 🐴  Stable    (only if not yet upgraded, and with a free tile beside it)
  │                    └─ upgrade only: +HP, faster production
  │
  ├─ [specialize] 🏹  Archery    (only if not yet upgraded)
@@ -165,8 +168,8 @@ Combat buildings are **not built directly** from the build menu. They are obtain
 **Specialization rules:**
 - Specialization transforms the building in place. Its max HP becomes the higher of its current max HP and the base HP of the new type, and its HP rise as much: an intact building stays intact, a wounded one only misses what it had lost.
 - Costs for specialization use the target building's resource cost (to be balanced post-implementation).
-- Barracks can be further specialized into Armory or Citadel (both are dead-ends: upgrade only).
-- Archery, Arcana, Armory, and Citadel can only be upgraded, not specialized further.
+- Barracks can be further specialized into Armory, Citadel or Stable (all are dead-ends: upgrade only).
+- Archery, Arcana, Armory, Citadel, and Stable can only be upgraded, not specialized further.
 - **Upgrading locks specialization:** If a Tent or Barracks has been upgraded at least once (`level > 1`), it can no longer specialize. Players must choose: upgrade for better stats, or specialize for access to higher-tier units. This is a one-way decision.
 
 ---
@@ -180,7 +183,7 @@ Trains Soldiers. Obtained by specializing a non-initial Tent.
 | Specialization Cost | 15 Wood, 10 Water, 5 Gold *(placeholder — to be balanced)* |
 | Produces | Soldier (every 12s) |
 | Upgrade | +50 HP, −10% production time |
-| Specializes into | Armory, Citadel (only if not yet upgraded) |
+| Specializes into | Armory, Citadel, Stable (only if not yet upgraded) |
 
 ---
 
@@ -229,6 +232,18 @@ Trains Elite Warriors. Obtained by specializing a Barracks.
 | Specialization Cost | 40 Wood, 40 Water, 20 Money, 50 Gold *(placeholder)* |
 | Produces | Elite Warrior (every 25s) |
 | Upgrade | +100 HP, −10% production time |
+
+---
+
+#### 🐴 Stable
+Trains Knights. Obtained by specializing a Barracks. It takes two tiles: the one of the Barracks, and the free one (grass or sand) on its right, or else on its left. Without any, it cannot be chosen.
+
+| Stat | Value |
+|------|-------|
+| Base HP | 120 (or the max HP of the Barracks if higher) |
+| Specialization Cost | 30 Wood, 25 Water, 15 Gold |
+| Produces | Knight (every 18s) |
+| Upgrade | +60 HP, −10% production time |
 
 ---
 
@@ -402,6 +417,21 @@ High attack power. Best melee damage output.
 
 ---
 
+#### 🐴 Knight
+Fast rider, who goes for the workers it sees first, even if other enemies are closer. It attacks the nearest of the others when there is no worker, or when it cannot reach them.
+
+| Stat | Value |
+|------|-------|
+| HP | 20 |
+| Attack | 6 (melee, one strike per second) |
+| Attack Range | 0.75 tiles |
+| Speed | 1.6 tile/s |
+| Produced by | Stable (18s) |
+
+> Trained for the same time, knights beat soldiers, archers and mages, and lose to heavy infantry and elite warriors.
+
+---
+
 #### 🔮 Mage
 Ranged attacker firing animated fireballs. Burst damage with cooldown.
 
@@ -436,7 +466,7 @@ Ranged attacker firing arrows. Good balance of speed, range, and survivability.
 
 ## Resistances
 
-Each advanced unit has a strong and a weak point: **Archer > Elite Warrior > Mage > Heavy Infantry > Archer**. The panel of its building shows them (`matchup` in `Building.TYPES`).
+Each advanced unit has a strong and a weak point: **Archer > Elite Warrior > Mage > Heavy Infantry > Archer**. The panel of its building shows them (`matchup` in `Building.TYPES`). The Knight is outside this circle: strong against the workers, weak against Heavy Infantry.
 
 | Unit | Damage from arrows | Damage from fireballs |
 |------|--------------------|-----------------------|
@@ -505,6 +535,7 @@ Combat units gain experience from kills and can level up:
 | Arcana | 20 | 15 | 10 | 25 | — | 120 | *(spec.)* from Tent |
 | Armory | 25 | — | 20 | 20 | 10 | 150 | *(spec.)* from Barracks |
 | Citadel | 40 | — | 40 | 50 | 20 | 250 | *(spec.)* from Barracks |
+| Stable | 30 | — | 25 | 15 | — | 120 | *(spec.)* from Barracks, 2 tiles |
 
 ### Units — Combat Summary
 
@@ -515,6 +546,7 @@ Combat units gain experience from kills and can level up:
 | Soldier | 12 | 5 | 0.75 tile | 0.925 | 1000 ms | 5.0 |
 | Heavy Infantry | 40 | 5 | 0.7 tile | 0.8 | 1000 ms | 5.0 |
 | Elite Warrior | 25 | 12 | 0.75 tile | 0.85 | 1000 ms | 12.0 |
+| Knight | 20 | 6 | 0.75 tile | 1.6 | 1000 ms | 6.0 |
 | Mage | 8 | 12/shot | 5 tiles | 0.8 | 2000 ms | 6.0 |
 | Archer | 10 | 4/shot | 5 tiles | 1.0 | 1500 ms | 2.7 |
 
