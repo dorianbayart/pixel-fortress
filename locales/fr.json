@@ -69,6 +69,7 @@
     "musicVolume": "Volume de la musique",
     "language": "Langue",
     "extraParticles": "Effets de particules supplémentaires",
+    "lightEffects": "Jour et nuit, ombres et vent",
     "save": "Enregistrer",
     "cancel": "Annuler"
   },

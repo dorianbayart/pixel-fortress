@@ -47,7 +47,7 @@ function visit(saved, run) {
 }
 
 test('The options are found again at the next visit', () => {
-  const chosen = { debugMode: true, showHealthBars: false, extraParticles: false, antialiasing: true, fpsCap: 30, sfxVolume: 0, musicVolume: 0.2 }
+  const chosen = { debugMode: true, showHealthBars: false, extraParticles: false, lightEffects: false, antialiasing: true, fpsCap: 30, sfxVolume: 0, musicVolume: 0.2 }
   let kept
   visit(undefined, (read) => {
     gameState.updateSettings({ ...chosen, fullscreen: true, difficulty: 'hard' })

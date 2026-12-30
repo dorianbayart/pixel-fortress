@@ -67,6 +67,7 @@
         "audio": "./js/audio.mjs",
         "building": "./js/building.mjs",
         "constants": "./js/constants.mjs",
+        "daylight": "./js/daylight.mjs",
         "dimensions": "./js/dimensions.mjs",
         "effects": "./js/effects.mjs",
         "fogBitmaps": "./js/fogBitmaps.mjs",
@@ -75,9 +76,11 @@
         "gameLoop": "./js/gameLoop.mjs",
         "gameSounds": "./js/gameSounds.mjs",
         "globals": "./js/globals.mjs",
+        "groundMarks": "./js/groundMarks.mjs",
         "init": "./js/init.mjs",
         "mapGeneration": "./js/mapGeneration.mjs",
         "lastSeen": "./js/lastSeen.mjs",
+        "lighting": "./js/lighting.mjs",
         "loading": "./js/loading.mjs",
         "maps": "./js/maps.mjs",
         "map-preview": "./js/map-preview.mjs",
@@ -94,6 +97,7 @@
         "projectile": "./js/projectile.mjs",
         "remains": "./js/remains.mjs",
         "renderer": "./js/renderer.mjs",
+        "shadows": "./js/shadows.mjs",
         "state": "./js/state.mjs",
         "sprites": "./js/sprites.mjs",
         "terrainBitmaps": "./js/terrainBitmaps.mjs",
@@ -103,10 +107,14 @@
         "i18n": "./js/i18n.mjs",
         "ui": "./js/ui.mjs",
         "unit": "./js/unit.mjs",
+        "unitLevels": "./js/unitLevels.mjs",
         "unitSprites": "./js/unitSprites.mjs",
         "utils": "./js/utils.mjs",
         "viewport": "./js/viewport.mjs",
+        "viewPicture": "./js/viewPicture.mjs",
         "visibility": "./js/visibility.mjs",
+        "wear": "./js/wear.mjs",
+        "wind": "./js/wind.mjs",
         "worker": "./js/worker.mjs",
         "campaign": "./js/campaign.mjs",
         "objectives": "./js/objectives.mjs",
@@ -533,6 +541,15 @@
           <label class="toggle-label">
             <input type="checkbox" id="extraParticlesToggle" checked>
             <span class="toggle-text" data-i18n="options.extraParticles">Extra Particle Effects</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="option-group">
+        <div class="option-controls">
+          <label class="toggle-label">
+            <input type="checkbox" id="lightEffectsToggle" checked>
+            <span class="toggle-text" data-i18n="options.lightEffects">Day and Night, Shadows and Wind</span>
           </label>
         </div>
       </div>

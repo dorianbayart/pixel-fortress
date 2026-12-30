@@ -43,11 +43,18 @@ import { UNIT_SPRITE_SIZE, sprites, unitsMaskTextures, buildingMaskSprites, upda
 import gameState from 'state'
 import { isTerrainBitmapEnabled, updateTerrainBitmapDisplay, clearTerrainBitmaps } from 'terrainBitmaps'
 import { getCurrentWaterFrame, getTileSprites, regenerateGoldTextures } from 'terrainSprites'
+import { ShadowKind, addShadow } from 'shadows'
 import { recreateUIElements } from 'ui'
+import { setUnitLevel } from 'unitLevels'
 import { getBuildingSprite, getLevelSprite, getUnitSprite } from 'unitSprites'
 import { isPositionExplored, isPositionVisible } from 'visibility'
+import { getSwayingTexture } from 'wind'
 
 const TERRAIN_TYPES = CONSTANTS.TERRAIN.TYPES
+
+// Row of an image that touches the ground, where its shadow starts
+const UNIT_FOOT = 23
+const TREE_FOOT = 15
 
 // Whether the game was auto-paused by losing focus/mouse (vs. intentionally by the menu)
 let _autopaused = false
@@ -97,9 +104,13 @@ let app = null
 // Containers for organizing display objects
 const containers = {
   background: null,
+  marks: null, // Footprints, burns... (see groundMarks.mjs)
+  ground: null, // Shadows
   world: null, // For all depth-sorted game objects (units, buildings, trees, etc.)
   units: null,
   particles: null,
+  light: null, // Darkens what is below (see lighting.mjs)
+  glow: null, // What shines, even at night
   indicators: null,
   ui: null,
   debug: null
@@ -269,8 +280,12 @@ async function initCanvases() {
   
   // Set up containers for organizing content
   containers.background = new PIXI.Container()
+  containers.marks = new PIXI.Container()
+  containers.ground = new PIXI.Container()
   containers.world = new PIXI.Container()
   containers.particles = new PIXI.Container()
+  containers.light = new PIXI.Container()
+  containers.glow = new PIXI.Container()
   containers.fog = new PIXI.Container()
   containers.debug = new PIXI.Container()
   containers.indicators = new PIXI.Container()
@@ -279,8 +294,12 @@ async function initCanvases() {
   containers.world.sortableChildren = true
 
   app.stage.addChild(containers.background)
+  app.stage.addChild(containers.marks)
+  app.stage.addChild(containers.ground)
   app.stage.addChild(containers.world)
   app.stage.addChild(containers.particles)
+  app.stage.addChild(containers.light)
+  app.stage.addChild(containers.glow)
   app.stage.addChild(containers.fog)
   app.stage.addChild(containers.debug)
   app.stage.addChild(containers.indicators)
@@ -446,8 +465,12 @@ async function recreateRenderer() {
 
   // Recreate containers
   containers.background = new PIXI.Container()
+  containers.marks = new PIXI.Container()
+  containers.ground = new PIXI.Container()
   containers.world = new PIXI.Container()
   containers.particles = new PIXI.Container()
+  containers.light = new PIXI.Container()
+  containers.glow = new PIXI.Container()
   containers.fog = new PIXI.Container()
   containers.debug = new PIXI.Container()
   containers.indicators = new PIXI.Container()
@@ -456,8 +479,12 @@ async function recreateRenderer() {
   containers.world.sortableChildren = true
 
   app.stage.addChild(containers.background)
+  app.stage.addChild(containers.marks)
+  app.stage.addChild(containers.ground)
   app.stage.addChild(containers.world)
   app.stage.addChild(containers.particles)
+  app.stage.addChild(containers.light)
+  app.stage.addChild(containers.glow)
   app.stage.addChild(containers.fog)
   app.stage.addChild(containers.debug)
   app.stage.addChild(containers.indicators)
@@ -583,12 +610,15 @@ function hasViewportChangedSignificantly() {
  * are sorted again with the units and the buildings, not each tree.
  * @param {number} depth - zIndex among the units and the buildings
  */
-function showWorldObject(uid, x, y, texture, depth) {
+function showWorldObject(uid, x, y, texture, depth, isTree = false) {
   let sprite = worldObjectSpriteMap.get(uid)
 
-  if (!sprite || sprite.texture !== texture) {
+  if (!sprite || sprite._baseTexture !== texture) {
     sprite?.removeFromParent()
-    sprite = new PIXI.Sprite(texture)
+    sprite = new PIXI.Sprite(isTree ? getSwayingTexture(texture, 0) : texture)
+    sprite._baseTexture = texture
+    sprite._treeTexture = isTree ? texture : null
+    if (isTree) addShadow(sprite, ShadowKind.TREE, TREE_FOOT, texture)
     sprite.x = x * getTileSize()
     sprite.y = y * getTileSize()
     sprite._tileX = x // Store tile position for cleanup
@@ -746,6 +776,8 @@ function drawMain(player, AIs, progress = 1) {
 
     if (!sprite) {
       sprite = new PIXI.Sprite(texture)
+      if (isUnit) addShadow(sprite, ShadowKind.UNIT, UNIT_FOOT)
+      else addShadow(sprite, ShadowKind.BUILDING, texture.height)
       unitSpriteMap.set(entity.uid, sprite)
       containers.world.addChild(sprite)
     } else if (sprite.texture !== texture) {
@@ -759,6 +791,7 @@ function drawMain(player, AIs, progress = 1) {
       sprite.x = getUnitDrawX(entity) - UNIT_SPRITE_SIZE/4
       sprite.y = drawY - UNIT_SPRITE_SIZE/4 - 2
       sprite.zIndex = drawY + UNIT_SPRITE_SIZE/2
+      setUnitLevel(sprite, entity.level)
     } else {
       sprite.x = entity.x * SPRITE_SIZE
       sprite.y = getBuildingTop(entity)
@@ -900,7 +933,7 @@ function renderWorldObjects(map, viewport) {
 
         const { sprite } = getTileSprites(x, y)
         const top = y * SPRITE_SIZE
-        showWorldObject(tile.uid, x, y, sprite, isStump ? top : top + sprite.height) // Units walk over a stump
+        showWorldObject(tile.uid, x, y, sprite, isStump ? top : top + sprite.height, !isStump) // Units walk over a stump
       }
 
       // Note: Buildings are rendered by drawMain(), not here
@@ -1224,8 +1257,12 @@ async function updateZoom() {
 
   const containersToTransform = [
     containers.background,
+    containers.marks,
+    containers.ground,
     containers.world,
     containers.particles,
+    containers.light,
+    containers.glow,
     containers.fog,
     containers.debug,
     containers.indicators

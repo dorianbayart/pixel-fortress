@@ -942,6 +942,7 @@ function openOptionsModal() {
   debugToggle.checked = gameState.settings?.debugMode === true
   healthBarsToggle.checked = gameState.settings?.showHealthBars === true
   extraParticlesToggle.checked = gameState.settings?.extraParticles ?? true
+  document.getElementById('lightEffectsToggle').checked = gameState.settings?.lightEffects ?? true
   fullscreenToggle.checked = gameState.settings?.fullscreen ?? false
   antialiasingToggle.checked = gameState.settings?.antialiasing ?? false
   fpsCapSelect.value = gameState.settings?.fpsCap ?? 0

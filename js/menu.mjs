@@ -766,6 +766,7 @@ async function setupOptionsSection() {
   const debugToggle = document.getElementById('debugToggle')
   const healthBarsToggle = document.getElementById('healthBarsToggle')
   const extraParticlesToggle = document.getElementById('extraParticlesToggle')
+  const lightEffectsToggle = document.getElementById('lightEffectsToggle')
   const fullscreenToggle = document.getElementById('fullscreenToggle')
   const antialiasingToggle = document.getElementById('antialiasingToggle')
   const antialiasingStatus = document.getElementById('antialiasingStatus')
@@ -791,6 +792,7 @@ async function setupOptionsSection() {
     debugToggle.checked = gameState.settings?.debugMode === true
     healthBarsToggle.checked = gameState.settings?.showHealthBars === true
     extraParticlesToggle.checked = gameState.settings?.extraParticles ?? true
+    lightEffectsToggle.checked = gameState.settings?.lightEffects ?? true
     fullscreenToggle.checked = gameState.settings?.fullscreen ?? false
     antialiasingToggle.checked = gameState.settings?.antialiasing ?? false
     fpsCapSelect.value = gameState.settings?.fpsCap ?? 0
@@ -848,6 +850,7 @@ async function setupOptionsSection() {
         debugMode: debugModeEnabled,
         showHealthBars: showHealthBarsEnabled,
         extraParticles: extraParticlesEnabled,
+        lightEffects: lightEffectsToggle.checked,
         fullscreen: fullscreenEnabled,
         antialiasing: antialiasingEnabled,
         fpsCap: fpsCap,
@@ -879,6 +882,7 @@ async function setupOptionsSection() {
   debugToggle.addEventListener('change', playClickSound)
   healthBarsToggle.addEventListener('change', playClickSound)
   extraParticlesToggle.addEventListener('change', playClickSound)
+  lightEffectsToggle.addEventListener('change', playClickSound)
   fullscreenToggle.addEventListener('change', playClickSound)
   antialiasingToggle.addEventListener('change', () => {
     playClickSound()

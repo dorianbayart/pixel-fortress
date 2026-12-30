@@ -33,6 +33,7 @@ import * as PIXI from 'pixijs'
 import { getGreyTexture } from 'playerColors'
 import { containers, drawLevel } from 'renderer'
 import { getGameTime } from 'simulation'
+import { ShadowKind, addShadow } from 'shadows'
 import gameState from 'state'
 import { showDepletedTree } from 'terrainSprites'
 import { getBuildingSprite, getLevelSprite } from 'unitSprites'
@@ -108,7 +109,10 @@ function drawInGrey({ x, y }, seen) {
   const SPRITE_SIZE = getTileSize()
 
   // The containers are replaced with the renderer
-  if (seen.sprite?.parent !== containers.world) seen.sprite = containers.world.addChild(new PIXI.Sprite())
+  if (seen.sprite?.parent !== containers.world) {
+    seen.sprite = containers.world.addChild(new PIXI.Sprite(getGreyTexture(seen.texture)))
+    addShadow(seen.sprite, ShadowKind.BUILDING, seen.texture.height)
+  }
 
   const { sprite, texture, levelTexture } = seen
   sprite.visible = true

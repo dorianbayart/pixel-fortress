@@ -22,17 +22,23 @@ export { startGameLoop }
 
 import { updateEffects } from 'effects'
 import { renderFog } from 'fogOfWar'
+import { drawMarks } from 'groundMarks'
 import { tick } from 'game'
 import { isDrawBackRequested } from 'globals'
 import { drawLastSeen } from 'lastSeen'
+import { drawLighting } from 'lighting'
 import { updateAllParticles } from 'particles'
 import { drawBackground, drawMain, drawMinimap, drawProjectiles, isRendererReady, renderFrame } from 'renderer'
 import { drawRemains } from 'remains'
+import { drawShadows } from 'shadows'
 import gameState from 'state'
 import { animateWater } from 'terrainSprites'
 import { FramePacer, TickPacer } from 'tick'
 import { handleMouseInteraction, updateUI } from 'ui'
+import { drawUnitLevels } from 'unitLevels'
 import { updateUnitSprites } from 'unitSprites'
+import { updateWear } from 'wear'
+import { blowWind } from 'wind'
 
 // Game timing variables
 const pacer = new TickPacer() // Turns the time of each frame into simulation ticks
@@ -101,6 +107,12 @@ const drawGame = (now) => {
   drawProjectiles(pacer.progress)
   drawRemains()
   drawLastSeen()
+  drawUnitLevels()
+  blowWind()
+  drawMarks()
+  updateWear()
+  drawShadows()
+  drawLighting()
 
   // Render minimap (throttled to once per second)
   drawMinimap(now)

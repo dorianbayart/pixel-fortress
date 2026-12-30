@@ -101,6 +101,7 @@ class GameState {
       playerHue: 180,  // HSL hue (0–360) for the human player's color; default 180 = cyan
       language: 'en',
       extraParticles: true,
+      lightEffects: true, // Light of the day, shadows, clouds, wind
       debugMode: false // FPS and debug info: see debug
     }
 

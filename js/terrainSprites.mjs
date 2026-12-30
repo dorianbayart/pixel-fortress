@@ -29,6 +29,7 @@ import { app, containers } from 'renderer'
 import { sprites } from 'sprites'
 import gameState from 'state'
 import { generateTerrainBitmaps } from 'terrainBitmaps'
+import { clearWear } from 'wear'
 
 /**
  * The sprites of the terrain, tile by tile. The map only knows the type of each tile.
@@ -45,6 +46,7 @@ const getTileSprites = (x, y) => tileSprites[x][y]
 /** Choose the sprites of a new map and draw its terrain. Call once the map is created. */
 const prepareTerrain = async () => {
   assignSpritesOnMap()
+  clearWear()
 
   if (CONSTANTS.BITMAP_RENDERING.ENABLED) {
     console.log('Generating terrain bitmaps...')
