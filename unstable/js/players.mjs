@@ -373,11 +373,13 @@ class Player {
     if (tents.length === 0) return null // No base to build from
     if (buildingType === Building.TYPES.TOWER) return this.findTowerPlacement()
 
-    // Helper to check if a tile is occupied
-    const isOccupied = (x, y) => {
-      const tile = gameState.map[x][y]
-      return tile.building || this.getUnits().some(unit => unit.x === x && unit.y === y) || this.getEnemies().some(enemy => enemy.x === x && enemy.y === y)
-    }
+    // Tiles where it sees a unit
+    const unitTiles = new Set([...this.getUnits(), ...this.getVisibleEnemies()]
+      .filter(({ currentNode }) => currentNode)
+      .map(({ currentNode: { x, y } }) => `${x},${y}`))
+
+    // Helper to check if a tile is occupied, or still unknown: like the human player, an AI only builds where it has been
+    const isOccupied = (x, y) => gameState.map[x][y].building || !isPositionExplored(x, y, this) || unitTiles.has(`${x},${y}`)
 
     // Helper to check for water adjacency for Well
     const isAdjacentToWater = (x, y) => {
@@ -825,7 +827,7 @@ class Player {
 
       if(unit instanceof WorkerUnit && unit.timeSinceLastTask > 75 && unit.task === 'idle') {
         // inactive Peons are converted to PeonSoldier
-        this.addPeonSoldier(unit.currentNode.x, unit.currentNode.y)
+        this.addPeonSoldier(unit.currentNode.x, unit.currentNode.y).takePlaceOf(unit)
         unit.life = 0
       }
     })
@@ -925,6 +927,23 @@ class Player {
     this.units.push(unit)
     gameState.events.emit('unit-produced', { unit, player: this })
     return unit
+  }
+
+  /**
+   * The building of this worker is destroyed: it is a peon again, free for another job.
+   * What it carried is lost.
+   */
+  releaseWorker(worker) {
+    if (worker instanceof Peon) { // It had not started yet
+      worker.path = worker.assignedPath = worker.goal = null
+      worker.task = 'idle'
+      worker.timeSinceLastTask = 0 // Leaves another building the time to call it
+      return
+    }
+    const index = this.units.indexOf(worker)
+    if (index === -1) return
+    this.units[index] = new Peon(worker.currentNode.x, worker.currentNode.y, this)
+    this.units[index].takePlaceOf(worker)
   }
 
   addLumberjackWorker(x, y, assignedBuilding) {

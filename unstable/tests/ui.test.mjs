@@ -35,6 +35,7 @@ class FakeElement {
   appendChild(child) { this.children.push(child) }
   addEventListener(name, listener) { this.listeners[name] = listener }
   removeEventListener(name) { delete this.listeners[name] }
+  getBoundingClientRect() { return { left: 0, top: 0, width: 0, height: 0 } }
   querySelector() { return new FakeElement() }
   querySelectorAll() { return [] }
   click() { this.listeners.click({ stopPropagation() {} }) }
@@ -51,7 +52,7 @@ test('The building panel stays open and up to date while the game goes on', asyn
     createTextNode: (text) => Object.assign(new FakeElement(), { textContent: String(text) }),
     getElementById: (id) => elements[id] ??= new FakeElement(),
   }
-  const replaced = { document: page, window: globalThis, location: new URL('http://localhost/'), Audio: class { play() { return Promise.resolve() } }, addEventListener: () => {}, requestAnimationFrame: () => 0, setTimeout: () => 0 }
+  const replaced = { document: page, window: globalThis, location: new URL('http://localhost/'), Audio: class { play() { return Promise.resolve() } }, addEventListener: () => {}, requestAnimationFrame: () => 0, setTimeout: () => 0, localStorage: { getItem: () => null, setItem: () => {} } }
   const previous = Object.keys(replaced).map(name => [name, Object.getOwnPropertyDescriptor(globalThis, name)])
   for (const [name, value] of Object.entries(replaced)) Object.defineProperty(globalThis, name, { value, configurable: true, writable: true })
 
@@ -63,6 +64,7 @@ test('The building panel stays open and up to date while the game goes on', asyn
     const { Player, PlayerType } = await import('players')
     const { containers } = await import('renderer')
     const { initUI, updateUI } = await import('ui')
+    const { isLevelCompleted } = await import('playerStats')
     containers.ui = globalThis.__anything // Drawn by PixiJS
 
     gameState.gameStatus = 'initialize'
@@ -93,6 +95,14 @@ test('The building panel stays open and up to date while the game goes on', asyn
     assertEqual(choices.length, 1 + tent.getSpecializationChoices().length, 'Back, and each specialization:')
 
     assertEqual(choices.map(text => text.includes('▲') && text.includes('▼')).join(), 'false,false,true,true', 'Strong and weak points of the archers and the mages:')
+
+    human.units.push({}, {})
+    updateUI({ fps: 60, ticksPerSecond: 30 })
+    assertEqual(elements['res-population'].textContent, '2', 'The population follows the units, even if the resources do not change:')
+    human.units = []
+
+    elements['building-slots-panel'].children[0].listeners.mouseenter()
+    assertEqual(elements['hud-tooltip'].textContent.includes('wood: '), true, 'The costs are written like everywhere else, with their translated name:')
 
     human.addResource('wood', 1)
     assertDeepEqual(buttons().map(button => button.textContent), choices, 'After a change of resources:')
@@ -138,6 +148,11 @@ test('The building panel stays open and up to date while the game goes on', asyn
     assertEqual(isPanelOpen(), true, 'The panel is open again:')
     gameState.clearHumanPlayer()
     assertEqual(isPanelOpen(), false, 'It closes at the end of the game:')
+
+    gameState.updateSettings({ gameMode: 'campaign' })
+    gameState.campaignLevelId = 'test-level'
+    gameState.gameStatus = 'win'
+    assertEqual(isLevelCompleted('test-level'), true, 'A level is completed as soon as it is won, even if the page is closed on the message:')
   } finally {
     for (const [name, descriptor] of previous) descriptor ? Object.defineProperty(globalThis, name, descriptor) : delete globalThis[name]
   }

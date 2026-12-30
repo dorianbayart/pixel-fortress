@@ -25,12 +25,13 @@ import { init as initI18n } from 'i18n'
 import { hideLoader, initLoading, loadGame, loadMenuPictures } from 'loading'
 import { initHomeMenu, loadMenuExtras } from 'menu'
 import { initOptions } from 'options'
-import { loadGameStats } from 'playerStats'
+import { followPlayTime, loadGameStats } from 'playerStats'
 import gameState from 'state'
 
 initAnalytics()
 initLoading()
 initOptions()
+followPlayTime()
 start()
 
 /**

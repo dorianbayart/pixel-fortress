@@ -1,5 +1,5 @@
 export {
-  Archer, CombatUnit, EliteWarrior, GoldMiner, HeavyInfantry, LumberjackWorker, Mage, MeleeUnit, Peon, PeonSoldier, QuarryMiner, RangedUnit, Soldier, Unit, WaterCarrier, WorkerUnit
+  Archer, CombatUnit, EliteWarrior, GoldMiner, HeavyInfantry, LumberjackWorker, Mage, MeleeUnit, Peon, PeonSoldier, QuarryMiner, RangedUnit, Soldier, Unit, WaterCarrier, WorkerUnit, isFreeTile, isHarvestable
 }
 
 'use strict'
@@ -11,13 +11,24 @@ import { searchPath, updateMapInWorker } from 'pathfinding'
 import { FireballProjectile, Projectile } from 'projectile'
 import { after, getGameTime, getTick, nextUid, random } from 'simulation'
 import gameState from 'state'
-import { distance } from 'utils'
+import { distance, neighborsOf } from 'utils'
 
 const PI = CONSTANTS.MATH.PI
 const TENT_REEVALUATION_COOLDOWN = CONSTANTS.UNITS.TENT_REEVALUATION_COOLDOWN
+const TREE_SEARCH_COOLDOWN = CONSTANTS.UNITS.TREE_SEARCH_COOLDOWN
+const MAP_UPDATE_INTERVAL = CONSTANTS.PATHFINDING.MAP_UPDATE_INTERVAL
+const MAX_SIDESTEP = 0.4 // How far from the middle of its tile a worker may stand, sideways (tiles)
+const MAX_STEP = 0.12 // The same, nearer to its work or further from it
+const SHARED_TILE_COST = 500 // Longer than any detour to a free tile, shorter than crossing a tree or water
 const SEARCHES_PER_TURN = 20 // Units of an army that search a new target at the same tick
 const MAX_SEARCH_TURNS = 10 // Ticks between two turns of a unit, at most
 const TERRAIN_TYPES = CONSTANTS.TERRAIN.TYPES
+
+/** Whether a unit can stand on a tile of the map: no tree, water, rock or building there */
+const isFreeTile = (tile) => tile?.weight < TERRAIN_TYPES.TREE.weight
+
+/** Whether a tile of the map is a tree with some wood left */
+const isHarvestable = (tile) => tile?.type === TERRAIN_TYPES.TREE.type && tile.resource > 0
 
 /**
  * Apply game mode modifiers to units
@@ -51,10 +62,11 @@ Class hierarchy
 Unit (base class)
 ├── WorkerUnit (collects resources)
 │   ├── Peon
-|   └── Lumberjack (wood)
-|   └── QuarryMiner (stone)
-|   └── WaterCarrier (water)
-|   └── GoldMiner (gold)
+│   ├── OutdoorWorker (stands on its own tile to work)
+│   │   ├── LumberjackWorker (wood)
+│   │   └── WaterCarrier (water)
+│   ├── QuarryMiner (stone)
+│   └── GoldMiner (gold)
 ├── CombatUnit (fighting capabilities)
 │   ├── MeleeUnit (close combat)
 │   │   ├── PeonSoldier
@@ -141,6 +153,23 @@ class Unit {
   async destroy() {
     this.path = null
     this.goal = null
+  }
+
+  /**
+   * Stand exactly where another unit is, turned the same way: this one replaces it, when a peon
+   * gets a job for example, and the player must only see one unit.
+   * @param {Unit} unit - The unit it replaces
+   */
+  takePlaceOf(unit) {
+    this.x = this.previousX = unit.x
+    this.y = this.previousY = unit.y
+    this.directionX = unit.directionX
+    this.directionY = unit.directionY
+    this.animation = unit.animation === 'walk' ? 'walk' : 'static'
+
+    // Its nodes are the ones of its last path: start again from the tile where it really is
+    const tile = { x: Math.round(unit.x / getTileSize()), y: Math.round(unit.y / getTileSize()) }
+    for (const node of [this.currentNode, this.nextNode, this.nextNextNode]) Object.assign(node, tile)
   }
 
   /**
@@ -370,14 +399,22 @@ class Unit {
     // this.goal = null
   }
 
+  /** Vector (pixels) to where the unit walks: its next node, and a little the one after, to round the corners */
+  getHeading() {
+    const SPRITE_SIZE = getTileSize()
+    return {
+      devX: ((this.nextNode.x * SPRITE_SIZE - this.x) * 3 + (this.nextNextNode.x * SPRITE_SIZE - this.x)) / 4,
+      devY: ((this.nextNode.y * SPRITE_SIZE - this.y) * 3 + (this.nextNextNode.y * SPRITE_SIZE - this.y)) / 4
+    }
+  }
+
   /**
    * Move unit based on current path
    * @param {number} delay - Time elapsed since last update (ms)
    */
   move(delay) {
     const SPRITE_SIZE = getTileSize()
-    const devX = ((this.nextNode.x * SPRITE_SIZE - this.x) * 3 + (this.nextNextNode.x * SPRITE_SIZE - this.x)) / 4
-    const devY = ((this.nextNode.y * SPRITE_SIZE - this.y) * 3 + (this.nextNextNode.y * SPRITE_SIZE - this.y)) / 4
+    const { devX, devY } = this.getHeading()
     const distanceToNode = Math.sqrt(devX * devX + devY * devY)
     // Not computed with cos() and sin(): their last digit depends on the browser, and so would the game
     const directionX = distanceToNode === 0 ? 1 : devX / distanceToNode
@@ -458,6 +495,22 @@ class WorkerUnit extends Unit {
     this.goal = path[path.length - 1]
   }
 
+  /** The Tent it has chosen, unless it was too long ago or it is no longer a Tent: destroyed, specialized */
+  getKnownTent(time) {
+    const tent = this.nearestTentCache
+    const isRecent = time - this.lastTentReevaluationTime < TENT_REEVALUATION_COOLDOWN
+    return isRecent && tent?.life > 0 && tent.type === Building.TYPES.TENT ? tent : null
+  }
+
+  /** Bring what it carries to the nearest Tent. If it is not the same one as before, it changes its way. */
+  async returnToTent() {
+    if (this.goal === this.assignedBuilding) this.goal = null
+    const tent = await this.findNearestTent()
+    if (this.task !== 'returning' || this.goal === tent) return
+    this.goal = tent
+    this.path = null
+    this.lastPathUpdate = -Infinity
+  }
 }
 
 /**
@@ -471,13 +524,93 @@ class Peon extends WorkerUnit {
 }
 
 /**
- * Specialized worker for gathering wood from trees
- * Can harvest trees, transport wood back to lumberjack buildings,
- * and track resource gathering progress.
- * 
- * Has unique behaviors for tree selection, harvesting, and resource depletion.
+ * Base class for the workers who work outside, beside a tree or their building.
+ * Each one has its own tile to stand on, and never works from a building or a tree.
  */
-class LumberjackWorker extends WorkerUnit {
+class OutdoorWorker extends WorkerUnit {
+  constructor(x, y, owner) {
+    super(x, y, owner)
+    this.workplace = null // { tile }: the tile where it stands to work, kept from the other workers
+    this.spot = null // Where it stands on this tile, rarely in the middle (tiles)
+  }
+
+  /**
+   * Go to its workplace, and stand at the nearest place of its tile from here: it depends on where it
+   * comes from, but it is never against what is beside its tile.
+   * @param {{x: number, y: number}} work - What it works on, beside its tile: a tree or a well
+   */
+  goToWorkplace(work) {
+    const { tile } = this.workplace
+    if (this.goal === tile) return
+    this.goal = tile
+    this.path = null
+    this.lastPathUpdate = -Infinity // Force immediate path recalculation
+
+    const front = { x: work.x - tile.x, y: work.y - tile.y }
+    const roomBeside = (side) => isFreeTile(gameState.map[tile.x + side * front.y]?.[tile.y + side * front.x]) ? MAX_SIDESTEP : MAX_STEP
+    const [left, right] = [roomBeside(-1), roomBeside(1)]
+    const from = { x: this.x / getTileSize() - tile.x, y: this.y / getTileSize() - tile.y }
+    const sidestep = Math.max(-left, Math.min(right, from.x * front.y + from.y * front.x))
+    const step = Math.max(-MAX_STEP, Math.min(MAX_STEP, from.x * front.x + from.y * front.y))
+    this.spot = {
+      x: tile.x + front.x * step + front.y * sidestep,
+      y: tile.y + front.y * step + front.x * sidestep
+    }
+  }
+
+  /** Turn to what it works on */
+  face({ x, y }) {
+    this.directionX = x * getTileSize() - this.x
+    this.directionY = y * getTileSize() - this.y
+  }
+
+  /** It works from its spot, not from the first place within reach */
+  isAtGoal() {
+    if (!this.goal || this.goal !== this.workplace?.tile) return super.isAtGoal()
+    const SPRITE_SIZE = getTileSize()
+    return Math.abs(this.x - this.spot.x * SPRITE_SIZE) < 1 && Math.abs(this.y - this.spot.y * SPRITE_SIZE) < 1
+  }
+
+  /** Once its tile is the next one, go straight to its spot */
+  getHeading() {
+    const { goal, nextNode, spot } = this
+    const isLastStep = goal && goal === this.workplace?.tile && nextNode.x === goal.x && nextNode.y === goal.y
+    if (!isLastStep) return super.getHeading()
+    return { devX: spot.x * getTileSize() - this.x, devY: spot.y * getTileSize() - this.y }
+  }
+
+  /** Follow the path tile by tile, or diagonally where there is room, never over the trees and the buildings */
+  updatePath(delay, time) {
+    const { x, y } = this.currentNode
+    const isReached = (node) => node.x === x && node.y === y
+    while (this.path?.length > 2 && (isReached(this.path[1]) || this.canGoDiagonally(this.path[2]))) this.path.shift()
+
+    if (!this.path || time - this.lastPathUpdate > MAP_UPDATE_INTERVAL) {
+      this.lastPathUpdate = time
+      this.findPath()
+    }
+  }
+
+  /** Whether a tile touches its own by a corner, with nothing on it nor on the two tiles beside */
+  canGoDiagonally({ x, y }) {
+    const from = this.currentNode
+    if (Math.abs(x - from.x) !== 1 || Math.abs(y - from.y) !== 1) return false
+    return [[x, y], [from.x, y], [x, from.y]].every(([x, y]) => isFreeTile(gameState.map[x][y]))
+  }
+
+  /** Whether it can still stand on its tile: something may have been built there */
+  isWorkplaceFree() {
+    const { building } = gameState.map[this.workplace.tile.x][this.workplace.tile.y]
+    return !building || building === this.assignedBuilding
+  }
+}
+
+/**
+ * Specialized worker for gathering wood from trees
+ * Its building gives it a workplace, { tree, tile }: a tree, and the free tile beside it where it stands.
+ * It keeps it until the tree is depleted, and brings the wood back to its building.
+ */
+class LumberjackWorker extends OutdoorWorker {
   constructor(x, y, owner) {
     super(x, y, owner)
     this.spriteName = 'human-worker'
@@ -486,7 +619,7 @@ class LumberjackWorker extends WorkerUnit {
     this.harvestRate = 0.2 // Wood per second
     this.maxResources = 1
     this.assignedBuilding = null // Reference to lumberjack building
-    this.assignedTree = null // Remember which tree this worker is harvesting
+    this.nextTreeSearch = 0 // When it may search a tree again, if there was none
 
     this.showProgressIndicator = true
     this.indicatorColor = 0x804729 // Brown for wood
@@ -497,34 +630,37 @@ class LumberjackWorker extends WorkerUnit {
     applyGameModeModifiers(this)
   }
 
-  async handleTasks(delay, time) {
-    // if(this.task === 'idle') return
+  handleTasks(delay, time) {
+    this.task = this.resources < this.maxResources ? 'gathering' : 'returning'
+    if (this.task === 'gathering') this.updateWorkplace(time)
 
-    // Store previous task to detect changes
-    const previousTask = this.task
-    
-    if(this.resources < this.maxResources) {
-      this.task = 'gathering'
-    } else {
-      this.task = 'returning'
-    }
-
-    // If task has changed, clear path to force recalculation
-    if(previousTask !== this.task) {
-      this.path = null;
-      this.lastPathUpdate = -Infinity; // Force immediate path recalculation
-    }
-
-    switch(this.task) {
-      case 'gathering':
-        await this.findTreeToHarvest(time)
-        break
-      case 'returning':
+    if (this.task === 'returning') {
+      if (this.goal !== this.assignedBuilding) {
         this.goal = this.assignedBuilding
-        break
+        this.path = null
+        this.lastPathUpdate = -Infinity // Force immediate path recalculation
+      }
+    } else if (this.workplace) {
+      this.goToWorkplace(this.workplace.tree)
+    } else {
+      this.goal = this.path = null
+      this.task = 'idle'
     }
 
     this.timeSinceLastTask = 0
+  }
+
+  /** Keep its workplace while there is wood and nothing is built on its tile, or get another one */
+  updateWorkplace(time) {
+    if (this.workplace) {
+      const { tree } = this.workplace
+      if (isHarvestable(gameState.map[tree.x][tree.y]) && this.isWorkplaceFree()) return
+      this.workplace = null
+    }
+    if (time < this.nextTreeSearch) return
+
+    this.workplace = this.assignedBuilding?.findWorkplace() ?? null
+    if (!this.workplace) this.nextTreeSearch = time + TREE_SEARCH_COOLDOWN
   }
 
   /**
@@ -542,117 +678,50 @@ class LumberjackWorker extends WorkerUnit {
         break
     }
   }
-  
+
   /**
-   * Find and harvest trees
-   */
-  async findTreeToHarvest(time) {
-    if (this.goal) return
-
-    // First check if we have an assigned tree that still has resources
-    if (this.assignedTree) {
-      const tree = gameState.map[this.assignedTree.x]?.[this.assignedTree.y]
-      if (tree?.type === 'TREE' && tree?.resource > 0) {
-        // Continue with our assigned tree
-        this.goal = this.assignedTree
-        this.lastPathUpdate = time
-        this.path = await searchPath(this.currentNode.x, this.currentNode.y, this.assignedTree.x, this.assignedTree.y)
-
-        if (!this.path) {
-          this.goal = null
-          this.assignedTree = null
-        }
-        return
-      } else {
-        // Our assigned tree is gone, clear it
-        this.assignedTree = null
-      }
-    }
-
-    // Get a new tree from the assigned building's list
-    const tree = this.assignedBuilding?.getNextHarvestableTree()
-
-    if (tree) {
-      // Remember this tree for future trips
-      this.assignedTree = tree
-
-      // Set goal immediately to prevent other workers from claiming this tree
-      this.goal = tree
-      this.lastPathUpdate = time
-      this.path = await searchPath(this.currentNode.x, this.currentNode.y, tree.x, tree.y)
-
-      // If pathfinding failed, clear the goal
-      if (!this.path) {
-        this.goal = null
-        this.assignedTree = null
-      }
-    } else {
-      // No tree found, stay idle
-      this.task = 'idle'
-    }
-  }
-  
-  /**
-   * Find and harvest trees
+   * Harvest the tree of its workplace
    */
   harvest(delay) {
-    // Get the tree tile
-    const tree = gameState.map[this.goal.x][this.goal.y]
+    const { x, y } = this.workplace.tree
+    const tree = gameState.map[x][y]
+    this.face({ x, y })
 
-    // Check if this is still a valid tree
-    if (tree?.type === 'TREE' && tree?.resource > 0) {
-      // Calculate how much to harvest (limited by what's left in the tree)
-      const amountToHarvest = Math.min(
-        this.harvestRate * delay / 1000,
-        tree.resource,
-        this.maxResources - this.resources
-      )
+    // Calculate how much to harvest (limited by what's left in the tree)
+    const amountToHarvest = Math.min(
+      this.harvestRate * delay / 1000,
+      tree.resource,
+      this.maxResources - this.resources
+    )
 
-      // Add to worker's carried resources
-      this.resources += amountToHarvest
+    // Add to worker's carried resources
+    this.resources += amountToHarvest
 
-      // Update progress for indicator
-      this.progress = this.resources / this.maxResources
+    // Update progress for indicator
+    this.progress = this.resources / this.maxResources
 
-      // Reduce tree's remaining resources
-      tree.resource -= amountToHarvest
+    // Reduce tree's remaining resources
+    tree.resource -= amountToHarvest
 
-      gameState.events.emit('worker-gathering', { resource: 'wood', x: this.goal.x, y: this.goal.y })
+    gameState.events.emit('worker-gathering', { resource: 'wood', x, y })
 
-      // Check if tree is depleted
-      if (tree.resource <= 0) {
-        this.depleteTree({ x: this.goal.x, y: this.goal.y })
-        this.goal = null
-        this.path = null
-      }
-    } else {
-      // Tree is no longer valid, clear assignment
-      this.assignedTree = null
-      this.goal = null
-      this.path = null
-    }
+    if (tree.resource <= 0) this.depleteTree({ x, y })
   }
 
   /**
    * Handle tree depletion
    * @param {Object} tree - The tree tile
    */
-  async depleteTree(tree) {
+  depleteTree(tree) {
     // Update the map tile
     gameState.map[tree.x][tree.y].type = 'DEPLETED_TREE'
     gameState.map[tree.x][tree.y].weight = TERRAIN_TYPES.GRASS.weight
     updateMapInWorker()
     gameState.events.emit('tree-depleted', { x: tree.x, y: tree.y })
 
-    // Clear our assigned tree since it's depleted
-    this.assignedTree = null
-
-    // Remove from lumberjack's tree list if applicable
-    if (this.assignedBuilding) {
-        this.assignedBuilding.removeTree(tree)
-    }
+    this.workplace = null
   }
-  
+
   /**
    * Deposit collected resources at lumberjack building
    */
@@ -664,6 +733,8 @@ class LumberjackWorker extends WorkerUnit {
           this.resources = 0
           this.progress = 0 // Reset progress after depositing
       }
+      // Enclosed by trees, it works from the building: a way out may be open now
+      if (this.workplace && gameState.map[this.workplace.tile.x][this.workplace.tile.y].building) this.workplace = null
     } else {
       // Assigned building as been probably destroyed
       this.task = 'idle'
@@ -722,8 +793,7 @@ class QuarryMiner extends WorkerUnit {
         this.goal = this.assignedBuilding
         break
       case 'returning':
-        if(this.goal === this.assignedBuilding) this.goal = null
-        await this.findNearestTent().then(goal => this.goal = goal)
+        await this.returnToTent()
         break
     }
 
@@ -772,10 +842,8 @@ class QuarryMiner extends WorkerUnit {
   async findNearestTent() {
     const time = getGameTime()
 
-    // If cached value is still valid, return it
-    if (this.nearestTentCache && (time - this.lastTentReevaluationTime < TENT_REEVALUATION_COOLDOWN)) {
-      return this.nearestTentCache
-    }
+    const knownTent = this.getKnownTent(time)
+    if (knownTent) return knownTent
 
     this.lastTentReevaluationTime = time // Update re-evaluation time
 
@@ -849,8 +917,9 @@ class QuarryMiner extends WorkerUnit {
 
 /**
  * Specialized worker for collecting water
+ * For each trip, it takes a free tile beside its well, then brings the water to the nearest Tent.
  */
-class WaterCarrier extends WorkerUnit {
+class WaterCarrier extends OutdoorWorker {
   constructor(x, y, owner) {
     super(x, y, owner)
     this.spriteName = 'human-worker'
@@ -866,6 +935,7 @@ class WaterCarrier extends WorkerUnit {
     this.task = 'collecting'
     this.timeSinceLastTask = 0
     this.waterSource = null
+    this.isChoosingTile = false // Whether the paths to the tiles beside the well are being searched
 
     // Apply game mode modifiers after setting rates
     applyGameModeModifiers(this)
@@ -890,11 +960,17 @@ class WaterCarrier extends WorkerUnit {
     switch(this.task) {
       case 'collecting':
         // this.findWaterSource()
-        this.goal = this.assignedBuilding
+        if (this.workplace && !this.isWorkplaceFree()) this.workplace = null
+        if (this.workplace) {
+          this.goToWorkplace(this.assignedBuilding)
+        } else {
+          this.goal = null // Not the Tent it comes from
+          this.chooseTile()
+        }
         break
       case 'returning':
-        if(this.goal === this.assignedBuilding) this.goal = null
-        await this.findNearestTent().then(goal => this.goal = goal)
+        if (this.workplace) this.workplace = this.goal = null // Its tile is free for the others
+        await this.returnToTent()
         break
     }
 
@@ -917,6 +993,31 @@ class WaterCarrier extends WorkerUnit {
     }
   }
   
+  /**
+   * Choose where to stand for this trip: the tile beside the well with the shortest way from here,
+   * if possible one that no other worker has. On the well itself only if there is no room around.
+   */
+  async chooseTile() {
+    if (this.isChoosingTile) return
+    this.isChoosingTile = true
+    const { x, y } = this.assignedBuilding
+    const beside = neighborsOf({ x, y }).filter(tile => isFreeTile(gameState.map[tile.x]?.[tile.y]))
+    const tiles = beside.length > 0 ? beside : [{ x, y }]
+    const paths = await Promise.all(tiles.map(tile => searchPath(this.currentNode.x, this.currentNode.y, tile.x, tile.y)))
+    this.isChoosingTile = false
+
+    const taken = this.owner.getUnits().map(unit => unit.workplace?.tile).filter(Boolean)
+    let lowestCost = Infinity
+    tiles.forEach((tile, index) => {
+      if (!paths[index]) return
+      const isTaken = taken.some(({ x, y }) => x === tile.x && y === tile.y)
+      const cost = paths[index].reduce((sum, { weight }) => sum + weight, isTaken ? SHARED_TILE_COST : 0)
+      if (cost >= lowestCost) return
+      lowestCost = cost
+      this.workplace = { tile }
+    })
+  }
+
   // /**
   //  * Find a water source to collect from
   //  */
@@ -941,6 +1042,9 @@ class WaterCarrier extends WorkerUnit {
    * Collect water from a water source
    */
   collectWater(delay) {
+    const { x, y } = this.assignedBuilding
+    this.face({ x, y })
+
     // Calculate how much to collect
     const amountToCollect = Math.min(
       this.collectionRate * delay / 1000,
@@ -953,7 +1057,7 @@ class WaterCarrier extends WorkerUnit {
     // Update progress for indicator
     this.progress = this.resources / this.maxResources
 
-    gameState.events.emit('worker-gathering', { resource: 'water', x: this.goal.x, y: this.goal.y })
+    gameState.events.emit('worker-gathering', { resource: 'water', x, y })
   }
 
   /**
@@ -963,10 +1067,8 @@ class WaterCarrier extends WorkerUnit {
   async findNearestTent() {
     const time = getGameTime()
 
-    // If cached value is still valid, return it
-    if (this.nearestTentCache && (time - this.lastTentReevaluationTime < TENT_REEVALUATION_COOLDOWN)) {
-      return this.nearestTentCache
-    }
+    const knownTent = this.getKnownTent(time)
+    if (knownTent) return knownTent
 
     this.lastTentReevaluationTime = time // Update re-evaluation time
 
@@ -1079,8 +1181,7 @@ class GoldMiner extends WorkerUnit {
         this.goal = this.assignedBuilding
         break
       case 'returning':
-        if(this.goal === this.assignedBuilding) this.goal = null
-        await this.findNearestTent().then(goal => this.goal = goal)
+        await this.returnToTent()
         break
     }
 
@@ -1130,10 +1231,8 @@ class GoldMiner extends WorkerUnit {
   async findNearestTent() {
     const time = getGameTime()
 
-    // If cached value is still valid, return it
-    if (this.nearestTentCache && (time - this.lastTentReevaluationTime < TENT_REEVALUATION_COOLDOWN)) {
-      return this.nearestTentCache
-    }
+    const knownTent = this.getKnownTent(time)
+    if (knownTent) return knownTent
 
     this.lastTentReevaluationTime = time // Update re-evaluation time
 
@@ -1494,10 +1593,14 @@ class CombatUnit extends Unit {
     super.attackEnemy(delay)
     
     // Check if killed enemy
-    if (this.goal?.life <= 0) {
-      this.kills++
-      this.gainExperience(5)
-    }
+    if (this.goal?.life <= 0) this.creditKill()
+  }
+
+  /** Called when this unit has killed an enemy. It may be dead itself, if its arrow was still flying. */
+  creditKill() {
+    if (this.life <= 0) return
+    this.kills++
+    this.gainExperience(5)
   }
   
   /**
@@ -1567,10 +1670,7 @@ class MeleeUnit extends CombatUnit {
     }
 
     // Credit kill/XP when the target dies
-    if (this.goal?.life <= 0) {
-      this.kills++
-      this.gainExperience(5)
-    }
+    if (this.goal?.life <= 0) this.creditKill()
   }
 }
 
@@ -1585,6 +1685,24 @@ class RangedUnit extends CombatUnit {
     // Ranged units have longer range but lower health
     this.range = 4 * getTileSize()
     this.visibilityRange = getTileSize() * 8
+    this.ProjectileType = Projectile // What it fires
+    this.attackCooldown = 1500 // ms between two shots
+    this.attackTimer = 0
+  }
+
+  /**
+   * Fire a projectile at the goal instead of applying continuous damage.
+   * The kill is credited when the projectile hits: the unit may aim at another enemy by then.
+   */
+  attackEnemy(delay) {
+    this.attackTimer += delay
+    if (this.attackTimer < this.attackCooldown) return
+    this.attackTimer -= this.attackCooldown
+    if (!(this.goal?.life > 0)) return
+
+    const half = getTileSize() / 2
+    const projectile = new this.ProjectileType(this.x + half, this.y + half, this.goal, this.attack, this.owner)
+    projectile.shooter = this
   }
 }
 
@@ -1618,27 +1736,8 @@ class Mage extends RangedUnit {
     this.attack = 12
     this.speed = 0.8
     this.range = 5 * getTileSize()
+    this.ProjectileType = FireballProjectile
     this.attackCooldown = 2000 // ms between fireball shots
-    this.attackTimer = 0
-  }
-
-  /**
-   * Fire a fireball at the goal instead of applying continuous damage.
-   */
-  attackEnemy(delay) {
-    this.attackTimer += delay
-    if (this.attackTimer >= this.attackCooldown) {
-      this.attackTimer -= this.attackCooldown
-      if (this.goal?.life > 0) {
-        const SPRITE_SIZE = getTileSize()
-        new FireballProjectile(this.x + SPRITE_SIZE / 2, this.y + SPRITE_SIZE / 2, this.goal, this.attack, this.owner)
-      }
-    }
-    // Credit kill/XP when the target dies (from a previous fireball hit)
-    if (this.goal?.life <= 0) {
-      this.kills++
-      this.gainExperience(5)
-    }
   }
 }
 
@@ -1656,27 +1755,6 @@ class Archer extends RangedUnit {
     this.speed = 1.0
     this.range = 5 * getTileSize()
     this.attackCooldown = 1500 // ms between arrow shots
-    this.attackTimer = 0
-  }
-
-  /**
-   * Fire a projectile at the goal instead of applying continuous damage.
-   * Inherits kill/XP tracking from CombatUnit via the post-hit life check.
-   */
-  attackEnemy(delay) {
-    this.attackTimer += delay
-    if (this.attackTimer >= this.attackCooldown) {
-      this.attackTimer -= this.attackCooldown
-      if (this.goal?.life > 0) {
-        const SPRITE_SIZE = getTileSize()
-        new Projectile(this.x + SPRITE_SIZE / 2, this.y + SPRITE_SIZE / 2, this.goal, this.attack, this.owner)
-      }
-    }
-    // Credit kill/XP when the target dies (from a previous arrow hit)
-    if (this.goal?.life <= 0) {
-      this.kills++
-      this.gainExperience(5)
-    }
   }
 }
 
@@ -1726,6 +1804,6 @@ class EliteWarrior extends MeleeUnit {
     applyGameModeModifiers(this)
     this.attack = 12
     this.speed = 0.85
-    this.damageFactors = { fireball: 1 / 3 }
+    this.damageFactors = { fireball: 1 / 4 }
   }
 }

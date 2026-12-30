@@ -117,18 +117,8 @@ const assignSpritesOnMap = () => {
           tileSprite.back = sprites[`tile_${grassSpriteX}_${grassSpriteY}`]
           break
         case TERRAIN_TYPES.TREE.type:
-          spriteX = Math.floor(Math.random() * 
-              (terrainType.spriteRange.x[1] - terrainType.spriteRange.x[0] + 1)) + 
-              terrainType.spriteRange.x[0]
-          spriteY = Math.floor(Math.random() * 
-              (terrainType.spriteRange.y[1] - terrainType.spriteRange.y[0] + 1)) + 
-              terrainType.spriteRange.y[0]
-          tileSprite.sprite = sprites[`tile_${spriteX}_${spriteY}`]
-          tileSprite.back = sprites[`tile_${grassSpriteX}_${grassSpriteY}`]
-          break
         case TERRAIN_TYPES.ROCK.type:
-          spriteX = terrainType.spriteRange.x[0]
-          spriteY = terrainType.spriteRange.y[0]
+          [spriteX, spriteY] = terrainType.tiles[Math.floor(Math.random() * terrainType.tiles.length)]
           tileSprite.sprite = sprites[`tile_${spriteX}_${spriteY}`]
           tileSprite.back = sprites[`tile_${grassSpriteX}_${grassSpriteY}`]
           break

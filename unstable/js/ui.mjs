@@ -13,27 +13,27 @@ import CONSTANTS from 'constants'
 import { t, getLanguage } from 'i18n'
 import { getCanvasDimensions, getMapDimensions, getTileSize } from 'dimensions'
 import { DEBUG, drawBack, toggleDebug } from 'globals'
+import { getHiddenBuildings } from 'lastSeen'
 import { exportMapToJSON } from 'maps'
 import { resetNarratives } from 'narrative'
 import { ParticleEffect, createParticleEmitter } from 'particles'
 import * as PIXI from 'pixijs'
 import { getLevelStats, recordLevelComplete, saveGameStats } from 'playerStats'
 import { getGameTime } from 'simulation'
-import { sprites } from 'sprites'
-import { app, containers, indicatorMap, updateZoom, unitSpriteMap, backgroundSpriteMap, worldObjectSpriteMap, getRenderStats } from 'renderer'
+import { app, containers, createRangeCircle, indicatorMap, updateZoom, unitSpriteMap, backgroundSpriteMap, worldObjectSpriteMap, getRenderStats } from 'renderer'
 import gameState from 'state'
 import { getPathfindingStats } from 'pathfinding'
+import { getBuildingSprite } from 'unitSprites'
 import { viewportChange } from 'viewport'
+import { isPositionExplored, isPositionVisible } from 'visibility'
 
 const UI_FONTS = CONSTANTS.UI.FONTS
 
 // Mouse object (will be initialized in initUI)
 let mouse = null
 let elapsedUI = -5000
-let cursorUpdateRafId = null
 
 // UI elements
-let cursorSprite = null
 let statsText = null
 let statsBackground = null
 
@@ -160,7 +160,7 @@ function hideGameUI() {
 }
 
 function updateResourceDisplay(resources) {
-  const keys = ['wood', 'stone', 'gold', 'water', 'money', 'population']
+  const keys = ['wood', 'stone', 'gold', 'water', 'money']
   for (const key of keys) {
     const el = document.getElementById(`res-${key}`)
     if (el && resources[key] !== undefined) {
@@ -169,6 +169,13 @@ function updateResourceDisplay(resources) {
   }
   // Also refresh affordability on slots (the building panel does it by itself, at every frame)
   _refreshSlotAffordability()
+}
+
+/** Not with the resources: a unit is born or dies without changing them */
+function updatePopulation() {
+  const el = document.getElementById('res-population')
+  const population = String(gameState.humanPlayer.getUnits().length)
+  if (el.textContent !== population) el.textContent = population
 }
 
 function _refreshSlotAffordability() {
@@ -248,9 +255,7 @@ function showTooltip(bt, slotEl) {
   if (Object.keys(costs).length > 0) {
     const costEl = document.createElement('span')
     costEl.className = 'tooltip-costs'
-    costEl.textContent = t('ui.costs') + ': ' + Object.entries(costs)
-      .map(([r, a]) => `${r} ${a}`)
-      .join('  ')
+    costEl.textContent = `${t('ui.costs')}: ${getCostText(costs)}`
     tooltip.appendChild(costEl)
   }
 
@@ -772,16 +777,6 @@ async function initUI(mouseInstance) {
   mouse = mouseInstance
   gameState.UI = { mouse: mouse }
 
-  // Create cursor sprite
-  if (mouse?.sprite) {
-    cursorSprite = new PIXI.Sprite(mouse.sprite)
-    cursorSprite.pivot.set(4.5, 4.5) // Center the cursor
-    containers.ui.addChild(cursorSprite)
-
-    // Start dedicated cursor update loop
-    updateCursor()
-  }
-
   // Create debug stats background
   statsBackground = new PIXI.Graphics()
   statsBackground.position.set(5, 33)
@@ -833,13 +828,6 @@ function recreateUIElements() {
   statsText.scale.set(1 / (window.devicePixelRatio || 1))
   statsText.visible = DEBUG()
   containers.ui.addChild(statsText)
-
-  // Recreate cursor sprite if mouse exists
-  if (mouse?.sprite) {
-    cursorSprite = new PIXI.Sprite(mouse.sprite)
-    cursorSprite.pivot.set(4.5, 4.5)
-    containers.ui.addChild(cursorSprite)
-  }
 }
 
 /**
@@ -1036,16 +1024,6 @@ function handleMouseInteraction(map, player) {
   }
 }
 
-function updateCursor() {
-  // Only update if cursor sprite and mouse exist
-  if (cursorSprite && mouse) {
-    cursorSprite.position.set(mouse.xPixels, mouse.yPixels);
-  }
-
-  // Continue the cursor update loop
-  cursorUpdateRafId = requestAnimationFrame(updateCursor);
-}
-
 /**
  * Update UI elements
  * @param {{fps: number, ticksPerSecond: number}} rates - Images displayed and simulation ticks per second
@@ -1054,6 +1032,7 @@ function updateUI(rates) {
   const now = performance.now()
 
   panelUpdates.forEach(update => update())
+  updatePopulation()
 
   // Only update debug UI every 250ms (4 times per second) to reduce CPU usage
   if ((DEBUG() && now - elapsedUI > 250)) {
@@ -1173,14 +1152,22 @@ function isValidBuildingPosition(x, y) {
   // Check if coordinates are in bounds
   if (!gameState.map[x] || !gameState.map[x][y]) return false
 
+  // Nothing can be built on an unknown tile, and the preview must not tell what is there
+  if (!isPositionExplored(x, y)) return false
+
+  // Same in the fog: the preview must not tell that a building is gone, nor that there is a new one
+  if (getHiddenBuildings().some(building => building.x === x && building.y === y)) return false
+  const { type, originalType } = gameState.map[x][y]
+  const knownType = isPositionVisible(x, y) ? type : originalType ?? type
+
   // For quarry, check if it's placed on ROCK tile
   if (selectedBuildingType === Building.TYPES.QUARRY) {
-    return gameState.map[x][y].type === 'ROCK';
+    return knownType === 'ROCK';
   }
 
   // For gold mine, check if it's placed on GOLD tile
   if (selectedBuildingType === Building.TYPES.GOLD_MINE) {
-    return gameState.map[x][y].type === 'GOLD';
+    return knownType === 'GOLD';
   }
 
   // For well, check if it's placed next to WATER tile
@@ -1199,7 +1186,7 @@ function isValidBuildingPosition(x, y) {
           // Check if this neighbor is water
           if (gameState.map[nx][ny].type === 'WATER') {
             // Target tile must be grass or sand
-            return ['GRASS', 'SAND'].includes(gameState.map[x][y].type)
+            return ['GRASS', 'SAND'].includes(knownType)
           }
         }
       }
@@ -1208,7 +1195,7 @@ function isValidBuildingPosition(x, y) {
   }
 
   // For other buildings, only allow building on grass or sand tiles
-  return ['GRASS', 'SAND'].includes(gameState.map[x][y].type)
+  return ['GRASS', 'SAND'].includes(knownType)
 }
 
 /**
@@ -1221,11 +1208,11 @@ async function updateBuildingPreview() {
 
   // Create preview sprite if it doesn't exist
   if (!buildingPreviewSprite) {
-    // Load the building sprite texture
-    const spriteX = selectedBuildingType.sprite_coords.cyan.x
-    const spriteY = selectedBuildingType.sprite_coords.cyan.y
-    buildingPreviewSprite = new PIXI.Sprite(sprites[`tile_${spriteX}_${spriteY}`])
-    buildingPreviewSprite.anchor.set(0.5, 0.5)
+    const texture = getBuildingSprite({ type: selectedBuildingType })
+    buildingPreviewSprite = new PIXI.Sprite(texture)
+    buildingPreviewSprite.anchor.set(0.5, 1 - getTileSize() / 2 / texture.height) // Centre of its tile
+    const { attackRangeTiles } = selectedBuildingType
+    if (attackRangeTiles) buildingPreviewSprite.addChild(createRangeCircle(attackRangeTiles * getTileSize()))
     containers.ui.addChild(buildingPreviewSprite)
   }
 
@@ -1553,19 +1540,17 @@ function showEndOfGame(status) {
     return
   }
   resetNarratives()
-  const levelId = gameState.campaignLevelId
-  showModal(t('campaign.levelComplete'), t('campaign.levelCompleteMsg'), 'menu', () => {
-    if (levelId) {
-      recordLevelComplete(levelId)
-      saveGameStats()
-    }
-  })
+  if (gameState.campaignLevelId) {
+    recordLevelComplete(gameState.campaignLevelId)
+    saveGameStats()
+  }
+  showModal(t('campaign.levelComplete'), t('campaign.levelCompleteMsg'), 'menu')
 }
 
 /**
  * Show a generic modal with a title, message, and a close button.
  */
-function showModal(title, message, destinationStatus, onCloseCallback) {
+function showModal(title, message, destinationStatus) {
   const modalSection = document.getElementById('genericModalSection')
   const modalTitle = document.getElementById('genericModalTitle')
   const modalMessage = document.getElementById('genericModalMessage')
@@ -1579,9 +1564,6 @@ function showModal(title, message, destinationStatus, onCloseCallback) {
   const newCloseHandler = (event) => {
     event.stopPropagation()
     closeModal(destinationStatus)
-    if (onCloseCallback) {
-      onCloseCallback()
-    }
     genericCloseButton.removeEventListener('click', newCloseHandler)
     closeButton.removeEventListener('click', newCloseHandler)
   }

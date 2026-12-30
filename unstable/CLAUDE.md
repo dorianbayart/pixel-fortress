@@ -68,7 +68,7 @@ When making changes, refer to these core files to understand the game's architec
 - **`js/state.mjs`**: Defines the `GameState` class and `EventSystem` - centralized state management with pub/sub pattern for state changes.
 - **`js/simulation.mjs`**: What the simulation uses instead of the clock, `setTimeout()` and `Math.random()`: `getGameTime()`, `after()`, `random()`, `nextUid()`.
 - **`js/actions.mjs`**: Queue of the player's actions, applied at the start of the next tick.
-- **`js/tick.mjs`**: Length of a tick, and how many ticks each frame has to run (`TickPacer`).
+- **`js/tick.mjs`**: Length of a tick, how many ticks each frame has to run (`TickPacer`), and which images of the screen are used when the FPS are capped (`FramePacer`).
 - **`js/init.mjs`**: Game initialization logic (loaded after the menu).
 - **`js/mapGeneration.mjs`**: Perlin-noise terrain, placement of the starting tents (2 to 4 players), path carving, choice of the sand/water tiles.
 - **`js/maps.mjs`**: Map manifest (`maps/seeds.json`), loading and exporting custom maps (`docs/MAP_FORMAT.md`).
@@ -92,17 +92,19 @@ When making changes, refer to these core files to understand the game's architec
 - **`js/minimap.mjs`**, **`js/map-preview.mjs`**: Minimap (own 2D canvas) and map previews in the menu.
 - **`js/mapEditor.mjs`**: Map editor.
 - **`js/terrainSprites.mjs`**, **`js/unitSprites.mjs`**: Sprite of each tile, unit and building.
-- **`js/terrainBitmaps.mjs`**, **`js/fogBitmaps.mjs`**: Terrain and fog pre-rendered as bitmaps.
+- **`js/terrainBitmaps.mjs`**: Terrain pre-rendered as one image, plus the chunks of the map with water for the other frames of its animation. **`js/fogBitmaps.mjs`**: Fog as an image of one pixel per tile, stretched over the map.
 - **`js/fogOfWar.mjs`**: Draws the fog of war.
-- **`js/playerColorFilter.mjs`**: Shader recolouring units and buildings per player (`plans/PLAYER_COLOR_SHADER.md`).
+- **`js/remains.mjs`**: Dead units: they fall, then a sword marks the place for a few seconds.
+- **`js/lastSeen.mjs`**: What the player last saw in the places now hidden by the fog: enemy buildings (in grey) and trees. Nothing the player does not see may change on the screen, not even when it is destroyed.
+- **`js/playerColors.mjs`**: Recolours the images of the units and buildings, once per player, using their masks.
 - **`js/i18n.mjs`**: Translations, `t(key, vars)`. Game strings live in `locales/{en,fr,de,es}.json`: add every new string to all four.
 - **`js/sprites.mjs`**: Sprite loading and management.
-- **`js/particles.mjs`**: Particle effects system. **`js/effects.mjs`**: Particles and sounds of what happens in the simulation. **`js/gameSounds.mjs`**: List of these sounds, played according to what the screen shows. **`js/attackAlerts.mjs`**: Attacks on the player's base, shown on the minimap.
+- **`js/particles.mjs`**: Particle effects: one table of settings, `EFFECTS`. **`js/effects.mjs`**: Particles and sounds of what happens in the simulation. **`js/gameSounds.mjs`**: List of these sounds, played according to what the screen shows. **`js/attackAlerts.mjs`**: Attacks on the player's base, shown on the minimap.
 
 ### Game Systems
 - **`js/pathfinding.mjs`**: Sends path requests to a pool of 1–5 Web Workers. The A* itself is in **`js/worker.mjs`**.
 - **`js/visibility.mjs`**: What each player sees and has explored.
-- **`js/mouse.mjs`**: Mouse/touch input handling.
+- **`js/mouse.mjs`**: Mouse/touch input handling, and zoom: it only stops where a pixel of the game is a whole number of pixels of the screen (`getZoomLevel()`).
 - **`js/viewport.mjs`**: Camera and viewport management.
 - **`js/audio.mjs`**: Sound effects and music management.
 
@@ -114,6 +116,7 @@ When making changes, refer to these core files to understand the game's architec
 ### Simulation timing
 - The simulation advances by fixed ticks of 1/30 s (`TICK_MS`), whatever the frame rate. The game speed changes how many ticks run, never their length. A frame runs at most 8 ticks; beyond that the game slows down instead of catching up.
 - `tick()` updates players, units, buildings, projectiles, what each player sees, and the campaign script. Input, particles, water, drawing, minimap and UI stay in `gameLoop`, once per frame.
+- PixiJS never draws by itself (`autoStart: false`): `renderFrame()` puts the image on the screen, once per frame. Call it too when something changes while the game is paused.
 - Drawing happens between two ticks: units and projectiles keep their previous position (`previousX`, `previousY`), and the renderer interpolates. Never change the game state from drawing code.
 - The simulation is reproducible: the same map and the same actions at the same ticks give the same game, whatever the frame rate, the speed, the number of workers and their response time. Keep it so:
   - In gameplay code, count time with the `delay` received by `update()`, or `getGameTime()` and `after()`. Never `performance.now()` or `setTimeout()`.
@@ -238,9 +241,10 @@ The `plans/` directory contains strategic planning documents for major features 
 
 - **`plans/BUSINESS_MODEL.md`**: Itch.io first, then a paid Steam release
 - **`plans/MULTIPLE_AI_PLAYERS.md`**: Plan for several AI opponents (done, up to 3); kept for the reasoning
-- **`plans/PREDEFINED_MAPS.md`**, **`plans/PLAYER_COLOR_SHADER.md`**, **`plans/PATHFINDING_OPTIMIZATION.md`**, **`plans/HOMEPAGE.md`**: Mostly done; kept for the reasoning
+- **`plans/PLAYER_COLOR_SHADER.md`**: Replaced by `js/playerColors.mjs`; kept for the reasoning
+- **`plans/PREDEFINED_MAPS.md`**, **`plans/PATHFINDING_OPTIMIZATION.md`**, **`plans/HOMEPAGE.md`**: Mostly done; kept for the reasoning
 
-Open work is listed in `plans/ROADMAP.md`.
+Open work is listed in `plans/ROADMAP.md` (features) and `TODO.md` (bugs, performance, graphics).
 
 ## License
 

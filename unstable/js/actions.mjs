@@ -22,6 +22,7 @@ export { applyActions, clearActions, requestAction }
 
 import { Building } from 'building'
 import gameState from 'state'
+import { isPositionExplored } from 'visibility'
 
 /**
  * Actions of the player on the game. The interface requests them at any time,
@@ -61,7 +62,8 @@ function applyAction(action) {
 
   if (action.type === 'build') {
     const buildingType = Building.TYPES[action.building]
-    if (!building && player.canAffordBuilding(buildingType)) player.addBuilding(action.x, action.y, buildingType)
+    const isFree = !building && isPositionExplored(action.x, action.y, player)
+    if (isFree && player.canAffordBuilding(buildingType)) player.addBuilding(action.x, action.y, buildingType)
     return
   }
 

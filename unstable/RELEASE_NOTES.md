@@ -11,6 +11,15 @@
 - **Sounds of battle**: Hear swords, arrows, fireballs, axes and pickaxes around what you are looking at
 - **Attack alert**: The minimap shows where your base is attacked, with a sound if you are looking elsewhere
 - **End of game summary**: Duration, kills, losses, buildings and resources gathered
+- **Softer fog of war**: The edges of the fog are smooth
+- **Recognizable buildings**: Every building has its own look, and golden nails show its level
+- **A livelier camp**: The Tent you start with has a flag and a camp fire, with its smoke
+- **Fallen units**: They collapse, and a sword marks the place for a few seconds
+- **New scenery**: Fir trees in the forests, rocks of three shapes, and real arrows in flight
+- **Visible hits**: A unit flashes white when it is hit, and damaged buildings smoke, then burn more and more
+- **Range of the towers**: A circle shows it when you place or select a tower
+- **A map as you last saw it**: Enemy buildings stay in the fog, in grey, and you have to come back to know what has become of them
+- **Sharper zoom**: It stops where all the pixels have the same size
 
 ### Gameplay
 - **Smarter AI**: It saves its resources to train real soldiers, and the difficulty now makes a real difference
@@ -20,13 +29,36 @@
 - **Faster start**: Workers bring back twice as much stone, water and gold
 - **A camp that defends itself**: The Tent you start with shoots arrows at the enemies nearby
 - **Weaker arrows**: An archer no longer kills a peon with a single arrow
+- **Experienced archers and mages**: They gain levels from the enemies they kill, like the other units
+- **Explore before you build**: Buildings can only be placed where you have already been — the AI follows the same rule
+- **Workers without a building**: They look for another job, or fight, when their building is destroyed
 - **Strong and weak points**: Archers beat elite warriors, who beat mages, who beat heavy infantry, who beats archers — select a building to see them
 - **Work in progress**: Balancing games against 2 or 3 AIs
+
+### Performance
+- Much smoother battles with hundreds of units on the screen
+- Lighter minimap and fog of war on large maps
 
 ### Bug Fixes
 - The game can really be played offline once it has been opened or installed
 - Heavy infantry can strike an enemy next to it
 - Soldiers no longer stand still next to an archer without striking it
+- Buildings can still be selected after restarting the map
+- The map no longer sticks to the mouse when the button is released over the bottom bar
+- Damaged buildings show their health bar
+- The FPS cap really limits the images drawn, and the game rests while it is paused
+- Particles move the same way on every screen, whatever its refresh rate
+- Arrows are no longer visible through the fog of war
+- Towers shoot as soon as they see an enemy
+- Workers no longer deliver to a Tent that is destroyed or specialized
+- Lumberjacks stand beside their tree instead of on their hut, each one has its own tree, and they bring back more wood
+- Water carriers stand beside the well instead of on it, and they bring back more water
+- Peons no longer jump aside when they get a job
+- A wounded Tent stays wounded when it is specialized
+- Units that have to swim cross as little water as possible
+- The population at the top is always up to date
+- Building costs are translated in the building list
+- A campaign level is saved as soon as you win it
 
 ---
 

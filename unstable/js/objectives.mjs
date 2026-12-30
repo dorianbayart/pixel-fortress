@@ -231,9 +231,11 @@ function _evalExplorePercent(goal) {
   const check = () => {
     if (goal.completed) return
     const pct = getExplorationPercent()
+    const previousProgress = goal.progress
     goal.progress = Math.min(1, pct / goal.percent)
     if (pct >= goal.percent) _complete(goal)
-    else gameState.events.emit('objectives-changed', _goals)
+    // Many tiles are explored at once: only tell when the progress changes by a whole percent
+    else if (Math.round(goal.progress * 100) !== Math.round(previousProgress * 100)) gameState.events.emit('objectives-changed', _goals)
   }
   check()
   _unsubscribers.push(gameState.events.on('tile-explored', ({ teamId }) => {

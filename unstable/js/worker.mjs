@@ -5,7 +5,17 @@ const PATH_CACHE_MAX_SIZE = 1500
 const DX = [1, -1, 0, 0] // East, West, North, South
 const DY = [0, 0, -1, 1] // East, West, North, South
 let currentMapDimensions = null
-let currentGameStateMap = null
+let weights = null // Cost of each tile, row by row
+
+// Memory of a search, one value per tile. Created once per map size, and used again by each search
+let gScores = null // Lowest cost known from the start
+let closedList = null // 1 once the tile is done
+let parents = null // Tile it is reached from
+
+// Tiles to visit, as a binary heap: the lowest estimated cost comes first. A tile can be there several times
+let heapTiles = null
+let heapCosts = null
+let heapSize = 0
 
 /**
  * Function to create a unique cache key from start and end points
@@ -20,57 +30,75 @@ function clearPathCache() {
   pathCache.clear()
 }
 
-/** Returns a unique cache key for the specified coordinates */
-const getNodeKey = (x, y) => y * currentMapDimensions.width + x | 0
+/** Prepare the memory of the searches for a map of this size */
+function setMapDimensions(mapDimensions) {
+  const mapSize = mapDimensions.width * mapDimensions.height
+  currentMapDimensions = mapDimensions
+  if (gScores?.length === mapSize) return
+  gScores = new Float64Array(mapSize) // Crossing water costs more than 32 bits can hold
+  closedList = new Uint8Array(mapSize)
+  parents = new Int32Array(mapSize)
+  heapTiles = new Int32Array(mapSize + DX.length) // The search stops when the heap is as big as the map
+  heapCosts = new Float64Array(mapSize + DX.length)
+}
 
-/** Simple Manhattan distance heuristic */
-const getHeuristic = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y)
+/** Index of a tile in the arrays */
+const getTileIndex = (x, y) => y * currentMapDimensions.width + x
 
 /** Check if coords are in bounds */
 const isInBounds = (x, y) => x >= 0 && x < currentMapDimensions.width && y >= 0 && y < currentMapDimensions.height
 
-/** Check if a cell is a wall */
-const isWall = (x, y, startX, startY, endX, endY) => {
-  if (!isInBounds(x, y)) return true
-
-  // If the current tile is the destination, it's never a wall
-  if (x === startX && y === startY || x === endX && y === endY) return false
-
-  const tileWeight = currentGameStateMap[x][y].weight || 0
-
-  // If the tile has building weight, it's a wall (unless it's the destination, handled above)
-  if (tileWeight === currentMapDimensions.maxWeight) return true
-
-  // Otherwise, consider maximum weight as walls
-  return tileWeight >= currentMapDimensions.maxWeight
+/** Add a tile to visit */
+function heapPush(tile, cost) {
+  let current = heapSize++
+  while (current > 0) {
+    const parent = (current - 1) >> 1
+    if (heapCosts[parent] <= cost) break
+    heapTiles[current] = heapTiles[parent]
+    heapCosts[current] = heapCosts[parent]
+    current = parent
+  }
+  heapTiles[current] = tile
+  heapCosts[current] = cost
 }
 
-/**
- * Returns an array of valid neighbors for a given coordinate.
- * Optimized to prevent excessive object creation and garbage collection.
- *
- * @param {number} currentX - The X coordinate of the current node.
- * @param {number} currentY - The Y coordinate of the current node.
- * @param {Uint8Array} closedList - The closed list (Uint8Array) for A* search.
- * @param {function} isWallFn - Reference to the isWall function.
- * @param {function} getNodeKeyFn - Reference to the getNodeKey function.
- * @param {number} startX - Destination X coordinate
- * @param {number} startY - Destination Y coordinate
- * @param {number} endX - Destination X coordinate
- * @param {number} endY - Destination Y coordinate
- * @returns {Array<Object>} An array of neighbor objects {x, y}.
- */
-const getNeighbors = (currentX, currentY, closedList, isWallFn, getNodeKeyFn, startX, startY, endX, endY) => {
-  const neighbors = []
-  for (let i = 0; i < 4; i++) {
-    const nx = currentX + DX[i]
-    const ny = currentY + DY[i]
+/** Take the tile with the lowest estimated cost. The heap must not be empty. */
+function heapPop() {
+  const result = heapTiles[0]
+  heapSize--
+  const tile = heapTiles[heapSize]
+  const cost = heapCosts[heapSize]
+  let current = 0
 
-    if (!isWallFn(nx, ny, startX, startY, endX, endY) && !closedList[getNodeKeyFn(nx, ny)]) {
-      neighbors.push({ x: nx, y: ny })
-    }
+  while (true) {
+    let child = 2 * current + 1
+    if (child >= heapSize) break
+    if (child + 1 < heapSize && heapCosts[child + 1] < heapCosts[child]) child++
+    if (heapCosts[child] >= cost) break
+    heapTiles[current] = heapTiles[child]
+    heapCosts[current] = heapCosts[child]
+    current = child
   }
-  return neighbors
+  heapTiles[current] = tile
+  heapCosts[current] = cost
+
+  return result
+}
+
+/** Remember the answer to a request, until the map changes */
+function cachePath(key, path) {
+  if (pathCache.size >= PATH_CACHE_MAX_SIZE) pathCache.delete(pathCache.keys().next().value) // The oldest one
+  pathCache.set(key, path)
+}
+
+/** Follow the parents back from the end to the start */
+function buildPath(endTile) {
+  const { width } = currentMapDimensions
+  const path = []
+  for (let tile = endTile; tile !== -1; tile = parents[tile]) {
+    path.push({ x: tile % width, y: Math.floor(tile / width), weight: weights[tile] })
+  }
+  return path.reverse()
 }
 
 /**
@@ -82,146 +110,74 @@ const getNeighbors = (currentX, currentY, closedList, isWallFn, getNodeKeyFn, st
  * @param {number} startY - Starting Y coordinate
  * @param {number} endX - Destination X coordinate
  * @param {number} endY - Destination Y coordinate
- * @returns {Array|null} Array of path nodes or null if no path found
+ * @returns {Array|null} Array of path nodes or null if no path found. To be sent (which copies it), not modified
  */
 function aStar(startX, startY, endX, endY) {
   // Check cache first
   const cacheKey = getCacheKey(startX, startY, endX, endY)
-  if (pathCache.has(cacheKey)) {
-    return pathCache.get(cacheKey)?.slice() ?? null // Return a copy to prevent modification
-  }
+  if (pathCache.has(cacheKey)) return pathCache.get(cacheKey)
 
-  // Early exit
-  if (isWall(startX, startY, startX, startY, endX, endY) || isWall(endX, endY, startX, startY, endX, endY)) return
+  // The start and the end may be walls, but not outside the map
+  if (!isInBounds(startX, startY) || !isInBounds(endX, endY)) return null
 
-  // Binary heap helper functions
-  const heapPush = (heap, node) => {
-    heap.push(node)
-    let current = heap.length - 1
+  const { width, maxWeight } = currentMapDimensions
+  const mapSize = gScores.length
+  const startTile = getTileIndex(startX, startY)
+  const endTile = getTileIndex(endX, endY)
 
-    while (current > 0) {
-      const parent = Math.floor((current - 1) / 2)
-      if (heap[parent].f <= heap[current].f) break
-      ;[heap[parent], heap[current]] = [heap[current], heap[parent]]
-      current = parent
-    }
-  }
+  gScores.fill(Infinity)
+  closedList.fill(0)
+  heapSize = 0
 
-  const heapPop = (heap) => {
-    if (heap.length === 0) return
+  gScores[startTile] = 0
+  parents[startTile] = -1
+  heapPush(startTile, Math.abs(startX - endX) + Math.abs(startY - endY))
 
-    const result = heap[0]
-    const last = heap.pop()
-    if (heap.length === 0) return result // It was the only node: putting it back would never empty the heap
-    heap[0] = last
-    let current = 0
+  while (heapSize > 0 && heapSize < mapSize) {
+    const tile = heapPop()
 
-    while (true) {
-      let smallest = current
-      const left = 2 * current + 1
-      const right = 2 * current + 2
-
-      if (left < heap.length && heap[left].f < heap[smallest].f) smallest = left
-      if (right < heap.length && heap[right].f < heap[smallest].f) smallest = right
-
-      if (smallest === current) break
-      ;[heap[current], heap[smallest]] = [heap[smallest], heap[current]]
-      current = smallest
-    }
-
-    return result
-  }
-
-  const mapSize = currentMapDimensions.width * currentMapDimensions.height
-  const openList = []
-  const closedList = new Uint8Array(mapSize)
-  const gScores = new Uint32Array(mapSize)
-  gScores.fill(currentMapDimensions.maxWeight) // Max value for Uint32Array represents "infinity"
-
-  let startNode = { x: startX, y: startY }
-  let endNode = { x: endX, y: endY }
-  startNode.g = 0
-  startNode.h = getHeuristic(startNode, endNode)
-  startNode.f = startNode.g + startNode.h
-
-  // Initialize search
-  heapPush(openList, startNode)
-  gScores[getNodeKey(startX, startY)] = startNode.g
-
-  while (openList.length > 0 && openList.length < mapSize) {
-    const current = heapPop(openList)
-
-    if (current.x === endX && current.y === endY) {
-      let path = []
-      let node = current
-
-      while (node) {
-        path.unshift({ x: node.x, y: node.y, weight: currentGameStateMap[node.x][node.y].weight })
-        node = node.parent
-      }
-
-      // If a path is found, cache it before returning
-      if (path) {
-        // Manage cache size
-        if (pathCache.size >= PATH_CACHE_MAX_SIZE) {
-          // Remove oldest entry
-          const firstKey = pathCache.keys().next().value
-          pathCache.delete(firstKey)
-        }
-
-        pathCache.set(cacheKey, [...path]) // Store a copy
-      }
-
+    if (tile === endTile) {
+      const path = buildPath(endTile)
+      cachePath(cacheKey, path)
       return path
     }
 
-    const currentKey = getNodeKey(current.x, current.y)
+    // Already done, from a shorter way
+    if (closedList[tile]) continue
+    closedList[tile] = 1
 
-    // If already processed, skip
-    if (closedList[currentKey]) continue
+    const x = tile % width
+    const y = Math.floor(tile / width)
+    for (let i = 0; i < DX.length; i++) {
+      const nx = x + DX[i]
+      const ny = y + DY[i]
+      if (!isInBounds(nx, ny)) continue
 
-    // Mark as closed
-    closedList[currentKey] = 1
+      const neighbor = getTileIndex(nx, ny)
+      if (closedList[neighbor]) continue
+      if (weights[neighbor] >= maxWeight && neighbor !== endTile) continue // A wall
 
-    // Calculate heuristic when adding neighbors
-    const currentNeighbors = getNeighbors(current.x, current.y, closedList, isWall, getNodeKey, startX, startY, endX, endY)
-    for (let neighbor of currentNeighbors) {
-      const gScore = current.g + (currentGameStateMap[neighbor.x][neighbor.y]?.weight || 1) | 0
-      const nodeKey = getNodeKey(neighbor.x, neighbor.y)
-
-      if (gScore < gScores[nodeKey]) {
-        gScores[nodeKey] = gScore
-
-        // Update neighbor node
-        neighbor.g = gScore
-        neighbor.h = getHeuristic(neighbor, endNode)
-        neighbor.f = neighbor.g + neighbor.h
-        neighbor.parent = current
-
-        // Add to open list
-        heapPush(openList, neighbor)
-      }
+      const gScore = gScores[tile] + (weights[neighbor] || 1)
+      if (gScore >= gScores[neighbor]) continue
+      gScores[neighbor] = gScore
+      parents[neighbor] = tile
+      heapPush(neighbor, gScore + Math.abs(nx - endX) + Math.abs(ny - endY)) // Manhattan distance
     }
   }
 
-  pathCache.set(cacheKey, null) // The whole map has been searched for nothing: remember it
+  cachePath(cacheKey, null) // The whole map has been searched for nothing: remember it
   return null // no path found
 }
 
 self.onmessage = (event) => {
-  const { type, id, startX, startY, endX, endY, map, mapDimensions } = event.data
+  const { type, id, startX, startY, endX, endY, mapDimensions } = event.data
 
   if (type === 'FIND_PATH') {
-    const path = aStar(startX, startY, endX, endY)
-    // console.log(`Worker: Path found for (${startX},${startY}) to (${endX},${endY}):`, path)
-    self.postMessage({ type: 'PATH_RESULT', id, path })
+    self.postMessage({ type: 'PATH_RESULT', id, path: aStar(startX, startY, endX, endY) })
   } else if (type === 'UPDATE_MAP_DIMENSIONS') {
-    currentMapDimensions = mapDimensions
+    setMapDimensions(mapDimensions)
   } else if (type === 'UPDATE_MAP') {
-    currentGameStateMap = map
+    weights = event.data.weights
     clearPathCache()
-  } else if (type === 'CLEAR_CACHE') {
-    clearPathCache()
-    self.postMessage({ type: 'CACHE_CLEARED', id })
   }
 }

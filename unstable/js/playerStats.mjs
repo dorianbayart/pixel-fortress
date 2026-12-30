@@ -8,7 +8,8 @@ export {
   recordLevelComplete,
   isLevelCompleted,
   saveGameStats,
-  loadGameStats
+  loadGameStats,
+  followPlayTime
 }
 
 'use strict'
@@ -151,6 +152,27 @@ function recordLevelComplete(levelId) {
 
 function isLevelCompleted(levelId) {
   return gameStats.levelsCompleted.includes(levelId)
+}
+
+// ── Play time ──────────────────────────────────────────────────
+
+/** Count the time spent playing, pauses excluded. Call once, when the page loads. */
+function followPlayTime() {
+  let start = null // When the game was started or resumed, null if it is not running
+
+  const stop = () => {
+    if (start === null) return
+    gameStats.hoursPlayed += (performance.now() - start) / 3600000
+    gameStats.lastPlayedAt = new Date().toISOString()
+    start = null
+    saveGameStats()
+  }
+
+  gameState.events.on('game-status-changed', (status) => {
+    if (status === 'playing') start ??= performance.now()
+    else stop()
+  })
+  window.addEventListener('pagehide', stop) // The page is closed during a game
 }
 
 // ── Persistence ────────────────────────────────────────────────

@@ -41,6 +41,7 @@ const CACHED_URLS = [
   'js/map-preview.mjs',
   'js/mapEditor.mjs',
   'js/mapGeneration.mjs',
+  'js/lastSeen.mjs',
   'js/loading.mjs',
   'js/maps.mjs',
   'js/menu.mjs',
@@ -52,10 +53,11 @@ const CACHED_URLS = [
   'js/options.mjs',
   'js/particles.mjs',
   'js/pathfinding.mjs',
-  'js/playerColorFilter.mjs',
+  'js/playerColors.mjs',
   'js/players.mjs',
   'js/playerStats.mjs',
   'js/projectile.mjs',
+  'js/remains.mjs',
   'js/renderer.mjs',
   'js/simulation.mjs',
   'js/sprites.mjs',
@@ -119,9 +121,6 @@ const CACHED_URLS = [
   'assets/icons/sound-on.svg',
   'assets/icons/sound-on-solid.svg',
 
-  // Assets - Attack sprites
-  'assets/attacks/fireball.png',
-
   // Assets - Building sprites
   'assets/buildings/axe.png',
   'assets/buildings/balance.png',
@@ -177,7 +176,6 @@ const CACHED_URLS = [
   'assets/units/Warrior-Mask.png',
 
   // Assets - UI
-  'assets/ui/crosshair.png',
   'assets/ui/menu-scene.webp',
   'assets/ui/upgrade.png',
 

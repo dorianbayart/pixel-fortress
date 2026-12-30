@@ -17,15 +17,12 @@
  */
 
 /**
- * Tests for playerColorFilter.mjs
- * NOTE: the shader of PlayerColorFilter requires a WebGL context (PixiJS) and
- * cannot be tested in Node.js. Only its options and the pure hexToHue helper are tested here.
- *
- * PixiJS is replaced by a stand-in (see setup.mjs)
+ * Tests for playerColors.mjs: the colours of a player on its units and buildings
  */
 
-import { test, assertEqual } from './testRunner.mjs'
-import { hexToHue, PlayerColorFilter } from 'playerColorFilter'
+import { readFileSync } from 'node:fs'
+import { test, assertDeepEqual, assertEqual } from './testRunner.mjs'
+import { hexToHue, recolor, turnGrey } from 'playerColors'
 
 const approxEqual = (a, b, epsilon = 1) => Math.abs(a - b) < epsilon
 
@@ -92,9 +89,48 @@ test('hexToHue result is always in [0, 360)', () => {
   })
 })
 
-// The mask is read across the whole sprite: a filter limited to the part on the screen shifts the colours
-test('The colour filter covers the whole sprite, even partly out of the screen', () => {
-  const filter = new PlayerColorFilter({ source: {} }, 0x00bfbf)
-  assertEqual(filter.clipToViewport, false, 'Limited to the screen:')
-  assertEqual(filter.padding, 0, 'Padding:')
+const WHITE = [255, 255, 255, 255]
+const BLACK = [0, 0, 0, 255]
+
+/** Recolour a single pixel */
+function recolorPixel(pixel, mask, hue) {
+  const pixels = Uint8ClampedArray.from(pixel)
+  recolor(pixels, Uint8ClampedArray.from(mask), hue)
+  return [...pixels]
+}
+
+test('A pixel of the mask takes the hue of the player, and keeps its shade', () => {
+  const cyan = [0, 180, 200, 255] // Lightest and darkest components: 200 and 0
+  assertDeepEqual(recolorPixel(cyan, WHITE, 0), [200, 0, 0, 255], 'Red:')
+  assertDeepEqual(recolorPixel(cyan, WHITE, 60), [200, 200, 0, 255], 'Yellow:')
+  assertDeepEqual(recolorPixel(cyan, WHITE, 120), [0, 200, 0, 255], 'Green:')
+  assertDeepEqual(recolorPixel(cyan, WHITE, 240), [0, 0, 200, 255], 'Blue:')
+  assertDeepEqual(recolorPixel(cyan, WHITE, 300), [200, 0, 200, 255], 'Magenta:')
+  assertDeepEqual(recolorPixel([60, 100, 100, 255], WHITE, 0), [100, 60, 60, 255], 'A pale pixel stays pale:')
+})
+
+test('Only the colours of the player change', () => {
+  assertDeepEqual(recolorPixel([0, 180, 200, 255], BLACK, 0), [200, 0, 0, 255], 'Cyan is a colour of the player, even outside of the mask:')
+  assertDeepEqual(recolorPixel([120, 80, 40, 255], BLACK, 0), [120, 80, 40, 255], 'Leather:')
+  assertDeepEqual(recolorPixel([110, 120, 120, 255], BLACK, 0), [110, 120, 120, 255], 'Steel, hardly blue:')
+  assertDeepEqual(recolorPixel([90, 90, 90, 255], WHITE, 0), [90, 90, 90, 255], 'Grey:')
+  assertDeepEqual(recolorPixel([0, 180, 200, 0], WHITE, 0), [0, 180, 200, 0], 'Transparent:')
+})
+
+// A pixel of the image and the one that tells whether to recolour it are at the same place
+test('Each mask has the size of its image', () => {
+  const root = new URL('../', import.meta.url)
+  const sizeOf = (path) => {
+    const png = readFileSync(new URL(path, root))
+    return `${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`
+  }
+  const units = Object.values(JSON.parse(readFileSync(new URL('assets/unitsSpritesDescription.json', root), 'utf8')))
+  const images = [['assets/punyworld-overworld-tileset.png', 'assets/punyworld-overworld-tileset-Mask.png'], ...units.filter(unit => unit.mask).map(unit => [unit.relativeToRoot, unit.mask])]
+  images.forEach(([image, mask]) => assertEqual(sizeOf(mask), sizeOf(image), `${mask}:`))
+})
+
+test('An image in shades of grey keeps its lightness', () => {
+  const pixels = new Uint8ClampedArray([200, 0, 0, 255, 90, 90, 90, 255, 0, 0, 0, 0])
+  turnGrey(pixels)
+  assertDeepEqual([...pixels], [60, 60, 60, 255, 90, 90, 90, 255, 0, 0, 0, 0], 'Red, grey and transparent:')
 })

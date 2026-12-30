@@ -42,7 +42,7 @@ The mask must be a 2-bit indexed palette PNG:
 - Index 1: `(0,0,0)` alpha=255 — opaque black (not player-colored)
 - Index 2: `(255,255,255)` alpha=255 — white (player-colored zone)
 
-The player color shader (`js/playerColorFilter.mjs`) maps white pixels to the player's team color via HSL hue rotation.
+`js/playerColors.mjs` gives the white pixels the hue of the player. The mask must have the same size as the image.
 
 ---
 
@@ -202,7 +202,7 @@ MY_BUILDING: {
 },
 ```
 
-`sprite_coords` references the overworld tileset (`punyworld-overworld-tileset.png`). `x` is the column, `y` is the row of the tile to render in-world. `cyan` and `red` can point to different tiles if different colors are available; otherwise they can be the same.
+`sprite_coords` references the overworld tileset (`punyworld-overworld-tileset.png`). `x` is the column, `y` is the row of the tile to render in-world. Rows 40 and 41 hold the images made for the game. An image taller than 16 pixels also needs its `height`: `y` is then its bottom row, and it goes over the tile behind. `cyan` and `red` can point to different tiles if different colors are available; otherwise they can be the same.
 
 ### 4b. Add the building class
 

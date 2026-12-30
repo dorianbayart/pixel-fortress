@@ -36,7 +36,9 @@ export default {
         // Mouse/Camera zoom (for viewport control)
         CAMERA: {
             TILES: globalThis.matchMedia?.(MOBILE_QUERY).matches ? 10 : 16,
-            FACTOR: 0.05,
+            WHEEL_STEP: 100, // Turn of the wheel for one zoom level, in pixels: one notch of most mice
+            WHEEL_PAUSE: 150, // ms without the wheel before its next turn is a new move
+            EASING: 40, // ms: the longer, the more slowly the view joins its zoom level
             MAX: 6,
             MIN: 1,
             initial: null
@@ -94,9 +96,9 @@ export default {
         // Terrain type definitions with sprite ranges and weights
         TYPES: {
             WATER: { type: 'WATER', weight: 0x7FFFFFFF / 4 | 0, spriteRange: { x: [0, 0], y: [17, 17] } },
-            ROCK: { type: 'ROCK', weight: 0x7FFFFFFF, spriteRange: { x: [0], y: [26] } },
+            ROCK: { type: 'ROCK', weight: 0x7FFFFFFF, tiles: [[22, 41], [23, 41], [24, 41]] },
             GOLD: { type: 'GOLD', weight: 0x7FFFFFFF, spriteRange: { x: [1], y: [26] } },
-            TREE: { type: 'TREE', weight: 1024, spriteRange: { x: [2, 3], y: [26, 27] } },
+            TREE: { type: 'TREE', weight: 1024, tiles: [[2, 26], [3, 26], [2, 27], [3, 27], [0, 29], [0, 30]] },
             DEPLETED_TREE: { type: 'DEPLETED_TREE', weight: 3, spriteRange: { x: [1], y: [27] } },
             GRASS: { type: 'GRASS', weight: 2, spriteRange: { x: [0, 2], y: [0, 2] } },
             SAND: { type: 'SAND', weight: 1, spriteRange: { x: [3, 3], y: [3, 3] } },
@@ -133,7 +135,8 @@ export default {
             HUMAN_UNIT: 0x00ffff, // Cyan
             AI_UNIT: 0xff0000,    // Red
             HUMAN_BUILDING: 0x00ffff, // Blue
-            AI_BUILDING: 0xff0000  // Red
+            AI_BUILDING: 0xff0000,  // Red
+            HIDDEN_BUILDING: 0xd0d0d0 // Light grey: an enemy building now in the fog
         }
     },
 
@@ -146,13 +149,8 @@ export default {
 
     // ===== UNITS =====
     UNITS: {
-        TENT_REEVALUATION_COOLDOWN: 5000 // 5 seconds
-    },
-
-    // ===== BUILDINGS =====
-    BUILDINGS: {
-        TREE_PROCESSING_BATCH_SIZE: 8, // Process 8 trees at once
-        TREE_PROCESSING_DELAY: 80 // 80ms delay between batches
+        TENT_REEVALUATION_COOLDOWN: 5000, // 5 seconds
+        TREE_SEARCH_COOLDOWN: 1000 // ms before a lumberjack without a tree searches again
     },
 
     // ===== PATHFINDING =====
@@ -178,8 +176,7 @@ export default {
     // ===== BITMAP RENDERING =====
     BITMAP_RENDERING: {
         ENABLED: true,
-        FOG_REBUILD_THRESHOLD_TILES: 2,      // Not used in new fog system
-        FOG_UPDATE_INTERVAL_MS: 500,         // Update fog bitmap contents every 400ms
+        FOG_UPDATE_INTERVAL_MS: 100,         // Time between two updates of the fog image
         TILE_BITMAP_SIZE: 2048,              // For tiled fallback
         GOLD_TINT: 0xFFEA7D
     },

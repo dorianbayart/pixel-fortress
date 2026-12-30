@@ -4,7 +4,7 @@ export { setupViewportHandling, viewportChange }
 
 import { updateDimensions } from 'dimensions'
 import { drawBack } from 'globals'
-import { indicatorMap, resizeCanvases, updateProgressIndicator, updateZoom } from 'renderer'
+import { indicatorMap, renderFrame, resizeCanvases, updateProgressIndicator, updateZoom } from 'renderer'
 import gameState from 'state'
 
 let handleViewportChangeTimeout
@@ -27,7 +27,7 @@ const handleViewportChange = async () => {
     resizeCanvases()
 
     if(gameState.UI?.mouse) {
-        await gameState.UI.mouse.applyBoundaryConstraints()
+        gameState.UI.mouse.adaptToScreen()
         updateZoom()
     }
 
@@ -47,6 +47,7 @@ const handleViewportChange = async () => {
 
     // Request redraw of background
     drawBack()
+    renderFrame() // The game may be paused
 
     // Ensure focus returns to window (fixes key events on some platforms)
     window.focus()

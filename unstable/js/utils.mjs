@@ -1,4 +1,4 @@
-export { PerlinNoise, distance, throttle }
+export { PerlinNoise, distance, neighborsOf, throttle }
 
 'use strict'
 
@@ -37,6 +37,9 @@ const distance = (a, b) => {
     if(isNaN(a?.x) || isNaN(a?.y) || isNaN(b?.x) || isNaN(b?.y)) return null
     return Math.sqrt(Math.pow(b.x-a.x, 2) + Math.pow(b.y-a.y, 2))
 }
+
+/** The 4 tiles around a tile: north, south, west and east. They may be out of the map. */
+const neighborsOf = ({ x, y }) => [{ x, y: y - 1 }, { x, y: y + 1 }, { x: x - 1, y }, { x: x + 1, y }]
 
 
 

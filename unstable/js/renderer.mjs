@@ -3,7 +3,9 @@ export {
   backgroundSpriteMap,
   containers,
   createProgressIndicator,
+  createRangeCircle,
   drawBackground,
+  drawLevel,
   drawMain,
   drawProjectiles,
   indicatorMap,
@@ -15,6 +17,7 @@ export {
   updateZoom,
   worldObjectSpriteMap,
   drawMinimap,
+  renderFrame,
   createHealthBar,
   updateHealthBar,
   removeHealthBar,
@@ -27,20 +30,20 @@ export {
 
 import CONSTANTS from 'constants'
 import { getCanvasDimensions, getMapDimensions, getTileSize } from 'dimensions'
-import { initFogOfWar, resetFogTexture } from 'fogOfWar'
+import { initFogOfWar } from 'fogOfWar'
 import { DEBUG, backDrawn } from 'globals'
 import { handleWindowResize } from 'init'
 import { initMinimap, updateMinimap, resizeMinimap } from 'minimap'
 import { ParticleEffect, createParticleEmitter, initParticleSystem } from 'particles'
 import * as PIXI from 'pixijs'
-import { PlayerColorFilter } from 'playerColorFilter'
+import { getPlayerTexture } from 'playerColors'
 import { getProjectiles } from 'projectile'
 import { UNIT_SPRITE_SIZE, sprites, unitsMaskTextures, buildingMaskSprites, updateAllTexturesScaleMode } from 'sprites'
 import gameState from 'state'
 import { isTerrainBitmapEnabled, updateTerrainBitmapDisplay, clearTerrainBitmaps } from 'terrainBitmaps'
 import { getCurrentWaterFrame, getTileSprites, regenerateGoldTextures } from 'terrainSprites'
 import { recreateUIElements } from 'ui'
-import { getBuildingSprite, getUnitSprite } from 'unitSprites'
+import { getBuildingSprite, getLevelSprite, getUnitSprite } from 'unitSprites'
 import { isPositionExplored, isPositionVisible } from 'visibility'
 
 const TERRAIN_TYPES = CONSTANTS.TERRAIN.TYPES
@@ -102,11 +105,12 @@ const containers = {
 const indicatorMap = new Map()
 const healthBarMap = new Map()
 const unitSpriteMap = new Map()
-const unitFilterMap = new Map()  // entity.uid → PlayerColorFilter (one per entity, reused across sprite recreations)
 const backgroundSpriteMap = new Map()
 const worldObjectSpriteMap = new Map()
-const arrowMap = new Map() // Projectile → PIXI.Graphics
+const worldRowMap = new Map() // Depth → PIXI.Container of the trees, stumps... of this depth
+const arrowMap = new Map() // Projectile → PIXI.Sprite
 let selectionSquare = null // Around the selected building
+let selectionRange = null // How far it shoots
 
 // Position of the current frame between the last two simulation ticks (0 to 1)
 let tickProgress = 1
@@ -191,6 +195,7 @@ async function initCanvases() {
       height: height,
       // backgroundColor: 0x228b22, // Forestgreen background
       backgroundAlpha: 0,
+      autoStart: false, // Otherwise PixiJS draws at each refresh of the screen: see renderFrame()
       resolution: renderResolution,  // Higher resolution for antialiasing
       autoDensity: true, // This adjusts the CSS size automatically
       antialias: false,  // Multisampling: slow, and it adds nothing to the higher resolution
@@ -213,7 +218,6 @@ async function initCanvases() {
     // Add the view to the document
     document.getElementById('canvas').replaceWith(app.canvas)
     app.canvas.id = 'canvas'
-    app.canvas.style.cursor = 'none'
     
   
     setupFocusPause()
@@ -303,7 +307,6 @@ async function initCanvases() {
     }
   }
   unitSpriteMap.clear()
-  unitFilterMap.clear()
   // Clean up health bars
   healthBarMap.clear()
   // Clean up indicators
@@ -367,7 +370,6 @@ async function recreateRenderer() {
     backgroundSpriteMap.clear()
     worldObjectSpriteMap.clear()
     unitSpriteMap.clear()
-    unitFilterMap.clear()
     healthBarMap.clear()
     indicatorMap.clear()
     arrowMap.clear()
@@ -401,6 +403,7 @@ async function recreateRenderer() {
     width: width,
     height: height,
     backgroundAlpha: 0,
+    autoStart: false, // Otherwise PixiJS draws at each refresh of the screen: see renderFrame()
     resolution: renderResolution,
     autoDensity: true,
     antialias: false,
@@ -421,7 +424,6 @@ async function recreateRenderer() {
 
   // Set canvas properties
   app.canvas.id = 'canvas'
-  app.canvas.style.cursor = 'none'
   app.canvas.style.opacity = 1
 
   // Insert new canvas as FIRST child of body (important for z-index and event handling)
@@ -455,7 +457,6 @@ async function recreateRenderer() {
   // Reinitialize systems
   initParticleSystem()
   initMinimap()
-  resetFogTexture()  // Reset fog texture before reinitializing
 
   // Update CSS rendering
   updateCanvasRendering(useAntialiasing)
@@ -467,14 +468,13 @@ async function recreateRenderer() {
   backgroundSpriteMap.clear()
   worldObjectSpriteMap.clear()
   unitSpriteMap.clear()
-  unitFilterMap.clear()
 
   console.log('Renderer recreated successfully with antialiasing:', useAntialiasing)
   console.log('Resolution:', renderResolution, 'DPR:', dpr)
 
   // Reinitialize mouse with new canvas - CRITICAL for event listeners
   if (gameState.UI?.mouse) {
-    await gameState.UI.mouse.initMouse(app.canvas)
+    gameState.UI.mouse.initMouse(app.canvas)
 
     // Restore camera position and zoom
     if (savedViewTransform) {
@@ -512,6 +512,11 @@ async function recreateRenderer() {
   handleWindowResize()
 }
 
+/** Show on the screen everything drawn since the last time. Nothing else does it. */
+function renderFrame() {
+  if (app?.renderer) app.render()
+}
+
 /**
  * Resize the Pixi.js canvas to fit the window
  */
@@ -534,10 +539,12 @@ function resizeCanvases() {
   if (gameState.UI?.mouse) {
     gameState.UI.mouse._rectUpdateNeeded = true
   }
+
+  renderFrame() // A canvas that changes size is erased
 }
 
 /**
- * Check if viewport has changed significantly enough to warrant sprite cleanup
+ * Check if viewport has changed significantly enough to warrant sprite cleanup, since the last time it had
  * Only run expensive sprite map iteration when viewport moves significantly
  *
  * @returns {boolean} - True if viewport changed significantly
@@ -552,7 +559,43 @@ function hasViewportChangedSignificantly() {
   const resized = viewport.width !== lastViewportCheck.width ||
                   viewport.height !== lastViewportCheck.height
 
-  return moved || resized
+  if (!moved && !resized) return false
+  lastViewportCheck.x = viewport.x
+  lastViewportCheck.y = viewport.y
+  lastViewportCheck.width = viewport.width
+  lastViewportCheck.height = viewport.height
+  return true
+}
+
+/**
+ * Show what stands on a tile and never moves (tree, stump, rock...), creating its sprite if needed.
+ * The sprites of the same depth share a container: when a unit moves, only these containers
+ * are sorted again with the units and the buildings, not each tree.
+ * @param {number} depth - zIndex among the units and the buildings
+ */
+function showWorldObject(uid, x, y, texture, depth) {
+  let sprite = worldObjectSpriteMap.get(uid)
+
+  if (!sprite || sprite.texture !== texture) {
+    sprite?.removeFromParent()
+    sprite = new PIXI.Sprite(texture)
+    sprite.x = x * getTileSize()
+    sprite.y = y * getTileSize()
+    sprite._tileX = x // Store tile position for cleanup
+    sprite._tileY = y
+    worldObjectSpriteMap.set(uid, sprite)
+
+    // The containers are emptied or replaced for a new game or a new renderer
+    let row = worldRowMap.get(depth)
+    if (row?.parent !== containers.world) {
+      row = new PIXI.Container()
+      row.zIndex = depth
+      worldRowMap.set(depth, row)
+      containers.world.addChild(row)
+    }
+    row.addChild(sprite)
+  }
+  sprite.visible = true
 }
 
 /**
@@ -666,10 +709,9 @@ function drawMain(player, AIs, progress = 1) {
       if (sprite) {
         sprite.visible = false
       }
-      // Also hide indicator if it exists
-      let indicator = indicatorMap.get(entity.uid)
-      if (indicator) {
-        indicator.visible = false
+      // Also hide its bars if they exist
+      for (const bar of [indicatorMap.get(entity.uid), healthBarMap.get(entity.uid)]) {
+        if (bar) bar.visible = false
       }
       return
     }
@@ -677,7 +719,13 @@ function drawMain(player, AIs, progress = 1) {
     currentEntityIds.add(entity.uid)
 
     // --- Sprite Handling (for both units and buildings) ---
-    const texture = isUnit ? getUnitSprite(entity) : getBuildingSprite(entity)
+    const drawnTexture = isUnit ? getUnitSprite(entity) : getBuildingSprite(entity)
+    const maskTexture = isUnit
+      ? unitsMaskTextures[entity.spriteName]
+      : buildingMaskSprites[`tile_${entity.type.sprite_coords.cyan.x}_${entity.type.sprite_coords.cyan.y}`]
+    const texture = drawnTexture && maskTexture && entity.owner
+      ? getPlayerTexture(drawnTexture, maskTexture, entity.owner.color)
+      : drawnTexture
     let sprite = unitSpriteMap.get(entity.uid)
 
     if (sprite && !sprite.texture) {
@@ -686,44 +734,12 @@ function drawMain(player, AIs, progress = 1) {
       sprite = null
     }
 
-    if (!sprite || sprite.texture !== texture) {
-      if (sprite) {
-        containers.world.removeChild(sprite)
-      }
+    if (!sprite) {
       sprite = new PIXI.Sprite(texture)
       unitSpriteMap.set(entity.uid, sprite)
-
-      // Attach player colour filter (units and buildings)
-      const maskTex = isUnit
-        ? unitsMaskTextures[entity.spriteName]
-        : buildingMaskSprites[`tile_${entity.type.sprite_coords.cyan.x}_${entity.type.sprite_coords.cyan.y}`]
-      if (maskTex && entity.owner) {
-        let filter = unitFilterMap.get(entity.uid)
-        if (!filter) {
-          filter = new PlayerColorFilter(maskTex, entity.owner.color)
-          unitFilterMap.set(entity.uid, filter)
-        }
-        // Map vTextureCoord [0,1] (filter-space) to the sprite's sub-region in the
-        // full mask PNG. vTextureCoord spans the render texture (the rendered sprite
-        // frame), while uMaskSampler is the full PNG source — so the UV must be offset
-        // and scaled to the current frame's position within that source.
-        const frame  = texture.frame
-        const srcW   = maskTex.source.width
-        const srcH   = maskTex.source.height
-        // Half-pixel inset prevents sampling at exact tile boundaries in the mask
-        // PNG (floating-point imprecision with NEAREST filtering can bleed into the
-        // adjacent tile, producing a 1-pixel coloured line at sprite edges).
-        const hpX    = 0.5 / srcW
-        const hpY    = 0.5 / srcH
-        const uvOffX = frame.x / srcW + hpX
-        const uvOffY = frame.y / srcH + hpY
-        const uvScX  = frame.width  / srcW - 2 * hpX
-        const uvScY  = frame.height / srcH - 2 * hpY
-        filter.setMaskUV(uvOffX, uvOffY, uvScX, uvScY)
-        sprite.filters = [filter]
-      }
-
       containers.world.addChild(sprite)
+    } else if (sprite.texture !== texture) {
+      sprite.texture = texture
     }
 
     sprite.visible = entity.visible !== false
@@ -735,8 +751,9 @@ function drawMain(player, AIs, progress = 1) {
       sprite.zIndex = drawY + UNIT_SPRITE_SIZE/2
     } else {
       sprite.x = entity.x * SPRITE_SIZE
-      sprite.y = entity.y * SPRITE_SIZE
-      sprite.zIndex = sprite.y + sprite.height
+      sprite.y = getBuildingTop(entity)
+      sprite.zIndex = (entity.y + 1) * SPRITE_SIZE
+      drawLevel(sprite, getLevelSprite(entity.level))
     }
 
     // Track visible unit sprites
@@ -760,7 +777,7 @@ function drawMain(player, AIs, progress = 1) {
 
     // --- Health Bar Handling (for both units and buildings) ---
     // Only show health bars when enabled, entity has health properties, and is damaged (life < maxLife)
-    if (gameState.settings.showHealthBars && entity.life !== undefined && entity.maxLife !== undefined && entity.life < entity.maxLife && entity.visible) {
+    if (gameState.settings.showHealthBars && entity.life !== undefined && entity.maxLife !== undefined && entity.life < entity.maxLife && sprite.visible) {
       let healthBar = healthBarMap.get(entity.uid)
       if (!healthBar) {
         // Create health bar if it doesn't exist
@@ -779,7 +796,6 @@ function drawMain(player, AIs, progress = 1) {
     if (!currentEntityIds.has(unitId)) {
         containers.world.removeChild(sprite)
         unitSpriteMap.delete(unitId)
-        unitFilterMap.delete(unitId)
     }
   }
   
@@ -815,26 +831,28 @@ function drawMain(player, AIs, progress = 1) {
  */
 function drawProjectiles(progress) {
   const projectiles = getProjectiles()
+  const SPRITE_SIZE = getTileSize()
 
   for (const arrow of projectiles) {
     if (arrow.kind !== 'arrow') continue
 
-    let graphics = arrowMap.get(arrow)
-    if (!graphics) {
-      graphics = new PIXI.Graphics().rect(-4, -1, 8, 2).fill({ color: 0x6D5226 })
-      containers.particles.addChild(graphics)
-      arrowMap.set(arrow, graphics)
+    let sprite = arrowMap.get(arrow)
+    if (!sprite) {
+      sprite = new PIXI.Sprite(sprites.tile_20_41)
+      sprite.anchor.set(0.5)
+      containers.particles.addChild(sprite)
+      arrowMap.set(arrow, sprite)
     }
-    graphics.position.set(
-      arrow.previousX + (arrow.x - arrow.previousX) * progress,
-      arrow.previousY + (arrow.y - arrow.previousY) * progress
-    )
-    graphics.rotation = Math.atan2(arrow.lastTargetPos.y - arrow.y, arrow.lastTargetPos.x - arrow.x)
+    const x = arrow.previousX + (arrow.x - arrow.previousX) * progress
+    const y = arrow.previousY + (arrow.y - arrow.previousY) * progress
+    sprite.position.set(x, y)
+    sprite.visible = isPositionVisible(Math.floor(x / SPRITE_SIZE), Math.floor(y / SPRITE_SIZE))
+    sprite.rotation = Math.atan2(arrow.lastTargetPos.y - arrow.y, arrow.lastTargetPos.x - arrow.x)
   }
 
-  for (const [arrow, graphics] of arrowMap) {
+  for (const [arrow, sprite] of arrowMap) {
     if (projectiles.has(arrow)) continue
-    graphics.destroy() // Also removes it from its container
+    sprite.destroy() // Also removes it from its container
     arrowMap.delete(arrow)
   }
 }
@@ -870,23 +888,9 @@ function renderWorldObjects(map, viewport) {
       if (isStump || (tileType === TERRAIN_TYPES.TREE.type && tile.resource > 0)) {
         visibleWorldObjectSprites.add(tile.uid)
 
-        const texture = getTileSprites(x, y).sprite
-        let worldSprite = worldObjectSpriteMap.get(tile.uid)
-
-        if (!worldSprite || worldSprite.texture !== texture) {
-          if (worldSprite) {
-            containers.world.removeChild(worldSprite)
-          }
-          worldSprite = new PIXI.Sprite(texture)
-          worldSprite.x = x * SPRITE_SIZE
-          worldSprite.y = y * SPRITE_SIZE
-          worldSprite._tileX = x
-          worldSprite._tileY = y
-          worldSprite.zIndex = isStump ? worldSprite.y : worldSprite.y + worldSprite.height // Units walk over a stump
-          worldObjectSpriteMap.set(tile.uid, worldSprite)
-          containers.world.addChild(worldSprite)
-        }
-        worldSprite.visible = true
+        const { sprite } = getTileSprites(x, y)
+        const top = y * SPRITE_SIZE
+        showWorldObject(tile.uid, x, y, sprite, isStump ? top : top + sprite.height) // Units walk over a stump
       }
 
       // Note: Buildings are rendered by drawMain(), not here
@@ -912,13 +916,13 @@ function renderWorldObjects(map, viewport) {
         const y = sprite._tileY
 
         if (x === undefined || y === undefined) {
-          containers.world.removeChild(sprite)
+          sprite.removeFromParent()
           worldObjectSpriteMap.delete(key)
           continue
         }
 
         if (x < farStartX || x >= farEndX || y < farStartY || y >= farEndY) {
-          containers.world.removeChild(sprite)
+          sprite.removeFromParent()
           worldObjectSpriteMap.delete(key)
         } else {
           sprite.visible = false
@@ -1061,22 +1065,7 @@ function drawBackground(map) {
         // This is a tree, rock or gold - add it to the sortable world container
         // (buildings are rendered by drawMain)
         visibleWorldObjectSprites.add(tileKey)
-        let worldSprite = worldObjectSpriteMap.get(tileKey)
-
-        if (!worldSprite || worldSprite.texture !== tileSprites.sprite) {
-            if (worldSprite) {
-                containers.world.removeChild(worldSprite)
-            }
-            worldSprite = new PIXI.Sprite(tileSprites.sprite)
-            worldSprite.x = x * SPRITE_SIZE
-            worldSprite.y = y * SPRITE_SIZE
-            worldSprite._tileX = x  // Store tile position for cleanup
-            worldSprite._tileY = y
-            worldSprite.zIndex = worldSprite.y + worldSprite.height // Set zIndex based on visual bottom
-            worldObjectSpriteMap.set(tileKey, worldSprite)
-            containers.world.addChild(worldSprite)
-        }
-        worldSprite.visible = true
+        showWorldObject(tileKey, x, y, tileSprites.sprite, y * SPRITE_SIZE + tileSprites.sprite.height)
       } else {
         // This is flat ground - add it to the non-sorted background container
         visibleBackgroundSprites.add(tileKey)
@@ -1118,12 +1107,6 @@ function drawBackground(map) {
   const shouldCleanup = hasViewportChangedSignificantly()
 
   if (shouldCleanup) {
-    // Update last viewport check state
-    lastViewportCheck.x = viewport.x
-    lastViewportCheck.y = viewport.y
-    lastViewportCheck.width = viewport.width
-    lastViewportCheck.height = viewport.height
-
     // Define extended viewport for memory management
     const extendedBuffer = viewport.buffer * 3
     const farStartX = Math.max(0, viewport.x - extendedBuffer)
@@ -1156,13 +1139,13 @@ function drawBackground(map) {
 
             // If position not stored, remove sprite (shouldn't happen with current code)
             if (x === undefined || y === undefined) {
-                containers.world.removeChild(sprite)
+                sprite.removeFromParent()
                 worldObjectSpriteMap.delete(key)
                 continue
             }
 
             if (x < farStartX || x >= farEndX || y < farStartY || y >= farEndY) {
-                containers.world.removeChild(sprite)
+                sprite.removeFromParent()
                 worldObjectSpriteMap.delete(key)
             } else {
                 sprite.visible = false
@@ -1306,11 +1289,27 @@ function createProgressIndicator(entity, width = 10, color = 0x00FF00) {
   return indicator
 }
 
+/** Show the level of a building at the bottom of its image. Its texture is null at level 1. */
+function drawLevel(sprite, texture) {
+  let nails = sprite.children[0]
+  if (!nails && texture) nails = sprite.addChild(new PIXI.Sprite())
+  if (!nails) return
+  nails.visible = !!texture
+  if (texture) nails.texture = texture
+  nails.y = sprite.texture.height - getTileSize()
+}
+
+/** Top of the image of a building, in pixels: the tall ones go over the tile behind */
+function getBuildingTop(building) {
+  return (building.y + 1) * getTileSize() - getBuildingSprite(building).height
+}
+
 /** Draw a square around the selected building, if any */
 function drawSelection() {
   const building = gameState.selectedBuilding
   const isSelected = building?.life > 0 && building.owner === gameState.humanPlayer
   const SPRITE_SIZE = getTileSize()
+  drawSelectionRange(isSelected ? building : null)
 
   // The containers are emptied or replaced for a new game or a new renderer
   if (isSelected && selectionSquare?.parent !== containers.indicators) {
@@ -1323,6 +1322,35 @@ function drawSelection() {
   if (!selectionSquare || selectionSquare.destroyed) return
   selectionSquare.visible = isSelected
   if (isSelected) selectionSquare.position.set(building.x * SPRITE_SIZE, building.y * SPRITE_SIZE)
+}
+
+/**
+ * Create the circle that shows how far a building shoots
+ * @param {number} range - In pixels of the game
+ * @returns {PIXI.Graphics} Its position is its centre
+ */
+function createRangeCircle(range) {
+  return new PIXI.Graphics()
+    .circle(0, 0, range)
+    .fill({ color: 0xFFFF00, alpha: 0.05 })
+    .stroke({ width: 0.5, color: 0xFFFF00, alpha: 0.45 })
+}
+
+/** Draw how far the selected building shoots, if any and if it does */
+function drawSelectionRange(building) {
+  const range = building?.attackRange
+  const SPRITE_SIZE = getTileSize()
+
+  // Another tower, an upgrade, or other containers
+  if (range && (selectionRange?.parent !== containers.indicators || selectionRange.range !== range)) {
+    if (!selectionRange?.destroyed) selectionRange?.destroy()
+    selectionRange = Object.assign(createRangeCircle(range), { range })
+    containers.indicators.addChildAt(selectionRange, 0) // Under the bars
+  }
+
+  if (!selectionRange || selectionRange.destroyed) return
+  selectionRange.visible = !!range
+  if (range) selectionRange.position.set((building.x + 0.5) * SPRITE_SIZE, (building.y + 0.5) * SPRITE_SIZE)
 }
 
 /**
@@ -1351,7 +1379,7 @@ async function updateProgressIndicator(entity, progress) {
   } else {
     // Building
     indicator.x = entity.x * SPRITE_SIZE + SPRITE_SIZE/4 - 1
-    indicator.y = entity.y * SPRITE_SIZE - 5
+    indicator.y = getBuildingTop(entity) - 5
   }
 
   // Update progress bar using scale instead of redrawing (avoids GC)
@@ -1456,7 +1484,7 @@ async function updateHealthBar(entity) {
   } else {
     // Building
     healthBar.x = entity.x * SPRITE_SIZE + SPRITE_SIZE/4 - 1
-    healthBar.y = entity.y * SPRITE_SIZE - 3
+    healthBar.y = getBuildingTop(entity) - 3
   }
 
   // Update health bar using scale and tint (avoids GC)

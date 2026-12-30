@@ -16,7 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-export { initEffects, updateEffects }
+export { getBuildingEffect, initEffects, updateEffects }
 
 'use strict'
 
@@ -24,12 +24,14 @@ import { initAttackAlerts } from 'attackAlerts'
 import { playBuildingSound } from 'audio'
 import { getTileSize } from 'dimensions'
 import { loadGameSounds, playSoundAt } from 'gameSounds'
+import { clearLastSeen, onTreeDepleted } from 'lastSeen'
 import { ParticleEffect, createParticleEmitter } from 'particles'
 import { getProjectiles } from 'projectile'
+import { addRemains, clearRemains } from 'remains'
 import { getGameTime } from 'simulation'
 import gameState from 'state'
-import { showDepletedTree } from 'terrainSprites'
 import { TICK_MS } from 'tick'
+import { flashUnit } from 'unitSprites'
 import { isPositionVisible } from 'visibility'
 
 /**
@@ -61,7 +63,13 @@ const WALK_EFFECTS = {
 }
 const WALK_INTERVAL = 250 // Time of game between two particle bursts of a walking unit (ms)
 
-const timers = new WeakMap() // Unit or projectile → time since its last particle burst (ms)
+// What comes out of a building, from several `spots` of it (in tiles)
+const CAMPFIRE = { effect: ParticleEffect.CAMPFIRE_SMOKE, interval: 350, duration: 3500, spots: [[0.75, 0.5]] }
+const SMOKE = { effect: ParticleEffect.BUILDING_SMOKE, interval: 170, duration: 3000, spots: [[0.55, 0.25]] }
+const FIRE = { effect: ParticleEffect.BUILDING_FIRE, interval: 140, duration: 2000 }
+const FIRE_SPOTS = [[0.7, 0.4], [0.28, 0.6], [0.5, 0.78]]
+
+const timers = new WeakMap() // Unit, building or projectile → time since its last particle burst (ms)
 const shot = new WeakSet() // Projectiles whose sound has been played
 
 /** Follow the events of the simulation. Call once, when the page loads. */
@@ -69,22 +77,33 @@ function initEffects() {
   const on = (event, callback) => gameState.events.on(event, callback)
 
   initAttackAlerts()
-  on('game-status-changed', (status) => { if (status === 'playing') loadGameSounds() })
+  on('game-status-changed', (status) => {
+    if (status === 'playing') loadGameSounds()
+    if (status === 'initialize') {
+      clearRemains()
+      clearLastSeen()
+    }
+  })
 
-  on('unit-died', ({ unit }) => emitOn(unit, ParticleEffect.UNIT_DEATH, 1000))
+  on('unit-died', ({ unit }) => {
+    emitOn(unit, ParticleEffect.UNIT_DEATH, 1000)
+    addRemains(unit)
+  })
   on('target-hit', ({ target, continuous }) => {
+    if (target.currentNode) flashUnit(target)
     if (continuous && Math.random() >= 0.36) return // Hit at each tick: 36% of them are enough
     emitOn(target, ParticleEffect.UNIT_ATTACK, 500)
     if (!continuous) playSoundOn(target, 'melee')
   })
-  on('projectile-hit', ({ projectile: { kind, x, y } }) => {
+  on('projectile-hit', ({ projectile: { kind, x, y, target } }) => {
+    if (target.currentNode) flashUnit(target)
     createParticleEmitter(PROJECTILE_EFFECTS[kind].impact, { x, y, duration: PROJECTILE_EFFECTS[kind].impactDuration })
   })
   on('worker-gathering', ({ resource, x, y }) => {
     if (GATHERING_SOUNDS[resource]) playSoundOnTile(x, y, GATHERING_SOUNDS[resource])
     if (Math.random() < 0.28) emitOnTile(x, y, GATHERING_EFFECTS[resource], 800) // Occasionally, not every tick
   })
-  on('tree-depleted', ({ x, y }) => showDepletedTree(x, y))
+  on('tree-depleted', onTreeDepleted)
 
   on('building-built', ({ building, player }) => {
     emitOn(building, ParticleEffect.BUILDING_PLACE, 1500)
@@ -102,7 +121,7 @@ function initEffects() {
   })
 }
 
-/** Particles of what lasts: units walking, projectiles in flight. Call after each tick. */
+/** Particles of what lasts: units walking, projectiles in flight, damaged buildings. Call after each tick. */
 function updateEffects() {
   const { extraParticles } = gameState.settings
 
@@ -118,9 +137,19 @@ function updateEffects() {
     }
   }
 
+  const SPRITE_SIZE = getTileSize()
+  for (const player of gameState.players) {
+    for (const building of player.getBuildings()) {
+      const shown = getBuildingEffect(building)
+      if (!shown || !countBursts(building, shown.interval)) continue
+      for (const [x, y] of shown.spots) {
+        createParticleEmitter(shown.effect, { x: (building.x + x) * SPRITE_SIZE, y: (building.y + y) * SPRITE_SIZE, duration: shown.duration })
+      }
+    }
+  }
+
   if (!extraParticles) return
   const time = getGameTime()
-  const SPRITE_SIZE = getTileSize()
   for (const player of gameState.players) {
     for (const unit of player.getUnits()) {
       if (unit.animation !== 'walk' || unit.lastMoveUpdate !== time || !countBursts(unit, WALK_INTERVAL)) continue
@@ -131,7 +160,16 @@ function updateEffects() {
   }
 }
 
-/** Add a tick to the timer of a unit or projectile, and tell how many particle bursts are due */
+/** Smoke or flames of a building: smoke first, then a fire that spreads as it loses its life */
+function getBuildingEffect({ life, maxLife, isInitialTent }) {
+  const health = life / maxLife
+  const fires = health < 1 / 3 ? 3 : health <= 1 / 2 ? 2 : health <= 2 / 3 ? 1 : 0
+  if (fires) return { ...FIRE, spots: FIRE_SPOTS.slice(0, fires) }
+  if (health <= 3 / 4) return SMOKE // Not above: Barracks that become a Citadel have 80% of its life
+  return isInitialTent && gameState.settings.extraParticles ? CAMPFIRE : null
+}
+
+/** Add a tick to the timer of a unit, building or projectile, and tell how many particle bursts are due */
 function countBursts(entity, interval) {
   const time = (timers.get(entity) ?? 0) + TICK_MS
   timers.set(entity, time % interval)

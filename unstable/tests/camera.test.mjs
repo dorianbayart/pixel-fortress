@@ -23,7 +23,7 @@
 import { test, assertClose, assertEqual } from './testRunner.mjs'
 
 const { default: gameState } = await import('state')
-const { getMapDimensions, getTileSize, initMapDimensions } = await import('dimensions')
+const { getMapDimensions, getTileSize, initMapDimensions, updateDimensions } = await import('dimensions')
 const { Mouse } = await import('mouse')
 
 function createCamera(width, height) {
@@ -79,3 +79,64 @@ test('A move of the player after a change of size is kept', () => {
   assertClose(center().x, 600, 0.001, 'x:')
   assertClose(center().y, 500, 0.001, 'y:')
 })
+
+/** Run with a screen that has several pixels for each CSS pixel */
+async function withScreen(run) {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'window')
+  const setRatio = (devicePixelRatio) => {
+    const window = { devicePixelRatio, innerWidth: 1440, innerHeight: 800, matchMedia: () => ({ matches: false }) }
+    Object.defineProperty(globalThis, 'window', { value: window, configurable: true, writable: true })
+    return updateDimensions()
+  }
+  try {
+    await run(setRatio)
+  } finally {
+    await setRatio(1)
+    if (previous) Object.defineProperty(globalThis, 'window', previous)
+    else delete globalThis.window
+  }
+}
+
+test('The zoom stops where a pixel of the game is a whole number of pixels of the screen', () => withScreen(async (setRatio) => {
+  const { camera } = createCamera(1440, 686)
+  for (const [ratio, chosen, level] of [[1, 2.4, 2], [1, 2.6, 3], [2, 2.4, 2.5], [2, 3.1, 3], [1.25, 3, 3.2], [3, 2.4, 7 / 3], [1, 0.2, 1]]) {
+    await setRatio(ratio)
+    camera.zoom = chosen
+    for (let i = 0; i < 60; i++) camera.applyZoom(16)
+    assertClose(camera.viewTransform.scale, level, 1e-9, `${chosen} with ${ratio} pixels:`)
+  }
+}))
+
+test('The map always fills the canvas, even at the lowest zoom', () => withScreen(async (setRatio) => {
+  const { camera, resize } = createCamera(1440, 686)
+  await setRatio(2)
+  resize(1500, 700) // 1440 pixels of map: 1.04 at least
+  camera.chooseZoom(0.1, 4)
+  assertEqual(camera.zoom, 1.5, 'Lowest zoom:')
+  resize(1440, 700)
+  camera.chooseZoom(0.1, 4)
+  assertEqual(camera.zoom, 1, 'When the map has exactly the size of the canvas:')
+}))
+
+test('Zooming out then in with the browser gives the same view back', () => withScreen(async (setRatio) => {
+  const { camera, center, lookAt } = createCamera(1440, 686)
+  await setRatio(2)
+  camera.zoom = camera.viewTransform.scale = 2.5
+  camera.applyBoundaryConstraints()
+  lookAt(700, 800)
+  const { x, y } = camera.viewTransform
+
+  await setRatio(1)
+  camera.getCanvasSize = () => ({ width: 1600, height: 1000 })
+  camera.adaptToScreen()
+  assertEqual(camera.viewTransform.scale, 3, 'Closest level:')
+  assertClose(camera.viewTransform.x + 1600 / 3 / 2, x + 1440 / 2.5 / 2, 0.001, 'Same center, x:')
+  assertClose(camera.viewTransform.y + 1000 / 3 / 2, y + 686 / 2.5 / 2, 0.001, 'Same center, y:')
+
+  await setRatio(2)
+  camera.getCanvasSize = () => ({ width: 1440, height: 686 })
+  camera.adaptToScreen()
+  assertEqual(camera.viewTransform.scale, 2.5, 'The zoom chosen by the player:')
+  assertClose(camera.viewTransform.x, x, 0.001, 'x:')
+  assertClose(camera.viewTransform.y, y, 0.001, 'y:')
+}))

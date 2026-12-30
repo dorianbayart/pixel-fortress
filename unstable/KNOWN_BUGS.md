@@ -3,6 +3,29 @@
 No known bug at the moment.
 
 ## Recently Fixed
+- ✓ Workers: A peon no longer jumps nor turns around when it gets a job, loses it or becomes a soldier
+- ✓ Lumberjacks: They stand beside their tree, no longer on their hut or on a tree
+- ✓ Lumberjacks: Those of two neighbouring huts no longer go to the same tree while others are free
+- ✓ Water carriers: They draw water beside the well, each on its own tile, no longer on the well
+- ✓ FPS cap: It really limits the images drawn; a pause draws 8 per second, and the menu none
+- ✓ Particles: They go as far on every display (almost twice as far at 144 Hz before)
+- ✓ Fog of war: Arrows are no longer visible where the player sees nothing
+- ✓ Towers and starting Tent: They are ready to shoot when an enemy comes, instead of up to one cooldown later
+- ✓ Workers: They no longer go on delivering to a Tent that is destroyed or specialized
+- ✓ Wounded Tent: It is still shown as wounded once specialized
+- ✓ Paths: A unit that has to swim crosses as little water as possible
+- ✓ AI: It no longer places a building on a unit it sees
+- ✓ Population: The number at the top always follows the units
+- ✓ Building list: The costs are translated when the mouse is over a building
+- ✓ Campaign: A level is saved as soon as it is won, even if the page is closed on the message
+- ✓ Statistics: The time spent playing is counted
+- ✓ Building selection: A click still opens and closes the panel of a building after restarting the map
+- ✓ Camera: The map no longer follows the mouse after releasing the button over the bottom bar
+- ✓ Health bars: Damaged buildings have one, and that of a unit leaving the screen no longer stays behind
+- ✓ Balance: Archers and mages gain experience from the enemies they kill
+- ✓ Workers: Those of a destroyed building are free again, instead of working without it or waiting forever
+- ✓ Fog of war: Nobody can build in an unknown place, not even the AI
+- ✓ Minimap: It no longer shows that a building is on a rock or gold hidden by the fog
 - ✓ Offline play: The game starts without a connection once it has been opened (the service worker was never installed)
 - ✓ Player colours: No more wrong colours on units and buildings partly out of the screen
 - ✓ Predefined maps: "Landscapes", "Roads", "Paths" and "Long Path" no longer start a random map

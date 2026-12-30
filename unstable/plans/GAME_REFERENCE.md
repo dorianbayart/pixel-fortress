@@ -197,7 +197,7 @@ Trains Elite Warriors. Obtained by specializing a Barracks.
 |------|-------|
 | Base HP | 250 (keeps the Barracks's current HP) |
 | Specialization Cost | 40 Wood, 40 Water, 20 Money, 50 Gold *(placeholder)* |
-| Produces | Elite Warrior (every 30s) |
+| Produces | Elite Warrior (every 25s) |
 | Upgrade | +100 HP, −10% production time |
 
 ---
@@ -344,7 +344,7 @@ High attack power. Best melee damage output.
 | Attack | 12 (melee, one strike per second) |
 | Attack Range | 0.75 tiles |
 | Speed | 0.85 tile/s |
-| Produced by | Citadel (30s) |
+| Produced by | Citadel (25s) |
 
 ---
 
@@ -387,7 +387,7 @@ Each advanced unit has a strong and a weak point: **Archer > Elite Warrior > Mag
 | Unit | Damage from arrows | Damage from fireballs |
 |------|--------------------|-----------------------|
 | Heavy Infantry | ×0.5 | ×2 |
-| Elite Warrior | ×1 | ×1/3 |
+| Elite Warrior | ×1 | ×1/4 |
 | All others, and buildings | ×1 | ×1 |
 
 > Towers and the starting Tent shoot arrows: Heavy Infantry resists them too.
