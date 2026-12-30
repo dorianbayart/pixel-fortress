@@ -22,6 +22,7 @@ export { getBuildingEffect, initEffects, updateEffects }
 
 import { initAttackAlerts } from 'attackAlerts'
 import { playBuildingSound } from 'audio'
+import { clearChestSprites, initChestSprites } from 'chestSprites'
 import { getDaylight } from 'daylight'
 import { getTileSize } from 'dimensions'
 import { loadGameSounds, playSoundAt } from 'gameSounds'
@@ -83,11 +84,13 @@ function initEffects() {
   const on = (event, callback) => gameState.events.on(event, callback)
 
   initAttackAlerts()
+  initChestSprites()
   on('game-status-changed', (status) => {
     if (status === 'playing') loadGameSounds()
     if (status === 'initialize') {
       clearRemains()
       clearLastSeen()
+      clearChestSprites()
       clearMarks()
       clearFlashes()
     }
@@ -128,6 +131,15 @@ function initEffects() {
       if (player === gameState.humanPlayer) playBuildingSound()
     })
   }
+  on('research-finished', ({ building, player }) => {
+    if (isPositionVisible(building.x, building.y)) emitOn(building, ParticleEffect.LEVEL_UP, 1200)
+    if (player === gameState.humanPlayer) playBuildingSound()
+  })
+  on('chest-opened', ({ chest: { x, y } }) => {
+    if (!isPositionVisible(x, y)) return
+    emitOnTile(x, y, ParticleEffect.GOLD_SPARKLE, 1500)
+    playSoundOnTile(x, y, 'chest')
+  })
   on('building-destroyed', ({ building }) => {
     emitOn(building, ParticleEffect.BUILDING_COLLAPSE, 2500)
     const SPRITE_SIZE = getTileSize()

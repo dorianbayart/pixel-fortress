@@ -13,14 +13,10 @@ Details: one of the ten tracks in `assets/music/` plays in the menu; a forest am
 
 ## Planned
 
-- [ ] **AI upgrades:** The AI upgrades its other buildings.  
-Details: today it only levels up its towers.
 - [ ] **Knight:** A fast mounted unit that goes for the workers first, with its own building.  
 Details: see `NEW_BUILDING_NEW_UNIT.md`. Its look is chosen (horse with a cloth in the player's colour, 8 directions); it is not in the repository yet. Its Stable is chosen too, on two tiles: buildings only take one today. Three other looks are kept aside: they could be unlocked with achievements.
-- [ ] **Global upgrades:** Improve the whole side: faster workers, stronger arrows, sturdier buildings...  
-Details: this will come with a new building: the University (its image is chosen: a book on the roof).
 - [ ] **Balance with 2 or 3 AIs:** Test and tune the games against several AIs again.  
-Details: already well balanced; to do once the Knight or the University is in the game.
+Details: already well balanced before the University, the chests and the upgrades of the AI. These were only measured with 1 AI.
 - [ ] **Endless mode:** Hold out against stronger and stronger waves, and beat your record.  
 Details: the campaign engine already sends waves of enemies.
 - [ ] **Achievements:** Goals to reach across games.  
@@ -31,10 +27,6 @@ Details: slime and orc sprites are already in `assets/units/`.
 
 ## Ideas
 
-- [ ] **Mage Tower:** A tower that fires fireballs.  
-Details: its image is chosen: a pointed roof on the wall of the Farstrike.
-- [ ] **Chests:** Hidden in the fog, they give resources to the first unit that reaches them.  
-Details: the images are in the tileset (columns 2 and 3, row 29).
 - [ ] **Bridges:** Units cross the water on them.  
 Details: the images are in the tileset (columns 10 to 13, rows 30 to 32).
 - [ ] **More sounds:** Footsteps, and the death of a unit.  
@@ -59,8 +51,10 @@ Details: the groundwork is done: fixed ticks, reproducible simulation, separate 
 
 **Buildings and units**
 - [x] Archery and archers, Arcana and mages
-- [x] Towers, and their three specializations: Bullet, Rapidfire and Farstrike
-- [x] Upgrades and specializations of the buildings
+- [x] Towers, and their specializations: Volley, Rapidfire, Farstrike and Fireblast
+- [x] Upgrades and specializations of the buildings, for the player and the AIs
+- [x] University: upgrades for the whole side
+- [x] Chests hidden in the fog
 - [x] Market: sells and buys resources
 - [x] Resistances: each advanced unit has a strong and a weak point
 - [x] Repairs: peons without a job repair the damaged buildings, for the player and the AIs

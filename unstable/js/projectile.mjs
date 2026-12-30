@@ -103,8 +103,7 @@ class Projectile {
 
     if (dist <= hitRadius) {
       if (this.target.life > 0) {
-        this.target.life -= this.damage * (this.target.damageFactors?.[this.kind] ?? 1)
-        this.target.lastHitBy = this.owner
+        this.target.takeDamage(this.damage, this.owner, this.kind)
         if (this.target.life <= 0) this.shooter?.creditKill()
       }
       this.alive = false
@@ -119,7 +118,7 @@ class Projectile {
   }
 }
 
-/** Fireball fired by a Mage. Slower than an arrow. */
+/** Fireball fired by a Mage or a Fireblast. Slower than an arrow. */
 class FireballProjectile extends Projectile {
   constructor(x, y, target, damage, owner) {
     super(x, y, target, damage, owner, getTileSize() * 3)

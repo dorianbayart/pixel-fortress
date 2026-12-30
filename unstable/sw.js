@@ -26,6 +26,8 @@ const CACHED_URLS = [
   'js/audio.mjs',
   'js/building.mjs',
   'js/campaign.mjs',
+  'js/chests.mjs',
+  'js/chestSprites.mjs',
   'js/constants.mjs',
   'js/daylight.mjs',
   'js/dimensions.mjs',
@@ -133,6 +135,7 @@ const CACHED_URLS = [
   // Assets - Building sprites
   'assets/buildings/axe.png',
   'assets/buildings/balance.png',
+  'assets/buildings/university.png',
   'assets/buildings/bow-and-arrow.png',
   'assets/buildings/busts-in-silhouette.png',
   'assets/buildings/coin.png',

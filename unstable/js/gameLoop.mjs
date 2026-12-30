@@ -20,6 +20,7 @@ export { startGameLoop }
 
 'use strict'
 
+import { drawChests } from 'chestSprites'
 import { updateEffects } from 'effects'
 import { renderFog } from 'fogOfWar'
 import { drawMarks } from 'groundMarks'
@@ -107,6 +108,7 @@ const drawGame = (now) => {
   drawProjectiles(pacer.progress)
   drawRemains()
   drawLastSeen()
+  drawChests()
   drawUnitLevels()
   blowWind()
   drawMarks()

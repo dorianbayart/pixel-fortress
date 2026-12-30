@@ -200,20 +200,20 @@
   "campaigns": {
     "tutorial01": {
       "title": "Tutorial",
-      "description": "Aprende a recolectar recursos en Pixel Fortress — construye Cabañas de Madera, Canteras, Pozos y Minas de Oro para impulsar tu economía.",
+      "description": "Aprende a recolectar recursos en Pixel Fortress — construye Aserraderos, Canteras, Pozos y Minas de Oro para impulsar tu economía.",
       "phase1": {
         "banner": "Fase 1 — Recolección de madera",
         "goals": {
-          "lumberjack1": { "title": "Construir una Cabaña del Leñador", "desc": "Coloca una Cabaña del Leñador cerca de los árboles. Cuanto más cerca del bosque, más rápido recolectará tu Peón." },
-          "lumberjack2": { "title": "Construir una 2ª Cabaña del Leñador", "desc": "Construye una segunda Cabaña del Leñador. Tu Tienda formará otro Peón para trabajar allí." },
-          "lumberjack3": { "title": "Construir una 3ª Cabaña del Leñador", "desc": "Construye una tercera Cabaña del Leñador para maximizar tus ingresos de madera." }
+          "lumberjack1": { "title": "Construir un Aserradero", "desc": "Coloca un Aserradero cerca de los árboles. Cuanto más cerca del bosque, más rápido recolectará tu Peón." },
+          "lumberjack2": { "title": "Construir un 2.º Aserradero", "desc": "Construye un segundo Aserradero. Tu Tienda formará otro Peón para trabajar allí." },
+          "lumberjack3": { "title": "Construir un 3.er Aserradero", "desc": "Construye un tercer Aserradero para maximizar tus ingresos de madera." }
         },
         "narratives": {
-          "n1": "¡Bienvenido a Pixel Fortress, Comandante!\n\nEsta es tu Tienda — tu base. Forma trabajadores y mantiene tu economía funcionando.\n\nPara recolectar madera, construye una Cabaña del Leñador cerca del bosque. Cuanto más corto sea el camino a los árboles, más rápido trabajará tu Peón. ¡Selecciona la Cabaña del Leñador en la barra inferior y colócala!",
-          "n2": "¡Bien hecho! Tu Tienda ahora formará un Peón y lo enviará a trabajar en esa Cabaña del Leñador.\n\nLos Peones caminan automáticamente a su edificio asignado — no necesitas gestionarlos. ¡Observa cómo aparece uno!",
-          "n3": "¡Tu primer Peón está en camino! Irá a la Cabaña del Leñador, talará árboles cercanos y traerá la madera de vuelta para almacenarla.\n\nObserva tu contador de madera en la barra superior — crecerá pronto...",
-          "n4": "¡Primera madera conseguida! Puedes ver todos tus recursos en la barra superior en cualquier momento.\n\n¡Construye 2 Cabañas de Madera más — cada una forma un nuevo Peón y aumenta tus ingresos!",
-          "n5": "¡Buen progreso! Solo falta una Cabaña del Leñador más.\n\nColócala cerca de los árboles para que tu Peón tenga un camino corto."
+          "n1": "¡Bienvenido a Pixel Fortress, Comandante!\n\nEsta es tu Tienda — tu base. Forma trabajadores y mantiene tu economía funcionando.\n\nPara recolectar madera, construye un Aserradero cerca del bosque. Cuanto más corto sea el camino a los árboles, más rápido trabajará tu Peón. ¡Seleccional Aserradero en la barra inferior y colócalo!",
+          "n2": "¡Bien hecho! Tu Tienda ahora formará un Peón y lo enviará a trabajar en ese Aserradero.\n\nLos Peones caminan automáticamente a su edificio asignado — no necesitas gestionarlos. ¡Observa cómo aparece uno!",
+          "n3": "¡Tu primer Peón está en camino! Irá al Aserradero, talará árboles cercanos y traerá la madera de vuelta para almacenarla.\n\nObserva tu contador de madera en la barra superior — crecerá pronto...",
+          "n4": "¡Primera madera conseguida! Puedes ver todos tus recursos en la barra superior en cualquier momento.\n\n¡Construye 2 Aserraderos más — cada uno forma un nuevo Peón y aumenta tus ingresos!",
+          "n5": "¡Buen progreso! Solo falta un Aserradero más.\n\nColócalo cerca de los árboles para que tu Peón tenga un camino corto."
         }
       },
       "phase2": {
@@ -243,14 +243,14 @@
       "phase4": {
         "banner": "Fase 4 — Mejoras",
         "goals": {
-          "lumberjack": { "title": "Mejorar una Cabaña del Leñador", "desc": "Selecciona una Cabaña del Leñador y mejórala al nivel 2 para más trabajadores." },
+          "lumberjack": { "title": "Mejorar un Aserradero", "desc": "Selecciona un Aserradero y mejóralo al nivel 2 para más trabajadores." },
           "quarry": { "title": "Mejorar una Cantera", "desc": "Mejora una Cantera al nivel 2 para una extracción de piedra más rápida." },
           "well": { "title": "Mejorar el Pozo", "desc": "Mejora el Pozo al nivel 2 para permitir más trabajadores." },
           "goldMine": { "title": "Mejorar la Mina de Oro", "desc": "Mejora la Mina de Oro al nivel 2 para una extracción de oro más rápida." }
         },
         "narratives": {
-          "n1": "¡Sobresaliente, Comandante! Los cuatro recursos están en línea.\n\nLos edificios pueden mejorarse para ser más eficientes. Haz clic en cualquier edificio para seleccionarlo — el panel inferior mostrará sus estadísticas y un botón de Mejora.\n\nMejorar una Cabaña del Leñador o un Pozo permite que más Peones trabajen allí. Mejorar una Cantera o una Mina de Oro hace que tus Peones recolecten más rápido.",
-          "n2": "¡Primera mejora completada! Sigue adelante — mejora los cuatro edificios de recursos al nivel 2 para completar el tutorial.\n\nCabaña del Leñador y Pozo: más trabajadores. Cantera y Mina de Oro: recolección más rápida.",
+          "n1": "¡Sobresaliente, Comandante! Los cuatro recursos están en línea.\n\nLos edificios pueden mejorarse para ser más eficientes. Haz clic en cualquier edificio para seleccionarlo — el panel inferior mostrará sus estadísticas y un botón de Mejora.\n\nMejorar un Aserradero o un Pozo permite que más Peones trabajen allí. Mejorar una Cantera o una Mina de Oro hace que tus Peones recolecten más rápido.",
+          "n2": "¡Primera mejora completada! Sigue adelante — mejora los cuatro edificios de recursos al nivel 2 para completar el tutorial.\n\nAserradero y Pozo: más trabajadores. Cantera y Mina de Oro: recolección más rápida.",
           "n3": "¡A mitad de camino! Una economía bien mejorada te permitirá entrenar soldados y construir torres en futuras misiones.\n\nMejora los edificios restantes para terminar.",
           "n4": "¡Una última mejora!\n\nUna vez que tu economía esté completamente operativa, ¡el combate te espera — soldados, arqueros, torres y batallas en la próxima misión!"
         }
@@ -300,7 +300,18 @@
     "cannotAffordUpgrade": "No puedes permitirte la mejora (Necesitas {costs})",
     "towerSpecialized": "¡Torre especializada en {name}!",
     "strongAgainst": "Fuerte contra: {unit}",
-    "weakAgainst": "Débil contra: {unit}"
+    "weakAgainst": "Débil contra: {unit}",
+    "researchInProgress": "En curso",
+    "researchComplete": "Completado",
+    "researchFinished": "{name}: ¡nivel {level} alcanzado!",
+    "cannotAffordResearch": "Recursos insuficientes para esta investigación (Necesita {costs})",
+    "chestOpened": "¡Cofre abierto! {contents}"
+  },
+  "research": {
+    "tools": { "name": "Herramientas", "description": "Trabajadores {amount}% más rápidos" },
+    "blades": { "name": "Espadas", "description": "Daño cuerpo a cuerpo +{amount}%" },
+    "projectiles": { "name": "Proyectiles", "description": "Flechas y bolas de fuego +{amount}%" },
+    "walls": { "name": "Muros", "description": "Edificios {amount}% más sólidos" }
   },
   "resources": {
     "wood": "madera",
@@ -322,7 +333,7 @@
       "details": "¡Trabajo, trabajo!"
     },
     "lumberjack": {
-      "name": "Leñador",
+      "name": "Aserradero",
       "description": "Cosecha madera de árboles cercanos",
       "details": "Debe colocarse junto a árboles."
     },
@@ -385,8 +396,17 @@
       "description": "Ataques rápidos, corto alcance, menor daño"
     },
     "sniperTower": {
-      "name": "Lejano",
+      "name": "Largotiro",
       "description": "Lenta pero muy poderosa a muy largo alcance"
+    },
+    "mageTower": {
+      "name": "Fogonazo",
+      "description": "Bolas de fuego, temibles contra la infantería pesada"
+    },
+    "university": {
+      "name": "Universidad",
+      "description": "Mejora todo tu bando",
+      "details": "Investiga mejores herramientas, espadas, proyectiles y muros."
     }
   },
   "mapEditor": {

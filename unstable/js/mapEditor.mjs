@@ -65,6 +65,8 @@ const BUILDING_DEFS = [
   { type: 'bulletTower', i18nKey: 'buildings.bulletTower.name', abbr: 'BT', color: '#555' },
   { type: 'rapidTower',  i18nKey: 'buildings.rapidTower.name',  abbr: 'RT', color: '#444' },
   { type: 'sniperTower', i18nKey: 'buildings.sniperTower.name', abbr: 'ST', color: '#333' },
+  { type: 'mageTower',   i18nKey: 'buildings.mageTower.name',   abbr: 'MT', color: '#5b3a78' },
+  { type: 'university',  i18nKey: 'buildings.university.name',  abbr: 'U',  color: '#1f7a63' },
 ]
 
 const OWNER_COLORS = {
@@ -90,6 +92,8 @@ const BUILDING_SPRITES = {
   bulletTower: './assets/buildings/tower-2.png',
   rapidTower:  './assets/buildings/tower.png',
   sniperTower: './assets/buildings/tower.png',
+  mageTower:   './assets/buildings/tower.png',
+  university:  './assets/buildings/university.png',
 }
 
 // ── Editor state ───────────────────────────────────────────────────────────────

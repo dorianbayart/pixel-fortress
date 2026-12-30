@@ -109,6 +109,29 @@ The player chooses both resources, and clicks again on a chosen one to stop. A n
 
 ---
 
+#### 📖 University
+Researches what improves the whole side of its player, one topic at a time. Several Universities can work on different topics.
+What is found is kept even if the University is destroyed. The research in progress is lost.
+
+| Stat | Value |
+|------|-------|
+| HP | 150 |
+| Cost | 30 Wood, 30 Stone, 10 Water, 10 Gold |
+| Upgrade | — |
+
+| Topic | Effect of each level | Price of the first level |
+|-------|----------------------|--------------------------|
+| Tools | Workers and repairers walk and work 10% faster | 15 Wood, 10 Water, 5 Gold |
+| Blades | +10% melee damage | 10 Wood, 15 Stone, 8 Gold |
+| Projectiles | +10% damage of the arrows and fireballs, towers included | 20 Wood, 5 Water, 8 Gold |
+| Walls | Buildings can take 10% more damage | 10 Wood, 25 Stone, 5 Gold |
+
+Three levels per topic. The price and the duration (30 s for the first level) are multiplied by the level (`RESEARCH` in `js/constants.mjs`).
+
+> The AI wants a University, then each research, once it has enough combat buildings: 3 for each in Easy, 2 in Medium and Hard (`armyPerResearch` in `js/players.mjs`). With 1 only, its army comes too late and it loses more games.
+
+---
+
 ### Combat Buildings
 
 Combat buildings are **not built directly** from the build menu. They are obtained by specializing a Tent or Barracks into a more advanced structure. Only the initial Tent cannot specialize.
@@ -212,7 +235,7 @@ Trains Elite Warriors. Obtained by specializing a Barracks.
 ### Defense Buildings
 
 #### 🗼 Tower (Base)
-Automatically attacks nearby enemies. Can be upgraded into one of three specializations.
+Automatically attacks nearby enemies. Can be upgraded into one of four specializations.
 
 | Stat | Value |
 |------|-------|
@@ -222,11 +245,11 @@ Automatically attacks nearby enemies. Can be upgraded into one of three speciali
 | Attack Range | 5 tiles |
 | Attack Cooldown | 2000 ms (0.5 atk/s) |
 | Visibility | 7 tiles |
-| Branches | Bullet, Rapidfire, Farstrike |
+| Branches | Volley, Rapidfire, Farstrike, Fireblast |
 
 ---
 
-#### 🗼 Bullet
+#### 🗼 Volley
 Balanced — all-around stats. Upgraded from Tower.
 
 | Stat | Base | Per Upgrade |
@@ -268,6 +291,21 @@ Slow but hits hard at extreme range. Upgraded from Tower.
 | **Upgrade Cost** | 30 Wood, 80 Stone, 40 Gold → then 20 Wood, 60 Stone, 30 Gold × level reached | |
 
 > DPS = 25 / 4s = **6.25 damage/s**
+
+---
+
+#### 🔮 Fireblast
+Fires fireballs: strong against Heavy Infantry (×2), weak against Elite Warriors (×1/5). Upgraded from Tower.
+
+| Stat | Base | Per Upgrade |
+|------|------|-------------|
+| HP | 200 | +40 |
+| Attack Damage | 14 | +6 |
+| Attack Range | 6 tiles | +1 tile |
+| Attack Cooldown | 2400 ms (0.42 atk/s) | −8% |
+| **Upgrade Cost** | 40 Wood, 50 Stone, 20 Water, 35 Gold → then 20 Wood, 40 Stone, 10 Water, 25 Gold × level reached | |
+
+> DPS = 14 / 2.4s ≈ **5.8 damage/s**
 
 ---
 
@@ -406,7 +444,20 @@ Each advanced unit has a strong and a weak point: **Archer > Elite Warrior > Mag
 | Elite Warrior | ×1 | ×1/5 |
 | All others, and buildings | ×1 | ×1 |
 
-> Towers and the starting Tent shoot arrows: Heavy Infantry resists them too.
+> Towers and the starting Tent shoot arrows: Heavy Infantry resists them too. The Fireblast fires fireballs.
+
+---
+
+## Chests
+
+In a skirmish with the fog of war, chests are hidden on the map, out of sight of the starting places. The first unit that comes on one of them, or right beside it, gives what is inside to its player.
+
+- **One near each player**, at the same walking distance and with the same contents: 20 Wood + 10 Stone, 15 Stone + 15 Water, or 10 Water + 5 Gold. None if the map has no fair spot for everyone.
+- **The others halfway between the players**, one for every 2000 tiles: 15 Gold, 20 Water + 10 Gold, 40 Wood + 30 Stone, or 30 Money.
+- The soldiers that see no enemy go to the chests their player has seen, one soldier for each, then explore. The same for the player and the AIs.
+- Nothing can be built on a chest.
+
+See `js/chests.mjs`. The campaign has none.
 
 ---
 
@@ -448,6 +499,7 @@ Combat units gain experience from kills and can level up:
 | Gold Mine | 20 | 15 | — | — | — | 150 | Build menu |
 | Market | 10 | 10 | 5 | 5 | — | 100 | Build menu |
 | Tower | 15 | 25 | — | — | — | 200 | Build menu |
+| University | 30 | 30 | 10 | 10 | — | 150 | Build menu |
 | Barracks | 15 | — | 10 | 5 | — | 50 | *(spec.)* from Tent |
 | Archery | 20 | 10 | 15 | 10 | — | 100 | *(spec.)* from Tent |
 | Arcana | 20 | 15 | 10 | 25 | — | 120 | *(spec.)* from Tent |
@@ -472,6 +524,7 @@ Combat units gain experience from kills and can level up:
 |-------|-----|--------|-------|----------|-----|
 | Starting Tent | 200 | 3 | 5 tiles | 1000 ms | 3.0 |
 | Tower (base) | 200 | 5 | 5 tiles | 2000 ms | 2.5 |
-| Bullet | 230 | 8 | 6 tiles | 1200 ms | 6.7 |
+| Volley | 230 | 8 | 6 tiles | 1200 ms | 6.7 |
 | Rapidfire | 170 | 3 | 3 tiles | 500 ms | 6.0 |
 | Farstrike | 250 | 25 | 10 tiles | 4000 ms | 6.25 |
+| Fireblast | 200 | 14 | 6 tiles | 2400 ms | 5.8 |

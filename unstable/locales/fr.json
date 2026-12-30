@@ -145,9 +145,9 @@
       "Soldier": { "one": "soldat", "other": "soldats" },
       "Archer": { "one": "archer", "other": "archers" },
       "Mage": { "one": "mage", "other": "mages" },
-      "HeavyInfantry": { "one": "fantassin lourd", "other": "fantassins lourds" },
-      "EliteWarrior": { "one": "guerrier d'élite", "other": "guerriers d'élite" },
-      "PeonSoldier": { "one": "paysan armé", "other": "paysans armés" }
+      "HeavyInfantry": { "one": "cuirassier", "other": "cuirassiers" },
+      "EliteWarrior": { "one": "champion", "other": "champions" },
+      "PeonSoldier": { "one": "milicien", "other": "miliciens" }
     },
     "opponents": "Adversaires",
     "eliminated": "{name}, éliminée",
@@ -200,20 +200,20 @@
   "campaigns": {
     "tutorial01": {
       "title": "Tutoriel",
-      "description": "Apprenez à récolter des ressources dans Pixel Fortress — construisez des Cabanes de bûcheron, des Carrières, des Puits et des Mines d'or pour alimenter votre économie.",
+      "description": "Apprenez à récolter des ressources dans Pixel Fortress — construisez des Scieries, des Carrières, des Puits et des Mines d'or pour alimenter votre économie.",
       "phase1": {
         "banner": "Phase 1 — Récolte de bois",
         "goals": {
-          "lumberjack1": { "title": "Construire une Cabane de bûcheron", "desc": "Placez une Cabane de bûcheron près des arbres. Plus le chemin vers les arbres est court, plus votre Paysan récolte vite." },
-          "lumberjack2": { "title": "Construire une 2e Cabane de bûcheron", "desc": "Construisez une deuxième Cabane de bûcheron. Votre Tente formera un autre Paysan pour l'occuper." },
-          "lumberjack3": { "title": "Construire une 3e Cabane de bûcheron", "desc": "Construisez une troisième Cabane de bûcheron pour maximiser vos revenus de bois." }
+          "lumberjack1": { "title": "Construire une Scierie", "desc": "Placez une Scierie près des arbres. Plus le chemin vers les arbres est court, plus votre Paysan récolte vite." },
+          "lumberjack2": { "title": "Construire une 2e Scierie", "desc": "Construisez une deuxième Scierie. Votre Tente formera un autre Paysan pour l'occuper." },
+          "lumberjack3": { "title": "Construire une 3e Scierie", "desc": "Construisez une troisième Scierie pour maximiser vos revenus de bois." }
         },
         "narratives": {
-          "n1": "Bienvenue dans Pixel Fortress, Commandant !\n\nVoici votre Tente — votre base. Elle forme des paysans et fait tourner votre économie.\n\nPour récolter du bois, construisez une Cabane de bûcheron près de la forêt. Plus le chemin vers les arbres est court, plus votre Paysan travaillera vite. Sélectionnez la Cabane de bûcheron dans la barre du bas et placez-la !",
-          "n2": "Bien joué ! Votre Tente va maintenant former un Paysan et l'envoyer travailler à cette Cabane de bûcheron.\n\nLes Paysans rejoignent automatiquement leur bâtiment — pas besoin de les gérer. Regardez-en apparaître un !",
-          "n3": "Votre premier Paysan est en route ! Il va se diriger vers la Cabane de bûcheron, abattre des arbres proches, puis rapporter le bois pour le stocker.\n\nSurveillez votre compteur de bois dans la barre du haut — il va bientôt augmenter...",
-          "n4": "Premier bois récolté ! Vous pouvez voir toutes vos ressources dans la barre du haut à tout moment.\n\nConstruisez encore 2 Cabanes de bûcheron — chacune forme un nouveau Paysan et augmente vos revenus !",
-          "n5": "Bonne progression ! Plus qu'une seule Cabane de bûcheron à construire.\n\nPlacez-la près des arbres pour que votre Paysan ait un trajet court."
+          "n1": "Bienvenue dans Pixel Fortress, Commandant !\n\nVoici votre Tente — votre base. Elle forme des paysans et fait tourner votre économie.\n\nPour récolter du bois, construisez une Scierie près de la forêt. Plus le chemin vers les arbres est court, plus votre Paysan travaillera vite. Sélectionnez la Scierie dans la barre du bas et placez-la !",
+          "n2": "Bien joué ! Votre Tente va maintenant former un Paysan et l'envoyer travailler à cette Scierie.\n\nLes Paysans rejoignent automatiquement leur bâtiment — pas besoin de les gérer. Regardez-en apparaître un !",
+          "n3": "Votre premier Paysan est en route ! Il va se diriger vers la Scierie, abattre des arbres proches, puis rapporter le bois pour le stocker.\n\nSurveillez votre compteur de bois dans la barre du haut — il va bientôt augmenter...",
+          "n4": "Premier bois récolté ! Vous pouvez voir toutes vos ressources dans la barre du haut à tout moment.\n\nConstruisez encore 2 Scieries — chacune forme un nouveau Paysan et augmente vos revenus !",
+          "n5": "Bonne progression ! Plus qu'une seule Scierie à construire.\n\nPlacez-la près des arbres pour que votre Paysan ait un trajet court."
         }
       },
       "phase2": {
@@ -243,14 +243,14 @@
       "phase4": {
         "banner": "Phase 4 — Améliorations",
         "goals": {
-          "lumberjack": { "title": "Améliorer une Cabane de bûcheron", "desc": "Sélectionnez une Cabane de bûcheron et améliorez-la au niveau 2 pour accueillir plus d'ouvriers." },
+          "lumberjack": { "title": "Améliorer une Scierie", "desc": "Sélectionnez une Scierie et améliorez-la au niveau 2 pour accueillir plus d'ouvriers." },
           "quarry": { "title": "Améliorer une Carrière", "desc": "Améliorez une Carrière au niveau 2 pour une extraction de pierre plus rapide." },
           "well": { "title": "Améliorer le Puits", "desc": "Améliorez le Puits au niveau 2 pour accueillir plus d'ouvriers." },
           "goldMine": { "title": "Améliorer la Mine d'or", "desc": "Améliorez la Mine d'or au niveau 2 pour une extraction d'or plus rapide." }
         },
         "narratives": {
-          "n1": "Remarquable, Commandant ! Les quatre ressources sont opérationnelles.\n\nLes bâtiments peuvent être améliorés pour gagner en efficacité. Cliquez sur un bâtiment pour le sélectionner — le panneau du bas affichera ses statistiques et un bouton Améliorer.\n\nAméliorer une Cabane de bûcheron ou un Puits permet à davantage de Paysans d'y travailler. Améliorer une Carrière ou une Mine d'or accélère la récolte de vos Paysans.",
-          "n2": "Première amélioration effectuée ! Continuez — améliorez les quatre bâtiments de ressources au niveau 2 pour terminer le tutoriel.\n\nCabane de bûcheron et Puits : plus d'ouvriers. Carrière et Mine d'or : récolte plus rapide.",
+          "n1": "Remarquable, Commandant ! Les quatre ressources sont opérationnelles.\n\nLes bâtiments peuvent être améliorés pour gagner en efficacité. Cliquez sur un bâtiment pour le sélectionner — le panneau du bas affichera ses statistiques et un bouton Améliorer.\n\nAméliorer une Scierie ou un Puits permet à davantage de Paysans d'y travailler. Améliorer une Carrière ou une Mine d'or accélère la récolte de vos Paysans.",
+          "n2": "Première amélioration effectuée ! Continuez — améliorez les quatre bâtiments de ressources au niveau 2 pour terminer le tutoriel.\n\nScierie et Puits : plus d'ouvriers. Carrière et Mine d'or : récolte plus rapide.",
           "n3": "À mi-chemin ! Une économie bien améliorée vous permettra de former des soldats et de construire des tours dans les prochaines missions.\n\nAméliorez les bâtiments restants pour terminer.",
           "n4": "Plus qu'une seule amélioration !\n\nUne fois votre économie pleinement opérationnelle, le combat vous attend — soldats, archers, tours et batailles dans la prochaine mission !"
         }
@@ -300,7 +300,18 @@
     "cannotAffordUpgrade": "Pas assez pour l'amélioration (Besoin de {costs})",
     "towerSpecialized": "Tour spécialisée en {name} !",
     "strongAgainst": "Fort contre : {unit}",
-    "weakAgainst": "Faible contre : {unit}"
+    "weakAgainst": "Faible contre : {unit}",
+    "researchInProgress": "En cours",
+    "researchComplete": "Terminé",
+    "researchFinished": "{name} : niveau {level} atteint !",
+    "cannotAffordResearch": "Pas assez pour cette recherche (Besoin de {costs})",
+    "chestOpened": "Coffre ouvert ! {contents}"
+  },
+  "research": {
+    "tools": { "name": "Outils", "description": "Ouvriers {amount}% plus rapides" },
+    "blades": { "name": "Lames", "description": "Dégâts au corps à corps +{amount}%" },
+    "projectiles": { "name": "Projectiles", "description": "Flèches et boules de feu +{amount}%" },
+    "walls": { "name": "Murs", "description": "Bâtiments {amount}% plus solides" }
   },
   "resources": {
     "wood": "bois",
@@ -312,8 +323,8 @@
   "units": {
     "archers": "archers",
     "mages": "mages",
-    "heavyInfantry": "inf. lourde",
-    "eliteWarriors": "élites"
+    "heavyInfantry": "cuirassiers",
+    "eliteWarriors": "champions"
   },
   "buildings": {
     "tent": {
@@ -322,7 +333,7 @@
       "details": "Du travail, encore du travail !"
     },
     "lumberjack": {
-      "name": "Bûcheron",
+      "name": "Scierie",
       "description": "Récolte du bois des arbres proches",
       "details": "À placer près des arbres."
     },
@@ -358,12 +369,12 @@
     },
     "armory": {
       "name": "Armurerie",
-      "description": "Entraîne de l'infanterie lourde",
+      "description": "Entraîne des cuirassiers",
       "details": "Entraîne des unités plus robustes."
     },
     "citadel": {
       "name": "Citadelle",
-      "description": "Entraîne des guerriers d'élite",
+      "description": "Entraîne des champions",
       "details": "Entraîne des unités de combat d'élite."
     },
     "market": {
@@ -377,7 +388,7 @@
       "details": "Attaque les ennemis proches."
     },
     "bulletTower": {
-      "name": "Perceur",
+      "name": "Flécheur",
       "description": "Équilibrée - attaque, vitesse et portée moyennes"
     },
     "rapidTower": {
@@ -387,6 +398,15 @@
     "sniperTower": {
       "name": "Tirlong",
       "description": "Lente mais très puissante à très longue portée"
+    },
+    "mageTower": {
+      "name": "Boutefeu",
+      "description": "Boules de feu, redoutables contre les cuirassiers"
+    },
+    "university": {
+      "name": "Université",
+      "description": "Améliore tout votre camp",
+      "details": "Recherche de meilleurs outils, lames, projectiles et murs."
     }
   },
   "mapEditor": {

@@ -41,6 +41,7 @@ const GAME_SOUNDS = {
   mine: { files: files('gathering/mine', 5), volume: 0.2, interval: 700 },
   repair: { files: files('gathering/chop', 4), volume: 0.2, interval: 600, rate: 1.35 },
   collapse: { files: files('gathering/mine', 5), volume: 0.9, interval: 200, rate: 0.5 },
+  chest: { files: ['assets/sounds/Chest Close 2.ogg'], volume: 0.7, interval: 200, rate: 1.2 },
   alert: { files: ['assets/sounds/error_style_2_echo_001.ogg'], volume: 0.5, interval: 5000 }
 }
 

@@ -58,7 +58,7 @@ test('The minimap shows the terrain, the units and the buildings, but nothing hi
   initMapDimensions()
   const { width, height } = getMapDimensions()
   gameState.map = Array.from({ length: width }, () => Array.from({ length: height }, () => ({ type: 'GRASS', weight: 2 })))
-  const createPlayer = (id, color, units, buildings) => ({ id, color, getUnits: () => units, getBuildings: () => buildings })
+  const createPlayer = (id, color, units, buildings) => ({ id, color, knownChests: new Set(), getUnits: () => units, getBuildings: () => buildings })
   const human = createPlayer('human', 0x112233, [{ x: 5 * 16 + 9, y: 6 * 16 + 3 }], [{ x: 7, y: 8 }])
   const ai = createPlayer('ai_1', 0xaabbcc, [{ x: 9 * 16, y: 9 * 16 }, { x: 10 * 16, y: 10 * 16 }], [{ x: 12, y: 12 }])
   gameState.map[1][2] = { type: 'WATER' }
@@ -103,7 +103,7 @@ test('Nothing covers the map when the fog of war is disabled', () => {
   const { fog } = containers
   let sprites = 0
   containers.fog = { addChild: () => sprites++ }
-  Object.defineProperty(gameState, 'humanPlayer', { value: { id: 'human' }, configurable: true })
+  Object.defineProperty(gameState, 'humanPlayer', { value: { id: 'human', knownChests: new Set() }, configurable: true })
   try {
     for (const fogOfWar of [true, false]) {
       sprites = 0
@@ -144,7 +144,7 @@ test('The places hidden by the fog stay as the player last saw them', async () =
   const buildings = [createBuilding(5, 5), createBuilding(9, 9)]
   const ai = { ...owner, getBuildings: () => buildings, getUnits: () => [] }
   Object.defineProperty(gameState, 'aiPlayers', { value: [ai], configurable: true })
-  Object.defineProperty(gameState, 'humanPlayer', { value: { id: 'human' }, configurable: true })
+  Object.defineProperty(gameState, 'humanPlayer', { value: { id: 'human', knownChests: new Set() }, configurable: true })
   Object.defineProperty(gameState, 'players', { value: [ai], configurable: true })
   try {
     await loadSprites()

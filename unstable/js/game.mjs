@@ -23,6 +23,7 @@ export { initGame, tick }
 import { applyActions, clearActions } from 'actions'
 import { Building } from 'building'
 import { onGameLoop as campaignTick } from 'campaign'
+import { placeChests, updateChests } from 'chests'
 import CONSTANTS from 'constants'
 import { initMapDimensions, setMapDimensions } from 'dimensions'
 import { generateMap, placeTents } from 'mapGeneration'
@@ -120,6 +121,7 @@ const initGame = async () => {
         if (position) player.addBuilding(position.x, position.y, Building.TYPES.TENT)
       })
       placeMapBuildings(mapData)
+      placeChests()
 
       updateMapInWorker()
       initVisibility()
@@ -180,6 +182,7 @@ const initGame = async () => {
     console.log(`✓ Map generated successfully with seed ${userSpecifiedSeed}`)
   }
 
+  placeChests()
   updateMapInWorker() // Initial map update
   initVisibility()
 
@@ -245,6 +248,7 @@ const tick = async () => {
   // Update what each player sees
   if (gameState.settings.fogOfWar) {
     updateVisibility(TICK_MS)
+    updateChests()
   }
 
   // Update campaign state (phase triggers, AI script timers)
