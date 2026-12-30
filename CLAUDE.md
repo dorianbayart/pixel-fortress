@@ -92,9 +92,9 @@ When making changes, refer to these core files to understand the game's architec
 - **`js/minimap.mjs`**, **`js/map-preview.mjs`**: Minimap (own 2D canvas) and map previews in the menu.
 - **`js/mapEditor.mjs`**: Map editor.
 - **`js/terrainSprites.mjs`**, **`js/unitSprites.mjs`**: Sprite of each tile, unit and building.
-- **`js/terrainBitmaps.mjs`**, **`js/fogBitmaps.mjs`**: Terrain and fog pre-rendered as bitmaps.
+- **`js/terrainBitmaps.mjs`**: Terrain pre-rendered as bitmaps. **`js/fogBitmaps.mjs`**: Fog as an image of one pixel per tile, stretched over the map.
 - **`js/fogOfWar.mjs`**: Draws the fog of war.
-- **`js/playerColorFilter.mjs`**: Shader recolouring units and buildings per player (`plans/PLAYER_COLOR_SHADER.md`).
+- **`js/playerColors.mjs`**: Recolours the images of the units and buildings, once per player, using their masks.
 - **`js/i18n.mjs`**: Translations, `t(key, vars)`. Game strings live in `locales/{en,fr,de,es}.json`: add every new string to all four.
 - **`js/sprites.mjs`**: Sprite loading and management.
 - **`js/particles.mjs`**: Particle effects system. **`js/effects.mjs`**: Particles and sounds of what happens in the simulation. **`js/gameSounds.mjs`**: List of these sounds, played according to what the screen shows. **`js/attackAlerts.mjs`**: Attacks on the player's base, shown on the minimap.
@@ -238,9 +238,10 @@ The `plans/` directory contains strategic planning documents for major features 
 
 - **`plans/BUSINESS_MODEL.md`**: Itch.io first, then a paid Steam release
 - **`plans/MULTIPLE_AI_PLAYERS.md`**: Plan for several AI opponents (done, up to 3); kept for the reasoning
-- **`plans/PREDEFINED_MAPS.md`**, **`plans/PLAYER_COLOR_SHADER.md`**, **`plans/PATHFINDING_OPTIMIZATION.md`**, **`plans/HOMEPAGE.md`**: Mostly done; kept for the reasoning
+- **`plans/PLAYER_COLOR_SHADER.md`**: Replaced by `js/playerColors.mjs`; kept for the reasoning
+- **`plans/PREDEFINED_MAPS.md`**, **`plans/PATHFINDING_OPTIMIZATION.md`**, **`plans/HOMEPAGE.md`**: Mostly done; kept for the reasoning
 
-Open work is listed in `plans/ROADMAP.md`.
+Open work is listed in `plans/ROADMAP.md` (features) and `TODO.md` (bugs, performance, graphics).
 
 ## License
 

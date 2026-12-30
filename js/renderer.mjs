@@ -33,7 +33,7 @@ import { handleWindowResize } from 'init'
 import { initMinimap, updateMinimap, resizeMinimap } from 'minimap'
 import { ParticleEffect, createParticleEmitter, initParticleSystem } from 'particles'
 import * as PIXI from 'pixijs'
-import { PlayerColorFilter } from 'playerColorFilter'
+import { getPlayerTexture } from 'playerColors'
 import { getProjectiles } from 'projectile'
 import { UNIT_SPRITE_SIZE, sprites, unitsMaskTextures, buildingMaskSprites, updateAllTexturesScaleMode } from 'sprites'
 import gameState from 'state'
@@ -102,7 +102,6 @@ const containers = {
 const indicatorMap = new Map()
 const healthBarMap = new Map()
 const unitSpriteMap = new Map()
-const unitFilterMap = new Map()  // entity.uid → PlayerColorFilter (one per entity, reused across sprite recreations)
 const backgroundSpriteMap = new Map()
 const worldObjectSpriteMap = new Map()
 const arrowMap = new Map() // Projectile → PIXI.Graphics
@@ -303,7 +302,6 @@ async function initCanvases() {
     }
   }
   unitSpriteMap.clear()
-  unitFilterMap.clear()
   // Clean up health bars
   healthBarMap.clear()
   // Clean up indicators
@@ -367,7 +365,6 @@ async function recreateRenderer() {
     backgroundSpriteMap.clear()
     worldObjectSpriteMap.clear()
     unitSpriteMap.clear()
-    unitFilterMap.clear()
     healthBarMap.clear()
     indicatorMap.clear()
     arrowMap.clear()
@@ -467,7 +464,6 @@ async function recreateRenderer() {
   backgroundSpriteMap.clear()
   worldObjectSpriteMap.clear()
   unitSpriteMap.clear()
-  unitFilterMap.clear()
 
   console.log('Renderer recreated successfully with antialiasing:', useAntialiasing)
   console.log('Resolution:', renderResolution, 'DPR:', dpr)
@@ -666,10 +662,9 @@ function drawMain(player, AIs, progress = 1) {
       if (sprite) {
         sprite.visible = false
       }
-      // Also hide indicator if it exists
-      let indicator = indicatorMap.get(entity.uid)
-      if (indicator) {
-        indicator.visible = false
+      // Also hide its bars if they exist
+      for (const bar of [indicatorMap.get(entity.uid), healthBarMap.get(entity.uid)]) {
+        if (bar) bar.visible = false
       }
       return
     }
@@ -677,7 +672,13 @@ function drawMain(player, AIs, progress = 1) {
     currentEntityIds.add(entity.uid)
 
     // --- Sprite Handling (for both units and buildings) ---
-    const texture = isUnit ? getUnitSprite(entity) : getBuildingSprite(entity)
+    const drawnTexture = isUnit ? getUnitSprite(entity) : getBuildingSprite(entity)
+    const maskTexture = isUnit
+      ? unitsMaskTextures[entity.spriteName]
+      : buildingMaskSprites[`tile_${entity.type.sprite_coords.cyan.x}_${entity.type.sprite_coords.cyan.y}`]
+    const texture = drawnTexture && maskTexture && entity.owner
+      ? getPlayerTexture(drawnTexture, maskTexture, entity.owner.color)
+      : drawnTexture
     let sprite = unitSpriteMap.get(entity.uid)
 
     if (sprite && !sprite.texture) {
@@ -686,44 +687,12 @@ function drawMain(player, AIs, progress = 1) {
       sprite = null
     }
 
-    if (!sprite || sprite.texture !== texture) {
-      if (sprite) {
-        containers.world.removeChild(sprite)
-      }
+    if (!sprite) {
       sprite = new PIXI.Sprite(texture)
       unitSpriteMap.set(entity.uid, sprite)
-
-      // Attach player colour filter (units and buildings)
-      const maskTex = isUnit
-        ? unitsMaskTextures[entity.spriteName]
-        : buildingMaskSprites[`tile_${entity.type.sprite_coords.cyan.x}_${entity.type.sprite_coords.cyan.y}`]
-      if (maskTex && entity.owner) {
-        let filter = unitFilterMap.get(entity.uid)
-        if (!filter) {
-          filter = new PlayerColorFilter(maskTex, entity.owner.color)
-          unitFilterMap.set(entity.uid, filter)
-        }
-        // Map vTextureCoord [0,1] (filter-space) to the sprite's sub-region in the
-        // full mask PNG. vTextureCoord spans the render texture (the rendered sprite
-        // frame), while uMaskSampler is the full PNG source — so the UV must be offset
-        // and scaled to the current frame's position within that source.
-        const frame  = texture.frame
-        const srcW   = maskTex.source.width
-        const srcH   = maskTex.source.height
-        // Half-pixel inset prevents sampling at exact tile boundaries in the mask
-        // PNG (floating-point imprecision with NEAREST filtering can bleed into the
-        // adjacent tile, producing a 1-pixel coloured line at sprite edges).
-        const hpX    = 0.5 / srcW
-        const hpY    = 0.5 / srcH
-        const uvOffX = frame.x / srcW + hpX
-        const uvOffY = frame.y / srcH + hpY
-        const uvScX  = frame.width  / srcW - 2 * hpX
-        const uvScY  = frame.height / srcH - 2 * hpY
-        filter.setMaskUV(uvOffX, uvOffY, uvScX, uvScY)
-        sprite.filters = [filter]
-      }
-
       containers.world.addChild(sprite)
+    } else if (sprite.texture !== texture) {
+      sprite.texture = texture
     }
 
     sprite.visible = entity.visible !== false
@@ -760,7 +729,7 @@ function drawMain(player, AIs, progress = 1) {
 
     // --- Health Bar Handling (for both units and buildings) ---
     // Only show health bars when enabled, entity has health properties, and is damaged (life < maxLife)
-    if (gameState.settings.showHealthBars && entity.life !== undefined && entity.maxLife !== undefined && entity.life < entity.maxLife && entity.visible) {
+    if (gameState.settings.showHealthBars && entity.life !== undefined && entity.maxLife !== undefined && entity.life < entity.maxLife && sprite.visible) {
       let healthBar = healthBarMap.get(entity.uid)
       if (!healthBar) {
         // Create health bar if it doesn't exist
@@ -779,7 +748,6 @@ function drawMain(player, AIs, progress = 1) {
     if (!currentEntityIds.has(unitId)) {
         containers.world.removeChild(sprite)
         unitSpriteMap.delete(unitId)
-        unitFilterMap.delete(unitId)
     }
   }
   

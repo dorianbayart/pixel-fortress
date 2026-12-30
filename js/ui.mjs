@@ -24,6 +24,7 @@ import { app, containers, indicatorMap, updateZoom, unitSpriteMap, backgroundSpr
 import gameState from 'state'
 import { getPathfindingStats } from 'pathfinding'
 import { viewportChange } from 'viewport'
+import { isPositionExplored } from 'visibility'
 
 const UI_FONTS = CONSTANTS.UI.FONTS
 
@@ -1172,6 +1173,9 @@ function handleBuildingSelect(index) {
 function isValidBuildingPosition(x, y) {
   // Check if coordinates are in bounds
   if (!gameState.map[x] || !gameState.map[x][y]) return false
+
+  // Nothing can be built on an unknown tile, and the preview must not tell what is there
+  if (!isPositionExplored(x, y)) return false
 
   // For quarry, check if it's placed on ROCK tile
   if (selectedBuildingType === Building.TYPES.QUARRY) {

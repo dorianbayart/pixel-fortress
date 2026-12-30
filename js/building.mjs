@@ -857,6 +857,19 @@ class WorkerBuilding extends Building {
   }
 
   /**
+   * Update building state, and free the workers when it is destroyed
+   * @param {number} delay - Time elapsed since last update (ms)
+   */
+  update(delay) {
+    super.update(delay)
+    if (this.life > 0) return
+
+    this.assignedWorkers.filter(worker => worker.life > 0).forEach(worker => this.owner.releaseWorker(worker))
+    this.assignedWorkers = []
+    this.convertingWorker = null
+  }
+
+  /**
    * Find a nearby regular worker to convert
    */
   async findWorkerToConvert() {

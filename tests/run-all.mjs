@@ -23,7 +23,7 @@
 
 import './utils.test.mjs'
 import './seed.test.mjs'
-import './playerColorFilter.test.mjs'
+import './playerColors.test.mjs'
 import './worker.test.mjs'
 import './map-generation.test.mjs'
 import './tick.test.mjs'
@@ -37,4 +37,6 @@ import './desktop.test.mjs'
 import './gameplay.test.mjs'
 import './feedback.test.mjs'
 import './camera.test.mjs'
+import './mouse.test.mjs'
+import './fog.test.mjs'
 import './ui.test.mjs' // Last: the interface keeps listening to the game

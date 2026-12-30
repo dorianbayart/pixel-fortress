@@ -373,10 +373,10 @@ class Player {
     if (tents.length === 0) return null // No base to build from
     if (buildingType === Building.TYPES.TOWER) return this.findTowerPlacement()
 
-    // Helper to check if a tile is occupied
+    // Helper to check if a tile is occupied, or still unknown: like the human player, an AI only builds where it has been
     const isOccupied = (x, y) => {
       const tile = gameState.map[x][y]
-      return tile.building || this.getUnits().some(unit => unit.x === x && unit.y === y) || this.getEnemies().some(enemy => enemy.x === x && enemy.y === y)
+      return tile.building || !isPositionExplored(x, y, this) || this.getUnits().some(unit => unit.x === x && unit.y === y) || this.getEnemies().some(enemy => enemy.x === x && enemy.y === y)
     }
 
     // Helper to check for water adjacency for Well
@@ -925,6 +925,21 @@ class Player {
     this.units.push(unit)
     gameState.events.emit('unit-produced', { unit, player: this })
     return unit
+  }
+
+  /**
+   * The building of this worker is destroyed: it is a peon again, free for another job.
+   * What it carried is lost.
+   */
+  releaseWorker(worker) {
+    if (worker instanceof Peon) { // It had not started yet
+      worker.path = worker.assignedPath = worker.goal = null
+      worker.task = 'idle'
+      worker.timeSinceLastTask = 0 // Leaves another building the time to call it
+      return
+    }
+    const index = this.units.indexOf(worker)
+    if (index > -1) this.units[index] = new Peon(worker.currentNode.x, worker.currentNode.y, this)
   }
 
   addLumberjackWorker(x, y, assignedBuilding) {

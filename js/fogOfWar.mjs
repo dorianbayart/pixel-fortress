@@ -93,18 +93,7 @@ function renderFog(delay) {
 
   // Use bitmap rendering if enabled
   if (CONSTANTS.BITMAP_RENDERING.ENABLED) {
-    // Calculate viewport for fog bitmap
-    const fogViewport = {
-      x: Math.max(0, Math.floor(viewTransform?.x / tileSize) || 0),
-      y: Math.max(0, Math.floor(viewTransform?.y / tileSize) || 0),
-      width: Math.ceil(app.renderer.width / (tileSize * (viewTransform?.scale || 1))),
-      height: Math.ceil(app.renderer.height / (tileSize * (viewTransform?.scale || 1)))
-    }
-
-    // Update and display fog bitmap
-    // - Displays fog sprite every frame (cheap)
-    // - Updates bitmap contents periodically based on FOG_UPDATE_INTERVAL_MS (expensive)
-    updateAndDisplayFog(fogViewport, fogGrid, exploredGrid, fogContainer, app)
+    updateAndDisplayFog(fogGrid, exploredGrid, fogContainer)
 
     drawBack()
     return

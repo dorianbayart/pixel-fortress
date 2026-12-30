@@ -42,7 +42,7 @@ The mask must be a 2-bit indexed palette PNG:
 - Index 1: `(0,0,0)` alpha=255 — opaque black (not player-colored)
 - Index 2: `(255,255,255)` alpha=255 — white (player-colored zone)
 
-The player color shader (`js/playerColorFilter.mjs`) maps white pixels to the player's team color via HSL hue rotation.
+`js/playerColors.mjs` gives the white pixels the hue of the player. The mask must have the same size as the image.
 
 ---
 

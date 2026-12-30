@@ -1,4 +1,4 @@
-export { initMinimap, updateMinimap, resizeMinimap }
+export { fillMinimapColors, initMinimap, updateMinimap, resizeMinimap }
 
 'use strict'
 
@@ -6,7 +6,7 @@ import { getAttackAlerts } from 'attackAlerts'
 import CONSTANTS from 'constants'
 import { getCanvasDimensions, getMapDimensions, getTileSize } from 'dimensions'
 import gameState from 'state'
-import { isPositionExplored, isPositionVisible } from 'visibility'
+import { getHumanGrids, isPositionVisible } from 'visibility'
 
 const MINIMAP_SIZE = CONSTANTS.MINIMAP.SIZE
 const MINIMAP_CONTENT_ALPHA = CONSTANTS.MINIMAP.CONTENT_ALPHA
@@ -19,18 +19,19 @@ const ALERT_PULSE_DURATION = 900 // Time for the ring to grow (ms)
 
 let mainCanvas = null
 let ctx = null
-let offscreenCanvas = null
-let offCtx = null
+let tileCtx = null // Small canvas of one pixel per tile, stretched on the main one
+let tileImage = null // Its pixels...
+let tileColors = null // ...and the same ones, as one number per tile
 let lastContentUpdate = 0
 let _minimapToggleHandler = null
 let _minimapContainerHandler = null
 
-function hexToRgba(hex, alpha = 1) {
-  const r = (hex >> 16) & 0xff
-  const g = (hex >> 8) & 0xff
-  const b = hex & 0xff
-  return `rgba(${r},${g},${b},${alpha})`
-}
+/** 0xRRGGBB colour as an opaque pixel: its bytes are red, green, blue and alpha, in this order */
+const toPixel = (hex) => new Uint32Array(new Uint8Array([hex >> 16, hex >> 8, hex, 255]).buffer)[0]
+
+const TILE_PIXELS = Object.fromEntries(Object.keys(TERRAIN_TYPES).map(type => [type, toPixel(COLORS[type] ?? COLORS.GRASS)]))
+const GRASS_PIXEL = toPixel(COLORS.GRASS)
+const UNEXPLORED_PIXEL = toPixel(COLORS.UNEXPLORED)
 
 /**
  * Initialize the minimap using a dedicated HTML canvas element.
@@ -45,12 +46,6 @@ function initMinimap() {
   mainCanvas.height = MINIMAP_SIZE * dpr
   ctx = mainCanvas.getContext('2d')
   ctx.scale(dpr, dpr)
-
-  offscreenCanvas = document.createElement('canvas')
-  offscreenCanvas.width = MINIMAP_SIZE * dpr
-  offscreenCanvas.height = MINIMAP_SIZE * dpr
-  offCtx = offscreenCanvas.getContext('2d')
-  offCtx.scale(dpr, dpr)
 
   lastContentUpdate = 0
 
@@ -102,131 +97,97 @@ function updateMinimap(timestamp = performance.now()) {
 }
 
 /**
- * Draw terrain, buildings and units onto the offscreen canvas.
+ * Colour each tile: terrain, then buildings, then units.
  * Throttled to MINIMAP_UPDATE_INTERVAL.
  */
 function updateMinimapContent() {
-  const { width: mapWidth, height: mapHeight } = getMapDimensions()
+  const { width, height } = getMapDimensions()
+  if (tileImage?.width !== width || tileImage?.height !== height) {
+    tileCtx = Object.assign(document.createElement('canvas'), { width, height }).getContext('2d')
+    tileImage = tileCtx.createImageData(width, height)
+    tileColors = new Uint32Array(tileImage.data.buffer)
+  }
+
+  fillMinimapColors(tileColors)
+  tileCtx.putImageData(tileImage, 0, 0)
+}
+
+/**
+ * @param {Uint32Array} colors - One pixel per tile, row by row
+ */
+function fillMinimapColors(colors) {
+  const { width, height } = getMapDimensions()
   const tileSize = getTileSize()
+  const { map, players, humanPlayer } = gameState
+  const exploredGrid = gameState.settings.fogOfWar ? getHumanGrids().exploredGrid : null
 
-  const minDimension = Math.min(mapWidth, mapHeight)
-  const pixelSize = MINIMAP_SIZE / minDimension
-
-  const viewTransform = gameState.UI?.mouse?.getViewTransform()
-  const { width: canvasWidth, height: canvasHeight } = getCanvasDimensions()
-
-  const scale = viewTransform?.scale || 1
-  const viewWidthInTiles = canvasWidth / (tileSize * scale)
-  const viewHeightInTiles = canvasHeight / (tileSize * scale)
-  const viewCenterX = (viewTransform?.x || 0) / tileSize + viewWidthInTiles / 2
-  const viewCenterY = (viewTransform?.y || 0) / tileSize + viewHeightInTiles / 2
-
-  const minimapTilesWidth = MINIMAP_SIZE / pixelSize
-  const minimapTilesHeight = MINIMAP_SIZE / pixelSize
-
-  let startX = Math.floor(viewCenterX - minimapTilesWidth / 2)
-  let startY = Math.floor(viewCenterY - minimapTilesHeight / 2)
-  startX = Math.max(0, Math.min(startX, mapWidth - minimapTilesWidth))
-  startY = Math.max(0, Math.min(startY, mapHeight - minimapTilesHeight))
-
-  const endX = Math.min(mapWidth, startX + minimapTilesWidth)
-  const endY = Math.min(mapHeight, startY + minimapTilesHeight)
-
-  offCtx.clearRect(0, 0, MINIMAP_SIZE, MINIMAP_SIZE)
-  offCtx.globalAlpha = MINIMAP_CONTENT_ALPHA
-
-  // Draw terrain
-  for (let x = Math.floor(startX); x < Math.ceil(endX); x++) {
-    for (let y = Math.floor(startY); y < Math.ceil(endY); y++) {
-      if (x < 0 || x >= mapWidth || y < 0 || y >= mapHeight) continue
-
-      const tile = gameState.map[x][y]
-
-      if (gameState.settings.fogOfWar && !isPositionExplored(x, y)) {
-        offCtx.fillStyle = hexToRgba(COLORS.UNEXPLORED)
-        offCtx.fillRect((x - startX) * pixelSize, (y - startY) * pixelSize, pixelSize, pixelSize)
-        continue
-      }
-
-      let color = COLORS.GRASS
-      switch (tile.type) {
-        case TERRAIN_TYPES.WATER.type:         color = COLORS.WATER; break
-        case TERRAIN_TYPES.GRASS.type:         color = COLORS.GRASS; break
-        case TERRAIN_TYPES.SAND.type:          color = COLORS.SAND; break
-        case TERRAIN_TYPES.TREE.type:          color = COLORS.TREE; break
-        case TERRAIN_TYPES.DEPLETED_TREE.type: color = COLORS.DEPLETED_TREE; break
-        case TERRAIN_TYPES.ROCK.type:          color = COLORS.ROCK; break
-        case TERRAIN_TYPES.GOLD.type:          color = COLORS.GOLD; break
-      }
-      offCtx.fillStyle = hexToRgba(color)
-      offCtx.fillRect((x - startX) * pixelSize, (y - startY) * pixelSize, pixelSize, pixelSize)
+  for (let x = 0; x < width; x++) {
+    for (let y = 0; y < height; y++) {
+      const { type, originalType } = map[x][y] // Under a building: the player may not know that it is there
+      colors[y * width + x] = exploredGrid && !exploredGrid[x][y]
+        ? UNEXPLORED_PIXEL
+        : TILE_PIXELS[originalType ?? type] ?? GRASS_PIXEL
     }
   }
 
-  const isVisible = (x, y) => !gameState.settings.fogOfWar || isPositionVisible(x, y)
-  const drawEntity = (player, x, y) => {
-    if (x < startX || x >= endX || y < startY || y >= endY) return
-    if (player !== gameState.humanPlayer && !isVisible(x, y)) return
-    offCtx.fillRect((x - startX) * pixelSize, (y - startY) * pixelSize, pixelSize, pixelSize)
+  const drawEntity = (player, pixel, x, y) => {
+    if (x < 0 || x >= width || y < 0 || y >= height) return
+    if (player === humanPlayer || isPositionVisible(x, y)) colors[y * width + x] = pixel
   }
-
-  // Draw buildings, then units
-  gameState.players.forEach(player => {
-    offCtx.fillStyle = hexToRgba(player.color)
-    player.getBuildings().forEach(({ x, y }) => drawEntity(player, x, y))
+  const playerPixels = players.map(player => toPixel(player.color))
+  players.forEach((player, i) => {
+    player.getBuildings().forEach(({ x, y }) => drawEntity(player, playerPixels[i], x, y))
   })
-  gameState.players.forEach(player => {
-    offCtx.fillStyle = hexToRgba(player.color)
-    player.getUnits().forEach(({ x, y }) => drawEntity(player, Math.floor(x / tileSize), Math.floor(y / tileSize)))
+  players.forEach((player, i) => {
+    player.getUnits().forEach(({ x, y }) => drawEntity(player, playerPixels[i], Math.floor(x / tileSize), Math.floor(y / tileSize)))
   })
 }
 
 /**
- * Blit the offscreen canvas, draw the viewport indicator and the attacks — called every frame.
+ * Part of the map shown on the minimap: a square, as large as the smallest side of the map,
+ * centered on what the player looks at. In tiles.
  */
-function renderMinimap() {
-  ctx.clearRect(0, 0, MINIMAP_SIZE, MINIMAP_SIZE)
-  ctx.globalAlpha = 1
-  ctx.drawImage(offscreenCanvas, 0, 0, MINIMAP_SIZE, MINIMAP_SIZE)
-  drawViewportIndicator()
-}
-
-/**
- * Draw the white viewport rectangle on the main canvas — runs every frame.
- * Recomputes start/pixel values from current viewTransform so it tracks smoothly.
- */
-function drawViewportIndicator() {
-  if (!gameState.map) return
-
+function getMinimapView() {
   const { width: mapWidth, height: mapHeight } = getMapDimensions()
   const tileSize = getTileSize()
   const viewTransform = gameState.UI?.mouse?.getViewTransform()
   const { width: canvasWidth, height: canvasHeight } = getCanvasDimensions()
 
   const scale = viewTransform?.scale || 1
-  const viewWidthInTiles = canvasWidth / (tileSize * scale)
-  const viewHeightInTiles = canvasHeight / (tileSize * scale)
-  const viewCenterX = (viewTransform?.x || 0) / tileSize + viewWidthInTiles / 2
-  const viewCenterY = (viewTransform?.y || 0) / tileSize + viewHeightInTiles / 2
+  const screen = {
+    x: (viewTransform?.x || 0) / tileSize,
+    y: (viewTransform?.y || 0) / tileSize,
+    width: canvasWidth / (tileSize * scale),
+    height: canvasHeight / (tileSize * scale)
+  }
 
-  const minDimension = Math.min(mapWidth, mapHeight)
-  const pixelSize = MINIMAP_SIZE / minDimension
-  const minimapTilesWidth = MINIMAP_SIZE / pixelSize
+  const size = Math.min(mapWidth, mapHeight)
+  const getStart = (center, mapSize) => Math.max(0, Math.min(Math.floor(center - size / 2), mapSize - size))
+  return {
+    screen,
+    size,
+    startX: getStart(screen.x + screen.width / 2, mapWidth),
+    startY: getStart(screen.y + screen.height / 2, mapHeight),
+    pixelSize: MINIMAP_SIZE / size
+  }
+}
 
-  let startX = Math.floor(viewCenterX - minimapTilesWidth / 2)
-  let startY = Math.floor(viewCenterY - minimapTilesWidth / 2)
-  startX = Math.max(0, Math.min(startX, mapWidth - minimapTilesWidth))
-  startY = Math.max(0, Math.min(startY, mapHeight - minimapTilesWidth))
+/**
+ * Draw the tiles, the viewport indicator and the attacks — called every frame.
+ */
+function renderMinimap() {
+  const { screen, size, startX, startY, pixelSize } = getMinimapView()
 
-  const vpX = ((viewTransform?.x || 0) / tileSize - startX) * pixelSize
-  const vpY = ((viewTransform?.y || 0) / tileSize - startY) * pixelSize
-  const vpW = viewWidthInTiles * pixelSize
-  const vpH = viewHeightInTiles * pixelSize
+  ctx.clearRect(0, 0, MINIMAP_SIZE, MINIMAP_SIZE)
+  ctx.globalAlpha = MINIMAP_CONTENT_ALPHA
+  ctx.imageSmoothingEnabled = false
+  ctx.drawImage(tileCtx.canvas, startX, startY, size, size, 0, 0, MINIMAP_SIZE, MINIMAP_SIZE)
 
+  // What the screen shows
   ctx.globalAlpha = 0.8
   ctx.strokeStyle = '#ffffff'
   ctx.lineWidth = 1.5
-  ctx.strokeRect(vpX, vpY, vpW, vpH)
+  ctx.strokeRect((screen.x - startX) * pixelSize, (screen.y - startY) * pixelSize, screen.width * pixelSize, screen.height * pixelSize)
   ctx.globalAlpha = 1
 
   drawAttackAlerts(startX, startY, pixelSize)

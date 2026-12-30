@@ -1,8 +1,15 @@
 # Known bugs and issues
 
-No known bug at the moment.
+See the "Bugs" section of [`TODO.md`](TODO.md).
 
 ## Recently Fixed
+- ✓ Building selection: A click still opens and closes the panel of a building after restarting the map
+- ✓ Camera: The map no longer follows the mouse after releasing the button over the bottom bar
+- ✓ Health bars: Damaged buildings have one, and that of a unit leaving the screen no longer stays behind
+- ✓ Balance: Archers and mages gain experience from the enemies they kill
+- ✓ Workers: Those of a destroyed building are free again, instead of working without it or waiting forever
+- ✓ Fog of war: Nobody can build in an unknown place, not even the AI
+- ✓ Minimap: It no longer shows that a building is on a rock or gold hidden by the fog
 - ✓ Offline play: The game starts without a connection once it has been opened (the service worker was never installed)
 - ✓ Player colours: No more wrong colours on units and buildings partly out of the screen
 - ✓ Predefined maps: "Landscapes", "Roads", "Paths" and "Long Path" no longer start a random map

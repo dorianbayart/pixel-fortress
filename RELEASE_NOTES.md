@@ -11,6 +11,7 @@
 - **Sounds of battle**: Hear swords, arrows, fireballs, axes and pickaxes around what you are looking at
 - **Attack alert**: The minimap shows where your base is attacked, with a sound if you are looking elsewhere
 - **End of game summary**: Duration, kills, losses, buildings and resources gathered
+- **Softer fog of war**: The edges of the fog are smooth
 
 ### Gameplay
 - **Smarter AI**: It saves its resources to train real soldiers, and the difficulty now makes a real difference
@@ -20,13 +21,23 @@
 - **Faster start**: Workers bring back twice as much stone, water and gold
 - **A camp that defends itself**: The Tent you start with shoots arrows at the enemies nearby
 - **Weaker arrows**: An archer no longer kills a peon with a single arrow
+- **Experienced archers and mages**: They gain levels from the enemies they kill, like the other units
+- **Explore before you build**: Buildings can only be placed where you have already been — the AI follows the same rule
+- **Workers without a building**: They look for another job, or fight, when their building is destroyed
 - **Strong and weak points**: Archers beat elite warriors, who beat mages, who beat heavy infantry, who beats archers — select a building to see them
 - **Work in progress**: Balancing games against 2 or 3 AIs
+
+### Performance
+- Much smoother battles with hundreds of units on the screen
+- Lighter minimap and fog of war on large maps
 
 ### Bug Fixes
 - The game can really be played offline once it has been opened or installed
 - Heavy infantry can strike an enemy next to it
 - Soldiers no longer stand still next to an archer without striking it
+- Buildings can still be selected after restarting the map
+- The map no longer sticks to the mouse when the button is released over the bottom bar
+- Damaged buildings show their health bar
 
 ---
 

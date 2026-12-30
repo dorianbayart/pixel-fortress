@@ -1494,10 +1494,14 @@ class CombatUnit extends Unit {
     super.attackEnemy(delay)
     
     // Check if killed enemy
-    if (this.goal?.life <= 0) {
-      this.kills++
-      this.gainExperience(5)
-    }
+    if (this.goal?.life <= 0) this.creditKill()
+  }
+
+  /** Called when this unit has killed an enemy. It may be dead itself, if its arrow was still flying. */
+  creditKill() {
+    if (this.life <= 0) return
+    this.kills++
+    this.gainExperience(5)
   }
   
   /**
@@ -1567,10 +1571,7 @@ class MeleeUnit extends CombatUnit {
     }
 
     // Credit kill/XP when the target dies
-    if (this.goal?.life <= 0) {
-      this.kills++
-      this.gainExperience(5)
-    }
+    if (this.goal?.life <= 0) this.creditKill()
   }
 }
 
@@ -1585,6 +1586,24 @@ class RangedUnit extends CombatUnit {
     // Ranged units have longer range but lower health
     this.range = 4 * getTileSize()
     this.visibilityRange = getTileSize() * 8
+    this.ProjectileType = Projectile // What it fires
+    this.attackCooldown = 1500 // ms between two shots
+    this.attackTimer = 0
+  }
+
+  /**
+   * Fire a projectile at the goal instead of applying continuous damage.
+   * The kill is credited when the projectile hits: the unit may aim at another enemy by then.
+   */
+  attackEnemy(delay) {
+    this.attackTimer += delay
+    if (this.attackTimer < this.attackCooldown) return
+    this.attackTimer -= this.attackCooldown
+    if (!(this.goal?.life > 0)) return
+
+    const half = getTileSize() / 2
+    const projectile = new this.ProjectileType(this.x + half, this.y + half, this.goal, this.attack, this.owner)
+    projectile.shooter = this
   }
 }
 
@@ -1618,27 +1637,8 @@ class Mage extends RangedUnit {
     this.attack = 12
     this.speed = 0.8
     this.range = 5 * getTileSize()
+    this.ProjectileType = FireballProjectile
     this.attackCooldown = 2000 // ms between fireball shots
-    this.attackTimer = 0
-  }
-
-  /**
-   * Fire a fireball at the goal instead of applying continuous damage.
-   */
-  attackEnemy(delay) {
-    this.attackTimer += delay
-    if (this.attackTimer >= this.attackCooldown) {
-      this.attackTimer -= this.attackCooldown
-      if (this.goal?.life > 0) {
-        const SPRITE_SIZE = getTileSize()
-        new FireballProjectile(this.x + SPRITE_SIZE / 2, this.y + SPRITE_SIZE / 2, this.goal, this.attack, this.owner)
-      }
-    }
-    // Credit kill/XP when the target dies (from a previous fireball hit)
-    if (this.goal?.life <= 0) {
-      this.kills++
-      this.gainExperience(5)
-    }
   }
 }
 
@@ -1656,27 +1656,6 @@ class Archer extends RangedUnit {
     this.speed = 1.0
     this.range = 5 * getTileSize()
     this.attackCooldown = 1500 // ms between arrow shots
-    this.attackTimer = 0
-  }
-
-  /**
-   * Fire a projectile at the goal instead of applying continuous damage.
-   * Inherits kill/XP tracking from CombatUnit via the post-hit life check.
-   */
-  attackEnemy(delay) {
-    this.attackTimer += delay
-    if (this.attackTimer >= this.attackCooldown) {
-      this.attackTimer -= this.attackCooldown
-      if (this.goal?.life > 0) {
-        const SPRITE_SIZE = getTileSize()
-        new Projectile(this.x + SPRITE_SIZE / 2, this.y + SPRITE_SIZE / 2, this.goal, this.attack, this.owner)
-      }
-    }
-    // Credit kill/XP when the target dies (from a previous arrow hit)
-    if (this.goal?.life <= 0) {
-      this.kills++
-      this.gainExperience(5)
-    }
   }
 }
 

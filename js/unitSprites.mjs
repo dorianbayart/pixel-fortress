@@ -41,7 +41,7 @@ function getUnitSprite(unit) {
   return animations.get(unit)?.sprite ?? unitsSprites[unit.spriteName]['static']['_0']['s']
 }
 
-/** Texture of a building (always the cyan one: its player's colour is applied by a filter) */
+/** Texture of a building (always the cyan one: see playerColors.mjs for the colour of its player) */
 function getBuildingSprite(building) {
   const { x, y } = building.type.sprite_coords.cyan
   return sprites[`tile_${x}_${y}`]

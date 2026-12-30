@@ -12,6 +12,8 @@ import gameState from 'state'
 
 const ZOOM = CONSTANTS.ZOOM.CAMERA
 
+let listeners = null // AbortController of everything the current mouse listens to
+
 class Mouse {
   constructor(xPixels = 0, yPixels = 0) {
     this.xPixels = xPixels
@@ -91,24 +93,29 @@ class Mouse {
     // Load cursor sprite
     this.sprite = await PIXI.Assets.load('assets/ui/crosshair.png')
 
+    // Each game has its own mouse, on the same page: the previous one must no longer react
+    listeners?.abort()
+    listeners = new AbortController()
+    const { signal } = listeners
+
     // Update keyboard event handling for continuous movement
     window.addEventListener('keydown', (e) => {
       if (this.keysPressed.hasOwnProperty(e.key)) {
         this.keysPressed[e.key] = true
         e.preventDefault()
       }
-    })
+    }, { signal })
     
     window.addEventListener('keyup', (e) => {
       if (this.keysPressed.hasOwnProperty(e.key)) {
         this.keysPressed[e.key] = false
       }
-    })
+    }, { signal })
 
     // Use this method to update mouse position from event handlers
     this.updatePosition = (clientX, clientY) => {
       if (!this._canvasRect || this._rectUpdateNeeded) {
-        this._canvasRect = app.canvas.getBoundingClientRect()
+        this._canvasRect = canvas.getBoundingClientRect()
         this._rectUpdateNeeded = false
       }
 
@@ -123,8 +130,9 @@ class Mouse {
         const normalizedY = this.yPixels / this._canvasRect.height
         
         // Convert to world coordinates based on current view
-        this.worldX = ((normalizedX * app.renderer.width / (this.viewTransform.scale || 1)) + this.viewTransform.x)
-        this.worldY = ((normalizedY * app.renderer.height / (this.viewTransform.scale || 1)) + this.viewTransform.y)
+        const { width, height } = this.getCanvasSize()
+        this.worldX = ((normalizedX * width / (this.viewTransform.scale || 1)) + this.viewTransform.x)
+        this.worldY = ((normalizedY * height / (this.viewTransform.scale || 1)) + this.viewTransform.y)
         
         // Convert to grid coordinates
         this.x = (this.worldX / getTileSize()) | 0
@@ -141,10 +149,13 @@ class Mouse {
     }
 
     // Setup event listeners for Pixi.js view
-    const pixiView = app.canvas;
-    
+    const pixiView = canvas
+
     pixiView.addEventListener('pointerdown', (e) => {
       if (e.button === 0) { // Primary button
+        // The canvas is told of the release wherever it happens, even over the bars of the interface
+        pixiView.setPointerCapture(e.pointerId)
+
         this.isDragging = true
         this.dragStartX = e.clientX
         this.dragStartY = e.clientY
@@ -163,7 +174,7 @@ class Mouse {
         this._pendingDragDX = 0
         this._pendingDragDY = 0
       }
-    })
+    }, { signal })
 
     pixiView.addEventListener('pointerup', (e) => {
       if (e.button === 0) { // Primary button
@@ -203,7 +214,7 @@ class Mouse {
         this._needWorldCoords = true
         this.updatePosition(e.clientX, e.clientY)
       }
-    })
+    }, { signal })
 
     pixiView.addEventListener('wheel', (e) => {
       e.preventDefault()
@@ -253,7 +264,7 @@ class Mouse {
         this.zoomChanged = true
       }
 
-    })
+    }, { signal })
 
     // Mouse move event
     pixiView.addEventListener('pointermove', (e) => {
@@ -286,7 +297,7 @@ class Mouse {
       // Update mouse position
       this._needWorldCoords = true
       this.updatePosition(e.clientX, e.clientY)
-    })
+    }, { signal })
 
     // Touch start event
     pixiView.addEventListener('touchstart', (e) => {
@@ -315,7 +326,7 @@ class Mouse {
         this._needWorldCoords = true
         this.updatePosition(centerX, centerY)
       }
-    })
+    }, { signal })
 
     // Touch move event
     pixiView.addEventListener('touchmove', (e) => {
@@ -387,7 +398,7 @@ class Mouse {
         // Flag that zoom changed
         this.zoomChanged = true
       }
-    })
+    }, { signal })
 
     // Touch end event
     pixiView.addEventListener('touchend', (e) => {
@@ -415,13 +426,13 @@ class Mouse {
         }
         this.isDragging = false
       }
-    })
+    }, { signal })
 
     // Right-click: cancel current action + prevent context menu
     pixiView.addEventListener('contextmenu', (e) => {
       e.preventDefault()
       this.rightClicked = true
-    })
+    }, { signal })
   }
 
   applyKeyboardMovement(deltaTime) {

@@ -1,0 +1,99 @@
+/*
+ * Pixel Fortress - A 2D real-time strategy game
+ * Copyright (C) 2026 Dorian Bayart
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+/**
+ * Tests for the mouse: selecting a building and moving the map
+ */
+
+import { test, assertEqual } from './testRunner.mjs'
+import 'gameLoop' // Same loading order as the game: the display modules import each other
+import { Mouse } from 'mouse'
+import gameState from 'state'
+
+const WIDTH = 320
+const HEIGHT = 160
+
+/** Just enough of a canvas: the events of a mouse, and which of them it captures */
+class FakeCanvas extends EventTarget {
+  captured = []
+  getBoundingClientRect() { return { left: 0, top: 0, width: WIDTH, height: HEIGHT } }
+  setPointerCapture(id) { this.captured.push(id) }
+  send(type, x, y) { this.dispatchEvent(Object.assign(new Event(type), { button: 0, pointerId: 7, clientX: x, clientY: y })) }
+  click(x, y) {
+    this.send('pointerdown', x, y)
+    this.send('pointerup', x, y)
+  }
+}
+
+/** Start a game: a new mouse on the same canvas */
+async function createMouse(canvas) {
+  const mouse = new Mouse()
+  mouse.getCanvasSize = () => ({ width: WIDTH, height: HEIGHT })
+  mouse.viewTransform.scale = 1
+  await mouse.initMouse(canvas)
+  return mouse
+}
+
+/** Without a page: the keys are listened to on the window */
+async function withWindow(run) {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'window')
+  Object.defineProperty(globalThis, 'window', { value: new EventTarget(), configurable: true, writable: true })
+  try {
+    await run()
+  } finally {
+    if (previous) Object.defineProperty(globalThis, 'window', previous)
+    else delete globalThis.window
+  }
+}
+
+test('A click selects a building, then unselects it, even after several games', () => withWindow(async () => {
+  const canvas = new FakeCanvas()
+  const { map } = gameState
+  const building = { owner: { type: 'human' }, selected: false, life: 1 }
+  gameState.map = Array.from({ length: 20 }, (_, x) => Array.from({ length: 10 }, (_, y) => x === 3 && y === 2 ? { building } : {}))
+
+  for (let game = 1; game <= 3; game++) {
+    await createMouse(canvas)
+    canvas.click(3 * 16 + 8, 2 * 16 + 8)
+    assertEqual(building.selected, true, `Game ${game}, first click:`)
+    canvas.click(3 * 16 + 8, 2 * 16 + 8)
+    assertEqual(building.selected, false, `Game ${game}, second click:`)
+  }
+  gameState.selectedBuilding = null
+  gameState.map = map
+}))
+
+test('The keys only move the map of the current game', () => withWindow(async () => {
+  const canvas = new FakeCanvas()
+  const previous = await createMouse(canvas)
+  const current = await createMouse(canvas)
+  window.dispatchEvent(Object.assign(new Event('keydown'), { key: 'ArrowUp' }))
+  assertEqual(previous.keysPressed.ArrowUp, false, 'Previous game:')
+  assertEqual(current.keysPressed.ArrowUp, true, 'Current game:')
+}))
+
+test('The canvas is told when the button is released, wherever the mouse is', () => withWindow(async () => {
+  const canvas = new FakeCanvas()
+  const mouse = await createMouse(canvas)
+  canvas.send('pointerdown', 100, 100)
+  assertEqual(canvas.captured.join(), '7', 'Captured pointer:')
+  assertEqual(mouse.isDragging, true, 'While the button is pressed:')
+  canvas.send('pointermove', 100, 400) // Over the bottom bar
+  canvas.send('pointerup', 100, 400)
+  assertEqual(mouse.isDragging, false, 'Once it is released:')
+}))

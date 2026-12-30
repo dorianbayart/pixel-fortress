@@ -35,8 +35,8 @@ import { FireballProjectile, Projectile, SnowballProjectile } from 'projectile'
 import { getGameTime, getTick, nextTick } from 'simulation'
 import gameState from 'state'
 import { TICKS_PER_SECOND } from 'tick'
-import { Archer, EliteWarrior, GoldMiner, HeavyInfantry, Mage, PeonSoldier, QuarryMiner, Soldier, WaterCarrier } from 'unit'
-import { updateVisibility } from 'visibility'
+import { Archer, EliteWarrior, GoldMiner, HeavyInfantry, LumberjackWorker, Mage, Peon, PeonSoldier, QuarryMiner, Soldier, WaterCarrier } from 'unit'
+import { isPositionExplored, updateVisibility } from 'visibility'
 
 /** Start a skirmish without a display. */
 async function startGame({ seed = 734, difficulty = 'hard', gameMode = 'classic', fogOfWar = false, aiCount = 1, customMapId = null } = {}) {
@@ -856,3 +856,105 @@ for (const [typeName, Miner] of [['QUARRY', QuarryMiner], ['GOLD_MINE', GoldMine
     assertClose(minedInOneSecond(), 0.4 / 0.9, 1e-9, 'Level 2 should take 10% less time.')
   })
 }
+
+for (const [name, add] of [['soldier', 'addSoldier'], ['archer', 'addArcher'], ['mage', 'addMage']]) {
+  test(`A unit gains experience from the enemies it kills (${name})`, async () => {
+    const { human, ai } = await startGame()
+    ;[human, ai].forEach(player => player.getTents().forEach(tent => { tent.attackCooldown = tent.productionCooldown = Infinity }))
+    const { x, y } = human.getTents()[0]
+    const unit = human[add](x, y - 1)
+    const attack = unit.attack
+
+    for (let kills = 1; kills <= 2; kills++) {
+      const enemy = ai.addPeonSoldier(x + 1, y - 3)
+      enemy.attack = 0
+      for (let i = 0; i < 30 * TICKS_PER_SECOND && enemy.life > 0; i++) await tick()
+      assertEqual(enemy.life <= 0, true, `Enemy ${kills} should be dead.`)
+      for (let i = 0; i < 3; i++) await tick()
+      assertEqual(unit.kills, kills, 'Kills, each one counted once:')
+    }
+    assertEqual(unit.level, 2, 'Level after 2 kills:')
+    assertClose(unit.attack, attack * 1.2, 1e-9, 'Attack at level 2:')
+  })
+}
+
+test('The arrow of a dead archer does not bring it back to life', async () => {
+  const { human, ai } = await startGame({ gameMode: 'one-shot' })
+  const archer = new Archer(10, 10, human)
+  archer.goal = new Soldier(12, 10, ai)
+  archer.experience = 5 // One kill away from the next level, which gives its life back in this mode
+  archer.attackEnemy(archer.attackCooldown)
+  archer.life = 0
+  const { goal } = archer
+  for (let i = 0; i < 2 * TICKS_PER_SECOND; i++) await tick()
+  assertEqual(goal.life <= 0, true, 'The arrow should have hit.')
+  assertEqual(archer.life, 0, 'Life of the archer:')
+})
+
+for (const [typeName, addWorker] of [['LUMBERJACK', 'addLumberjackWorker'], ['QUARRY', 'addQuarryMiner'], ['WELL', 'addWaterCarrier'], ['GOLD_MINE', 'addGoldMiner']]) {
+  test(`The workers of a destroyed building are free again (${typeName})`, async () => {
+    const { human, ai } = await startGame()
+    ;[human, ai].forEach(player => player.getTents().forEach(tent => { tent.attackCooldown = tent.productionCooldown = Infinity }))
+    ai.aiBuildingCooldown = Infinity
+    const { x, y } = human.getTents()[0]
+    const building = human.addBuilding(x + 3, y - 2, Building.TYPES[typeName])
+    building.maxWorkers = 2
+    const worker = human[addWorker](x + 3, y - 2, building)
+    const called = human.addWorker(x - 1, y - 1)
+    for (let i = 0; i < 5 && called.task !== 'assigned'; i++) await tick()
+    assertEqual(called.task, 'assigned', 'The peon should be on its way.')
+
+    building.life = 0
+    await tick()
+    assertEqual(human.units.includes(worker), false, 'The worker has no job any more:')
+    assertEqual(human.units.filter(unit => unit instanceof Peon && unit.task === 'idle').length, 2, 'Both are peons without a job:')
+
+    // Without another building, they fight, like any peon without a job
+    for (let i = 0; i < TICKS_PER_SECOND; i++) await tick()
+    assertEqual(human.units.map(unit => unit.constructor.name).join(' '), 'PeonSoldier PeonSoldier', 'A second later:')
+  })
+}
+
+test('A free worker gets a job in another building', async () => {
+  const { human, ai } = await startGame()
+  ;[human, ai].forEach(player => player.getTents().forEach(tent => { tent.attackCooldown = tent.productionCooldown = Infinity }))
+  const { x, y } = human.getTents()[0]
+  const mine = human.addBuilding(x + 3, y - 2, Building.TYPES.GOLD_MINE)
+  human.addGoldMiner(x + 3, y - 2, mine)
+  const hut = human.addBuilding(x - 2, y - 2, Building.TYPES.LUMBERJACK)
+  await tick()
+  mine.life = 0
+  for (let i = 0; i < 30 * TICKS_PER_SECOND && !human.units.some(unit => unit instanceof LumberjackWorker); i++) await tick()
+  assertEqual(human.units.map(unit => unit.constructor.name).join(' '), 'LumberjackWorker', 'Units:')
+  assertEqual(human.units[0].assignedBuilding, hut, 'Building:')
+})
+
+test('Nobody comes back from an eliminated player', async () => {
+  const { human, ai } = await startGame()
+  const other = ai.addBuilding(20, 20, Building.TYPES.GOLD_MINE)
+  ai.addGoldMiner(20, 20, other)
+  ai.eliminate()
+  ai.update(33)
+  assertEqual(ai.units.length, 0, 'Units left:')
+  assertEqual(human.isEliminated ?? false, false, 'Human player eliminated:')
+})
+
+test('Nobody builds in an unknown place', async () => {
+  const { human, ai } = await startGame({ fogOfWar: true })
+  giveResources(human)
+  giveResources(ai, 5000)
+  const grass = gameState.map.flatMap((column, x) => column.map((tile, y) => ({ x, y, tile }))).filter(({ tile }) => tile.type === 'GRASS' && !tile.building)
+  const unknown = grass.find(({ x, y }) => !isPositionExplored(x, y, human))
+  const known = grass.find(({ x, y }) => isPositionExplored(x, y, human))
+  for (const { x, y } of [unknown, known]) requestAction({ type: 'build', x, y, building: 'TENT' })
+  await tick()
+  assertEqual(unknown.tile.building, undefined, 'Human player, unknown tile:')
+  assertEqual(known.tile.building?.owner, human, 'Human player, explored tile:')
+
+  for (const typeName of ['LUMBERJACK', 'QUARRY', 'WELL', 'GOLD_MINE', 'TENT', 'MARKET']) {
+    let placement
+    ai.findBuildingPlacement(Building.TYPES[typeName]).then(found => { placement = found })
+    for (let i = 0; i < 5 && placement === undefined; i++) await tick()
+    if (placement) assertEqual(isPositionExplored(placement.x, placement.y, ai), true, `AI, ${typeName}:`)
+  }
+})

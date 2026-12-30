@@ -1,5 +1,7 @@
 # Player Color Shader System
 
+> **Replaced:** a filter per unit slowed the game down from about 100 to 200 units on the screen. `js/playerColors.mjs` now applies the same calculation once per image and per player. The masks described here are still used.
+
 ## Overview
 
 Replace the current per-color PNG variant system with a single base sprite + mask texture per unit type, applying a GLSL hue-rotation shader at render time. Each player gets an arbitrary hex color, enabling unlimited player colors without new art assets.
