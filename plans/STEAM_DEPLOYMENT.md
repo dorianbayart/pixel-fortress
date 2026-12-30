@@ -58,8 +58,8 @@ npm install --save greenworks
 ```
 
 **Key Files to Modify**:
-- [x] `package.json`: Add steamworks dependency
-- [x] `main.js`: Initialize Steamworks SDK
+- [ ] `package.json`: Add steamworks dependency
+- [ ] `main.js`: Initialize Steamworks SDK (only commented out lines today)
 - [ ] Create `js/steam.mjs`: Steam API wrapper module
 
 **Example Integration** (`main.js`):
