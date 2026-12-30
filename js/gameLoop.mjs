@@ -26,7 +26,7 @@ import { tick } from 'game'
 import { isDrawBackRequested } from 'globals'
 import { drawLastSeen } from 'lastSeen'
 import { updateAllParticles } from 'particles'
-import { drawBackground, drawMain, drawMinimap, drawProjectiles, renderFrame } from 'renderer'
+import { drawBackground, drawMain, drawMinimap, drawProjectiles, isRendererReady, renderFrame } from 'renderer'
 import { drawRemains } from 'remains'
 import gameState from 'state'
 import { animateWater } from 'terrainSprites'
@@ -95,6 +95,20 @@ const scheduleFrame = (loop) => {
   })
 }
 
+/** Draw the game over its background, between the last two ticks */
+const drawGame = (now) => {
+  drawMain(gameState.humanPlayer, gameState.aiPlayers, pacer.progress)
+  drawProjectiles(pacer.progress)
+  drawRemains()
+  drawLastSeen()
+
+  // Render minimap (throttled to once per second)
+  drawMinimap(now)
+
+  // Render fog of war
+  renderFog()
+}
+
 /**
  * Main game loop: runs the ticks due since the previous frame, then draws one frame
  * @param {number} loop - Number of this loop: it stops when another one starts
@@ -103,7 +117,12 @@ const gameLoop = async (loop) => {
   if(loop !== loopNumber) return
 
   if(gameState.gameStatus === 'paused') {
-    renderFrame() // Little changes during a pause: the size of the window, some options
+    // Little changes during a pause: the size of the window, some options
+    if (isDrawBackRequested() && isRendererReady()) {
+      drawBackground(gameState.map)
+      drawGame(performance.now())
+    }
+    renderFrame()
     setTimeout(() => gameLoop(loop), 125) // 8 FPS max in pause state
     elapsed = null // The time spent in pause does not count
     return
@@ -150,17 +169,7 @@ const gameLoop = async (loop) => {
   // Update particles
   updateAllParticles(delay)
   
-  // Render game, between the last two ticks
-  drawMain(gameState.humanPlayer, gameState.aiPlayers, pacer.progress)
-  drawProjectiles(pacer.progress)
-  drawRemains()
-  drawLastSeen()
-
-  // Render minimap (throttled to once per second)
-  drawMinimap(now)
-
-  // Render fog of war
-  renderFog()
+  drawGame(now)
 
   // Render UI
   measureRates(now, ticks)

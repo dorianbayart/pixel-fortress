@@ -71,7 +71,7 @@ async function loadMenuExtras() {
 }
 
 /**
- * Fog of war between the scene and the menu: a few steps of darker and darker tiles, never twice
+ * Fog of war between the scene and the menu, or the game and the pause menu: a few steps of darker and darker tiles, never twice
  * the same. Its long side can be repeated.
  */
 function drawFog() {
@@ -90,9 +90,12 @@ function drawFog() {
       `<path fill-opacity="${opacity}" d="${list.map(tile => `M${toXY(tile)}h1v1h-1z`).join('')}"/>`)
     return `url('data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" fill="#1a1a1a" shape-rendering="crispEdges">${paths.join('')}</svg>`)}')`
   }
-  const { style } = document.getElementById('homeMenu')
-  style.setProperty('--fog-side', svg(DEPTH, LENGTH, ([i, j]) => `${j} ${i}`))
-  style.setProperty('--fog-bottom', svg(LENGTH, DEPTH, ([i, j]) => `${i} ${j}`))
+  const side = svg(DEPTH, LENGTH, ([i, j]) => `${j} ${i}`)
+  const bottom = svg(LENGTH, DEPTH, ([i, j]) => `${i} ${j}`)
+  for (const { style } of [document.getElementById('homeMenu'), document.getElementById('gameMenuSection')]) {
+    style.setProperty('--fog-side', side)
+    style.setProperty('--fog-bottom', bottom)
+  }
 }
 
 // Function to fetch the game version from manifest.json

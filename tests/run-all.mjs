@@ -41,4 +41,5 @@ import './camera.test.mjs'
 import './mouse.test.mjs'
 import './playerStats.test.mjs'
 import './fog.test.mjs'
-import './ui.test.mjs' // Last: the interface keeps listening to the game
+import './ui.test.mjs' // Then only what does not mind it: the interface keeps listening to the game
+import './pauseMenu.test.mjs'

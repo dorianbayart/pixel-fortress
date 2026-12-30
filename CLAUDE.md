@@ -89,6 +89,7 @@ When making changes, refer to these core files to understand the game's architec
 - **`js/renderer.mjs`**: Handles all drawing operations via PixiJS.
 - **`js/ui.mjs`**: Manages in-game UI elements including HUD, selection, and resource display.
 - **`js/menu.mjs`**: Home menu and modal management.
+- **`js/pauseMenu.mjs`**: What the pause menu tells about the game, and the question before losing it. `ui.mjs` opens and closes it.
 - **`js/minimap.mjs`**, **`js/map-preview.mjs`**: Minimap (own 2D canvas) and map previews in the menu.
 - **`js/mapEditor.mjs`**: Map editor.
 - **`js/terrainSprites.mjs`**, **`js/unitSprites.mjs`**: Sprite of each tile, unit and building.

@@ -379,7 +379,7 @@
   transition: background-color 0.1s, box-shadow 0.1s, filter 0.1s;
 }
 
-.option-btn:disabled, .menu-button:disabled {
+.option-btn:disabled {
   background-color: lightslategrey;
   cursor: not-allowed;
   opacity: 0.75;
@@ -541,80 +541,6 @@ input {
 
 .cancelButton:active {
   background-color: rgba(51, 51, 51, 0.9);
-}
-
-/** In-game menu */
-#gameMenuSection .menu-button {
-  margin: 15px auto;
-  width: 80%;
-  max-width: 285px;
-  display: block;
-}
-
-#resumeGame {
-  background-color: forestgreen;
-}
-
-#quitToHome {
-  background-color: rgba(139, 0, 0, 0.7);
-}
-
-/** Map info section */
-.map-info-section {
-  background-color: rgba(0, 0, 0, 0.3);
-  border: 2px solid rgba(255, 215, 0, 0.7);
-  border-radius: 0;
-  padding: 15px;
-  margin-bottom: 20px;
-}
-
-.map-info-section h3 {
-  margin-top: 0;
-  margin-bottom: 12px;
-  font-size: 1.2em;
-  text-align: center;
-  color: var(--font-color);
-  text-shadow: 0 0 5px forestgreen;
-}
-
-.map-info-content {
-  margin-bottom: 15px;
-}
-
-.map-info-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 8px 0;
-  border-bottom: 1px solid rgba(255, 215, 0, 0.2);
-}
-
-.map-info-row:last-child {
-  border-bottom: none;
-}
-
-.map-info-label {
-  font-weight: 600;
-  color: rgba(255, 215, 0, 0.9);
-}
-
-.map-info-value {
-  font-family: monospace;
-  color: var(--font-color);
-  font-weight: 500;
-  background-color: rgba(0, 0, 0, 0.3);
-  padding: 4px 8px;
-  border-radius: 0;
-}
-
-.export-button {
-  width: 100%;
-  background-color: rgba(34, 139, 34, 0.5);
-  border: 1px solid var(--font-color);
-}
-
-.export-button:hover {
-  background-color: rgba(34, 139, 34, 0.8);
 }
 
 /* Campaign modal — centered, medium width */

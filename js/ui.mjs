@@ -17,9 +17,9 @@ import { getHiddenBuildings } from 'lastSeen'
 import { exportMapToJSON } from 'maps'
 import { resetNarratives } from 'narrative'
 import { ParticleEffect, createParticleEmitter } from 'particles'
+import { askToConfirm, formatGameTime, isAskingToConfirm, stopAskingToConfirm, updatePauseMenu } from 'pauseMenu'
 import * as PIXI from 'pixijs'
 import { getLevelStats, recordLevelComplete, saveGameStats } from 'playerStats'
-import { getGameTime } from 'simulation'
 import { app, containers, createRangeCircle, indicatorMap, updateZoom, unitSpriteMap, backgroundSpriteMap, worldObjectSpriteMap, getRenderStats } from 'renderer'
 import gameState from 'state'
 import { getPathfindingStats } from 'pathfinding'
@@ -142,7 +142,7 @@ function showGameUI() {
 
   const btn = document.getElementById('game-menu-btn')
   if (!_gameModeMenuBtnBound) {
-    _gameModeMenuBtnBound = (e) => { e.stopPropagation(); openGameMenu() }
+    _gameModeMenuBtnBound = (e) => { e.stopPropagation(); toggleGameMenu() }
   }
   btn.removeEventListener('click', _gameModeMenuBtnBound)
   btn.addEventListener('click', _gameModeMenuBtnBound)
@@ -868,7 +868,6 @@ function setupEventListeners() {
  */
 function setupGameMenuEventListeners() {
   const gameMenuSection = document.getElementById('gameMenuSection')
-  const closeButton = gameMenuSection.querySelector('.close')
   const resumeGameButton = document.getElementById('resumeGame')
   const openOptionsButton = document.getElementById('openOptionsFromGame')
   const resetMapButton = document.getElementById('resetMap')
@@ -878,41 +877,50 @@ function setupGameMenuEventListeners() {
   // Resume game button
   resumeGameButton.addEventListener('click', closeGameMenu)
 
-  // Close button
-  closeButton.addEventListener('click', closeGameMenu)
-
   // Options button - open options on top of the game menu (keep game menu open)
   openOptionsButton.addEventListener('click', () => {
     playClickSound()
     openOptionsModal()
   })
 
-  // Reset map button
-  resetMapButton.addEventListener('click', resetCurrentMap)
-
-  // Quit to home button
-  quitToHomeButton.addEventListener('click', quitToHome)
+  // Restart and quit buttons: the game would be lost, so ask first
+  resetMapButton.addEventListener('click', () => {
+    playClickSound()
+    askToConfirm('reset', resetCurrentMap)
+  })
+  quitToHomeButton.addEventListener('click', () => {
+    playClickSound()
+    askToConfirm('quit', quitToHome)
+  })
+  document.getElementById('pauseCancelButton').addEventListener('click', () => {
+    playCloseSound()
+    stopAskingToConfirm()
+  })
 
   // Export map button
   exportMapButton.addEventListener('click', handleExportMap)
 
-  // Close the modal if the user clicks outside of it
+  // Resume the game if the user clicks on it
   window.addEventListener('click', (event) => {
     if (event.target === gameMenuSection) {
       closeGameMenu('game')
     }
   })
 
-  // Escape key toggles the menu
-  window.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') {
-      if (gameMenuSection.classList.contains('show')) {
-        closeGameMenu('game')
-      } else if (gameState.gameStatus === 'playing') {
-        openGameMenu()
-      }
-    }
+  // The language can be changed in the options, opened from the menu
+  gameState.events.on('language-changed', () => {
+    if (!gameMenuSection.classList.contains('show')) return
+    updatePauseMenu()
+    stopAskingToConfirm()
   })
+
+  // Escape key toggles the menu, but only closes the options when they are open over it.
+  // Captured, to come before the listener that closes them: afterwards, nothing tells that they were open
+  window.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || document.getElementById('optionsSection').classList.contains('show')) return
+    if (gameMenuSection.classList.contains('show') && isAskingToConfirm()) stopAskingToConfirm()
+    else toggleGameMenu()
+  }, { capture: true })
 }
 
 /**
@@ -927,7 +935,6 @@ function openOptionsModal() {
   const antialiasingToggle = document.getElementById('antialiasingToggle')
   const antialiasingStatus = document.getElementById('antialiasingStatus')
   const fpsCapSelect = document.getElementById('fpsCapSelect')
-  const fpsCapValue = document.getElementById('fpsCapValue')
   const sfxVolumeSlider = document.getElementById('sfxVolumeSlider')
   const musicVolumeSlider = document.getElementById('musicVolumeSlider')
 
@@ -1261,56 +1268,32 @@ function addButtonSparkles(event) {
 
 // ── Game menu ──────────────────────────────────────────────────
 
+function toggleGameMenu() {
+  if (document.getElementById('gameMenuSection').classList.contains('show')) closeGameMenu('game')
+  else if (gameState.gameStatus === 'playing') openGameMenu()
+}
+
 /**
- * Open the game menu modal, pausing the game
+ * Open the pause menu, pausing the game
  */
 function openGameMenu() {
   gameState.gameStatus = 'paused'
 
-  // Update map info display
-  updateMapInfo()
+  updatePauseMenu()
+  stopAskingToConfirm()
 
   // Show the menu
   const gameMenuSection = document.getElementById('gameMenuSection')
   gameMenuSection.style.display = 'block'
 
-  // Slight delay for fade-in effect
+  // Slight delay for the fog to come
   setTimeout(() => {
     gameMenuSection.classList.add('show')
   }, 20)
 }
 
 /**
- * Update the map information display in the game menu
- */
-function updateMapInfo() {
-  const seedElement = document.getElementById('currentMapSeed')
-  const sizeElement = document.getElementById('currentMapSize')
-
-  // Check if this is a custom map
-  if (gameState.customMapId) {
-    // Display custom map ID
-    seedElement.textContent = gameState.customMapId
-    // Show custom map name if available
-    if (gameState.customMapData?.name) {
-      seedElement.title = gameState.customMapData.name
-    }
-  } else {
-    // Display seed or "Random" if no seed
-    if (gameState.mapSeed !== null && gameState.mapSeed !== undefined) {
-      seedElement.textContent = gameState.mapSeed
-    } else {
-      seedElement.textContent = t('ui.random')
-    }
-  }
-
-  // Display map size
-  const mapSizeLabel = gameState.settings.mapSize || 'medium'
-  sizeElement.textContent = mapSizeLabel.charAt(0).toUpperCase() + mapSizeLabel.slice(1)
-}
-
-/**
- * Close the game menu modal, resuming the game
+ * Close the pause menu, resuming the game
  */
 function closeGameMenu(destination) {
   const gameMenuSection = document.getElementById('gameMenuSection')
@@ -1482,7 +1465,6 @@ function showGameSummary() {
   const stats = getLevelStats()
   const format = (number) => number.toLocaleString(getLanguage())
   const sum = (counts) => Object.values(counts).reduce((total, count) => total + count, 0)
-  const seconds = Math.floor(getGameTime() / 1000)
 
   const details = document.getElementById('genericModalDetails')
   details.innerHTML = ''
@@ -1496,7 +1478,7 @@ function showGameSummary() {
 
   const list = add(details, 'dl', 'summary-list')
   for (const [name, value] of [
-    ['duration', `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`],
+    ['duration', formatGameTime()],
     ['enemiesKilled', format(sum(stats.unitsKilled))],
     ['unitsLost', format(stats.unitsLost)],
     ['buildingsDestroyed', format(stats.buildingsDestroyed)],

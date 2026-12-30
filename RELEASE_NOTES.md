@@ -20,6 +20,7 @@
 - **Range of the towers**: A circle shows it when you place or select a tower
 - **A map as you last saw it**: Enemy buildings stay in the fog, in grey, and you have to come back to know what has become of them
 - **Sharper zoom**: It stops where all the pixels have the same size
+- **New pause menu**: Your army, your opponents and your battles, or the goals of the campaign, next to the game — and it asks before you lose a game
 
 ### Gameplay
 - **Smarter AI**: It saves its resources to train real soldiers, and the difficulty now makes a real difference

@@ -10,6 +10,7 @@ export {
   drawProjectiles,
   indicatorMap,
   initCanvases,
+  isRendererReady,
   removeProgressIndicator,
   resizeCanvases,
   unitSpriteMap,
@@ -64,6 +65,7 @@ function setupFocusPause() {
     if (gameState.gameStatus === 'playing') {
       gameState.gameStatus = 'paused'
       _autopaused = true
+      document.body.classList.add('auto-paused') // Tells the player why nothing moves
     }
   }
 
@@ -71,6 +73,7 @@ function setupFocusPause() {
     if (_autopaused && gameState.gameStatus === 'paused') {
       gameState.gameStatus = 'playing'
       _autopaused = false
+      document.body.classList.remove('auto-paused')
     }
   }
 
@@ -335,12 +338,18 @@ function updateCanvasRendering(antialiasing) {
   console.log('Canvas CSS rendering updated:', antialiasing ? 'smooth' : 'pixelated')
 }
 
+let isRecreated = true // false while recreateRenderer() is at work
+
+/** Whether the game can be drawn */
+const isRendererReady = () => isRecreated
+
 /**
  * Recreate the entire renderer with new antialiasing settings
  * This allows dynamic quality changes without page refresh
  */
 async function recreateRenderer() {
   console.log('Recreating renderer with new settings...')
+  isRecreated = false
 
   // Store game status and pause during recreation
   const previousStatus = gameState.gameStatus
@@ -502,6 +511,7 @@ async function recreateRenderer() {
   }
 
   recreateUIElements()
+  isRecreated = true
 
   // Restore game status LAST - ensures game loop runs immediately
   if (previousStatus === 'playing') {
@@ -643,7 +653,7 @@ function drawMain(player, AIs, progress = 1) {
   const SPRITE_SIZE = getTileSize()
   if(gameState.debug) var start = performance.now()
 
-  if(gameState.gameStatus !== 'playing') return
+  if(!['playing', 'paused'].includes(gameState.gameStatus)) return
 
   // Get current viewport from the mouse
   const viewTransform = gameState.UI?.mouse?.getViewTransform()

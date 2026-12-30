@@ -88,6 +88,7 @@
         "mouse": "./js/mouse.mjs",
         "pathfinding": "./js/pathfinding.mjs",
         "particles": "./js/particles.mjs",
+        "pauseMenu": "./js/pauseMenu.mjs",
         "playerColors": "./js/playerColors.mjs",
         "players": "./js/players.mjs",
         "projectile": "./js/projectile.mjs",
@@ -273,39 +274,63 @@
 
 
 
-<!-- In-game menu modal -->
-<div id="gameMenuSection" class="modal">
-  <div class="modal-content">
-    <div class="modal-header">
-      <h2 data-i18n="gameMenu.title">Game Menu</h2>
-      <span class="close">&times;</span>
-    </div>
-    <div class="modal-body">
-      <!-- Map info section -->
-      <div id="mapInfoSection" class="map-info-section">
-        <h3 data-i18n="gameMenu.mapInformation">Map Information</h3>
-        <div class="map-info-content">
-          <div class="map-info-row">
-            <span class="map-info-label" data-i18n="gameMenu.seed">Seed:</span>
-            <span class="map-info-value" id="currentMapSeed">-</span>
-          </div>
-          <div class="map-info-row">
-            <span class="map-info-label" data-i18n="gameMenu.size">Size:</span>
-            <span class="map-info-value" id="currentMapSize">-</span>
-          </div>
-        </div>
-        <button id="exportMapButton" class="menu-button export-button" data-i18n="gameMenu.exportMap">
-          Export Map
-        </button>
+<!-- Pause menu: written in the fog of war, next to the game -->
+<div id="gameMenuSection" class="pause-menu">
+  <div class="pause-panel">
+    <div class="pause-content">
+      <div class="pause-title">
+        <h2 data-i18n="gameMenu.title">Pause</h2>
+        <p id="pauseTime"></p>
       </div>
 
-      <div class="menu-options">
-        <button id="resumeGame" class="menu-button" data-i18n="gameMenu.resumeGame">Resume Game</button>
-        <button id="openOptionsFromGame" class="menu-button" data-i18n="gameMenu.options">Options</button>
-        <button id="resetMap" class="menu-button" data-i18n="gameMenu.resetMap">Reset Map</button>
-        <button id="quitToHome" class="menu-button" data-i18n="gameMenu.quitToHome">Quit to Home</button>
+      <div class="pause-buttons">
+        <button id="resumeGame" class="home-button home-button-primary">
+          <span data-i18n="gameMenu.resumeGame">Resume</span>
+          <kbd data-i18n="gameMenu.escapeKey">Esc</kbd>
+        </button>
+        <div id="pauseActions" class="pause-buttons">
+          <button id="openOptionsFromGame" class="home-button" data-i18n="gameMenu.options">Options</button>
+          <button id="resetMap" class="home-button" data-i18n="gameMenu.resetMap">Restart</button>
+          <button id="quitToHome" class="home-button home-button-small" data-i18n="gameMenu.quitToHome">Quit Game</button>
+        </div>
+        <div id="pauseConfirm" hidden>
+          <p id="pauseQuestion"></p>
+          <div class="pause-buttons">
+            <button id="pauseConfirmButton" class="home-button"></button>
+            <button id="pauseCancelButton" class="home-button home-button-small" data-i18n="gameMenu.confirm.cancel">Cancel</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="pauseSkirmish">
+        <section>
+          <h3 data-i18n="gameMenu.army">Your Army</h3>
+          <div id="pauseArmy" class="pause-list"></div>
+        </section>
+        <section>
+          <h3 data-i18n="gameMenu.opponents">Opponents</h3>
+          <div id="pauseOpponents" class="pause-list"></div>
+        </section>
+        <section id="pauseBattles" class="pause-list"></section>
+      </div>
+      <section id="pauseCampaign">
+        <h3 data-i18n="campaign.objectives">Objectives</h3>
+        <ul id="pauseGoals"></ul>
+      </section>
+
+      <div class="pause-map">
+        <p id="pauseMap"></p>
+        <button id="exportMapButton" data-i18n="gameMenu.exportMap">Export Map</button>
       </div>
     </div>
+  </div>
+</div>
+
+<!-- Shown when the game pauses by itself: the mouse or the player has left the page -->
+<div id="autoPause">
+  <div>
+    <h2 data-i18n="gameMenu.title">Pause</h2>
+    <p data-i18n="gameMenu.autoPause">Come back to the game to continue.</p>
   </div>
 </div>
 

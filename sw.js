@@ -53,6 +53,7 @@ const CACHED_URLS = [
   'js/options.mjs',
   'js/particles.mjs',
   'js/pathfinding.mjs',
+  'js/pauseMenu.mjs',
   'js/playerColors.mjs',
   'js/players.mjs',
   'js/playerStats.mjs',
