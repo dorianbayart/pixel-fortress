@@ -352,7 +352,7 @@ if (mapSizeContainer) {
     const button = document.createElement('button')
     button.className = 'option-btn'
     button.dataset.mapSize = size.id
-    button.textContent = size.label
+    button.dataset.i18n = `mapEditor.size.${size.id}` // Written by applyI18n()
     if (size.id === 'medium') {
       button.classList.add('selected')
     }
@@ -406,16 +406,17 @@ const renderPredefinedMapsList = async () => {
     isMapsListReady = true
 
     if (!maps || maps.length === 0) {
-      predefinedMapsList.innerHTML = '<p class="maps-list-empty">No predefined maps available</p>'
+      predefinedMapsList.innerHTML = `<p class="maps-list-empty">${t('skirmish.noMapsAvailable')}</p>`
       isMapsListReady = false // Try again next time
       return
     }
 
-    // Build the list HTML
+    // Build the list HTML. With the keys, its texts follow a change of language
+    const translate = (key) => `data-i18n="${key}">${t(key)}`
     let html = '<div class="maps-list-grid">'
 
     maps.forEach((map, index) => {
-      const sizeBadge = map.size ? `<span class="map-badge map-badge--size">${map.size}</span>` : ''
+      const sizeBadge = map.size ? `<span class="map-badge map-badge--size" ${translate(`mapEditor.size.${map.size}`)}</span>` : ''
 
       html += `
         <div class="predefined-map-item" data-map-id="${map.id}" data-map-index="${index}">
@@ -427,12 +428,12 @@ const renderPredefinedMapsList = async () => {
           </div>
           <div class="map-item-info">
             <div class="map-item-header">
-              <h4 class="map-item-name">${map.name}</h4>
-              <span class="map-badge map-badge--difficulty map-badge--${map.difficulty}">${map.difficulty}</span>
+              <h4 class="map-item-name" ${translate(map.name)}</h4>
+              <span class="map-badge map-badge--difficulty map-badge--${map.difficulty}" ${translate(`skirmish.difficulty.${map.difficulty}`)}</span>
             </div>
-            <p class="map-item-description">${map.description || ''}</p>
+            <p class="map-item-description" ${translate(map.description)}</p>
             <div class="map-item-tags">
-              <span class="map-badge map-badge--type">${map.type}</span>
+              <span class="map-badge map-badge--type" ${translate(`skirmish.mapTypes.${map.type}`)}</span>
               ${sizeBadge}
               <span class="map-item-id">${map.id}</span>
             </div>
@@ -460,7 +461,7 @@ const renderPredefinedMapsList = async () => {
     drawMapPreviews(maps)
   } catch (error) {
     console.error('Error rendering predefined maps:', error)
-    predefinedMapsList.innerHTML = '<p class="maps-list-error">Error loading maps</p>'
+    predefinedMapsList.innerHTML = `<p class="maps-list-error">${t('skirmish.errorLoadingMaps')}</p>`
   }
 }
 
@@ -985,11 +986,11 @@ function _renderCampaignLevels(levels) {
       check.textContent = '✓'
       titleEl.appendChild(check)
     }
-    titleEl.appendChild(document.createTextNode(level.title))
+    titleEl.appendChild(document.createTextNode(t(level.title)))
 
     const diffEl = document.createElement('span')
     diffEl.className = 'scenarii-item-difficulty'
-    diffEl.textContent = level.difficulty || ''
+    diffEl.textContent = t(`skirmish.difficulty.${level.difficulty}`)
 
     header.appendChild(titleEl)
     header.appendChild(diffEl)

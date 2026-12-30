@@ -55,6 +55,32 @@
       "normal": "Normal",
       "accelerated": "Beschleunigt",
       "veryFast": "Sehr schnell"
+    },
+    "mapTypes": {
+      "custom": "Angepasst",
+      "seed": "Generiert"
+    }
+  },
+  "maps": {
+    "seed4698963": {
+      "name": "Karte 4698963",
+      "description": "Große Karte, aus Pixel Fortress exportiert"
+    },
+    "landscapes": {
+      "name": "Landschaften",
+      "description": "Landschaften zum Erkunden"
+    },
+    "roads": {
+      "name": "Straßen",
+      "description": "Das Gelände bildet natürliche Straßen"
+    },
+    "paths": {
+      "name": "Wege",
+      "description": "Wege, die sich auf der ganzen Karte kreuzen"
+    },
+    "longPath": {
+      "name": "Langer Weg",
+      "description": "Ein langer Weg, der in einer Sackgasse endet"
     }
   },
   "options": {
@@ -165,6 +191,7 @@
   },
   "campaigns": {
     "tutorial01": {
+      "title": "Tutorial",
       "description": "Lerne das Ressourcensammeln in Pixel Fortress — baue Holzhütten, Steinbrüche, Brunnen und Goldminen, um deine Wirtschaft anzukurbeln.",
       "phase1": {
         "banner": "Phase 1 — Holzgewinnung",

@@ -40,3 +40,8 @@ test('No text size depends on the height of the screen alone: the zoom would not
     assertEqual(sizes.filter(size => !/calc\([^)]*px \+/.test(size)).join(' '), '', `${path}:`)
   }
 })
+
+test('Nothing stays highlighted after a tap in the game: a touch screen keeps the hover style of the last button', () => {
+  const css = read('css/game-ui.css').replace(/@media \(hover: hover\) \{\n(?:  .*\n)+\}/g, '')
+  assertEqual((css.match(/.*:hover.*/g) ?? []).join(' '), '', 'Out of @media (hover: hover):')
+})

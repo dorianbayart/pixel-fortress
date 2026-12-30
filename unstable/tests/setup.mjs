@@ -74,8 +74,11 @@ registerHooks({
 
 // The sounds of the interface are created as soon as their module is loaded
 globalThis.Audio = class {
-  play() { return Promise.resolve() }
-  pause() {}
+  static all = []
+  paused = true
+  constructor() { Audio.all.push(this) }
+  play() { this.paused = false; return Promise.resolve() }
+  pause() { this.paused = true }
   load() {}
 }
 

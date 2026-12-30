@@ -65,6 +65,10 @@
 - The population at the top is always up to date
 - Building costs are translated in the building list
 - A campaign level is saved as soon as you win it
+- Zooming with two fingers no longer places a building by mistake
+- The menu music stops when you leave the game on a phone
+- The story text no longer hides the objectives on small phones
+- The names and descriptions of the maps are translated
 
 ---
 

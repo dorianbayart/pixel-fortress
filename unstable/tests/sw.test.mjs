@@ -45,3 +45,22 @@ test('The game can be played offline: its modules, maps and levels are cached', 
   assertEqual(missing(maps.filter(map => map.type === 'custom').map(map => map.data_file)), '', 'Maps not cached:')
   assertEqual(missing(readdirSync(new URL('campaigns/', root)).filter(file => file.endsWith('.json')).map(file => `campaigns/${file}`)), '', 'Levels not cached:')
 })
+
+test('Everything is cached even when the browser only has a part of a sound', async () => {
+  const listeners = {}, kept = []
+  const cache = {
+    addAll: async (requests) => {
+      // What GitHub Pages and Chrome do while the menu loads its sounds
+      if (requests.some(({ url, cache }) => url.endsWith('.wav') && cache !== 'reload')) throw new TypeError('Partial response (status code 206) is unsupported')
+      kept.push(...requests)
+    }
+  }
+  const scope = { addEventListener: (type, listener) => { listeners[type] = listener } }
+  const Request = class { constructor(url, options) { Object.assign(this, { url }, options) } }
+  new Function('self', 'caches', 'Request', read('sw.js'))(scope, { open: async () => cache }, Request)
+
+  let installed
+  listeners.install({ waitUntil: (promise) => { installed = promise } })
+  await installed
+  assertEqual(kept.length, urls.length, 'Files kept:')
+})

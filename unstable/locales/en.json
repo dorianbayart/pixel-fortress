@@ -55,6 +55,32 @@
       "normal": "Normal",
       "accelerated": "Accelerated",
       "veryFast": "Very Fast"
+    },
+    "mapTypes": {
+      "custom": "Custom",
+      "seed": "Generated"
+    }
+  },
+  "maps": {
+    "seed4698963": {
+      "name": "Map Seed 4698963",
+      "description": "Exported large map from Pixel Fortress"
+    },
+    "landscapes": {
+      "name": "Landscapes",
+      "description": "Explorable landscapes"
+    },
+    "roads": {
+      "name": "Roads",
+      "description": "A map with natural road-like paths"
+    },
+    "paths": {
+      "name": "Paths",
+      "description": "Interconnected pathways across the terrain"
+    },
+    "longPath": {
+      "name": "Long Path",
+      "description": "A long path leads to a dead end"
     }
   },
   "options": {
@@ -165,6 +191,7 @@
   },
   "campaigns": {
     "tutorial01": {
+      "title": "Tutorial",
       "description": "Learn resource gathering in Pixel Fortress — build Wood Huts, Quarries, Wells, and Gold Mines to fuel your economy.",
       "phase1": {
         "banner": "Phase 1 — Wood Gathering",

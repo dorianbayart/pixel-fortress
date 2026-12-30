@@ -225,7 +225,8 @@ const CACHED_URLS = [
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME)
-    await cache.addAll(CACHED_URLS)
+    // Not from the cache of the browser: it may only have a part of a sound the menu is loading, and nothing would be installed
+    await cache.addAll(CACHED_URLS.map(url => new Request(url, { cache: 'reload' })))
     console.log('Service Worker installed')
   })())
 })
@@ -246,7 +247,7 @@ self.addEventListener('fetch', event => {
   if (request.method === 'GET' && request.url.startsWith('http'))
     event.waitUntil(
       Promise.all([fetchedClone, caches.open(CACHE_NAME)])
-        .then(([response, cache]) => cache.put(request, response))
+        .then(([response, cache]) => response.status !== 206 && cache.put(request, response)) // A part of a sound cannot be kept
         .catch(error => console.error('Caching error', event.request.url, error))
     )
 })

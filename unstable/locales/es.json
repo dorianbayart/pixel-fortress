@@ -55,6 +55,32 @@
       "normal": "Normal",
       "accelerated": "Acelerado",
       "veryFast": "Muy rápido"
+    },
+    "mapTypes": {
+      "custom": "Personalizado",
+      "seed": "Generado"
+    }
+  },
+  "maps": {
+    "seed4698963": {
+      "name": "Mapa 4698963",
+      "description": "Mapa grande exportado desde Pixel Fortress"
+    },
+    "landscapes": {
+      "name": "Paisajes",
+      "description": "Paisajes para explorar"
+    },
+    "roads": {
+      "name": "Carreteras",
+      "description": "El terreno forma caminos naturales"
+    },
+    "paths": {
+      "name": "Senderos",
+      "description": "Senderos que se cruzan por todo el mapa"
+    },
+    "longPath": {
+      "name": "Camino largo",
+      "description": "Un camino largo que acaba en un callejón sin salida"
     }
   },
   "options": {
@@ -165,6 +191,7 @@
   },
   "campaigns": {
     "tutorial01": {
+      "title": "Tutorial",
       "description": "Aprende a recolectar recursos en Pixel Fortress — construye Cabañas de Madera, Canteras, Pozos y Minas de Oro para impulsar tu economía.",
       "phase1": {
         "banner": "Fase 1 — Recolección de madera",

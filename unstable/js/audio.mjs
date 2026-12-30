@@ -121,10 +121,27 @@ const playBuildingSound = async () => {
 /* Music */
 const musicManager = async () => {
   playMenuMusic(gameState.gameStatus)
+  pauseMusicWhileHidden()
 
   gameState.events.on('game-status-changed', async (status) => {
     playMenuMusic(status)
     playAmbientSounds(status)
+  })
+}
+
+/**
+ * The music stops while nobody sees the page (another tab, the home screen of a phone), then goes on from there.
+ * The ambient sounds stop with the game, which is paused.
+ */
+const pauseMusicWhileHidden = () => {
+  let wasPlaying = false
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      wasPlaying = !sonatina_letsadventure_3ToArms.paused
+      sonatina_letsadventure_3ToArms.pause()
+    } else if (wasPlaying && !isMuted && gameState.gameStatus === 'menu') {
+      sonatina_letsadventure_3ToArms.play().catch(error => console.warn('The music could not go on:', error))
+    }
   })
 }
 
