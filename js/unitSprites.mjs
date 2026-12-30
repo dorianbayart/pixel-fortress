@@ -52,8 +52,8 @@ function updateUnitSprites() {
   const time = getGameTime()
   for (const player of gameState.players) {
     for (const unit of player.getUnits()) {
-      // A unit without a goal keeps its last sprite
-      if (unit.lastMoveUpdate === time) animate(unit)
+      // A unit without a goal keeps its last sprite. A new one gets its first: it may replace another unit
+      if (unit.lastMoveUpdate === time || !animations.has(unit)) animate(unit)
     }
   }
 }

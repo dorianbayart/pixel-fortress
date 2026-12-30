@@ -43,6 +43,9 @@
 - Arrows are no longer visible through the fog of war
 - Towers shoot as soon as they see an enemy
 - Workers no longer deliver to a Tent that is destroyed or specialized
+- Lumberjacks stand beside their tree instead of on their hut, each one has its own tree, and they bring back more wood
+- Water carriers stand beside the well instead of on it, and they bring back more water
+- Peons no longer jump aside when they get a job
 - A wounded Tent stays wounded when it is specialized
 - Units that have to swim cross as little water as possible
 - The population at the top is always up to date

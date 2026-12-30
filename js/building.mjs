@@ -9,8 +9,8 @@ import { Player } from 'players'
 import { Projectile } from 'projectile'
 import { after, getGameTime, nextUid } from 'simulation'
 import gameState from 'state'
-import { GoldMiner, LumberjackWorker, Peon, QuarryMiner, WaterCarrier } from 'unit'
-import { distance } from 'utils'
+import { GoldMiner, LumberjackWorker, Peon, QuarryMiner, WaterCarrier, isFreeTile, isHarvestable } from 'unit'
+import { distance, neighborsOf } from 'utils'
 
 const TERRAIN_TYPES = CONSTANTS.TERRAIN.TYPES
 
@@ -123,10 +123,6 @@ function findAdjacentWalkableTile(x, y) {
     // no adjacent walkable tile found - fallback to the building tile itself
     return { x: x, y: y }
 }
-
-
-const TREE_PROCESSING_BATCH_SIZE = CONSTANTS.BUILDINGS.TREE_PROCESSING_BATCH_SIZE
-const TREE_PROCESSING_DELAY = CONSTANTS.BUILDINGS.TREE_PROCESSING_DELAY
 
 
 /**
@@ -1066,7 +1062,7 @@ class Tent extends WorkerBuilding {
 /**
  * Lumberjack building for wood harvesting
  * Converts regular idle workers to specialized lumberjack workers.
- * Identifies harvestable trees in the vicinity and assigns workers to them.
+ * Gives each worker a tree of its own in the vicinity, and a free tile beside it.
  * Processes harvested wood and transfers it to the player's resources.
  */
 class Lumberjack extends WorkerBuilding {
@@ -1079,17 +1075,7 @@ class Lumberjack extends WorkerBuilding {
 
         this.maxWorkers = 1
 
-        // Add nearby trees array
-        this.nearbyTrees = []
         this.treeSearchRadius = 10 // Search within 10 tiles radius
-
-        this.treeProcessingInProgress = false
-        this.treeProcessingQueue = []
-
-        this.lastTreeReevaluationTime = getGameTime()
-
-        // Find and order nearby trees after construction
-        this.findAndOrderNearbyTrees()
     }
 
     /**
@@ -1110,11 +1096,6 @@ class Lumberjack extends WorkerBuilding {
         if (this.convertingWorker) {
             this.productionTimer += delay
 
-            // Launch tree ordering before the end of the conversion
-            if(this.productionTimer > this.productionCooldown * 0.4) {
-              this.findAndOrderNearbyTrees()
-            }
-            
             // Check if conversion is complete
             if (this.productionTimer >= this.productionCooldown) {
                 this.completeWorkerConversion()
@@ -1122,185 +1103,59 @@ class Lumberjack extends WorkerBuilding {
                 this.convertingWorker = null
             }
         }
-
-        if (this.lastTreeReevaluationTime + 20000 < getGameTime()) {
-          // Refresh the list every 20 seconds
-          this.findAndOrderNearbyTrees()
-        }
     }
 
     /**
-     * Find and order nearby trees by path distance
+     * Find where a worker can cut wood: the nearest tree on foot from here that no other worker
+     * of the player cuts, and the free tile beside it to stand on.
+     * If there is none, it shares a tree, from a tile of its own. It only stands on this building
+     * when trees enclose it, and only crosses water or buildings when no tree is left on this side.
+     * @returns {{tree: {x: number, y: number}, tile: {x: number, y: number}}|null}
      */
-    async findAndOrderNearbyTrees() {
-        // If already processing, don't start again
-        if (this.treeProcessingInProgress) {
-            return
-        }
-        this.lastTreeReevaluationTime = getGameTime()
+    findWorkplace() {
+        const { maxWeight } = getMapDimensions()
+        const key = ({ x, y }) => `${x},${y}`
+        const taken = this.owner.getUnits().map(unit => unit.workplace).filter(Boolean)
+        const takenTrees = new Set(taken.filter(({ tree }) => tree).map(({ tree }) => key(tree)))
+        const takenTiles = new Set(taken.map(({ tile }) => key(tile)))
 
-        this.treeProcessingInProgress = true
-        const { width, height } = getMapDimensions()
-        this.treeProcessingQueue = []
+        const treesBeside = (tile) => neighborsOf(tile).filter(({ x, y }) => isHarvestable(gameState.map[x]?.[y]))
+        const isTreeFree = (tree) => !takenTrees.has(key(tree))
 
-        // First, find all trees within radius
-        for (let dx = -this.treeSearchRadius; dx <= this.treeSearchRadius; dx++) {
-            for (let dy = -this.treeSearchRadius; dy <= this.treeSearchRadius; dy++) {
-                const tileX = this.x + dx
-                const tileY = this.y + dy
+        const treesHere = treesBeside(this)
+        const treeFromHere = treesHere.find(isTreeFree) ?? treesHere[0]
+        let sharedWorkplace = null
 
-                // Check if coordinates are valid
-                if (tileX >= 0 && tileX < width && tileY >= 0 && tileY < height) {
-                    const tile = gameState.map[tileX][tileY]
+        // Visit the tiles around, the nearest first
+        const costs = new Map([[key(this), 0]])
+        const toVisit = [{ x: this.x, y: this.y, cost: 0 }]
+        while (toVisit.length > 0) {
+            const nearest = toVisit.reduce((a, b) => b.cost < a.cost ? b : a)
+            toVisit.splice(toVisit.indexOf(nearest), 1)
+            const { x, y, cost } = nearest
+            if (cost > costs.get(key(nearest))) continue // Visited by a shorter way
 
-                    // Check if it's a harvestable tree
-                    if (tile?.type === 'TREE' && tile?.resource > 0) {
-                        // Use geometric distance for initial filtering
-                        const geoDist = Math.sqrt(dx * dx + dy * dy)
-                        if (geoDist <= this.treeSearchRadius) {
-                            this.treeProcessingQueue.push({ x: tileX, y: tileY, geoDist })
-                        }
-                    }
-                }
+            // From now on, there is something to cross
+            if (cost >= TERRAIN_TYPES.TREE.weight && (sharedWorkplace || treeFromHere)) break
+
+            if (isFreeTile(gameState.map[x][y]) && !takenTiles.has(key(nearest))) {
+                const trees = treesBeside(nearest)
+                const tree = trees.find(isTreeFree)
+                if (tree) return { tree, tile: { x, y } }
+                if (trees.length > 0) sharedWorkplace ??= { tree: trees[0], tile: { x, y } }
+            }
+
+            for (const next of neighborsOf(nearest)) {
+                const weight = gameState.map[next.x]?.[next.y]?.weight ?? maxWeight
+                if (weight >= maxWeight || distance(next, this) > this.treeSearchRadius) continue
+                next.cost = cost + weight
+                if (next.cost >= (costs.get(key(next)) ?? Infinity)) continue
+                costs.set(key(next), next.cost)
+                toVisit.push(next)
             }
         }
 
-        // Sort by geometric distance
-        this.treeProcessingQueue.sort((a, b) => a.geoDist - b.geoDist)
-
-        // Build new list in temporary array (keep old list available)
-        this.tempNearbyTrees = []
-
-        // Process trees in background
-        if (this.treeProcessingQueue.length > 0) {
-            this.processNextTreeInQueue()
-        } else {
-            this.treeProcessingInProgress = false
-        }
-    }
-
-    /**
-     * Sort trees by path quality and limit the number stored
-     */
-    sortTreesByPathQuality() {
-        this.tempNearbyTrees.sort((a, b) => {
-            // First compare by path weight
-            if (a.pathWeight !== b.pathWeight) {
-                return a.pathWeight - b.pathWeight
-            }
-            // Then by path distance as a tiebreaker
-            return a.pathDistance - b.pathDistance
-        });
-
-        // Limit to 10 trees max to avoid memory issues
-        if (this.tempNearbyTrees.length > 10) {
-            this.tempNearbyTrees = this.tempNearbyTrees.slice(0, 10)
-        }
-    }
-
-    /**
-     * Process next tree in the queue without blocking the main thread
-     */
-    async processNextTreeInQueue() {
-        // If building is destroyed, stop
-        if (!this.owner || this.life <= 0) {
-            this.treeProcessingInProgress = false
-            this.treeProcessingQueue = []
-            return
-        }
-
-        // If no more trees to process, finalize
-        if (this.treeProcessingQueue.length === 0) {
-            this.treeProcessingInProgress = false
-            // Swap the completed list
-            this.nearbyTrees = this.tempNearbyTrees
-            this.tempNearbyTrees = []
-            return
-        }
-
-        const startX = this.x
-        const startY = this.y
-
-        const batchPromises = []
-        const treesToProcess = []
-
-        // Process a batch of trees
-        for (let i = 0; i < TREE_PROCESSING_BATCH_SIZE && this.treeProcessingQueue.length > 0; i++) {
-            const tree = this.treeProcessingQueue.shift()
-            treesToProcess.push(tree)
-            batchPromises.push(searchPath(startX, startY, tree.x, tree.y))
-        }
-
-        const paths = await Promise.all(batchPromises)
-
-        paths.forEach((path, index) => {
-            const tree = treesToProcess[index]
-            if (path?.length > 0) {
-                this.tempNearbyTrees.push({
-                    x: tree.x,
-                    y: tree.y,
-                    pathDistance: path.length,
-                    pathWeight: path.reduce((sum, node) => sum + node.weight, 0)
-                })
-            }
-        })
-
-        // Re-sort and trim the list after processing the batch
-        this.sortTreesByPathQuality()
-
-        // Process next batch after a delay
-        after(TREE_PROCESSING_DELAY, () => this.processNextTreeInQueue())
-    }
-
-
-    /**
-     * Get the next available tree for harvesting
-     * @returns {Object|null} The next tree to harvest or null if none available
-     */
-    getNextHarvestableTree() {
-        // Get list of trees already assigned to other workers from this hut
-        // Check assignedTree, not goal (goal changes to building when returning)
-        const assignedTrees = this.assignedWorkers
-            .filter(w => w instanceof LumberjackWorker && w.assignedTree)
-            .map(w => ({ x: w.assignedTree.x, y: w.assignedTree.y }))
-
-        // Return the first valid tree that's not already assigned
-        for (let i = 0; i < this.nearbyTrees?.length; i++) {
-            const tree = this.nearbyTrees[i]
-
-            // Check if tree is already assigned to another worker
-            const isAssigned = assignedTrees.some(t => t.x === tree.x && t.y === tree.y)
-            if (isAssigned) continue
-
-            // Verify the tree still exists and harvestable
-            if (gameState.map[tree.x][tree.y].type === 'TREE' && gameState.map[tree.x][tree.y].resource > 0) {
-                return tree
-            } else {
-                this.removeTree(tree)
-            }
-        }
-
-        // No valid trees found
-        return null
-    }
-
-    /**
-     * Remove a tree from the nearbyTrees list
-     * @param {Object} tree - The tree to remove
-     */
-    async removeTree(tree) {
-        // Remove from current trees list
-        this.nearbyTrees = this.nearbyTrees.filter(t => 
-            !(t.x === tree.x && t.y === tree.y)
-        )
-
-        // Also remove from processing queue if it's there
-        this.treeProcessingQueue = this.treeProcessingQueue.filter(t => 
-            !(t.x === tree.x && t.y === tree.y)
-        )
-
-        // Update the available trees in background
-        after(40, () => this.findAndOrderNearbyTrees())
+        return sharedWorkplace ?? (treeFromHere ? { tree: treeFromHere, tile: { x: this.x, y: this.y } } : null)
     }
 
     /**
@@ -1315,6 +1170,7 @@ class Lumberjack extends WorkerBuilding {
             this.convertingWorker.currentNode.y,
             this
         )
+        lumberjackWorker.takePlaceOf(this.convertingWorker)
 
         // Remove the regular worker
         const assignedWorkerIndex = this.assignedWorkers.indexOf(this.convertingWorker)
@@ -1384,6 +1240,7 @@ class Quarry extends WorkerBuilding {
           this.convertingWorker.currentNode.y,
           this
       )
+      quarryMiner.takePlaceOf(this.convertingWorker)
 
       // Remove the regular worker
       const assignedWorkerIndex = this.assignedWorkers.indexOf(this.convertingWorker)
@@ -1452,6 +1309,7 @@ class Well extends WorkerBuilding {
       this.convertingWorker.currentNode.y,
       this
     )
+    waterCarrier.takePlaceOf(this.convertingWorker)
 
     // Remove the regular worker
     const assignedWorkerIndex = this.assignedWorkers.indexOf(this.convertingWorker)
@@ -1521,6 +1379,7 @@ class GoldMine extends WorkerBuilding {
       this.convertingWorker.currentNode.y,
       this
     )
+    goldMiner.takePlaceOf(this.convertingWorker)
 
     // Remove the regular worker
     const assignedWorkerIndex = this.assignedWorkers.indexOf(this.convertingWorker)

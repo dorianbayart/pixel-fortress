@@ -827,7 +827,7 @@ class Player {
 
       if(unit instanceof WorkerUnit && unit.timeSinceLastTask > 75 && unit.task === 'idle') {
         // inactive Peons are converted to PeonSoldier
-        this.addPeonSoldier(unit.currentNode.x, unit.currentNode.y)
+        this.addPeonSoldier(unit.currentNode.x, unit.currentNode.y).takePlaceOf(unit)
         unit.life = 0
       }
     })
@@ -941,7 +941,9 @@ class Player {
       return
     }
     const index = this.units.indexOf(worker)
-    if (index > -1) this.units[index] = new Peon(worker.currentNode.x, worker.currentNode.y, this)
+    if (index === -1) return
+    this.units[index] = new Peon(worker.currentNode.x, worker.currentNode.y, this)
+    this.units[index].takePlaceOf(worker)
   }
 
   addLumberjackWorker(x, y, assignedBuilding) {

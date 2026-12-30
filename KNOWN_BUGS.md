@@ -3,6 +3,10 @@
 No known bug at the moment.
 
 ## Recently Fixed
+- ✓ Workers: A peon no longer jumps nor turns around when it gets a job, loses it or becomes a soldier
+- ✓ Lumberjacks: They stand beside their tree, no longer on their hut or on a tree
+- ✓ Lumberjacks: Those of two neighbouring huts no longer go to the same tree while others are free
+- ✓ Water carriers: They draw water beside the well, each on its own tile, no longer on the well
 - ✓ FPS cap: It really limits the images drawn; a pause draws 8 per second, and the menu none
 - ✓ Particles: They go as far on every display (almost twice as far at 144 Hz before)
 - ✓ Fog of war: Arrows are no longer visible where the player sees nothing

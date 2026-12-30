@@ -146,13 +146,8 @@ export default {
 
     // ===== UNITS =====
     UNITS: {
-        TENT_REEVALUATION_COOLDOWN: 5000 // 5 seconds
-    },
-
-    // ===== BUILDINGS =====
-    BUILDINGS: {
-        TREE_PROCESSING_BATCH_SIZE: 8, // Process 8 trees at once
-        TREE_PROCESSING_DELAY: 80 // 80ms delay between batches
+        TENT_REEVALUATION_COOLDOWN: 5000, // 5 seconds
+        TREE_SEARCH_COOLDOWN: 1000 // ms before a lumberjack without a tree searches again
     },
 
     // ===== PATHFINDING =====

@@ -929,6 +929,196 @@ test('A free worker gets a job in another building', async () => {
   assertEqual(human.units[0].assignedBuilding, hut, 'Building:')
 })
 
+/** Start a game where nothing happens but what the test does, on a meadow around (20, 20) with these trees. */
+async function startInMeadow(trees, wood = 30) {
+  const { human, ai } = await startGame()
+  ;[human, ai].forEach(player => player.getTents().forEach(tent => { tent.attackCooldown = tent.productionCooldown = Infinity }))
+  ai.aiBuildingCooldown = Infinity
+  for (let x = 5; x <= 35; x++) {
+    for (let y = 5; y <= 35; y++) {
+      if (!gameState.map[x][y].building) Object.assign(gameState.map[x][y], { type: 'GRASS', weight: CONSTANTS.TERRAIN.TYPES.GRASS.weight })
+    }
+  }
+  for (const [x, y] of trees) Object.assign(gameState.map[x][y], { type: 'TREE', weight: CONSTANTS.TERRAIN.TYPES.TREE.weight, resource: wood })
+  updateMapInWorker()
+  return human
+}
+
+/** The tile where a unit is displayed */
+const tileUnder = ({ x, y }) => ({ x: Math.round(x / CONSTANTS.DIMENSIONS.SPRITE_SIZE), y: Math.round(y / CONSTANTS.DIMENSIONS.SPRITE_SIZE) })
+
+test('Each lumberjack cuts its own tree, from a free tile beside it', async () => {
+  // Trees on two sides of the first hut, and a second hut close to the same trees
+  const human = await startInMeadow([[20, 19], [21, 19], [21, 20], [21, 21], [22, 19], [22, 21], [23, 20]], 3)
+  for (const [x, y] of [[20, 20], [22, 23]]) {
+    const hut = human.addBuilding(x, y, Building.TYPES.LUMBERJACK)
+    hut.maxWorkers = 2
+    for (let i = 0; i < 2; i++) human.addLumberjackWorker(x, y, hut) // On the hut, where peons get their job
+  }
+  const wood = human.resources.wood
+  const depleted = listen('tree-depleted')
+  for (let i = 0; i < 60 * TICKS_PER_SECOND; i++) {
+    await tick()
+    const cutting = human.units.filter(unit => unit.workplace && unit.task === 'gathering' && unit.isAtGoal())
+    for (const unit of cutting) {
+      const { x, y } = tileUnder(unit)
+      const { tree } = unit.workplace
+      assertEqual(gameState.map[x][y].building, undefined, `On a building, tick ${i}:`)
+      assertEqual(gameState.map[x][y].type === 'TREE', false, `On a tree, tick ${i}:`)
+      assertEqual(Math.abs(tree.x - x) + Math.abs(tree.y - y), 1, `Distance to its tree, tick ${i}:`)
+    }
+    const trees = human.units.filter(unit => unit.workplace).map(({ workplace: { tree } }) => `${tree.x},${tree.y}`)
+    if (depleted.length < 4) assertEqual(new Set(trees).size, trees.length, `Different trees, tick ${i}:`)
+  }
+  assertEqual(depleted.length, 7, 'Trees cut:')
+  assertEqual(human.resources.wood - wood, 21 - human.units.reduce((sum, unit) => sum + Math.round(unit.resources), 0), 'Wood brought back:')
+})
+
+test('Lumberjacks share the last tree, each on its own tile, rather than crossing water', async () => {
+  const human = await startInMeadow([[20, 17], [26, 20]])
+  for (let y = 5; y <= 35; y++) Object.assign(gameState.map[24][y], { type: 'WATER', weight: CONSTANTS.TERRAIN.TYPES.WATER.weight })
+  updateMapInWorker()
+  const hut = human.addBuilding(20, 20, Building.TYPES.LUMBERJACK)
+  hut.maxWorkers = 2
+  const [first, second] = [0, 1].map(() => human.addLumberjackWorker(20, 21, hut))
+  for (let i = 0; i < 10 * TICKS_PER_SECOND; i++) await tick()
+  for (const { workplace } of [first, second]) assertEqual(`${workplace.tree.x},${workplace.tree.y}`, '20,17', 'Tree:')
+  assertEqual(first.workplace.tile.x === second.workplace.tile.x && first.workplace.tile.y === second.workplace.tile.y, false, 'Same tile:')
+})
+
+test('A lumberjack enclosed by trees cuts its way out, then no longer works from its hut', async () => {
+  const human = await startInMeadow([[20, 19], [20, 21], [19, 20], [21, 20]], 2)
+  const hut = human.addBuilding(20, 20, Building.TYPES.LUMBERJACK)
+  const worker = human.addLumberjackWorker(20, 20, hut)
+  const depleted = listen('tree-depleted')
+  const isOnHut = () => gameState.map[tileUnder(worker).x][tileUnder(worker).y].building === hut
+  for (let i = 0; i < 120 * TICKS_PER_SECOND && depleted.length < 4; i++) {
+    await tick()
+    if (!worker.workplace || worker.task !== 'gathering' || !worker.isAtGoal()) continue
+    assertEqual(isOnHut(), depleted.length === 0, `Works from its hut, ${depleted.length} trees cut:`)
+  }
+  assertEqual(depleted.length, 4, 'Trees cut:')
+})
+
+test('A lumberjack without a tree waits, and leaves a tile where something is built', async () => {
+  const human = await startInMeadow([])
+  const hut = human.addBuilding(20, 20, Building.TYPES.LUMBERJACK)
+  const worker = human.addLumberjackWorker(20, 21, hut)
+  for (let i = 0; i < 3 * TICKS_PER_SECOND; i++) await tick()
+  assertEqual(worker.task, 'idle', 'Without a tree:')
+
+  Object.assign(gameState.map[20][17], { type: 'TREE', weight: CONSTANTS.TERRAIN.TYPES.TREE.weight, resource: 30 })
+  for (let i = 0; i < 10 * TICKS_PER_SECOND && !(worker.workplace && worker.isAtGoal()); i++) await tick()
+  assertEqual(worker.workplace?.tree.y, 17, 'It has found the tree:')
+  const { x, y } = worker.workplace.tile
+  human.addBuilding(x, y, Building.TYPES.TENT)
+  await tick()
+  assertEqual(worker.workplace.tile.x === x && worker.workplace.tile.y === y, false, 'Still on the same tile:')
+})
+
+test('Each water carrier draws water from its own tile beside the well', async () => {
+  const human = await startInMeadow([])
+  human.addBuilding(20, 26, Building.TYPES.TENT).productionCooldown = Infinity
+  const well = human.addBuilding(20, 20, Building.TYPES.WELL)
+  well.maxWorkers = 3
+  const carriers = [0, 1, 2].map(() => human.addWaterCarrier(20, 20, well)) // On the well, where peons get their job
+  const water = human.resources.water
+  let drawn = 0
+  for (let i = 0; i < 60 * TICKS_PER_SECOND; i++) {
+    await tick()
+    const drawing = carriers.filter(unit => unit.task === 'collecting' && unit.isAtGoal())
+    drawn += drawing.length
+    const tiles = drawing.map(tileUnder)
+    for (const { x, y } of tiles) assertEqual(Math.abs(well.x - x) + Math.abs(well.y - y), 1, `Distance to the well, tick ${i}:`)
+    assertEqual(new Set(tiles.map(({ x, y }) => `${x},${y}`)).size, tiles.length, `Different tiles, tick ${i}:`)
+    for (const unit of carriers) {
+      const { x, y } = tileUnder(unit)
+      if (i > 5 * TICKS_PER_SECOND) assertEqual(gameState.map[x][y].building, undefined, `On a building, tick ${i}:`)
+    }
+  }
+  assertEqual(drawn > 0, true, 'Water has been drawn:')
+  assertEqual(human.resources.water - water >= 12, true, 'Water brought back:')
+})
+
+test('A water carrier changes tiles when something is built on its own, and uses the well if there is no room', async () => {
+  const human = await startInMeadow([])
+  human.addBuilding(20, 26, Building.TYPES.TENT).productionCooldown = Infinity
+  const well = human.addBuilding(20, 20, Building.TYPES.WELL)
+  const carrier = human.addWaterCarrier(20, 23, well)
+  const isDrawing = () => carrier.workplace && carrier.task === 'collecting' && carrier.isAtGoal()
+  const draw = async () => {
+    for (let i = 0; i < 60 * TICKS_PER_SECOND && !isDrawing(); i++) await tick()
+    assertEqual(!!isDrawing(), true, 'It should draw water.')
+    const { x, y } = tileUnder(carrier)
+    return `${x},${y}`
+  }
+  const used = []
+  for (let side = 0; side < 4; side++) {
+    const tile = await draw()
+    used.push(tile)
+    human.addBuilding(...tile.split(',').map(Number), Building.TYPES.TOWER)
+    await tick()
+  }
+  assertEqual(used[0], '20,21', 'The nearest tile first:')
+  assertEqual([...used].sort().join(' '), '19,20 20,19 20,21 21,20', 'Then the others:')
+  assertEqual(await draw(), '20,20', 'Without room around:')
+})
+
+for (const [typeName, addWorker, task] of [['LUMBERJACK', 'addLumberjackWorker', 'gathering'], ['WELL', 'addWaterCarrier', 'collecting']]) {
+  test(`A worker stands at the nearest place from where it comes, but not against what is beside it (${typeName})`, async () => {
+    // It works south of its tree or its well, on the tile (20, 22): the only free one beside it
+    const work = typeName === 'LUMBERJACK' ? [[20, 21]] : []
+    const standsAt = async (fromX, trees = []) => {
+      const human = await startInMeadow([...work, ...trees], 1000)
+      for (const [x, y] of [[19, 21], [21, 21], [20, 20]]) Object.assign(gameState.map[x][y], { type: 'ROCK', weight: CONSTANTS.TERRAIN.TYPES.ROCK.weight })
+      const building = human.addBuilding(20, typeName === 'LUMBERJACK' ? 25 : 21, Building.TYPES[typeName])
+      updateMapInWorker()
+      const worker = human[addWorker](fromX, 24, building)
+      for (let i = 0; i < 20 * TICKS_PER_SECOND && !(worker.task === task && worker.isAtGoal()); i++) await tick()
+      assertEqual(worker.task === task && worker.isAtGoal(), true, 'It should be at work.')
+      assertEqual(`${worker.workplace.tile.x},${worker.workplace.tile.y}`, '20,22', 'Tile:')
+      return worker.x / CONSTANTS.DIMENSIONS.SPRITE_SIZE - 20
+    }
+    assertEqual(await standsAt(17) < -0.3, true, 'Coming from the left:')
+    assertEqual(await standsAt(23) > 0.3, true, 'Coming from the right:')
+    assertClose(await standsAt(20), 0, 0.1, 'Coming from the front:')
+    assertEqual(await standsAt(23, [[21, 22]]) < 0.2, true, 'Coming from the right, with a tree there:')
+  })
+}
+
+test('A unit that replaces another one does not jump nor turn around', async () => {
+  for (const typeName of ['LUMBERJACK', 'QUARRY', 'WELL', 'GOLD_MINE']) {
+    for (const [fromX, fromY] of [[14, 20], [25, 23], [18, 27]]) {
+      const human = await startInMeadow([[20, 18]])
+      const building = human.addBuilding(20, 20, Building.TYPES[typeName])
+      human.addWorker(fromX, fromY)
+
+      /** Play until the only unit of the player is replaced */
+      const waitForReplacement = async (step) => {
+        for (let i = 0; i < 30 * TICKS_PER_SECOND; i++) {
+          const [{ ...before }] = human.units
+          const [unit] = human.units
+          await tick()
+          if (human.units[0] === unit) continue
+          const [after] = human.units
+          const what = `${typeName} from ${fromX},${fromY}, ${step}, ${unit.constructor.name} to ${after.constructor.name}`
+          assertEqual(`${after.previousX},${after.previousY}`, `${before.x},${before.y}`, `Place, ${what}:`)
+          assertEqual(Math.abs(after.x - before.x) + Math.abs(after.y - before.y) < 2, true, `One step at most, ${what}:`)
+          assertEqual(after.directionX === null, false, `Knows where it looks, ${what}:`)
+          return
+        }
+        throw new Error(`Never replaced: ${typeName}, ${step}`)
+      }
+
+      await waitForReplacement('gets a job')
+      for (let i = 0; i < 3.3 * TICKS_PER_SECOND; i++) await tick()
+      building.life = 0
+      await waitForReplacement('loses its building')
+      await waitForReplacement('goes to war')
+    }
+  }
+})
+
 test('Nobody comes back from an eliminated player', async () => {
   const { human, ai } = await startGame()
   const other = ai.addBuilding(20, 20, Building.TYPES.GOLD_MINE)
