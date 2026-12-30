@@ -6,7 +6,7 @@ import gameState from 'state'
 import CONSTANTS from 'constants'
 import { isMuted, musicManager, playClickSound, playCloseSound, playConfirmSound, toggleMute } from 'audio'
 import { t, setLanguage, getLanguage, getSupportedLanguages } from 'i18n'
-import { countAiPositions, findPredefinedMap, getPredefinedMaps, loadCustomMap } from 'maps'
+import { addOwnMap, countAiPositions, findPredefinedMap, getOwnMaps, getPredefinedMaps, loadCustomMap } from 'maps'
 import { renderCustomMapPreview, renderSeedPreview } from 'map-preview'
 import { isLevelCompleted } from 'playerStats'
 
@@ -136,6 +136,10 @@ const tabButtons = skirmishSetupSection.querySelectorAll('.tab-button')
 const randomMapTab = document.getElementById('randomMapTab')
 const predefinedMapTab = document.getElementById('predefinedMapTab')
 const predefinedMapsList = document.getElementById('predefinedMapsList')
+const ownMapsList = document.getElementById('ownMapsList')
+const openMapButton = document.getElementById('openMapButton')
+const openMapInput = document.getElementById('openMapInput')
+const openMapError = document.getElementById('openMapError')
 
 // Get option button containers
 const mapSizeContainer = skirmishSetupSection.querySelector('#mapSizeButtons')
@@ -375,7 +379,7 @@ const updateSelection = (buttons, value, datasetKey) => {
 
 // Function to highlight the chosen map in the list
 const highlightSelectedMap = () => {
-  predefinedMapsList.querySelectorAll('.predefined-map-item').forEach(item => {
+  predefinedMapTab.querySelectorAll('.predefined-map-item').forEach(item => {
     item.classList.toggle('selected', item.dataset.mapId === mapIdInput.value)
   })
 }
@@ -393,6 +397,70 @@ const drawMapPreviews = (maps) => {
       if (skirmishSetupSection.classList.contains('show')) drawMapPreviews(maps)
     }, 2000)
   })
+}
+
+/** Choose a map of the list */
+const selectMap = (mapId) => {
+  mapIdInput.value = mapId
+  updateAiCountLimit()
+  highlightSelectedMap()
+}
+
+/** The player's own maps, above the others. Their names come from files made by anyone: never put them in HTML */
+const renderOwnMapsList = () => {
+  ownMapsList.innerHTML = ''
+  getOwnMaps().forEach(({ id, name, mapSize: { width, height } }) => {
+    const item = document.createElement('div')
+    item.className = 'predefined-map-item'
+    item.dataset.mapId = id
+    item.innerHTML = `
+      <div class="map-item-preview"><canvas class="map-preview-canvas"></canvas></div>
+      <div class="map-item-info">
+        <div class="map-item-header"><h4 class="map-item-name"></h4></div>
+        <div class="map-item-tags">
+          <span class="map-badge map-badge--type" data-i18n="skirmish.mapTypes.custom">${t('skirmish.mapTypes.custom')}</span>
+          <span class="map-badge map-badge--size">${width} × ${height}</span>
+        </div>
+      </div>`
+    item.querySelector('.map-item-name').textContent = name
+    item.addEventListener('click', () => {
+      playClickSound()
+      selectMap(id)
+    })
+    ownMapsList.appendChild(item)
+    renderCustomMapPreview(item.querySelector('canvas'), id, 80)
+  })
+}
+
+/** Open the file of a map: the player's own, or one that somebody has sent */
+const openMapFile = async (file) => {
+  let result
+  try {
+    result = addOwnMap(JSON.parse(await file.text()), file.name.replace(/\.json$/i, ''))
+  } catch (error) {
+    console.error('Invalid map file:', error)
+    result = { problem: 'invalid' }
+  }
+  openMapError.hidden = !result.problem
+  if (result.problem) {
+    openMapError.dataset.i18n = `ownMaps.problems.${result.problem}` // Follows a change of language
+    openMapError.textContent = t(openMapError.dataset.i18n)
+    return
+  }
+  renderOwnMapsList()
+  selectMap(result.id)
+  ownMapsList.parentElement.scrollTop = 0
+}
+
+/**
+ * Choose the settings of a game on the map of the editor
+ * @returns {string|undefined} Why it cannot be played, if so
+ */
+const playEditorMap = (mapData) => {
+  const { id, problem } = addOwnMap(mapData)
+  if (problem) return problem
+  gameState.customMapId = id
+  openSkirmishSetupModal()
 }
 
 let previewsRetry = null
@@ -450,10 +518,7 @@ const renderPredefinedMapsList = async () => {
     mapItems.forEach(item => {
       item.addEventListener('click', () => {
         playClickSound()
-        const mapId = item.dataset.mapId
-        mapIdInput.value = mapId
-        updateAiCountLimit()
-        highlightSelectedMap()
+        selectMap(item.dataset.mapId)
       })
     })
     highlightSelectedMap()
@@ -534,6 +599,8 @@ const openSkirmishSetupModal = () => {
   // Always clear seed input when opening the modal so a new random map is generated
   mapSeedInput.value = ''
 
+  openMapError.hidden = true
+  renderOwnMapsList()
   renderPredefinedMapsList()
   highlightSelectedMap()
 
@@ -626,6 +693,16 @@ async function setupSkirmishSection() {
     updateAiCountLimit()
   })
   mapIdInput.addEventListener('change', updateAiCountLimit)
+
+  openMapButton.addEventListener('click', () => {
+    playClickSound()
+    openMapInput.click()
+  })
+  openMapInput.addEventListener('change', () => {
+    const [file] = openMapInput.files
+    openMapInput.value = '' // The same file can be opened again
+    if (file) openMapFile(file)
+  })
 
   // Random seed button generates a random seed number
   randomSeedButton.addEventListener('click', () => {
@@ -1037,7 +1114,7 @@ let mapEditor = null
 /** Load the map editor, only once */
 function loadMapEditor() {
   mapEditor ??= import('map-editor').then(module => {
-    module.initMapEditor()
+    module.initMapEditor({ onPlay: playEditorMap })
     return module
   }).catch(error => {
     mapEditor = null // Try again next time

@@ -91,6 +91,9 @@ export default {
         }
     },
 
+    // Tiles on each side of a map made with the editor
+    CUSTOM_MAP_SIDE: { MIN: 20, MAX: 400 },
+
     // ===== TERRAIN & MAP GENERATION =====
     TERRAIN: {
         // Terrain type definitions with sprite ranges and weights

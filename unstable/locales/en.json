@@ -61,6 +61,14 @@
       "seed": "Generated"
     }
   },
+  "ownMaps": {
+    "open": "Open a Map File",
+    "problems": {
+      "invalid": "This file is not a Pixel Fortress map.",
+      "noStart": "This map has no start for you: place \"P1 Start\" in the map editor.",
+      "noEnemy": "This map has no opponent: place the start of \"AI 1\" in the map editor."
+    }
+  },
   "maps": {
     "seed4698963": {
       "name": "Map Seed 4698963",
@@ -388,6 +396,8 @@
     "generate": "Generate",
     "load": "Load",
     "export": "Export",
+    "play": "▶ Play",
+    "defaultName": "My Map",
     "palette": "Palette",
     "terrain": "Terrain",
     "newMapConfirm": "Create a new map? Unsaved changes will be lost.",

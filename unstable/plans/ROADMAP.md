@@ -4,7 +4,6 @@ What remains comes first, what is done is at the end. Bugs, performance and grap
 
 ## In progress
 
-- [ ] **Balance with 2 or 3 AIs:** Test and tune the games against several AIs. *(Planned for 0.0.7)*
 - [ ] **Campaign:** More levels.  
 Details: the engine (phases, goals, narrative, AI script) and the first Tutorial level are done; the map of a second level exists without its scenario.
 - [ ] **Predefined maps:** More maps made by hand.  
@@ -20,6 +19,8 @@ Details: today it only levels up its towers.
 Details: see `NEW_BUILDING_NEW_UNIT.md`. Its look is chosen (horse with a cloth in the player's colour, 8 directions); it is not in the repository yet. Its Stable is chosen too, on two tiles: buildings only take one today. Three other looks are kept aside: they could be unlocked with achievements.
 - [ ] **Global upgrades:** Improve the whole side: faster workers, stronger arrows, sturdier buildings...  
 Details: this will come with a new building: the University (its image is chosen: a book on the roof).
+- [ ] **Balance with 2 or 3 AIs:** Test and tune the games against several AIs again.  
+Details: already well balanced; to do once the Knight or the University is in the game.
 - [ ] **Endless mode:** Hold out against stronger and stronger waves, and beat your record.  
 Details: the campaign engine already sends waves of enemies.
 - [ ] **Achievements:** Goals to reach across games.  
@@ -81,5 +82,5 @@ All the numbers are in `GAME_REFERENCE.md`.
 - [x] Main menu, pause menu and options
 - [x] Building list, resources, health bars
 - [x] Minimap, which also shows where the base is attacked
-- [x] Map editor
+- [x] Map editor, whose maps can be played at once, or opened from their file
 - [x] Sounds of attacks, gathering, buildings and alerts: only what happens near the screen is heard (`js/gameSounds.mjs`)

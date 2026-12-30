@@ -61,6 +61,14 @@
       "seed": "Generado"
     }
   },
+  "ownMaps": {
+    "open": "Abrir un archivo de mapa",
+    "problems": {
+      "invalid": "Este archivo no es un mapa de Pixel Fortress.",
+      "noStart": "No tienes posición inicial en este mapa: coloca «Inicio J1» en el editor de mapas.",
+      "noEnemy": "No hay ningún rival en este mapa: coloca la posición inicial «IA 1» en el editor de mapas."
+    }
+  },
   "maps": {
     "seed4698963": {
       "name": "Mapa 4698963",
@@ -388,6 +396,8 @@
     "generate": "Generar",
     "load": "Cargar",
     "export": "Exportar",
+    "play": "▶ Jugar",
+    "defaultName": "Mi mapa",
     "palette": "Paleta",
     "terrain": "Terreno",
     "newMapConfirm": "¿Crear un nuevo mapa? Los cambios no guardados se perderán.",

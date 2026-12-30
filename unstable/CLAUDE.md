@@ -71,7 +71,7 @@ When making changes, refer to these core files to understand the game's architec
 - **`js/tick.mjs`**: Length of a tick, how many ticks each frame has to run (`TickPacer`), and which images of the screen are used when the FPS are capped (`FramePacer`).
 - **`js/init.mjs`**: Game initialization logic (loaded after the menu).
 - **`js/mapGeneration.mjs`**: Perlin-noise terrain, placement of the starting tents (2 to 4 players), path carving, choice of the sand/water tiles.
-- **`js/maps.mjs`**: Map manifest (`maps/seeds.json`, whose names and descriptions are translation keys), loading and exporting custom maps (`docs/MAP_FORMAT.md`).
+- **`js/maps.mjs`**: Map manifest (`maps/seeds.json`, whose names and descriptions are translation keys), loading and exporting custom maps (`docs/MAP_FORMAT.md`), and the player's own maps: their files may come from anyone, so `addOwnMap()` checks them, and their names are never put in HTML.
 
 ### Campaign
 - **`js/campaign.mjs`**: Runs a level from `campaigns/*.json`: phases, restrictions, timed AI script.

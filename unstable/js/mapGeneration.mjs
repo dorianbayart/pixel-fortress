@@ -369,7 +369,7 @@ const getSandSpriteCoordinates = (x, y, map, MAP_WIDTH, MAP_HEIGHT) => {
   // Check neighbors
   const isSand = (nx, ny) => {
     if (nx < 0 || nx >= MAP_WIDTH || ny < 0 || ny >= MAP_HEIGHT) return true
-    return map[nx][ny].type === TERRAIN_TYPES.SAND.type
+    return (map[nx][ny].originalType ?? map[nx][ny].type) === TERRAIN_TYPES.SAND.type // Even under a building
   }
 
   const N = isSand(x, y - 1)
@@ -553,7 +553,7 @@ const getWaterSpriteCoordinates = (x, y, map, MAP_WIDTH, MAP_HEIGHT) => {
   // Check neighbors
   const isWater = (nx, ny) => {
     if (nx < 0 || nx >= MAP_WIDTH || ny < 0 || ny >= MAP_HEIGHT) return true
-    return map[nx][ny].type === TERRAIN_TYPES.WATER.type
+    return (map[nx][ny].originalType ?? map[nx][ny].type) === TERRAIN_TYPES.WATER.type // Even under a building
   }
 
   const N = isWater(x, y - 1)

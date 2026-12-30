@@ -979,6 +979,19 @@ class Player {
     return building
   }
 
+  /**
+   * Give it a building that is on the map from the start. The player has not built it: it is free,
+   * and the next ones do not cost more.
+   */
+  receiveBuilding(x, y, buildingType) {
+    // A specialized tower is a Tower first
+    const { TOWER } = Building.TYPES
+    const branch = TOWER.BRANCHES.find(({ typeName }) => Building.TYPES[typeName] === buildingType)
+    const building = Building.create(branch ? TOWER : buildingType, x, y, this.color, this)
+    if (branch) building.specialize(branch)
+    return building
+  }
+
   addWorker(x, y) {
     const unit = new Peon(x, y, this)
     this.units.push(unit)

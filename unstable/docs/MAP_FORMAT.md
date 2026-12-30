@@ -88,7 +88,12 @@ The game cannot load a map without `terrain`, `mapSize` and `startingPositions`.
 
 - **`exportDate`** (string): ISO 8601 timestamp of when the map was exported.
 
-- **`buildings`** (array): Buildings placed with the map editor (`type`, `owner`, `x`, `y`). The game ignores them for now: see `KNOWN_BUGS.md`.
+- **`buildings`** (array): Buildings that the players have from the start, in addition to their first Tent.
+  - `type` (string): the `key` of the building in `Building.TYPES` (`"lumberjack"`, `"quarry"`, `"sniperTower"`...)
+  - `owner` (string): as `player` in the starting positions. Without this player in the game, the building is left out
+  - `x`, `y` (numbers): its tile. A building outside the map or on another one is ignored
+  - They are free, and do not make the next ones more expensive
+  - The game does not check the ground: put a Quarry on `ROCK`, a Gold Mine on `GOLD`, a Well next to `WATER`
 
 ## Terrain Types
 
@@ -110,6 +115,15 @@ Valid terrain type strings for the `terrain` array:
 
 - **With the map editor:** "Map Editor" in the menu. Paint the terrain or start from a random one, place the starting positions, then "Export".
 - **From a game:** pause with `ESC`, then "Export map". Not available in the campaign. The ground under a building is saved as grass: the rock or the gold under a Quarry or a Gold Mine is lost.
+
+## Playing a Map
+
+- **From the editor:** "Play". The game opens the skirmish window with the map already chosen. The editor keeps the map: go back to it after the game to change it.
+- **From a file:** "Open a Map File" in the skirmish window, for your own maps or those somebody has sent you.
+
+The map needs a start for the human player and for `ai_1`. These maps are forgotten when the page is closed: export those you want to keep.
+
+A file may come from anyone: `addOwnMap()` in `js/maps.mjs` checks it, and only keeps the fields it knows.
 
 ## Adding a Map to the Game
 

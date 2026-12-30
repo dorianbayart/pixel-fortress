@@ -61,6 +61,14 @@
       "seed": "Générée"
     }
   },
+  "ownMaps": {
+    "open": "Ouvrir un fichier de carte",
+    "problems": {
+      "invalid": "Ce fichier n'est pas une carte de Pixel Fortress.",
+      "noStart": "Vous n'avez pas de départ sur cette carte : placez « Départ J1 » dans l'éditeur de carte.",
+      "noEnemy": "Il n'y a pas d'adversaire sur cette carte : placez le départ « IA 1 » dans l'éditeur de carte."
+    }
+  },
   "maps": {
     "seed4698963": {
       "name": "Carte 4698963",
@@ -388,6 +396,8 @@
     "generate": "Générer",
     "load": "Charger",
     "export": "Exporter",
+    "play": "▶ Jouer",
+    "defaultName": "Ma carte",
     "palette": "Palette",
     "terrain": "Terrain",
     "newMapConfirm": "Créer une nouvelle carte ? Les modifications non sauvegardées seront perdues.",
