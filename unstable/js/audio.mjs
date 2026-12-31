@@ -111,6 +111,7 @@ const playConfirmSound = async () => {
 }
 
 const playBuildingSound = async () => {
+  if (gameState.isDemo) return // Only the music in the menu
   if (buildingSound.paused) {
     buildingSound.play()
   } else if (buildingSound.currentTime > .75) {

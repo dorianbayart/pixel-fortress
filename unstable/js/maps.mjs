@@ -166,19 +166,6 @@ const applyCustomMap = async (mapData) => {
       }
     }
 
-    // Store map metadata
-    gameState.mapSeed = mapData.seed || null
-    gameState.customMapId = mapData.id
-    gameState.customMapData = {
-      name: mapData.name,
-      description: mapData.description,
-      startingPositions: mapData.startingPositions
-    }
-
-    // Update settings to match map size
-    const sizeId = mapData.size || 'medium'
-    gameState.updateSettings({ mapSize: sizeId })
-
     console.log(`✓ Applied custom map to game state (${MAP_WIDTH}x${MAP_HEIGHT})`)
 
     return true
@@ -186,6 +173,21 @@ const applyCustomMap = async (mapData) => {
     console.error('Error applying custom map:', error)
     return false
   }
+}
+
+/**
+ * Keep the custom map as the one chosen by the player: to show its name, to start again, to export it
+ * @param {Object} mapData - Map data from JSON
+ */
+const rememberCustomMap = (mapData) => {
+  gameState.mapSeed = mapData.seed || null
+  gameState.customMapId = mapData.id
+  gameState.customMapData = {
+    name: mapData.name,
+    description: mapData.description,
+    startingPositions: mapData.startingPositions
+  }
+  gameState.updateSettings({ mapSize: mapData.size || 'medium' })
 }
 
 /**
@@ -251,7 +253,7 @@ const addOwnMap = (data, fallbackName = '') => {
 }
 
 // Export new functions
-export { addOwnMap, applyCustomMap, countAiPositions, getOwnMaps, getTerrainType, loadCustomMap }
+export { addOwnMap, applyCustomMap, countAiPositions, getOwnMaps, getTerrainType, loadCustomMap, rememberCustomMap }
 
 /**
  * Export the current game map to JSON format

@@ -22,8 +22,9 @@ import { initAnalytics } from 'analytics'
 import { loadSounds } from 'audio'
 import CONSTANTS from 'constants'
 import { init as initI18n } from 'i18n'
-import { hideLoader, initLoading, loadGame, loadMenuPictures } from 'loading'
-import { initHomeMenu, loadMenuExtras } from 'menu'
+import { initLoading, loadGame, loadMenuPictures, setSceneProgress, showLoaderInScene, stopWaitingForScene } from 'loading'
+import { initHomeMenu, loadMenuExtras, startMusic } from 'menu'
+import { initMenuScene, openScene } from 'menuScene'
 import { initOptions } from 'options'
 import { followPlayTime, loadGameStats } from 'playerStats'
 import gameState from 'state'
@@ -49,17 +50,35 @@ async function start() {
   initHomeMenu()
   document.getElementById('homeMenu').style.display = ''
   gameState.gameStatus = 'menu'
-  hideLoader()
+  initMenuScene()
+  showLoaderInScene()
 
+  // The scene first: the sounds and the map editor would only delay it
+  gameState.events.on('game-status-changed', (status) => { if (status === 'menu') showScene() })
+  await showScene()
+  stopWaitingForScene()
+
+  startMusic()
   loadSounds()
   await loadMenuExtras()
   if (!await loadGame()) return
-  const { preloadSprites } = await import('sprites')
-  await preloadSprites()
 
   // Last, as it downloads everything needed to play offline
   // Not in dev mode: a modified file would only be used at the second reload
   if ('serviceWorker' in navigator && !CONSTANTS.DEV_MODE.isEnabled()) {
     navigator.serviceWorker.register('sw.js')
+  }
+}
+
+/** Let a game run behind the menu: at the start, then each time the player comes back */
+async function showScene() {
+  try {
+    if (!await loadGame()) throw new Error('The game is not loaded')
+    const [demo, demoGame, { preloadSprites }] = await Promise.all([import('demo'), import('demoGame'), import('sprites')])
+    await preloadSprites()
+    if (gameState.gameStatus === 'menu') await openScene({ demo, demoGame }, setSceneProgress)
+  } catch (error) {
+    console.error('The scene of the menu could not be shown:', error)
+    document.getElementById('homeMenu').classList.add('scene-failed') // A picture instead
   }
 }

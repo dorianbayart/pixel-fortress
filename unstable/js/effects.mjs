@@ -16,7 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-export { getBuildingEffect, initEffects, updateEffects }
+export { clearEffects, getBuildingEffect, initEffects, updateEffects }
 
 'use strict'
 
@@ -79,6 +79,15 @@ const timers = new WeakMap() // Unit, building or projectile → time since its 
 const levels = new WeakMap() // Unit → its level at the previous tick
 const shot = new WeakSet() // Projectiles whose sound has been played
 
+/** Forget what the previous game has left on the ground */
+function clearEffects() {
+  clearRemains()
+  clearLastSeen()
+  clearChestSprites()
+  clearMarks()
+  clearFlashes()
+}
+
 /** Follow the events of the simulation. Call once, when the page loads. */
 function initEffects() {
   const on = (event, callback) => gameState.events.on(event, callback)
@@ -87,13 +96,7 @@ function initEffects() {
   initChestSprites()
   on('game-status-changed', (status) => {
     if (status === 'playing') loadGameSounds()
-    if (status === 'initialize') {
-      clearRemains()
-      clearLastSeen()
-      clearChestSprites()
-      clearMarks()
-      clearFlashes()
-    }
+    if (status === 'initialize') clearEffects()
   })
 
   on('unit-died', ({ unit }) => {

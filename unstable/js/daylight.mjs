@@ -16,7 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-export { DAY_DURATION, getDaylight, getHour }
+export { DAY_DURATION, getDaylight, getHour, holdHour }
 
 'use strict'
 
@@ -41,8 +41,16 @@ const LIGHTS = [
 const SUNRISE = 5.5
 const SUNSET = 20
 
+let heldHour = null
+
+/**
+ * Keep the light of an hour, whatever the time of the game
+ * @param {number|null} hour - From 0 to 24, or null to let the time pass again
+ */
+const holdHour = (hour) => { heldHour = hour }
+
 /** Hour of the day (0 to 24) */
-const getHour = (time) => (START_HOUR + time / DAY_DURATION * 24) % 24
+const getHour = (time) => heldHour ?? (START_HOUR + time / DAY_DURATION * 24) % 24
 
 /**
  * @param {number} time - Time of the game (ms)

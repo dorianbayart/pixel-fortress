@@ -105,6 +105,9 @@ class GameState {
       debugMode: false // FPS and debug info: see debug
     }
 
+    // Settings of the game that runs behind the menu, null when there is none: see startDemo()
+    this._demoSettings = null
+
     // UI references
     this.UI = null
 
@@ -277,17 +280,47 @@ class GameState {
     }
   }
 
+  /** Whether a game runs, even if it is paused */
+  get isRunning() {
+    return this.isDemo || this._gameStatus === 'playing' || this._gameStatus === 'paused'
+  }
+
+  /** Whether the game that runs is the one behind the menu. Nobody plays it: the status stays 'menu' */
+  get isDemo() {
+    return this._demoSettings !== null
+  }
+
   /**
-   * The settings themselves, not a copy: they are read many times per frame.
+   * A game starts behind the menu
+   * @param {Object} settings - What it needs, instead of the choices of the player
+   */
+  startDemo(settings) {
+    // Inherited, not copied: the options changed in the menu apply at once
+    this._demoSettings = Object.assign(Object.create(this._settings), settings)
+  }
+
+  /** The game behind the menu stops */
+  stopDemo() {
+    this._demoSettings = null
+  }
+
+  /**
+   * The settings of the current game themselves, not a copy: they are read many times per frame.
    * Never change them directly: use updateSettings(), or the setters below.
    */
   get settings() {
+    return this._demoSettings ?? this._settings
+  }
+
+  /** The settings chosen by the player, even while a game with its own settings runs behind the menu */
+  get chosenSettings() {
     return this._settings
   }
 
   updateSettings(newSettings) {
     const oldSettings = {...this._settings}
     this._settings = {...this._settings, ...newSettings}
+    if (this.isDemo) this.startDemo({...this._demoSettings})
     this.events.emit('settings-changed', {
       oldSettings,
       newSettings: this._settings

@@ -54,7 +54,7 @@ function loadOptions() {
 
 function saveOptions() {
   try {
-    const { settings } = gameState
+    const { chosenSettings: settings } = gameState
     localStorage.setItem(STORAGE_KEY, JSON.stringify(Object.fromEntries(KEPT_OPTIONS.map(name => [name, settings[name]]))))
   } catch (error) {
     console.warn('[options] Failed to save the options:', error)

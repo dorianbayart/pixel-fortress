@@ -925,6 +925,7 @@ function setupEventListeners() {
     if (event.target.tagName === 'INPUT' || event.target.tagName === 'TEXTAREA') {
       return
     }
+    if (gameState.gameStatus === 'menu') return // The keys are those of the buttons of the menu
 
     event.preventDefault()
     switch(event.key) {
@@ -1535,6 +1536,7 @@ function followActions() {
 // ── Debug message ──────────────────────────────────────────────
 
 const showDebugMessage = async (message) => {
+  if (gameState.isDemo) return // Nobody plays the game behind the menu
   const debugElement = document.createElement('div')
   debugElement.style.position = 'fixed'
   debugElement.style.bottom = `${CONSTANTS.UI.BOTTOM_BAR_HEIGHT + 8}px`

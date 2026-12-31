@@ -3,6 +3,7 @@ export { handleWindowResize, initializeGame }
 'use strict'
 
 import { initCampaign, resetCampaign } from 'campaign'
+import { stopDemo } from 'demo'
 import { getTileSize, initMapDimensions } from 'dimensions'
 import { initEffects } from 'effects'
 import { initFogOfWar } from 'fogOfWar'
@@ -92,11 +93,14 @@ async function initializeGame() {
  * Create a new game with the current settings, then start it
  */
 function prepareGame() {
+  // The game behind the menu gives way to the real one
+  const demoStopped = stopDemo()
+
   // Close the narrative box immediately so it doesn't linger during loading
   resetNarratives()
 
   // Small delay before reinitialization
-  setTimeout(() => createGame().catch(error => {
+  setTimeout(() => demoStopped.then(createGame).catch(error => {
     console.error('The game could not be prepared:', error) // Connection lost, for example
     gameState.gameStatus = 'menu'
   }), 40)

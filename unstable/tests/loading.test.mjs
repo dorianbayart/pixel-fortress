@@ -21,6 +21,8 @@
  */
 
 import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { DATA, MODULES, PICTURES } from 'gameFiles'
 import { test, assertEqual } from './testRunner.mjs'
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
@@ -39,11 +41,17 @@ const add = (path) => {
 add('js/index.mjs')
 
 test('The menu is displayed without loading the game', () => {
-  const game = ['pixijs', 'init', 'game', 'renderer', 'ui', 'unit', 'building', 'map-editor'].filter(name => beforeMenu.has(name))
+  const game = ['pixijs', 'init', 'game', 'renderer', 'ui', 'unit', 'building', 'map-editor', 'demo', 'demoGame'].filter(name => beforeMenu.has(name))
   assertEqual(game.join(' '), '', 'Not needed by the menu:')
 })
 
 test('The modules of the menu are all requested at once', () => {
   const preloaded = [...page.matchAll(/<link rel="modulepreload" href="([^"]+)">/g)].map(match => `./${match[1]}`)
   assertEqual(preloaded.sort().join(' '), [...beforeMenu].map(name => importMap[name]).sort().join(' '), 'modulepreload in play.html:')
+})
+
+test('Everything the scene behind the menu needs is requested at once', () => {
+  const { modules, pictures, data } = createRequire(import.meta.url)('../scripts/build-game-files.js').findFiles()
+  const listed = [...MODULES, ...PICTURES, ...DATA].map(([path]) => path)
+  assertEqual(listed.sort().join(' '), [...modules, ...pictures, ...data].sort().join(' '), 'Run node scripts/build-game-files.js. In js/gameFiles.mjs:')
 })

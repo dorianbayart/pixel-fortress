@@ -10,6 +10,7 @@
     "build-landing": "node scripts/build-landing.js",
     "build-release-notes": "node scripts/build-release-notes.js",
     "build-sitemap": "node scripts/build-sitemap.js",
+    "build-game-files": "node scripts/build-game-files.js",
     "test": "node --import ./tests/setup.mjs tests/run-all.mjs"
   },
   "repository": {
