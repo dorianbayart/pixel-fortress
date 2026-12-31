@@ -1,4 +1,4 @@
-export { initHomeMenu, loadMenuExtras }
+export { initHomeMenu, loadMenuExtras, startMusic }
 
 'use strict'
 
@@ -71,8 +71,8 @@ async function loadMenuExtras() {
 }
 
 /**
- * Fog of war between the scene and the menu, or the game and the pause menu: a few steps of darker and darker tiles, never twice
- * the same. Its long side can be repeated.
+ * Fog of war between the game and the pause menu: a few steps of darker and darker tiles, never twice the same.
+ * Its long side can be repeated.
  */
 function drawFog() {
   const LENGTH = 24, DEPTH = 8
@@ -90,12 +90,9 @@ function drawFog() {
       `<path fill-opacity="${opacity}" d="${list.map(tile => `M${toXY(tile)}h1v1h-1z`).join('')}"/>`)
     return `url('data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" fill="#1a1a1a" shape-rendering="crispEdges">${paths.join('')}</svg>`)}')`
   }
-  const side = svg(DEPTH, LENGTH, ([i, j]) => `${j} ${i}`)
-  const bottom = svg(LENGTH, DEPTH, ([i, j]) => `${i} ${j}`)
-  for (const { style } of [document.getElementById('homeMenu'), document.getElementById('gameMenuSection')]) {
-    style.setProperty('--fog-side', side)
-    style.setProperty('--fog-bottom', bottom)
-  }
+  const { style } = document.getElementById('gameMenuSection')
+  style.setProperty('--fog-side', svg(DEPTH, LENGTH, ([i, j]) => `${j} ${i}`))
+  style.setProperty('--fog-bottom', svg(LENGTH, DEPTH, ([i, j]) => `${i} ${j}`))
 }
 
 // Function to fetch the game version from manifest.json
@@ -154,7 +151,7 @@ const gameModeDescription = document.getElementById('gameModeDescription')
 // ---------------------------------------------------------------------------
 const hueWheelCanvas = document.getElementById('hueWheelCanvas')
 const colorSwatches  = document.getElementById('colorSwatches')
-let selectedHue      = gameState.settings?.playerHue ?? 180
+let selectedHue      = gameState.chosenSettings?.playerHue ?? 180
 let hueWheelDragging = false
 
 /** Convert a hue (0–360) to a CSS hsl string, s=70%, l=50%. */
@@ -576,22 +573,22 @@ const openSkirmishSetupModal = () => {
   playClickSound()
 
   // Restore saved hue and redraw wheel
-  selectedHue = gameState.settings?.playerHue ?? 180
+  selectedHue = gameState.chosenSettings?.playerHue ?? 180
   drawHueWheel()
 
   // Set current values based on game settings or defaults
-  updateSelection(mapSizeButtons, gameState.settings?.mapSize || 'medium', 'mapSize')
-  updateSelection(aiCountButtons, gameState.settings?.aiCount || 1, 'aiCount')
+  updateSelection(mapSizeButtons, gameState.chosenSettings?.mapSize || 'medium', 'mapSize')
+  updateSelection(aiCountButtons, gameState.chosenSettings?.aiCount || 1, 'aiCount')
   updateColorSwatches() // One colour for each player
-  updateSelection(difficultyButtons, gameState.settings?.difficulty || 'medium', 'difficulty')
-  updateSelection(gameSpeedButtons, Object.keys(CONSTANTS.GAME_SPEED_MULTIPLIERS).find(key => CONSTANTS.GAME_SPEED_MULTIPLIERS[key] === gameState.settings?.gameSpeedMultiplier)?.toLowerCase() || 'normal', 'gameSpeed')
-  const currentGameMode = gameState.settings?.gameMode || 'classic'
+  updateSelection(difficultyButtons, gameState.chosenSettings?.difficulty || 'medium', 'difficulty')
+  updateSelection(gameSpeedButtons, Object.keys(CONSTANTS.GAME_SPEED_MULTIPLIERS).find(key => CONSTANTS.GAME_SPEED_MULTIPLIERS[key] === gameState.chosenSettings?.gameSpeedMultiplier)?.toLowerCase() || 'normal', 'gameSpeed')
+  const currentGameMode = gameState.chosenSettings?.gameMode || 'classic'
   updateSelection(gameModeButtons, currentGameMode, 'gameMode')
   // Update game mode description
   if (gameModeDescription && getGameModeDescription(currentGameMode)) {
     gameModeDescription.textContent = getGameModeDescription(currentGameMode)
   }
-  skirmishFogToggle.checked = gameState.settings?.fogOfWar !== false
+  skirmishFogToggle.checked = gameState.chosenSettings?.fogOfWar !== false
 
   // Set map ID input (empty or show current custom map ID)
   mapIdInput.value = gameState.customMapId || ''
@@ -867,15 +864,15 @@ async function setupOptionsSection() {
     playClickSound()
 
     // Set current values based on game settings or defaults
-    debugToggle.checked = gameState.settings?.debugMode === true
-    healthBarsToggle.checked = gameState.settings?.showHealthBars === true
-    extraParticlesToggle.checked = gameState.settings?.extraParticles ?? true
-    lightEffectsToggle.checked = gameState.settings?.lightEffects ?? true
-    fullscreenToggle.checked = gameState.settings?.fullscreen ?? false
-    antialiasingToggle.checked = gameState.settings?.antialiasing ?? false
-    fpsCapSelect.value = gameState.settings?.fpsCap ?? 0
-    sfxVolumeSlider.value = gameState.settings?.sfxVolume ?? 0.8
-    musicVolumeSlider.value = gameState.settings?.musicVolume ?? 0.5
+    debugToggle.checked = gameState.chosenSettings?.debugMode === true
+    healthBarsToggle.checked = gameState.chosenSettings?.showHealthBars === true
+    extraParticlesToggle.checked = gameState.chosenSettings?.extraParticles ?? true
+    lightEffectsToggle.checked = gameState.chosenSettings?.lightEffects ?? true
+    fullscreenToggle.checked = gameState.chosenSettings?.fullscreen ?? false
+    antialiasingToggle.checked = gameState.chosenSettings?.antialiasing ?? false
+    fpsCapSelect.value = gameState.chosenSettings?.fpsCap ?? 0
+    sfxVolumeSlider.value = gameState.chosenSettings?.sfxVolume ?? 0.8
+    musicVolumeSlider.value = gameState.chosenSettings?.musicVolume ?? 0.5
     languageSelect.value = getLanguage()
 
     // Update status texts
@@ -1138,20 +1135,32 @@ function setupMainMenu() {
 
 // Function to set up the button that turns the sound on and off
 function setupAudioButton() {
-  const button = document.getElementById('audioToggleButton')
-  const showState = () => {
-    button.classList.toggle('on', !isMuted)
-    setButtonLabel(button, isMuted ? 'menu.unmuteAudio' : 'menu.muteAudio')
-  }
-
-  button.addEventListener('click', () => {
+  document.getElementById('audioToggleButton').addEventListener('click', () => {
+    if (!isMusicStarted) return startMusic()
     toggleMute()
-    showState()
+    showSoundState()
   })
+  gameState.events.on('game-status-changed', (status) => { if (status === 'initialize') startMusic() })
+}
 
+function showSoundState() {
+  const button = document.getElementById('audioToggleButton')
+  button.classList.toggle('on', !isMuted)
+  setButtonLabel(button, isMuted ? 'menu.unmuteAudio' : 'menu.muteAudio')
+}
+
+let isMusicStarted = false
+
+/**
+ * Start the music, only once. It is long: call it when the scene behind the menu is there, not to delay it.
+ * The player may be faster, with the button of the sound or by starting a game.
+ */
+function startMusic() {
+  if (isMusicStarted) return
+  isMusicStarted = true
   // Most browsers refuse to play the music before the first click: they answer right away
   musicManager()
-  setTimeout(showState, 250)
+  setTimeout(showSoundState, 250)
 }
 
 // Function to set up the fullscreen button

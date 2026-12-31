@@ -510,7 +510,7 @@ async function recreateRenderer() {
 
   // Reinitialize mouse with new canvas - CRITICAL for event listeners
   if (gameState.UI?.mouse) {
-    gameState.UI.mouse.initMouse(app.canvas)
+    if (!gameState.isDemo) gameState.UI.mouse.initMouse(app.canvas) // Nobody plays the game behind the menu
 
     // Restore camera position and zoom
     if (savedViewTransform) {
@@ -683,7 +683,7 @@ function drawMain(player, AIs, progress = 1) {
   const SPRITE_SIZE = getTileSize()
   if(gameState.debug) var start = performance.now()
 
-  if(!['playing', 'paused'].includes(gameState.gameStatus)) return
+  if(!gameState.isRunning) return
 
   // Get current viewport from the mouse
   const viewTransform = gameState.UI?.mouse?.getViewTransform()

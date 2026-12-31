@@ -10,7 +10,8 @@
     "muteAudio": "Couper le son",
     "fullscreen": "Plein écran",
     "windowed": "Fenêtré",
-    "loadingAssets": "Chargement des ressources..."
+    "loadingAssets": "Chargement des ressources...",
+    "preparingScene": "Les armées prennent position"
   },
   "skirmish": {
     "title": "Configuration de la partie",

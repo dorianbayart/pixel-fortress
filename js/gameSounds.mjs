@@ -118,6 +118,7 @@ function playAlertSound() {
 }
 
 function play(name, volume, pan) {
+  if (gameState.isDemo) return // Only the music in the menu
   if (isMutedByPlayer || context?.state !== 'running' || playing >= MAX_SOUNDS) return
   const sound = GAME_SOUNDS[name]
   const now = performance.now()

@@ -10,7 +10,8 @@
     "muteAudio": "Mute Audio",
     "fullscreen": "Fullscreen",
     "windowed": "Windowed",
-    "loadingAssets": "Loading game assets..."
+    "loadingAssets": "Loading game assets...",
+    "preparingScene": "The armies take position"
   },
   "skirmish": {
     "title": "Skirmish Setup",

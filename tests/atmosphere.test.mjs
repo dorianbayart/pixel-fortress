@@ -20,9 +20,9 @@
  * Tests for the light of the day, the marks on the ground and the worn grass
  */
 
-import { test, assertClose, assertEqual } from './testRunner.mjs'
+import { test, assertClose, assertDeepEqual, assertEqual } from './testRunner.mjs'
 import 'gameLoop' // Same loading order as the game: the display modules import each other
-import { DAY_DURATION, getDaylight, getHour } from 'daylight'
+import { DAY_DURATION, getDaylight, getHour, holdHour } from 'daylight'
 import { initMapDimensions } from 'dimensions'
 import gameState from 'state'
 import { getHumanGrids, initVisibility } from 'visibility'
@@ -75,4 +75,13 @@ test('The worn grass grows again, but not in the fog', () => {
   assertEqual(getWearStats().max < max, true, 'After a minute in sight of the player:')
   gameState.clearHumanPlayer()
   clearWear()
+})
+
+test('The light can stay the same behind the menu, then the time passes again', () => {
+  const morning = getHour(0)
+  holdHour(18.6)
+  assertEqual(getHour(0), 18.6, 'Held:')
+  assertDeepEqual(getDaylight(0), getDaylight(DAY_DURATION / 3), 'Whatever the time:')
+  holdHour(null)
+  assertEqual(getHour(0), morning, 'Afterwards:')
 })

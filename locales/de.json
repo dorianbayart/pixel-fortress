@@ -10,7 +10,8 @@
     "muteAudio": "Ton ausschalten",
     "fullscreen": "Vollbild",
     "windowed": "Fenstermodus",
-    "loadingAssets": "Lade Spielressourcen..."
+    "loadingAssets": "Lade Spielressourcen...",
+    "preparingScene": "Die Armeen beziehen Stellung"
   },
   "skirmish": {
     "title": "Gefecht-Einstellungen",

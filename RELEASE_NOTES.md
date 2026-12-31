@@ -6,6 +6,7 @@
 - **Online preview**: [play the next version in your browser](https://dorianbayart.github.io/pixel-fortress/unstable/play.html) — updated on every commit to `main`
 
 ### New Features
+- **A living home menu**: A real battle is fought behind the menu, and each button takes you to another place of the map — on a phone, slide your finger from one to another
 - **Your own maps**: Play a map right from the map editor, or open the file of a map that a friend has sent you
 
 - **University**: A new building that improves your whole side, in three levels: faster workers, sharper blades, stronger arrows and fireballs, sturdier buildings
