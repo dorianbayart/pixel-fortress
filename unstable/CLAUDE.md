@@ -100,7 +100,7 @@ When making changes, refer to these core files to understand the game's architec
 - **`js/fogOfWar.mjs`**: Draws the fog of war.
 - **`js/remains.mjs`**: Dead units: they fall, then a sword marks the place for a few seconds. The horse of a knight runs away.
 - **`js/daylight.mjs`**: Light of each hour of the day (10 minutes of game time per day). **`js/lighting.mjs`**: Applies it, with the shadows of the clouds and what gives light: fires, fireballs, windows at night.
-- **`js/shadows.mjs`**: Shadows of the units, buildings and trees: `addShadow()` once per sprite, then they follow it.
+- **`js/shadows.mjs`**: Shadows of the units, buildings, trees, rocks and gold: `addShadow()` once per sprite, then they follow it.
 - **`js/viewPicture.mjs`**: A picture of the view drawn at each frame, for the light and the shadows. What follows a unit must be on the pixels of the screen, never rounded to those of the game: it would shake when the unit walks.
 - **`js/groundMarks.mjs`**: Footprints, burns, snow, arrows and rubble. **`js/wear.mjs`**: Grass worn where units often walk, drawn by the shader of `terrainBitmaps`.
 - **`js/wind.mjs`**: Trees leaning in the gusts, and how far the clouds have moved.

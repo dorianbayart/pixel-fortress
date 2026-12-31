@@ -26,7 +26,6 @@ import { getTileSprites } from 'terrainSprites'
 import { WEAR_CELL, clearWear, getWearTexture } from 'wear'
 
 const TERRAIN_TYPES = CONSTANTS.TERRAIN.TYPES
-const GOLD_TINT = 0xFFEA7D
 
 /**
  * The terrain is one image of the whole map, with the first frame of the water. For the 3 other frames, only
@@ -141,13 +140,13 @@ function addTile(container, tile, x, y, waterFrame) {
 
   if (back) addSprite(back) // Grass or sand
 
-  // Skip living trees and stumps - they render in world objects layer, as they change during the game
-  if (tileType === TERRAIN_TYPES.DEPLETED_TREE.type || (tileType === TERRAIN_TYPES.TREE.type && tile.resource > 0)) return
+  // Skip what renders in world objects layer: living trees and stumps, as they change during the game,
+  // rocks and gold, which would be darkened by their own shadow
+  if ([TERRAIN_TYPES.DEPLETED_TREE.type, TERRAIN_TYPES.ROCK.type, TERRAIN_TYPES.GOLD.type].includes(tileType)) return
+  if (tileType === TERRAIN_TYPES.TREE.type && tile.resource > 0) return
 
-  const texture = tileType === TERRAIN_TYPES.WATER.type && waterFrames ? waterFrames[waterFrame] : terrain // Water, gold, rocks
-  if (!texture) return
-  const sprite = addSprite(texture)
-  if (tileType === TERRAIN_TYPES.GOLD.type) sprite.tint = GOLD_TINT
+  const texture = tileType === TERRAIN_TYPES.WATER.type && waterFrames ? waterFrames[waterFrame] : terrain
+  if (texture) addSprite(texture)
 }
 
 /**
