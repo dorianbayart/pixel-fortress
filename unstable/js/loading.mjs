@@ -21,7 +21,7 @@
  * The same loader goes from the first second to the moment the scene is visible.
  */
 
-export { getPicture, initLoading, loadGame, loadMenuPictures, setSceneProgress, showLoaderInScene, stopWaitingForScene }
+export { getPicture, initLoading, loadGame, loadMenuPictures, placeLoader, setSceneProgress, showLoaderInScene, stopWaitingForScene }
 
 'use strict'
 
@@ -98,11 +98,18 @@ function hideLoader() {
   clearInterval(timer)
 }
 
-/** The menu can be used: the loader stays where the scene will be, and goes on */
+/** Under the title while it is in the middle of the screen, then where the scene will be */
+function placeLoader() {
+  const title = document.getElementById('gameName')
+  const isOpening = document.getElementById('homeMenu').classList.contains('opening')
+  const middle = isOpening ? title.firstElementChild.getBoundingClientRect().bottom + 72
+    : (title.offsetTop + title.offsetHeight + document.getElementById('mainMenuButtons').offsetTop) / 2
+  getLoader().style.setProperty('--shift', `${Math.round(middle - innerHeight / 2)}px`)
+}
+
+/** The menu is there: the loader goes on over it */
 function showLoaderInScene() {
-  const { bottom } = document.getElementById('gameName').getBoundingClientRect()
-  const { top } = document.getElementById('mainMenuButtons').getBoundingClientRect()
-  getLoader().style.setProperty('--shift', `${Math.round((bottom + top - innerHeight) / 2)}px`)
+  placeLoader()
   getLoader().classList.add('in-scene')
   showLoader()
 }

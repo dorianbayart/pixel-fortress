@@ -22,12 +22,15 @@ import { initAnalytics } from 'analytics'
 import { loadSounds } from 'audio'
 import CONSTANTS from 'constants'
 import { init as initI18n } from 'i18n'
-import { initLoading, loadGame, loadMenuPictures, setSceneProgress, showLoaderInScene, stopWaitingForScene } from 'loading'
+import { initLoading, loadGame, loadMenuPictures, placeLoader, setSceneProgress, showLoaderInScene, stopWaitingForScene } from 'loading'
 import { initHomeMenu, loadMenuExtras, startMusic } from 'menu'
 import { initMenuScene, openScene } from 'menuScene'
 import { initOptions } from 'options'
 import { followPlayTime, loadGameStats } from 'playerStats'
 import gameState from 'state'
+
+// How long the title stays in the middle of the screen: until the scene is there, but never more, for the slow connections (ms)
+const OPENING_MIN = 1400, OPENING_MAX = 3000
 
 initAnalytics()
 initLoading()
@@ -55,7 +58,9 @@ async function start() {
 
   // The scene first: the sounds and the map editor would only delay it
   gameState.events.on('game-status-changed', (status) => { if (status === 'menu') showScene() })
-  await showScene()
+  const scene = showScene()
+  playOpening(scene)
+  await scene
   stopWaitingForScene()
 
   startMusic()
@@ -68,6 +73,19 @@ async function start() {
   if ('serviceWorker' in navigator && !CONSTANTS.DEV_MODE.isEnabled()) {
     navigator.serviceWorker.register('sw.js')
   }
+}
+
+/**
+ * The title alone, in the middle of the screen, then it goes to its place and the menu appears. Only at the start.
+ * @param {Promise} scene - Done when the scene is visible
+ */
+async function playOpening(scene) {
+  const wait = (duration) => new Promise(resolve => setTimeout(resolve, duration))
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    await Promise.all([wait(OPENING_MIN), Promise.race([scene, wait(OPENING_MAX)])])
+  }
+  document.getElementById('homeMenu').classList.remove('opening')
+  placeLoader()
 }
 
 /** Let a game run behind the menu: at the start, then each time the player comes back */

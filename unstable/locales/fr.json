@@ -345,12 +345,12 @@
     "goldMine": {
       "name": "Mine d'or",
       "description": "Extrait de l'or",
-      "details": "Doit être placé sur du minerai d'or."
+      "details": "Doit être placée sur du minerai d'or."
     },
     "quarry": {
       "name": "Carrière",
       "description": "Extrait de la pierre",
-      "details": "Doit être placé sur de la roche."
+      "details": "Doit être placée sur de la roche."
     },
     "well": {
       "name": "Puits",
@@ -360,32 +360,32 @@
     "arcana": {
       "name": "Arcanes",
       "description": "Entraîne des mages",
-      "details": "Unité à distance, lance des boules de feu à longue portée."
+      "details": "Le mage lance de loin de puissantes boules de feu, mais il est lent et fragile."
     },
     "archery": {
       "name": "Archerie",
       "description": "Entraîne des archers",
-      "details": "Unité à distance, bonne portée et dégâts modérés."
+      "details": "L'archer tire de loin et souvent, mais il résiste mal au corps à corps."
     },
     "barracks": {
       "name": "Caserne",
       "description": "Entraîne des soldats",
-      "details": "Entraîne des unités d'infanterie."
+      "details": "Le soldat se bat au corps à corps, sans point fort ni point faible."
     },
     "armory": {
       "name": "Armurerie",
       "description": "Entraîne des cuirassiers",
-      "details": "Entraîne des unités plus robustes."
+      "details": "Le cuirassier est lent mais très résistant : les flèches lui font moitié moins de dégâts."
     },
     "citadel": {
       "name": "Citadelle",
       "description": "Entraîne des champions",
-      "details": "Entraîne des unités de combat d'élite."
+      "details": "Le champion frappe très fort au corps à corps, et les boules de feu lui font peu de dégâts."
     },
     "stable": {
       "name": "Écurie",
-      "description": "Entraîne des chevaliers, sur deux cases",
-      "details": "Le chevalier est rapide et s'en prend d'abord aux ouvriers. L'écurie occupe la case libre à sa droite, ou à sa gauche."
+      "description": "Entraîne des chevaliers",
+      "details": "Rapide, le chevalier s'en prend d'abord aux ouvriers proches, même au milieu des soldats."
     },
     "market": {
       "name": "Marché",

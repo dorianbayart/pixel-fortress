@@ -147,6 +147,7 @@ test('The building panel stays open and up to date while the game goes on', asyn
 
     gameState.selectedBuilding = Building.create(Building.TYPES.ARMORY, 2, 0, human.color, human)
     assertEqual(elements['building-info-panel'].textContent.includes('▲') && elements['building-info-panel'].textContent.includes('▼'), true, 'Strong and weak points of heavy infantry:')
+    assertEqual(elements['building-info-panel'].textContent.includes('Heavy infantry is slow'), true, 'How they fight:')
 
     const market = Building.create(Building.TYPES.MARKET, 3, 0, human.color, human)
     gameState.map[3][0].building = market

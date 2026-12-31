@@ -110,6 +110,7 @@ You can also support the game on [Ko-fi](https://ko-fi.com/0xdba) or star this r
 - Main game assets: [Puny World by Merchant-Shade](https://merchant-shade.itch.io/16x16-puny-world)
 - Original game assets: [Mini World by Merchant-Shade](https://merchant-shade.itch.io/16x16-mini-world-sprites)
 - SVG icons: [Pixel Icon Library](https://github.com/hackernoon/pixel-icon-library)
+- Several icons of the buildings and resources: adapted from [Noto Emoji](https://github.com/googlefonts/noto-emoji) by Google ([Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0))
 
 ## License
 

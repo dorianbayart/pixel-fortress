@@ -360,32 +360,32 @@
     "arcana": {
       "name": "Arcanos",
       "description": "Entrena magos",
-      "details": "Unidad a distancia, lanza bolas de fuego a largo alcance."
+      "details": "El mago lanza desde lejos potentes bolas de fuego, pero es lento y frágil."
     },
     "archery": {
       "name": "Arquería",
       "description": "Entrena arqueros",
-      "details": "Unidad a distancia, buen alcance y daño moderado."
+      "details": "El arquero dispara a menudo y desde lejos, pero aguanta poco cuerpo a cuerpo."
     },
     "barracks": {
       "name": "Cuartel",
       "description": "Entrena soldados",
-      "details": "Entrena unidades de infantería."
+      "details": "El soldado lucha cuerpo a cuerpo, sin puntos fuertes ni débiles."
     },
     "armory": {
       "name": "Armería",
       "description": "Entrena infantería pesada",
-      "details": "Entrena unidades más resistentes."
+      "details": "La infantería pesada es lenta pero muy resistente: las flechas le hacen la mitad de daño."
     },
     "citadel": {
       "name": "Ciudadela",
       "description": "Entrena guerreros de élite",
-      "details": "Entrena unidades de combate de élite."
+      "details": "El guerrero de élite golpea muy fuerte cuerpo a cuerpo, y las bolas de fuego le hacen poco daño."
     },
     "stable": {
       "name": "Establo",
-      "description": "Entrena caballeros, en dos casillas",
-      "details": "El caballero es rápido y ataca primero a los trabajadores. El establo ocupa la casilla libre a su derecha o a su izquierda."
+      "description": "Entrena caballeros",
+      "details": "Rápido, el caballero ataca primero a los trabajadores cercanos, incluso entre los soldados."
     },
     "market": {
       "name": "Mercado",

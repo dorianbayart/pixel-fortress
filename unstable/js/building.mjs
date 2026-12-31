@@ -221,7 +221,7 @@ class Building {
             benefits: { life: 50, productionSpeed: 10 }
           },
           description: 'Trains mages',
-          details: 'Ranged unit, fires fireballs at long range.',
+          details: 'The mage throws powerful fireballs from afar, but is slow and fragile.',
           sprite_coords: {
             cyan: { x: 7, y: 41 },
           },
@@ -237,7 +237,7 @@ class Building {
             benefits: { life: 50, productionSpeed: 10 }
           },
           description: 'Trains archers',
-          details: 'Ranged unit, good range and moderate damage.',
+          details: 'The archer shoots often and from afar, but does not last long hand to hand.',
           sprite_coords: {
             cyan: { x: 6, y: 41 },
           },
@@ -253,7 +253,7 @@ class Building {
           },
           canSpecializeInto: ['ARMORY', 'CITADEL', 'STABLE'],
           description: "Trains soldiers",
-          details: "Soldier is basic and versatile.",
+          details: "The soldier fights hand to hand, with no strong or weak point.",
           sprite_coords: {
             cyan: { x: 3, y: 41 },
           },
@@ -269,7 +269,7 @@ class Building {
             benefits: { life: 75, productionSpeed: 10 } // +75 life, 10% faster production
           },
           description: "Trains heavy infantry",
-          details: "Heavy infantry is strong but slow.",
+          details: "Heavy infantry is slow but very tough: arrows do half as much damage to it.",
           sprite_coords: {
             cyan: { x: 4, y: 41 },
           },
@@ -285,7 +285,7 @@ class Building {
             benefits: { life: 100, productionSpeed: 10 } // +100 life, 10% faster production
           },
           description: "Trains elite warriors",
-          details: "Elite warrior has high attack power.",
+          details: "The elite warrior strikes very hard hand to hand, and fireballs do little damage to it.",
           sprite_coords: {
             cyan: { x: 5, y: 41 },
           },
@@ -302,7 +302,7 @@ class Building {
           },
           isWide: true, // It also takes the tile on its right, or on its left
           description: "Trains knights",
-          details: "The knight is fast, and goes for the workers first.",
+          details: "The knight is fast, and goes first for the workers nearby, even among soldiers.",
           sprite_coords: {
             cyan: { x: 17, y: 40, width: 32 },
             mirrored: { x: 19, y: 40, width: 32 }, // When it takes the tile on its left

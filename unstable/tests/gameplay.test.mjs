@@ -1112,6 +1112,22 @@ test('A knight goes for the workers first, then for the others', async () => {
   assertEqual(soldier.life <= 0, true, 'Then the soldier.')
 })
 
+test('A knight does not leave the battle for a worker far away', async () => {
+  const { human, ai } = await startWithBarracks()
+  const freeze = (unit) => Object.assign(unit, { update() {} })
+  const knight = human.addKnight(28, 28)
+  const soldier = freeze(ai.addSoldier(30, 28))
+  const worker = freeze(ai.addWorker(28, 41))
+  const workerLife = worker.life
+  assertEqual(knight.findNearbyEnemy(knight.currentNode, 20), soldier, 'With a worker 13 tiles away:')
+  worker.currentNode = { x: 28, y: 40 }
+  assertEqual(knight.findNearbyEnemy(knight.currentNode, 20), worker, 'With a worker 12 tiles away:')
+  worker.currentNode = { x: 28, y: 41 }
+  for (let i = 0; i < 10 * TICKS_PER_SECOND && soldier.life > 0; i++) await tick()
+  assertEqual(soldier.life <= 0, true, 'The soldier should be dead.')
+  assertEqual(worker.life, workerLife, 'The worker has not been attacked:')
+})
+
 test('A knight who cannot reach a worker attacks the nearest of the others', async () => {
   const { human, ai } = await startWithBarracks()
   const freeze = (unit) => Object.assign(unit, { update() {} })

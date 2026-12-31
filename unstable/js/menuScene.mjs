@@ -170,8 +170,9 @@ function getDensity(x, y, screenX, screenY, size, now) {
   const drift = isCalm ? 0
     : Math.sin(x * 0.42 + now / 6100) * Math.sin(y * 0.55 - now / 7900) * 0.13 + Math.sin(now / 3300 + unevenness * 40) * 0.07
 
-  // The corners of the screen, and a little of its edges
-  const distance = Math.pow(Math.pow(devX / stage.halfWidth, 2.6) + Math.pow(devY / (stage.halfHeight + size * 0.3), 2.6), 1 / 2.6)
+  // The corners of the view, which goes up to the top of the screen, and a little of its edges
+  const middle = stage.bottom / 2
+  const distance = Math.pow(Math.pow(devX / stage.halfWidth, 2.6) + Math.pow(Math.abs(screenY - middle) / (middle + size * 0.3), 2.6), 1 / 2.6)
   let density = (distance - 0.92) / 0.5 + unevenness * 0.31 + drift * 0.9
 
   // Closer around a place, but light: the menu must stay bright
@@ -204,10 +205,11 @@ const view = {
   units: [], // Positions of those of the player, in tiles
 }
 
+/** Where the title and the buttons are once in place, even while they move */
 function getStage() {
-  const { bottom } = document.getElementById('gameName').getBoundingClientRect()
-  const { top } = document.getElementById('mainMenuButtons').getBoundingClientRect()
-  return { x: innerWidth / 2, y: (top + bottom) / 2, halfWidth: innerWidth / 2, halfHeight: (top - bottom) / 2 }
+  const title = document.getElementById('gameName')
+  const top = title.offsetTop + title.offsetHeight, bottom = getBar().offsetTop
+  return { x: innerWidth / 2, y: (top + bottom) / 2, halfWidth: innerWidth / 2, halfHeight: (bottom - top) / 2, bottom }
 }
 
 function onFrame(delay, now) {
