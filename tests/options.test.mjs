@@ -68,6 +68,26 @@ test('The options changed with a shortcut are kept too', () => {
   })
 })
 
+test('The game behind the menu has its own settings, and those of the player stay as they are', () => {
+  visit(undefined, (read) => {
+    gameState.updateSettings({ showHealthBars: true, fogOfWar: true, aiCount: 3 })
+    gameState.startDemo({ showHealthBars: false, fogOfWar: false, aiCount: 1 })
+    try {
+      assertDeepEqual([gameState.isDemo, gameState.isRunning], [true, true], 'A game runs:')
+      gameState.updateSettings({ fpsCap: 30 })
+      gameState.sfxVolume = 0.3
+      const { settings, chosenSettings } = gameState
+      assertDeepEqual([settings.showHealthBars, settings.fogOfWar, settings.aiCount], [false, false, 1], 'Behind the menu:')
+      assertDeepEqual([settings.fpsCap, settings.sfxVolume], [30, 0.3], 'The options changed in the menu apply to it:')
+      assertDeepEqual([chosenSettings.showHealthBars, chosenSettings.fogOfWar, chosenSettings.aiCount], [true, true, 3], 'Shown in the windows of the menu:')
+      assertDeepEqual([read().showHealthBars, read().fpsCap], [true, 30], 'Saved:')
+    } finally {
+      gameState.stopDemo()
+    }
+    assertDeepEqual([gameState.isDemo, gameState.settings.aiCount, gameState.settings.fpsCap], [false, 3, 30], 'Afterwards:')
+  })
+})
+
 test('Damaged or unknown saved options do not prevent playing', () => {
   const { settings } = gameState
   visit('{"fpsCap":"fast","sfxVolume":null,"other":1,"musicVolume":0.1}', () => {

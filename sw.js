@@ -1,7 +1,7 @@
 'use strict'
 
 const CACHE_PREFIX = 'PixelFortress_Cache_'
-const CACHE_NAME = 'PixelFortress_Cache_0.0.6'
+const CACHE_NAME = 'PixelFortress_Cache_0.0.7'
 
 // All of them must exist, and only once: otherwise nothing is installed (see tests/sw.test.mjs)
 const CACHED_URLS = [
@@ -26,13 +26,18 @@ const CACHED_URLS = [
   'js/audio.mjs',
   'js/building.mjs',
   'js/campaign.mjs',
+  'js/chests.mjs',
+  'js/chestSprites.mjs',
   'js/constants.mjs',
   'js/daylight.mjs',
+  'js/demo.mjs',
+  'js/demoGame.mjs',
   'js/dimensions.mjs',
   'js/effects.mjs',
   'js/fogBitmaps.mjs',
   'js/fogOfWar.mjs',
   'js/game.mjs',
+  'js/gameFiles.mjs',
   'js/gameLoop.mjs',
   'js/gameSounds.mjs',
   'js/globals.mjs',
@@ -48,6 +53,7 @@ const CACHED_URLS = [
   'js/loading.mjs',
   'js/maps.mjs',
   'js/menu.mjs',
+  'js/menuScene.mjs',
   'js/minimap.mjs',
   'js/mouse.mjs',
   'js/narrative.mjs',
@@ -95,6 +101,7 @@ const CACHED_URLS = [
   // Map data
   'maps/seeds.json',
   'maps/custom_4698963.json',
+  'maps/menu_scene.json',
   'maps/campaigns/01_tutorial.json',
   'maps/campaigns/02_tutorial.json',
 
@@ -133,6 +140,8 @@ const CACHED_URLS = [
   // Assets - Building sprites
   'assets/buildings/axe.png',
   'assets/buildings/balance.png',
+  'assets/buildings/university.png',
+  'assets/buildings/horse.png',
   'assets/buildings/bow-and-arrow.png',
   'assets/buildings/busts-in-silhouette.png',
   'assets/buildings/coin.png',
@@ -163,6 +172,8 @@ const CACHED_URLS = [
   'assets/units/Human-Worker-Cyan.png',
   'assets/units/Human-Worker-Red.png',
   'assets/units/Human-Worker-Mask.png',
+  'assets/units/Knight-Cyan.png',
+  'assets/units/Knight-Mask.png',
   'assets/units/Mage-Cyan.png',
   'assets/units/Mage-Red.png',
   'assets/units/Mage-Mask.png',

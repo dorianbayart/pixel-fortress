@@ -3,6 +3,37 @@
 ## Version {{version}}
 
 ### New Features
+- **A living home menu**: A real battle rages behind the menu, and each button takes you to another corner of the map
+- **Knights**: Send these fast riders after the enemy workers — and watch over yours, the AI trains knights too
+- **University**: Make your whole side stronger, from the tools of the workers to the walls
+- **Fireblast**: A fourth kind of tower, whose fireballs stop heavy infantry
+- **Chests in the fog**: Go exploring: the first to reach a chest takes what is inside
+- **Your own maps**: Play the maps you draw, and those your friends send you
+
+### Gameplay
+- **A tougher AI**: It improves all its buildings and learns at the University
+- **Repairs**: Once the fight is over, peons without a job repair your damaged buildings — the AI repairs too
+
+### Interface
+- **Know your units**: A short sentence tells you what each one is good at
+- **Clearer names**: The Bullet tower, which shoots arrows, is now called Volley — and several buildings and units have better names in French and Spanish
+
+### Visuals
+- **New building icons**: All in the same style, and easier to tell apart
+- **Shadows everywhere**: Rocks and gold have theirs too
+
+### Bug Fixes
+- A new Citadel has all its life
+- The buildings placed in the map editor are in the game
+- The Archery and the Arcana can be placed in the map editor
+- In the map editor, each player has a single start, and nothing of the previous map stays when its size changes
+- The shadows of the trees of the previous game no longer stay on the map
+
+---
+
+## Version 0.0.6
+
+### New Features
 - **New home menu**: Get into battle faster
 - **Quick start**: The menu opens in a flash, even on a slow connection
 - **Sounds of battle**: Hear swords, arrows, fireballs, axes and pickaxes around what you are looking at

@@ -248,6 +248,17 @@
 .bi-btn-text-dense .bi-btn-sub { line-height: 13px; }
 .bi-btn-text-dense .bi-btn-cost { line-height: 14px; }
 
+/* How the units of a combat building fight: up to three or four lines beside the rest */
+.bi-details {
+  flex: 0 1 260px;
+  min-width: 170px;
+  margin-left: 14px;
+  color: #ddd;
+  font-size: 12px;
+  line-height: 15px;
+  font-family: system-ui, sans-serif;
+}
+
 .bi-strong { color: #7CFC00; }
 .bi-weak { color: #FFA07A; }
 
@@ -410,6 +421,25 @@
   .bi-market-btn:not(.active):hover {
     background: rgba(34, 139, 34, 0.7);
   }
+}
+
+/* Fills up while a University researches it: its background-size is set by ui.mjs. Its text stays readable */
+.bi-btn.in-progress {
+  background: linear-gradient(rgb(46, 160, 46), rgb(46, 160, 46)) no-repeat 0 0 / 0 100% rgba(0, 70, 0, 0.8);
+  border-color: #FFD700;
+  opacity: 1;
+}
+.bi-btn.in-progress .bi-btn-sub { color: #fff; }
+
+/* The four towers side by side: their description takes two lines */
+.bi-branch {
+  max-width: 218px;
+  line-height: 13px;
+}
+
+/* Four of them side by side */
+.bi-research {
+  padding: 4px 8px;
 }
 
 /* Specialize back button */
@@ -789,6 +819,8 @@ body.minimap-minimized #objectives-panel {
   }
 
   .bi-main { gap: 0; line-height: 12px; }
+  .bi-main + .bi-matchup { margin-left: 2px; font-size: 11px; }
+  .bi-details { flex-basis: 200px; min-width: 150px; margin-left: 0; font-size: 11px; line-height: 12px; }
   .bi-name { font-size: 13px; line-height: 15px; }
   .bi-life { font-size: 11px; }
   .bi-actions { padding: 0; }
@@ -866,7 +898,7 @@ body.minimap-minimized #objectives-panel {
   }
 }
 
-/* Seven buildings side by side on the narrowest phones */
+/* Eight buildings side by side on the narrowest phones */
 @media (max-width: 380px) {
   .slot-name { font-size: 9px; letter-spacing: -0.2px; }
 }
@@ -874,6 +906,7 @@ body.minimap-minimized #objectives-panel {
 /* No room for everything on a phone held upright */
 @media (max-width: 600px) {
   .bi-main + .bi-matchup,
+  .bi-details,
   .bi-btn-text-dense .bi-btn-sub {
     display: none;
   }

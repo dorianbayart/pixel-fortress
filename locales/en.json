@@ -10,7 +10,8 @@
     "muteAudio": "Mute Audio",
     "fullscreen": "Fullscreen",
     "windowed": "Windowed",
-    "loadingAssets": "Loading game assets..."
+    "loadingAssets": "Loading game assets...",
+    "preparingScene": "The armies take position"
   },
   "skirmish": {
     "title": "Skirmish Setup",
@@ -59,6 +60,14 @@
     "mapTypes": {
       "custom": "Custom",
       "seed": "Generated"
+    }
+  },
+  "ownMaps": {
+    "open": "Open a Map File",
+    "problems": {
+      "invalid": "This file is not a Pixel Fortress map.",
+      "noStart": "This map has no start for you: place \"P1 Start\" in the map editor.",
+      "noEnemy": "This map has no opponent: place the start of \"AI 1\" in the map editor."
     }
   },
   "maps": {
@@ -139,6 +148,7 @@
       "Mage": { "one": "mage", "other": "mages" },
       "HeavyInfantry": { "one": "heavy infantryman", "other": "heavy infantrymen" },
       "EliteWarrior": { "one": "elite warrior", "other": "elite warriors" },
+      "Knight": { "one": "knight", "other": "knights" },
       "PeonSoldier": { "one": "armed peon", "other": "armed peons" }
     },
     "opponents": "Opponents",
@@ -287,12 +297,24 @@
     "errorExportingMap": "Error exporting map",
     "specializedInto": "Specialized into {name}!",
     "cannotAffordSpec": "Cannot afford specialization (Needs {costs})",
+    "needsFreeTile": "Needs a free tile on its right or left",
     "noMoreUpgrades": "No more upgrades available.",
     "upgradedToLevel": "{name} upgraded to Level {level}!",
     "cannotAffordUpgrade": "Cannot afford upgrade (Needs {costs})",
     "towerSpecialized": "Tower specialized to {name}!",
     "strongAgainst": "Strong against: {unit}",
-    "weakAgainst": "Weak against: {unit}"
+    "weakAgainst": "Weak against: {unit}",
+    "researchInProgress": "In progress",
+    "researchComplete": "Complete",
+    "researchFinished": "{name}: level {level} reached!",
+    "cannotAffordResearch": "Cannot afford this research (Needs {costs})",
+    "chestOpened": "Chest opened! {contents}"
+  },
+  "research": {
+    "tools": { "name": "Tools", "description": "Workers {amount}% faster" },
+    "blades": { "name": "Blades", "description": "Melee damage +{amount}%" },
+    "projectiles": { "name": "Projectiles", "description": "Arrows and fireballs +{amount}%" },
+    "walls": { "name": "Walls", "description": "Buildings {amount}% sturdier" }
   },
   "resources": {
     "wood": "wood",
@@ -305,7 +327,9 @@
     "archers": "archers",
     "mages": "mages",
     "heavyInfantry": "heavy infantry",
-    "eliteWarriors": "elites"
+    "eliteWarriors": "elites",
+    "knights": "knights",
+    "workers": "workers"
   },
   "buildings": {
     "tent": {
@@ -336,27 +360,32 @@
     "arcana": {
       "name": "Arcana",
       "description": "Trains mages",
-      "details": "Ranged unit, fires fireballs at long range."
+      "details": "The mage throws powerful fireballs from afar, but is slow and fragile."
     },
     "archery": {
       "name": "Archery",
       "description": "Trains archers",
-      "details": "Ranged unit, good range and moderate damage."
+      "details": "The archer shoots often and from afar, but does not last long hand to hand."
     },
     "barracks": {
       "name": "Barracks",
       "description": "Trains soldiers",
-      "details": "Trains infantry units."
+      "details": "The soldier fights hand to hand, with no strong or weak point."
     },
     "armory": {
       "name": "Armory",
       "description": "Trains heavy infantry",
-      "details": "Trains stronger units."
+      "details": "Heavy infantry is slow but very tough: arrows do half as much damage to it."
     },
     "citadel": {
       "name": "Citadel",
       "description": "Trains elite warriors",
-      "details": "Trains elite combat units."
+      "details": "The elite warrior strikes very hard hand to hand, and fireballs do little damage to it."
+    },
+    "stable": {
+      "name": "Stable",
+      "description": "Trains knights",
+      "details": "The knight is fast, and goes first for the workers nearby, even among soldiers."
     },
     "market": {
       "name": "Market",
@@ -369,7 +398,7 @@
       "details": "Attacks nearby enemies."
     },
     "bulletTower": {
-      "name": "Bullet",
+      "name": "Volley",
       "description": "Balanced - medium attack, speed and range"
     },
     "rapidTower": {
@@ -379,6 +408,15 @@
     "sniperTower": {
       "name": "Farstrike",
       "description": "Slow but hits hard at very long range"
+    },
+    "mageTower": {
+      "name": "Fireblast",
+      "description": "Fireballs, deadly against heavy infantry"
+    },
+    "university": {
+      "name": "University",
+      "description": "Improves your whole side",
+      "details": "Researches better tools, blades, projectiles and walls."
     }
   },
   "mapEditor": {
@@ -388,6 +426,8 @@
     "generate": "Generate",
     "load": "Load",
     "export": "Export",
+    "play": "▶ Play",
+    "defaultName": "My Map",
     "palette": "Palette",
     "terrain": "Terrain",
     "newMapConfirm": "Create a new map? Unsaved changes will be lost.",

@@ -1,6 +1,6 @@
 {
   "name": "pixel-fortress",
-  "version": "0.0.6",
+  "version": "0.0.7",
   "description": "Strategic base-building with automated warfare. Design your fortress, establish resource production, and deploy self-directed units that explore, gather, and battle autonomously.",
   "main": "main.js",
   "scripts": {
@@ -10,6 +10,7 @@
     "build-landing": "node scripts/build-landing.js",
     "build-release-notes": "node scripts/build-release-notes.js",
     "build-sitemap": "node scripts/build-sitemap.js",
+    "build-game-files": "node scripts/build-game-files.js",
     "test": "node --import ./tests/setup.mjs tests/run-all.mjs"
   },
   "repository": {

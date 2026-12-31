@@ -22,7 +22,7 @@ The game has **5 distinct resources**:
 
 ## Buildings
 
-TILE_SIZE = 16px. All buildings are 1×1 tile unless noted.
+TILE_SIZE = 16px. All buildings are 1×1 tile, except the Stable (2×1).
 
 ### Resource Buildings
 
@@ -109,6 +109,29 @@ The player chooses both resources, and clicks again on a chosen one to stop. A n
 
 ---
 
+#### 📖 University
+Researches what improves the whole side of its player, one topic at a time. Several Universities can work on different topics.
+What is found is kept even if the University is destroyed. The research in progress is lost.
+
+| Stat | Value |
+|------|-------|
+| HP | 150 |
+| Cost | 30 Wood, 30 Stone, 10 Water, 10 Gold |
+| Upgrade | — |
+
+| Topic | Effect of each level | Price of the first level |
+|-------|----------------------|--------------------------|
+| Tools | Workers and repairers walk and work 10% faster | 15 Wood, 10 Water, 5 Gold |
+| Blades | +10% melee damage | 10 Wood, 15 Stone, 8 Gold |
+| Projectiles | +10% damage of the arrows and fireballs, towers included | 20 Wood, 5 Water, 8 Gold |
+| Walls | Buildings can take 10% more damage | 10 Wood, 25 Stone, 5 Gold |
+
+Three levels per topic. The price and the duration (30 s for the first level) are multiplied by the level (`RESEARCH` in `js/constants.mjs`).
+
+> The AI wants a University, then each research, once it has enough combat buildings: 3 for each in Easy, 2 in Medium and Hard (`armyPerResearch` in `js/players.mjs`). With 1 only, its army comes too late and it loses more games.
+
+---
+
 ### Combat Buildings
 
 Combat buildings are **not built directly** from the build menu. They are obtained by specializing a Tent or Barracks into a more advanced structure. Only the initial Tent cannot specialize.
@@ -129,7 +152,10 @@ Combat buildings are **not built directly** from the build menu. They are obtain
  │    ├─ [specialize] 🛡️  Armory    (only if not yet upgraded)
  │    │               └─ upgrade only: +HP, faster production
  │    │
- │    └─ [specialize] 🏰  Citadel   (only if not yet upgraded)
+ │    ├─ [specialize] 🏰  Citadel   (only if not yet upgraded)
+ │    │               └─ upgrade only: +HP, faster production
+ │    │
+ │    └─ [specialize] 🐴  Stable    (only if not yet upgraded, and with a free tile beside it)
  │                    └─ upgrade only: +HP, faster production
  │
  ├─ [specialize] 🏹  Archery    (only if not yet upgraded)
@@ -140,10 +166,10 @@ Combat buildings are **not built directly** from the build menu. They are obtain
 ```
 
 **Specialization rules:**
-- Specialization transforms the building in place. It keeps its current HP; its max HP becomes the higher of that value and the base HP of the new type.
+- Specialization transforms the building in place. Its max HP becomes the higher of its current max HP and the base HP of the new type, and its HP rise as much: an intact building stays intact, a wounded one only misses what it had lost.
 - Costs for specialization use the target building's resource cost (to be balanced post-implementation).
-- Barracks can be further specialized into Armory or Citadel (both are dead-ends: upgrade only).
-- Archery, Arcana, Armory, and Citadel can only be upgraded, not specialized further.
+- Barracks can be further specialized into Armory, Citadel or Stable (all are dead-ends: upgrade only).
+- Archery, Arcana, Armory, Citadel, and Stable can only be upgraded, not specialized further.
 - **Upgrading locks specialization:** If a Tent or Barracks has been upgraded at least once (`level > 1`), it can no longer specialize. Players must choose: upgrade for better stats, or specialize for access to higher-tier units. This is a one-way decision.
 
 ---
@@ -153,11 +179,11 @@ Trains Soldiers. Obtained by specializing a non-initial Tent.
 
 | Stat | Value |
 |------|-------|
-| Base HP | 50 (keeps the Tent's current HP) |
+| Base HP | 50 (or the max HP of the Tent if higher) |
 | Specialization Cost | 15 Wood, 10 Water, 5 Gold *(placeholder — to be balanced)* |
 | Produces | Soldier (every 12s) |
 | Upgrade | +50 HP, −10% production time |
-| Specializes into | Armory, Citadel (only if not yet upgraded) |
+| Specializes into | Armory, Citadel, Stable (only if not yet upgraded) |
 
 ---
 
@@ -166,7 +192,7 @@ Trains Archers. Obtained by specializing a non-initial Tent.
 
 | Stat | Value |
 |------|-------|
-| Base HP | 100 (keeps the Tent's current HP) |
+| Base HP | 100 (or the max HP of the Tent if higher) |
 | Specialization Cost | 20 Wood, 10 Stone, 15 Water, 10 Gold *(placeholder)* |
 | Produces | Archer (every 16s) |
 | Upgrade | +50 HP, −10% production time |
@@ -178,7 +204,7 @@ Trains Mages. Obtained by specializing a non-initial Tent.
 
 | Stat | Value |
 |------|-------|
-| Base HP | 120 (keeps the Tent's current HP) |
+| Base HP | 120 (or the max HP of the Tent if higher) |
 | Specialization Cost | 20 Wood, 15 Stone, 10 Water, 25 Gold *(placeholder)* |
 | Produces | Mage (every 20s) |
 | Upgrade | +50 HP, −10% production time |
@@ -190,7 +216,7 @@ Trains Heavy Infantry. Obtained by specializing a Barracks.
 
 | Stat | Value |
 |------|-------|
-| Base HP | 150 (keeps the Barracks's current HP) |
+| Base HP | 150 (or the max HP of the Barracks if higher) |
 | Specialization Cost | 25 Wood, 20 Water, 10 Money, 20 Gold *(placeholder)* |
 | Produces | Heavy Infantry (every 20s) |
 | Upgrade | +75 HP, −10% production time |
@@ -202,17 +228,29 @@ Trains Elite Warriors. Obtained by specializing a Barracks.
 
 | Stat | Value |
 |------|-------|
-| Base HP | 250 (keeps the Barracks's current HP) |
+| Base HP | 250 (or the max HP of the Barracks if higher) |
 | Specialization Cost | 40 Wood, 40 Water, 20 Money, 50 Gold *(placeholder)* |
 | Produces | Elite Warrior (every 25s) |
 | Upgrade | +100 HP, −10% production time |
 
 ---
 
+#### 🐴 Stable
+Trains Knights. Obtained by specializing a Barracks. It takes two tiles: the one of the Barracks, and the free one (grass or sand) on its right, or else on its left. Without any, it cannot be chosen.
+
+| Stat | Value |
+|------|-------|
+| Base HP | 120 (or the max HP of the Barracks if higher) |
+| Specialization Cost | 30 Wood, 25 Water, 15 Gold |
+| Produces | Knight (every 18s) |
+| Upgrade | +60 HP, −10% production time |
+
+---
+
 ### Defense Buildings
 
 #### 🗼 Tower (Base)
-Automatically attacks nearby enemies. Can be upgraded into one of three specializations.
+Automatically attacks nearby enemies. Can be upgraded into one of four specializations.
 
 | Stat | Value |
 |------|-------|
@@ -222,11 +260,11 @@ Automatically attacks nearby enemies. Can be upgraded into one of three speciali
 | Attack Range | 5 tiles |
 | Attack Cooldown | 2000 ms (0.5 atk/s) |
 | Visibility | 7 tiles |
-| Branches | Bullet, Rapidfire, Farstrike |
+| Branches | Volley, Rapidfire, Farstrike, Fireblast |
 
 ---
 
-#### 🗼 Bullet
+#### 🗼 Volley
 Balanced — all-around stats. Upgraded from Tower.
 
 | Stat | Base | Per Upgrade |
@@ -271,6 +309,21 @@ Slow but hits hard at extreme range. Upgraded from Tower.
 
 ---
 
+#### 🔮 Fireblast
+Fires fireballs: strong against Heavy Infantry (×2), weak against Elite Warriors (×1/5). Upgraded from Tower.
+
+| Stat | Base | Per Upgrade |
+|------|------|-------------|
+| HP | 200 | +40 |
+| Attack Damage | 14 | +6 |
+| Attack Range | 6 tiles | +1 tile |
+| Attack Cooldown | 2400 ms (0.42 atk/s) | −8% |
+| **Upgrade Cost** | 40 Wood, 50 Stone, 20 Water, 35 Gold → then 20 Wood, 40 Stone, 10 Water, 25 Gold × level reached | |
+
+> DPS = 14 / 2.4s ≈ **5.8 damage/s**
+
+---
+
 ## Units
 
 All speeds are in tiles/second. Ranges are in tiles (1 tile = 16px).
@@ -296,8 +349,17 @@ All workers share the same base stats. Their specialist role determines what the
 | QuarryMiner | Stone miner | Stone | Quarry (instant conversion) |
 | WaterCarrier | Water collector | Water | Well (instant conversion) |
 | GoldMiner | Gold miner | Gold | Gold Mine (instant conversion) |
+| Repairer | Repairs a damaged building, then becomes a PeonSoldier | Nothing | Any Peon no building needs, if there is something to repair |
 
 > Worker buildings convert an existing Peon into a specialist almost instantly (1s production cooldown).
+
+**Repairs** (`REPAIRS` in `js/constants.mjs`), the same for the player and the AIs:
+- A Peon that no building calls repairs the most damaged building, from beside it. One Repairer per building.
+- Only a building not hit for 10 seconds. If it is hit again, the Repairer waits.
+- Speed: 1% of the max HP per second.
+- Price: half of the cost of the building (gold and money included, without the increase due to the number built) for 100% of its HP, in proportion for less. It is paid little by little.
+- If a resource is missing, the repair is partial: the Repairer stops there, and what is already repaired is kept. The next Peon goes on as soon as the player has this resource again; nobody goes there for nothing in the meantime.
+- Once it has finished, cannot go on or has no way to the building, the Repairer becomes a PeonSoldier.
 
 ---
 
@@ -312,7 +374,7 @@ A Peon pressed into combat service. Weakest fighter.
 | Attack | 1 (melee) |
 | Attack Range | 0.75 tiles |
 | Speed | 1 tile/s |
-| Produced by | Any Peon no building needs (idle for more than 75 ms) |
+| Produced by | Any Peon no building needs (idle for more than 75 ms) and with nothing to repair, or a Repairer that has finished |
 
 ---
 
@@ -355,6 +417,21 @@ High attack power. Best melee damage output.
 
 ---
 
+#### 🐴 Knight
+Fast rider, who goes first for the workers up to 12 tiles away, even if other enemies are closer. When there is none, or when it cannot reach them, it attacks the nearest enemy, like the other units.
+
+| Stat | Value |
+|------|-------|
+| HP | 20 |
+| Attack | 6 (melee, one strike per second) |
+| Attack Range | 0.75 tiles |
+| Speed | 1.6 tile/s |
+| Produced by | Stable (18s) |
+
+> Trained for the same time, knights beat soldiers, archers and mages, and lose to heavy infantry and elite warriors.
+
+---
+
 #### 🔮 Mage
 Ranged attacker firing animated fireballs. Burst damage with cooldown.
 
@@ -389,7 +466,7 @@ Ranged attacker firing arrows. Good balance of speed, range, and survivability.
 
 ## Resistances
 
-Each advanced unit has a strong and a weak point: **Archer > Elite Warrior > Mage > Heavy Infantry > Archer**. The panel of its building shows them (`matchup` in `Building.TYPES`).
+Each advanced unit has a strong and a weak point: **Archer > Elite Warrior > Mage > Heavy Infantry > Archer**. The panel of its building shows them (`matchup` in `Building.TYPES`). The Knight is outside this circle: strong against the workers, weak against Heavy Infantry.
 
 | Unit | Damage from arrows | Damage from fireballs |
 |------|--------------------|-----------------------|
@@ -397,7 +474,20 @@ Each advanced unit has a strong and a weak point: **Archer > Elite Warrior > Mag
 | Elite Warrior | ×1 | ×1/5 |
 | All others, and buildings | ×1 | ×1 |
 
-> Towers and the starting Tent shoot arrows: Heavy Infantry resists them too.
+> Towers and the starting Tent shoot arrows: Heavy Infantry resists them too. The Fireblast fires fireballs.
+
+---
+
+## Chests
+
+In a skirmish with the fog of war, chests are hidden on the map, out of sight of the starting places. The first unit that comes on one of them, or right beside it, gives what is inside to its player.
+
+- **One near each player**, at the same walking distance and with the same contents: 20 Wood + 10 Stone, 15 Stone + 15 Water, or 10 Water + 5 Gold. None if the map has no fair spot for everyone.
+- **The others halfway between the players**, one for every 2000 tiles: 15 Gold, 20 Water + 10 Gold, 40 Wood + 30 Stone, or 30 Money.
+- The soldiers that see no enemy go to the chests their player has seen, one soldier for each, then explore. The same for the player and the AIs.
+- Nothing can be built on a chest.
+
+See `js/chests.mjs`. The campaign has none.
 
 ---
 
@@ -439,11 +529,13 @@ Combat units gain experience from kills and can level up:
 | Gold Mine | 20 | 15 | — | — | — | 150 | Build menu |
 | Market | 10 | 10 | 5 | 5 | — | 100 | Build menu |
 | Tower | 15 | 25 | — | — | — | 200 | Build menu |
+| University | 30 | 30 | 10 | 10 | — | 150 | Build menu |
 | Barracks | 15 | — | 10 | 5 | — | 50 | *(spec.)* from Tent |
 | Archery | 20 | 10 | 15 | 10 | — | 100 | *(spec.)* from Tent |
 | Arcana | 20 | 15 | 10 | 25 | — | 120 | *(spec.)* from Tent |
 | Armory | 25 | — | 20 | 20 | 10 | 150 | *(spec.)* from Barracks |
 | Citadel | 40 | — | 40 | 50 | 20 | 250 | *(spec.)* from Barracks |
+| Stable | 30 | — | 25 | 15 | — | 120 | *(spec.)* from Barracks, 2 tiles |
 
 ### Units — Combat Summary
 
@@ -454,6 +546,7 @@ Combat units gain experience from kills and can level up:
 | Soldier | 12 | 5 | 0.75 tile | 0.925 | 1000 ms | 5.0 |
 | Heavy Infantry | 40 | 5 | 0.7 tile | 0.8 | 1000 ms | 5.0 |
 | Elite Warrior | 25 | 12 | 0.75 tile | 0.85 | 1000 ms | 12.0 |
+| Knight | 20 | 6 | 0.75 tile | 1.6 | 1000 ms | 6.0 |
 | Mage | 8 | 12/shot | 5 tiles | 0.8 | 2000 ms | 6.0 |
 | Archer | 10 | 4/shot | 5 tiles | 1.0 | 1500 ms | 2.7 |
 
@@ -463,6 +556,7 @@ Combat units gain experience from kills and can level up:
 |-------|-----|--------|-------|----------|-----|
 | Starting Tent | 200 | 3 | 5 tiles | 1000 ms | 3.0 |
 | Tower (base) | 200 | 5 | 5 tiles | 2000 ms | 2.5 |
-| Bullet | 230 | 8 | 6 tiles | 1200 ms | 6.7 |
+| Volley | 230 | 8 | 6 tiles | 1200 ms | 6.7 |
 | Rapidfire | 170 | 3 | 3 tiles | 500 ms | 6.0 |
 | Farstrike | 250 | 25 | 10 tiles | 4000 ms | 6.25 |
+| Fireblast | 200 | 14 | 6 tiles | 2400 ms | 5.8 |

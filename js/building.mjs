@@ -1,4 +1,4 @@
-export { Arcana, Archery, Building, CombatBuilding, GoldMine, Quarry, Tent, Well, WorkerBuilding, Barracks, Armory, Citadel, Market, Tower }
+export { Arcana, Archery, Building, CombatBuilding, GoldMine, Quarry, Tent, Well, WorkerBuilding, Barracks, Armory, Citadel, Market, Stable, Tower, University, findExtraTile }
 
 'use strict'
 
@@ -6,13 +6,16 @@ import CONSTANTS from 'constants'
 import { getMapDimensions, getTileSize } from 'dimensions'
 import { searchPath, updateMapInWorker } from 'pathfinding'
 import { Player } from 'players'
-import { Projectile } from 'projectile'
+import { FireballProjectile, Projectile } from 'projectile'
 import { after, getGameTime, nextUid } from 'simulation'
 import gameState from 'state'
+import { TICK_MS } from 'tick'
 import { GoldMiner, LumberjackWorker, Peon, QuarryMiner, WaterCarrier, isFreeTile, isHarvestable } from 'unit'
 import { distance, neighborsOf } from 'utils'
 
 const TERRAIN_TYPES = CONSTANTS.TERRAIN.TYPES
+const REPAIRS = CONSTANTS.REPAIRS
+const RESEARCH = CONSTANTS.RESEARCH
 
 /**
  * Apply game mode modifiers to buildings
@@ -126,6 +129,17 @@ function findAdjacentWalkableTile(x, y) {
 
 
 /**
+ * Second tile of a wide building: the one on its right if it is free, otherwise the one on its left
+ * @param {{x: number, y: number}} place - Its first tile
+ * @returns {{x: number, y: number}|null} Null if there is no room
+ */
+function findExtraTile({ x, y }) {
+    const isFree = (tile) => tile && !tile.building && !tile.chest && [TERRAIN_TYPES.GRASS.type, TERRAIN_TYPES.SAND.type].includes(tile.type)
+    const extraX = [x + 1, x - 1].find(nextX => isFree(gameState.map[nextX]?.[y]))
+    return extraX === undefined ? null : { x: extraX, y }
+}
+
+/**
  * Base Building class for all game buildings
  * Handles common building properties and behaviors including:
  * - Health and damage
@@ -207,7 +221,7 @@ class Building {
             benefits: { life: 50, productionSpeed: 10 }
           },
           description: 'Trains mages',
-          details: 'Ranged unit, fires fireballs at long range.',
+          details: 'The mage throws powerful fireballs from afar, but is slow and fragile.',
           sprite_coords: {
             cyan: { x: 7, y: 41 },
           },
@@ -223,7 +237,7 @@ class Building {
             benefits: { life: 50, productionSpeed: 10 }
           },
           description: 'Trains archers',
-          details: 'Ranged unit, good range and moderate damage.',
+          details: 'The archer shoots often and from afar, but does not last long hand to hand.',
           sprite_coords: {
             cyan: { x: 6, y: 41 },
           },
@@ -237,9 +251,9 @@ class Building {
           UPGRADES: {
             benefits: { life: 50, productionSpeed: 10 } // +50 life, 10% faster production
           },
-          canSpecializeInto: ['ARMORY', 'CITADEL'],
+          canSpecializeInto: ['ARMORY', 'CITADEL', 'STABLE'],
           description: "Trains soldiers",
-          details: "Soldier is basic and versatile.",
+          details: "The soldier fights hand to hand, with no strong or weak point.",
           sprite_coords: {
             cyan: { x: 3, y: 41 },
           },
@@ -255,7 +269,7 @@ class Building {
             benefits: { life: 75, productionSpeed: 10 } // +75 life, 10% faster production
           },
           description: "Trains heavy infantry",
-          details: "Heavy infantry is strong but slow.",
+          details: "Heavy infantry is slow but very tough: arrows do half as much damage to it.",
           sprite_coords: {
             cyan: { x: 4, y: 41 },
           },
@@ -271,11 +285,29 @@ class Building {
             benefits: { life: 100, productionSpeed: 10 } // +100 life, 10% faster production
           },
           description: "Trains elite warriors",
-          details: "Elite warrior has high attack power.",
+          details: "The elite warrior strikes very hard hand to hand, and fireballs do little damage to it.",
           sprite_coords: {
             cyan: { x: 5, y: 41 },
           },
           sprite: './assets/buildings/fleur-de-lis.png'
+        },
+        STABLE: {
+          key: 'stable',
+          matchup: { strongAgainst: 'workers', weakAgainst: 'heavyInfantry' }, // Of its units
+          name: "Stable",
+          icon: "🐴",
+          costs: { wood: 30, water: 25, gold: 15 },
+          UPGRADES: {
+            benefits: { life: 60, productionSpeed: 10 } // +60 life, 10% faster production
+          },
+          isWide: true, // It also takes the tile on its right, or on its left
+          description: "Trains knights",
+          details: "The knight is fast, and goes first for the workers nearby, even among soldiers.",
+          sprite_coords: {
+            cyan: { x: 17, y: 40, width: 32 },
+            mirrored: { x: 19, y: 40, width: 32 }, // When it takes the tile on its left
+          },
+          sprite: './assets/buildings/horse.png'
         },
         MARKET: {
           key: 'market',
@@ -303,7 +335,7 @@ class Building {
             {
               key: 'bulletTower',
               typeName: 'BULLET_TOWER',
-              name: 'Bullet',
+              name: 'Volley',
               icon: '🗼',
               description: 'Balanced - medium attack, speed and range',
               costs: { wood: 50, stone: 60, gold: 20 },
@@ -326,10 +358,19 @@ class Building {
               description: 'Slow but hits hard at very long range',
               costs: { wood: 30, stone: 80, gold: 40 },
               initialStats: { life: 250, attackDamage: 25, attackRangeTiles: 10, attackCooldown: 4000 }
+            },
+            {
+              key: 'mageTower',
+              typeName: 'MAGE_TOWER',
+              name: 'Fireblast',
+              icon: '🔮',
+              description: 'Fireballs: strong against heavy infantry, weak against elites',
+              costs: { wood: 40, stone: 50, water: 20, gold: 35 },
+              initialStats: { life: 200, attackDamage: 14, attackRangeTiles: 6, attackCooldown: 2400 }
             }
           ],
           description: "Defensive tower that attacks enemies",
-          details: "Specialize into Bullet, Rapidfire or Farstrike.",
+          details: "Specialize into Volley, Rapidfire, Farstrike or Fireblast.",
           sprite_coords: {
             cyan: { x: 15, y: 26 },
             red: { x: 15, y: 26 },
@@ -338,7 +379,7 @@ class Building {
         },
         BULLET_TOWER: {
           key: 'bulletTower',
-          name: "Bullet",
+          name: "Volley",
           icon: "🗼",
           costs: { wood: 30, stone: 40, gold: 20 },
           UPGRADES: {
@@ -381,6 +422,34 @@ class Building {
           },
           sprite: './assets/buildings/tower.png'
         },
+        MAGE_TOWER: {
+          key: 'mageTower',
+          name: "Fireblast",
+          icon: "🔮",
+          costs: { wood: 20, stone: 40, water: 10, gold: 25 },
+          UPGRADES: {
+            benefits: { life: 40, attackDamage: 6, range: 16, cooldown: 8 } // +40 life, +6 atk, +1 tile range, -8% cooldown
+          },
+          ProjectileType: FireballProjectile, // Arrows for the others
+          description: "Tower that fires fireballs",
+          details: "Strong against heavy infantry, weak against elites.",
+          sprite_coords: {
+            cyan: { x: 25, y: 41, height: 30 },
+          },
+          sprite: './assets/buildings/tower.png'
+        },
+        UNIVERSITY: {
+          key: 'university',
+          name: "University",
+          icon: "📖",
+          costs: { wood: 30, stone: 30, water: 10, gold: 10 },
+          description: "Improves your whole side",
+          details: "Researches better tools, blades, projectiles and walls.",
+          sprite_coords: {
+            cyan: { x: 26, y: 41 },
+          },
+          sprite: './assets/buildings/university.png'
+        },
         TENT: {
           key: 'tent',
           name: "Tent",
@@ -416,6 +485,10 @@ class Building {
     this.level = 1
     this.life = 100
     this.maxLife = 100
+    this.lastLife = 0 // At the previous tick, to know when it is hit
+    this.lastHitTime = -Infinity
+    this.extraTile = null // { x, y } of the second tile of a wide building
+    this.repairDebt = {} // Parts of units of each resource already used by its repairs, but not paid yet
     applyGameModeModifiers(this)
     this.productionTimer = 0
     this.productionCooldown = 10000 // 10 seconds by default
@@ -489,6 +562,23 @@ class Building {
     }))
   }
 
+  /** Whether there is room here for a type of building: a wide one needs a free tile on its right or on its left */
+  hasRoomFor(type) {
+    return !type.isWide || !!this.extraTile || !!findExtraTile(this)
+  }
+
+  /** Take the second tile of a wide building. Call only if hasRoomFor() its type. */
+  takeExtraTile() {
+    this.extraTile ??= findExtraTile(this)
+    const tile = gameState.map[this.extraTile.x][this.extraTile.y]
+    tile.originalType = tile.type
+    tile.originalWeight = tile.weight
+    tile.type = this.type
+    tile.weight = Building.WEIGHT
+    tile.building = this
+    updateMapInWorker()
+  }
+
   /**
    * Morph this building in-place into the target specialization.
    * Inherits current HP. Replaces type and production behavior.
@@ -500,19 +590,22 @@ class Building {
 
     // Base max-life values per target type
     const baseMaxLifeMap = {
-      BARRACKS: 50, ARCHERY: 100, ARCANA: 120, ARMORY: 150, CITADEL: 250
+      BARRACKS: 50, ARCHERY: 100, ARCANA: 120, ARMORY: 150, CITADEL: 250, STABLE: 120
     }
     const baseMaxLife = baseMaxLifeMap[targetTypeName] || 100
 
-    // Update type and HP
+    // Update type and HP. The additional life is given: only what was wounded stays wounded
+    const maxLife = Math.max(baseMaxLife, this.maxLife)
     this.type = targetType
     this.name = targetType.name
-    this.maxLife = Math.max(baseMaxLife, this.maxLife) // A wounded building stays wounded
+    if (targetType.isWide) this.takeExtraTile()
+    this.life += maxLife - this.maxLife
+    this.maxLife = maxLife
     applyGameModeModifiers(this)
 
     // Update production settings
     const cooldownMap = {
-      BARRACKS: 12000, ARCHERY: 16000, ARCANA: 20000, ARMORY: 20000, CITADEL: 25000
+      BARRACKS: 12000, ARCHERY: 16000, ARCANA: 20000, ARMORY: 20000, CITADEL: 25000, STABLE: 18000
     }
     this.productionCooldown = cooldownMap[targetTypeName] || 15000
     this.productionTimer = 0
@@ -541,6 +634,7 @@ class Building {
       ARCANA: 'addMage',
       ARMORY: 'addHeavyInfantry',
       CITADEL: 'addEliteWarrior',
+      STABLE: 'addKnight',
     }
     const addMethod = unitMethodMap[targetTypeName]
     this.produceWarrior = async function() {
@@ -571,6 +665,10 @@ class Building {
 
     const targetType = Building.TYPES[targetTypeName]
     if (!targetType) return false
+    if (!this.hasRoomFor(targetType)) {
+      gameState.events.emit('action-refused', { reason: 'needsFreeTile', player: this.owner })
+      return false
+    }
 
     const costs = targetType.costs
     const canAfford = Object.entries(costs).every(
@@ -676,20 +774,84 @@ class Building {
     }
   }
 
+  /** Lose some life, less if its owner has better walls. Same parameters as for a unit. */
+  takeDamage(damage, attacker) {
+    this.life -= damage / this.owner.getBonus('walls')
+    this.lastHitBy = attacker
+  }
+
+  /** Whether it has just been hit: nobody repairs it in the middle of a fight */
+  get isUnderAttack() {
+    return getGameTime() - this.lastHitTime < REPAIRS.CALM
+  }
+
+  /** The part of its life that a repair gives back in this time (ms): not more than what it has lost */
+  getRepairPart(delay) {
+    return Math.min(REPAIRS.SPEED * delay / 1000, 1 - this.life / this.maxLife)
+  }
+
+  /**
+   * Whole units of each resource to pay to give back a part of its life, with what is not paid yet.
+   * An entire repair costs a part of the price of the building.
+   */
+  countRepairUnits(part) {
+    return Object.fromEntries(Object.entries(this.type.costs).map(([resource, cost]) =>
+      [resource, Math.floor((this.repairDebt[resource] ?? 0) + cost * REPAIRS.PRICE * part + 1e-9)])) // 0.999... is 1
+  }
+
+  /** Whether its owner has all these resources */
+  canPay(costs) {
+    return Object.entries(costs).every(([resource, amount]) => this.owner.resources[resource] >= amount)
+  }
+
+  /**
+   * Whether a peon can come and repair it: damaged, no longer attacked, and its owner can pay to begin.
+   * If there is not enough for the whole repair, it is a partial one.
+   */
+  canBeRepaired() {
+    return this.life > 0 && this.life < this.maxLife && !this.isUnderAttack
+      && this.canPay(this.countRepairUnits(this.getRepairPart(TICK_MS)))
+  }
+
+  /**
+   * Give back some life, paid little by little.
+   * @param {number} delay - Time worked (ms)
+   * @returns {boolean} False once it is over: repaired, or stopped because a resource is missing
+   */
+  repair(delay) {
+    const part = this.getRepairPart(delay)
+    const costs = this.countRepairUnits(part)
+    if (!this.canPay(costs)) return false
+
+    for (const [resource, amount] of Object.entries(costs)) {
+      this.repairDebt[resource] = (this.repairDebt[resource] ?? 0) + this.type.costs[resource] * REPAIRS.PRICE * part - amount
+      if (amount > 0) this.owner.addResource(resource, -amount)
+    }
+    const life = Math.min(this.maxLife, this.life + this.maxLife * part)
+    this.lastLife += life - this.life
+    this.life = this.maxLife - life < 1e-6 ? this.maxLife : life
+    gameState.events.emit('building-repairing', { building: this })
+    return this.life < this.maxLife
+  }
+
   /**
    * Update building state
    * @param {number} delay - Time elapsed since last update (ms)
    */
   update(delay) {
-    if(this.life <= 0) {
-      const tile = gameState.map[this.x][this.y]
+    if (this.life < this.lastLife) this.lastHitTime = getGameTime()
+    this.lastLife = this.life
 
+    if(this.life <= 0) {
       // Restore original terrain
-      tile.type = tile.originalType
-      tile.weight = tile.originalWeight
-      tile.originalType = undefined
-      tile.originalWeight = undefined
-      tile.building = undefined
+      for (const { x, y } of [this, this.extraTile].filter(Boolean)) {
+        const tile = gameState.map[x][y]
+        tile.type = tile.originalType
+        tile.weight = tile.originalWeight
+        tile.originalType = undefined
+        tile.originalWeight = undefined
+        tile.building = undefined
+      }
 
       gameState.events.emit('building-destroyed', { building: this, owner: this.owner })
 
@@ -741,8 +903,14 @@ class Building {
         case Building.TYPES.CITADEL:
           building = new Citadel(x, y, color, owner)
           break
+        case Building.TYPES.STABLE:
+          building = new Stable(x, y, color, owner)
+          break
         case Building.TYPES.TOWER:
           building = new Tower(x, y, color, owner)
+          break
+        case Building.TYPES.UNIVERSITY:
+          building = new University(x, y, color, owner)
           break
     }
 
@@ -809,14 +977,15 @@ class Building {
   }
 
   /**
-   * Create and launch an arrow projectile toward the given target.
+   * Create and launch an arrow, or what its type fires, toward the given target.
    * @param {Object} target - Enemy unit or building to attack
    */
   fireProjectile(target) {
     const SPRITE_SIZE = getTileSize()
     const centerX = this.x * SPRITE_SIZE + SPRITE_SIZE / 2
     const centerY = this.y * SPRITE_SIZE + SPRITE_SIZE / 2
-    new Projectile(centerX, centerY, target, this.attackDamage, this.owner)
+    const ProjectileType = this.type.ProjectileType ?? Projectile
+    new ProjectileType(centerX, centerY, target, this.attackDamage * this.owner.getBonus('projectiles'), this.owner)
   }
 }
 
@@ -1553,6 +1722,41 @@ class Citadel extends CombatBuilding {
 }
 
 /**
+ * Stable for training knights. It takes two tiles.
+ */
+class Stable extends CombatBuilding {
+  constructor(x, y, color, owner) {
+    super(x, y, color, owner)
+    this.type = Building.TYPES.STABLE
+    this.life = 120
+    this.maxLife = 120
+    applyGameModeModifiers(this)
+    this.productionCooldown = 18000 // 18 seconds to train a knight
+    this.takeExtraTile()
+  }
+
+  /**
+   * Produce a knight
+   */
+  async produceWarrior() {
+    if (this.owner) {
+      const enemy = this.owner.getEnemies()[0]
+      if (!enemy) {
+        console.warn('No enemy tent found to target for combat unit spawn.')
+        return
+      }
+      const target = enemy.currentNode ? enemy.currentNode : enemy
+      const spawnLocation = await findBestSpawnLocation(this.x, this.y, target.x, target.y)
+      if (spawnLocation) {
+        this.owner.addKnight(spawnLocation.x, spawnLocation.y)
+      } else {
+        console.warn(`No valid spawn location found for knight from ${this.type.name} at (${this.x}, ${this.y})`)
+      }
+    }
+  }
+}
+
+/**
  * Market building for selling resources
  */
 class Market extends Building {
@@ -1676,6 +1880,83 @@ class Market extends Building {
     this.owner.addResource(this.buyingResource, 1, false)
     this.owner.addResource('money', -price) // Last: the goals of the campaign are checked when something is spent
     return true
+  }
+}
+
+/**
+ * University: researches what improves the whole side of its player, one topic at a time.
+ * What is found is kept even if it is destroyed, but not the research in progress.
+ */
+class University extends Building {
+  constructor(x, y, color, owner) {
+    super(x, y, color, owner)
+    this.type = Building.TYPES.UNIVERSITY
+    this.life = 150
+    this.maxLife = 150
+    applyGameModeModifiers(this)
+    this.indicatorColor = 0x4FA3FF // Blue
+    this.research = null // Topic in progress, key of RESEARCH.TOPICS
+    this.productionTimer = 0
+  }
+
+  /**
+   * What it can research now. Not what another University of its player is already researching.
+   * @returns {{topic: string, level: number, costs: object}[]} Level it gives, and its price
+   */
+  getResearchChoices() {
+    if (this.research) return []
+    const inProgress = this.owner.getBuildings().filter(({ life }) => life > 0).map(({ research }) => research)
+    return Object.keys(RESEARCH.TOPICS)
+      .map(topic => ({ topic, level: this.owner.research[topic] + 1, costs: this.getResearchCosts(topic) }))
+      .filter(({ topic, level }) => level <= RESEARCH.MAX_LEVEL && !inProgress.includes(topic))
+  }
+
+  /** Price of the next level of a topic */
+  getResearchCosts(topic) {
+    const level = this.owner.research[topic] + 1
+    return Object.fromEntries(Object.entries(RESEARCH.TOPICS[topic]).map(([resource, cost]) => [resource, cost * level]))
+  }
+
+  /**
+   * Pay for a research and start it
+   * @returns {boolean} False if it is not possible
+   */
+  startResearch(topic) {
+    const choice = this.getResearchChoices().find(choice => choice.topic === topic)
+    if (!choice) return false
+    const { level, costs } = choice
+    if (!this.canPay(costs)) {
+      gameState.events.emit('action-refused', { reason: 'cannotAffordResearch', costs, player: this.owner })
+      return false
+    }
+    for (const [resource, amount] of Object.entries(costs)) this.owner.addResource(resource, -amount)
+
+    this.research = topic
+    this.productionTimer = 0
+    this.productionCooldown = RESEARCH.DURATION * level
+    this.showProgressIndicator = this.owner === gameState.humanPlayer
+    gameState.events.emit('research-started', { building: this, topic, level, player: this.owner })
+    return true
+  }
+
+  /**
+   * Advance the research in progress
+   * @param {number} delay - Time elapsed since last update (ms)
+   */
+  update(delay) {
+    super.update(delay)
+    if (this.life <= 0 || !this.research) return
+
+    this.productionTimer += delay
+    this.progress = this.productionTimer / this.productionCooldown
+    if (this.productionTimer < this.productionCooldown) return
+
+    const topic = this.research
+    const level = ++this.owner.research[topic]
+    this.research = null
+    this.progress = 0
+    this.showProgressIndicator = false
+    gameState.events.emit('research-finished', { building: this, topic, level, player: this.owner })
   }
 }
 

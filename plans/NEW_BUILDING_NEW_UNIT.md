@@ -1,11 +1,8 @@
 # Adding a New Combat Building + Unit
 
-This guide documents every step required to add a new combat building (like Barracks, Archery) paired with a new unit (like Soldier, Archer). It was written after the Archery/Archer implementation and reflects the actual codebase patterns.
+Every step to add a combat building (like the Archery) with its unit (like the Archer).
 
-> **Since then, combat buildings are no longer in the build menu:** players get them by specializing a Tent or a Barracks. For a new combat building:
-> - add its key to `canSpecializeInto` of the parent type, and to `baseMaxLifeMap`, `cooldownMap` and `unitMethodMap` in `specializeInPlace()` (`js/building.mjs`);
-> - have the AI choose it in `decideSpecialization()` instead of step 5c (`js/players.mjs`);
-> - skip step 6, unless the building must be placed directly.
+Combat buildings are not in the build menu: players get them by specializing a Tent or a Barracks.
 
 ---
 
@@ -17,10 +14,11 @@ This guide documents every step required to add a new combat building (like Barr
 | `assets/buildings/` | Add icon PNG for the build menu |
 | `assets/unitsSpritesDescription.json` | Describe sprite sheet frame layout |
 | `js/unit.mjs` | Add unit class + export |
-| `js/building.mjs` | Add building type + class + factory case + export |
+| `js/building.mjs` | Add building type + class + factory case + export, and its specialization |
 | `js/players.mjs` | Import unit, add `addXxx()` method, update AI logic |
-| `js/ui.mjs` | Add building to the build menu list |
-| `locales/en.json` + `fr/de/es` | Add translations for the new building |
+| `js/pauseMenu.mjs` | Add the unit to the army shown in the pause menu |
+| `js/campaign.mjs` | Let the campaign scripts create the unit |
+| `locales/en.json` + `fr/de/es` | Add translations for the new building and its unit |
 
 ---
 
@@ -72,7 +70,7 @@ Add an entry for the new unit. The key is the `spriteName` you will assign in th
 
 - `x` = column index in the sprite sheet (0-based, left to right)
 - `y` = direction row (0=S, 1=SE, 2=E, 3=NE, 4=N, 5=NW, 6=W, 7=SW)
-- Each frame is `UNIT_SPRITE_SIZE × UNIT_SPRITE_SIZE` pixels (32×32 by default)
+- Each frame is `UNIT_SPRITE_SIZE × UNIT_SPRITE_SIZE` pixels (32×32 by default). A higher unit, like the knight, gives the `"height"` of its frames: its feet stay at the same distance from the bottom
 
 ### Animation sections
 
@@ -81,6 +79,10 @@ Add an entry for the new unit. The key is the `spriteName` you will assign in th
 | `static` | `_0`, `_1` | Idle/standing animation (2 frames) |
 | `walk` | `_0`–`_3` | Walking animation (4 frames) |
 | `attack` | `_0`–`_3` | Attack animation (4 frames) |
+| `death` | `_0`–`_3` | A white shape, also shown when the unit is hit, then its fall. Required |
+| `flee` | `_0`–`_3` | Only for a rider: its horse alone, which runs away once its rider is dead |
+
+`"walkFrameDuration"` (ms) makes a fast unit move its legs faster.
 
 The sprite sheet columns for each section depend on the source artwork. Inspect the actual PNG to map columns to frame indices. The `"archer"` entry uses attack frames at columns 8–11 because the bow-draw animation sits there in the Archer spritesheet.
 
@@ -88,19 +90,9 @@ The sprite sheet columns for each section depend on the source artwork. Inspect 
 
 ## Step 3 — `js/unit.mjs`
 
-### 3a. Import (if using projectiles)
+### 3a. Add the unit class
 
-If the unit fires projectiles instead of applying continuous melee damage, add:
-
-```js
-import { Projectile } from 'projectile'
-```
-
-This import is already present if `Archer` was added before your unit. Do not duplicate it.
-
-### 3b. Add the unit class
-
-Add your class **after** the most similar existing unit. For a ranged unit, place it near `Mage`/`Archer`. For a melee unit, place it near `Soldier`/`HeavyInfantry`.
+Add your class **after** the most similar existing unit: near `Mage`/`Archer` for a ranged unit, near `Soldier`/`HeavyInfantry` for a melee one.
 
 **Melee unit template:**
 ```js
@@ -118,7 +110,7 @@ class MyUnit extends MeleeUnit {
 }
 ```
 
-**Ranged unit with projectile template:**
+**Ranged unit template:**
 ```js
 class MyUnit extends RangedUnit {
   constructor(x, y, owner) {
@@ -129,33 +121,15 @@ class MyUnit extends RangedUnit {
     applyGameModeModifiers(this)   // ← must come AFTER setting life/maxLife
     this.attack = 8
     this.speed = 1.0
-    this.range = 5 * getTileSize()   // override default RangedUnit range (4 tiles)
-    this.attackCooldown = 1500       // ms between projectile shots
-    this.attackTimer = 0
-  }
-
-  attackEnemy(delay) {
-    this.attackTimer += delay
-    if (this.attackTimer >= this.attackCooldown) {
-      this.attackTimer -= this.attackCooldown
-      if (this.goal?.life > 0) {
-        const SPRITE_SIZE = getTileSize()
-        // unit x/y are pixel positions; add half tile to center the shot
-        new Projectile(this.x + SPRITE_SIZE / 2, this.y + SPRITE_SIZE / 2, this.goal, this.attack, this.owner)
-      }
-    }
-    // Award kill/XP when a previously-fired arrow kills the target
-    if (this.goal?.life <= 0) {
-      this.kills++
-      this.gainExperience(5)
-    }
+    this.range = 5 * getTileSize()             // 4 tiles by default
+    this.attackCooldown = 1500                 // ms between two shots
+    this.ProjectileType = FireballProjectile   // arrows by default
   }
 }
 ```
 
-> **Why override `attackEnemy` for ranged?**
-> The default `CombatUnit.attackEnemy` applies `attack * delay / 1000` damage every tick (continuous DPS). Projectile-based units must use a cooldown to fire discrete shots instead.
->
+Do not write `attackEnemy()` again: `MeleeUnit` strikes and `RangedUnit` shoots at each cooldown, and both count the kills and the experience.
+
 > Never use `performance.now()`, `setTimeout()` or `Math.random()` for what changes the game: see "Simulation timing" in `CLAUDE.md`.
 >
 > Never create particles, sounds or messages here either: emit an event, and display it in `js/effects.mjs`. See "Simulation and display" in `CLAUDE.md`.
@@ -164,9 +138,9 @@ class MyUnit extends RangedUnit {
 
 > **`applyGameModeModifiers` placement**: always call it after `this.life = X` / `this.maxLife = X`, and before any post-modifier stat overrides (like `this.attack`, `this.speed`). The modifier may override `life` to 1 in One Shot mode.
 
-### 3c. Export the class
+### 3b. Export the class
 
-Add the class name to the export list at line 1–3 of the file (kept alphabetical):
+Add the class name to the export list at the top of the file (kept alphabetical):
 
 ```js
 export {
@@ -180,7 +154,7 @@ export {
 
 ### 4a. Add to `Building.TYPES`
 
-Inside the static `TYPES` object (around line 210), add your entry. Position it logically relative to other combat buildings.
+Add your entry to the static `TYPES` object, next to the other combat buildings.
 
 ```js
 MY_BUILDING: {
@@ -194,6 +168,7 @@ MY_BUILDING: {
   matchup: { strongAgainst: 'archers', weakAgainst: 'mages' }, // optional, keys of `units` in the locale files
   description: 'Trains XYZ',
   details: 'Short tooltip detail.',
+  // canSpecializeInto: ['OTHER_BUILDING'], only if it can be specialized in turn
   sprite_coords: {
     cyan: { x: 6, y: 34 },   // tile coords in the buildings tileset PNG
     red:  { x: 6, y: 34 },
@@ -202,9 +177,16 @@ MY_BUILDING: {
 },
 ```
 
-`sprite_coords` references the overworld tileset (`punyworld-overworld-tileset.png`). `x` is the column, `y` is the row of the tile to render in-world. Rows 40 and 41 hold the images made for the game. An image taller than 16 pixels also needs its `height`: `y` is then its bottom row, and it goes over the tile behind. `cyan` and `red` can point to different tiles if different colors are available; otherwise they can be the same.
+`sprite_coords` references the overworld tileset (`punyworld-overworld-tileset.png`). `x` is the column, `y` is the row of the tile to render in-world. Rows 40 and 41 hold the images made for the game. An image taller than 16 pixels also needs its `height`: `y` is then its bottom row, and it goes over the tile behind. A building on two tiles needs a `width` of 32, `isWide: true` in its type, and `mirrored`: the same image reversed, for when it takes the tile on its left (see the Stable). `cyan` and `red` can point to different tiles if different colors are available; otherwise they can be the same.
 
-### 4b. Add the building class
+### 4b. Let a Tent or a Barracks become this building
+
+- Add its key (`'MY_BUILDING'`) to `canSpecializeInto` of the parent type.
+- Add it to `baseMaxLifeMap`, `cooldownMap` and `unitMethodMap` in `specializeInPlace()`.
+
+### 4c. Add the building class
+
+A building obtained by specialization keeps the class of its parent: this one is only used when the building is created directly, with `Building.create()`.
 
 Add after the closest sibling (e.g., after `Barracks`):
 
@@ -240,7 +222,7 @@ class MyBuilding extends CombatBuilding {
 
 `produceWarrior()` is called automatically by `CombatBuilding.update()` when `productionCooldown` elapses.
 
-### 4c. Add factory case
+### 4d. Add factory case
 
 In `Building.create()` (the static factory method), add a case alongside the others:
 
@@ -250,9 +232,9 @@ case Building.TYPES.MY_BUILDING:
   break
 ```
 
-### 4d. Export the class
+### 4e. Export the class
 
-Add `MyBuilding` to the export at line 1:
+Add `MyBuilding` to the export at the top of the file:
 
 ```js
 export { ..., MyBuilding, ... }
@@ -270,11 +252,14 @@ import { ..., MyUnit, ... } from 'unit'
 
 ### 5b. Add `addMyUnit()` method
 
-Place alongside the other `addXxx()` methods (around line 706):
+Next to the other `addXxx()` methods:
 
 ```js
 addMyUnit(x, y) {
-  this.units.push(new MyUnit(x, y, this))
+  const unit = new MyUnit(x, y, this)
+  this.units.push(unit)
+  gameState.events.emit('unit-produced', { unit, player: this })
+  return unit
 }
 ```
 
@@ -283,36 +268,28 @@ addMyUnit(x, y) {
 The AI does not build combat buildings: it builds Tents, then specializes them.
 
 - `ADVANCED_UNITS`: add your unit and the building that trains it. The AI then builds it like the others, after some time (`advancedUnitsFrom` in `AI_LEVELS`), and more of it when it has seen the enemies it beats (`matchup`, step 4a: required here).
-- `decideNextBuildingType()`: add your building to `combatCapacity`, otherwise the AI believes that it has no army and never stops building Tents.
+- `getCombatBuildings()`: add your building, otherwise the AI believes that it has no army and never stops building Tents.
 
 ---
 
-## Step 6 — `js/ui.mjs`
+## Step 6 — `js/pauseMenu.mjs` and `js/campaign.mjs`
 
-In `createBuildingSlots()`, add the new building type to the `buildings` array (around line 1182):
+- `ARMY` in `js/pauseMenu.mjs`: add the class of the unit (`'MyUnit'`), to show it in the pause menu.
+- The list of `addXxx()` methods in `js/campaign.mjs`: add `'MyUnit': 'addMyUnit'`, for the scripts of the levels.
 
-```js
-const buildings = [
-  Building.TYPES.TENT,
-  Building.TYPES.LUMBERJACK,
-  Building.TYPES.QUARRY,
-  Building.TYPES.WELL,
-  Building.TYPES.GOLD_MINE,
-  Building.TYPES.MY_BUILDING,   // ← add here
-  Building.TYPES.BARRACKS,
-  ...
-]
-```
-
-Position reflects the visual order in the build menu bar.
+Only if the building can also be placed directly: add its type to `getBuildingList()` in `js/ui.mjs`.
 
 ---
 
 ## Step 7 — Locale files
 
-Add to the `buildings` section of all four files: `locales/en.json`, `fr.json`, `de.json`, `es.json`.
+In all four files (`locales/en.json`, `fr.json`, `de.json`, `es.json`), add:
 
-The key **must match** `Building.TYPES.MY_BUILDING.key` (e.g. `"myBuilding"`).
+- the building to `buildings`;
+- the unit to `gameMenu.units`, with its class as the key (`"MyUnit"`), in the singular and the plural;
+- the unit to `units` too, if a `matchup` names it.
+
+The key of the building **must match** `Building.TYPES.MY_BUILDING.key` (e.g. `"myBuilding"`).
 
 ```json
 "myBuilding": {
@@ -334,29 +311,31 @@ Before considering the implementation complete:
 - [ ] Building icon PNG exists in `assets/buildings/`
 - [ ] `unitsSpritesDescription.json` — entry added with correct column/row coords
 - [ ] `js/unit.mjs` — class added, `applyGameModeModifiers` called after `life`/`maxLife`, exported
-- [ ] `js/unit.mjs` — `import { Projectile }` added if projectile-based
-- [ ] `js/unit.mjs` — `attackEnemy` overridden with cooldown if projectile-based
 - [ ] `js/building.mjs` — type added to `Building.TYPES`
+- [ ] `js/building.mjs` — `canSpecializeInto` of the parent, and the three tables of `specializeInPlace()`
 - [ ] `js/building.mjs` — class added with `produceWarrior()` calling `owner.addMyUnit()`
 - [ ] `js/building.mjs` — factory case added in `Building.create()`
 - [ ] `js/building.mjs` — class exported
 - [ ] `js/players.mjs` — unit imported
 - [ ] `js/players.mjs` — `addMyUnit()` method added
-- [ ] `js/players.mjs` — AI: `ADVANCED_UNITS` and `combatCapacity` updated
-- [ ] `js/ui.mjs` — building added to build menu array
-- [ ] All 4 locale files updated
+- [ ] `js/players.mjs` — AI: `ADVANCED_UNITS` and `getCombatBuildings()` updated
+- [ ] `js/pauseMenu.mjs` — unit added to `ARMY`
+- [ ] `js/campaign.mjs` — unit added to the list of `addXxx()` methods
+- [ ] All 4 locale files updated (building and unit)
+- [ ] `plans/GAME_REFERENCE.md` updated
 - [ ] `npm run test` passes
 
 ---
 
 ## Reference implementations
 
-The **Archery + Archer** pair (commit history, branch `main`) is the canonical reference:
+The **Archery + Archer** pair is the example to follow:
 
 | Concept | Location |
 |---------|----------|
 | Projectile-based ranged unit | `js/unit.mjs` — `class Archer` |
 | Melee unit (one strike per second) | `js/unit.mjs` — `class Soldier` |
 | Combat building pattern | `js/building.mjs` — `class Archery` / `class Barracks` |
-| AI build priorities | `js/players.mjs` — `decideNextBuildingType()` |
+| AI: Tents and army | `js/players.mjs` — `decideNextBuildingType()` |
+| AI: choice of the specialization | `js/players.mjs` — `chooseSpecialization()` |
 | Sprite frame layout (archer) | `assets/unitsSpritesDescription.json` — `"archer"` entry |

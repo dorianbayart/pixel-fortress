@@ -4,6 +4,7 @@ export { UNIT_SPRITE_SIZE, loadAndSplitImage, loadSprites, preloadSprites, sprit
 
 import * as PIXI from 'pixijs'
 import { getTileSize } from 'dimensions'
+import { getPicture } from 'loading'
 
 const SPRITE_SIZE = getTileSize(), UNIT_SPRITE_SIZE = getTileSize() * 2
 
@@ -15,6 +16,9 @@ let unitsMaskTextures = {}
 
 /** Mask sub-textures for building tiles, keyed as 'tile_X_Y' — same key space as `sprites` */
 let buildingMaskSprites = {}
+
+/** Description of the units sprites, once all the pictures are there: see preloadSprites() */
+let preloaded = null
 
 /** Store base textures for dynamic scale mode updates */
 const baseTextures = []
@@ -84,16 +88,32 @@ function updateAllTexturesScaleMode() {
 
 
 /**
- * Download all the pictures of the game at once, so that loadSprites() finds them ready
+ * Get all the pictures of the game at once, only once, so that loadSprites() finds them ready
  * @returns {Promise<Object>} Description of the units sprites
  */
-const preloadSprites = async () => {
+const preloadSprites = () => {
+  preloaded ??= downloadSprites().catch(error => {
+    preloaded = null // Try again next time
+    throw error
+  })
+  return preloaded
+}
+
+const downloadSprites = async () => {
   const description = await (await fetch('./assets/unitsSpritesDescription.json')).json()
-  await PIXI.Assets.load([
+  const paths = [...new Set([
     './assets/punyworld-overworld-tileset.png',
     './assets/punyworld-overworld-tileset-Mask.png',
     ...Object.values(description).flatMap(unit => [unit.relativeToRoot, unit.mask]).filter(Boolean),
-  ])
+  ])]
+
+  // Most of them were downloaded at the same time as PixiJS (see loading.mjs)
+  const addresses = await Promise.all(paths.map(getPicture))
+  paths.forEach((path, i) => {
+    if (addresses[i]) PIXI.Assets.add({ alias: path, src: addresses[i], parser: 'texture' })
+  })
+  await PIXI.Assets.load(paths)
+  addresses.filter(Boolean).forEach(address => URL.revokeObjectURL(address))
   return description
 }
 
@@ -185,15 +205,15 @@ const loadSprites = async () => {
 
       const unitFrames = {}
       for (const animationType in unitDesc) {
-        if (['static', 'walk', 'attack', 'lumberjack', 'death'].includes(animationType) && unitDesc.hasOwnProperty(animationType)) {
+        if (['static', 'walk', 'attack', 'lumberjack', 'death', 'flee'].includes(animationType) && unitDesc.hasOwnProperty(animationType)) {
           for (const frameKey in unitDesc[animationType]) {
             if (unitDesc[animationType].hasOwnProperty(frameKey)) {
               for (const direction in unitDesc[animationType][frameKey]) {
                 if (unitDesc[animationType][frameKey].hasOwnProperty(direction)) {
                   let { x, y } = unitDesc[animationType][frameKey][direction]
-                  x *= UNIT_SPRITE_SIZE
-                  y *= UNIT_SPRITE_SIZE
-                  const w = UNIT_SPRITE_SIZE, h = UNIT_SPRITE_SIZE
+                  const w = UNIT_SPRITE_SIZE, h = unitDesc.height ?? UNIT_SPRITE_SIZE // A rider is taller
+                  x *= w
+                  y *= h
                   const frameName = `${animationType}_${frameKey}_${direction}`
                   unitFrames[frameName] = {
                     frame: { x, y, w, h },
@@ -218,7 +238,7 @@ const loadSprites = async () => {
       
       unitsSprites[spriteName] = {}
       for (const animationType in unitDesc) {
-        if (['static', 'walk', 'attack', 'lumberjack', 'death'].includes(animationType) && unitDesc.hasOwnProperty(animationType)) {
+        if (['static', 'walk', 'attack', 'lumberjack', 'death', 'flee'].includes(animationType) && unitDesc.hasOwnProperty(animationType)) {
           unitsSprites[spriteName][animationType] = {}
           for (const frameKey in unitDesc[animationType]) {
             if (unitDesc[animationType].hasOwnProperty(frameKey)) {

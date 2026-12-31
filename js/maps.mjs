@@ -91,6 +91,9 @@ const findPredefinedMap = async (mapId) => (await getPredefinedMaps()).find(map 
  * @returns {Promise<Object|null>} Map data object or null if failed
  */
 const loadCustomMap = async (mapId) => {
+  const ownMap = ownMaps.find(({ id }) => id === mapId)
+  if (ownMap) return ownMap
+
   try {
     // Construct file path based on map ID
     const filePath = `./maps/${mapId}.json`
@@ -163,19 +166,6 @@ const applyCustomMap = async (mapData) => {
       }
     }
 
-    // Store map metadata
-    gameState.mapSeed = mapData.seed || null
-    gameState.customMapId = mapData.id
-    gameState.customMapData = {
-      name: mapData.name,
-      description: mapData.description,
-      startingPositions: mapData.startingPositions
-    }
-
-    // Update settings to match map size
-    const sizeId = mapData.size || 'medium'
-    gameState.updateSettings({ mapSize: sizeId })
-
     console.log(`✓ Applied custom map to game state (${MAP_WIDTH}x${MAP_HEIGHT})`)
 
     return true
@@ -183,6 +173,21 @@ const applyCustomMap = async (mapData) => {
     console.error('Error applying custom map:', error)
     return false
   }
+}
+
+/**
+ * Keep the custom map as the one chosen by the player: to show its name, to start again, to export it
+ * @param {Object} mapData - Map data from JSON
+ */
+const rememberCustomMap = (mapData) => {
+  gameState.mapSeed = mapData.seed || null
+  gameState.customMapId = mapData.id
+  gameState.customMapData = {
+    name: mapData.name,
+    description: mapData.description,
+    startingPositions: mapData.startingPositions
+  }
+  gameState.updateSettings({ mapSize: mapData.size || 'medium' })
 }
 
 /**
@@ -196,8 +201,59 @@ const countAiPositions = (mapData) => {
   return Math.max(1, count)
 }
 
+// ── The player's own maps ──────────────────────────────────────
+
+let ownMaps = [] // The last one first. They are forgotten when the page is closed
+let ownMapsCount = 0
+
+/** The maps the player has opened from a file, or made with the editor */
+const getOwnMaps = () => ownMaps
+
+/**
+ * Add a map to those the player can choose. It replaces the one with the same name.
+ * Its file may have been made by anyone: only what is known and checked is kept.
+ * @param {Object} data - Map data from JSON (see docs/MAP_FORMAT.md)
+ * @param {string} [fallbackName] - For a map without a name
+ * @returns {{id?: string, problem?: 'invalid'|'noStart'|'noEnemy'}} Its identifier, or why it cannot be played
+ */
+const addOwnMap = (data, fallbackName = '') => {
+  const { width, height } = data?.mapSize ?? {}
+  const { terrain, startingPositions, buildings = [], seed } = data ?? {}
+  const { MIN, MAX } = CONSTANTS.CUSTOM_MAP_SIDE
+  const isSide = (side) => Number.isInteger(side) && side >= MIN && side <= MAX
+  const isTerrain = (type) => type !== 'BUILDING' && Object.hasOwn(CONSTANTS.TERRAIN.TYPES, type)
+  const isOnMap = (place) => Number.isInteger(place?.x) && Number.isInteger(place.y)
+    && place.x >= 0 && place.x < width && place.y >= 0 && place.y < height
+
+  const isValid = isSide(width) && isSide(height)
+    && Array.isArray(terrain) && terrain.length === width
+    && terrain.every(column => Array.isArray(column) && column.length === height && column.every(isTerrain))
+    && Array.isArray(startingPositions) && Array.isArray(buildings)
+  if (!isValid) return { problem: 'invalid' }
+
+  const starts = startingPositions.filter(isOnMap)
+  if (!starts.some(({ player }) => player === 'human')) return { problem: 'noStart' }
+  if (!starts.some(({ player }) => player === 'ai_1')) return { problem: 'noEnemy' }
+
+  const name = (typeof data.name === 'string' && data.name.trim() || fallbackName).slice(0, 60)
+  const size = CONSTANTS.MAP_SIZES.getAll().find(known => known.width === width && known.height === height)
+  const map = {
+    id: `own_${++ownMapsCount}`, // Not the one of the file: it could be the one of another map
+    name,
+    description: typeof data.description === 'string' ? data.description : '',
+    size: size?.id ?? `${width}x${height}`,
+    mapSize: { width, height },
+    seed: Number.isInteger(seed) ? seed : null,
+    terrain,
+    startingPositions: starts,
+    buildings: buildings.filter(isOnMap)
+  }
+  ownMaps = [map, ...ownMaps.filter(other => other.name !== name)]
+  return { id: map.id }
+}
+
 // Export new functions
-export { applyCustomMap, countAiPositions, getTerrainType, loadCustomMap }
+export { addOwnMap, applyCustomMap, countAiPositions, getOwnMaps, getTerrainType, loadCustomMap, rememberCustomMap }
 
 /**
  * Export the current game map to JSON format

@@ -1,7 +1,7 @@
 # Steam Deployment Plan for Pixel Fortress
 
 ## Current Status
-- **Version**: 0.0.6
+- **Version**: 0.0.7
 - **Current Platforms**: GitHub (web), GitHub Releases (Windows .exe, macOS .dmg, Linux .AppImage), itch.io (planned)
 - **Build System**: Electron + electron-builder with GitHub Actions CI/CD
 - **License**: GNU General Public License v3.0 or later (GPL-3.0-or-later) ✓
@@ -58,8 +58,8 @@ npm install --save greenworks
 ```
 
 **Key Files to Modify**:
-- [x] `package.json`: Add steamworks dependency
-- [x] `main.js`: Initialize Steamworks SDK
+- [ ] `package.json`: Add steamworks dependency
+- [ ] `main.js`: Initialize Steamworks SDK (only commented out lines today)
 - [ ] Create `js/steam.mjs`: Steam API wrapper module
 
 **Example Integration** (`main.js`):

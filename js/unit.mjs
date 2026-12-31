@@ -1,5 +1,5 @@
 export {
-  Archer, CombatUnit, EliteWarrior, GoldMiner, HeavyInfantry, LumberjackWorker, Mage, MeleeUnit, Peon, PeonSoldier, QuarryMiner, RangedUnit, Soldier, Unit, WaterCarrier, WorkerUnit, isFreeTile, isHarvestable
+  Archer, CombatUnit, EliteWarrior, GoldMiner, HeavyInfantry, Knight, LumberjackWorker, Mage, MeleeUnit, Peon, PeonSoldier, QuarryMiner, RangedUnit, Repairer, Soldier, Unit, WaterCarrier, WorkerUnit, isFreeTile, isHarvestable
 }
 
 'use strict'
@@ -22,6 +22,7 @@ const MAX_STEP = 0.12 // The same, nearer to its work or further from it
 const SHARED_TILE_COST = 500 // Longer than any detour to a free tile, shorter than crossing a tree or water
 const SEARCHES_PER_TURN = 20 // Units of an army that search a new target at the same tick
 const MAX_SEARCH_TURNS = 10 // Ticks between two turns of a unit, at most
+const WORKER_HUNT_DISTANCE = 12 // A knight leaves the other enemies for a worker this close, at most (tiles)
 const TERRAIN_TYPES = CONSTANTS.TERRAIN.TYPES
 
 /** Whether a unit can stand on a tile of the map: no tree, water, rock or building there */
@@ -64,7 +65,8 @@ Unit (base class)
 │   ├── Peon
 │   ├── OutdoorWorker (stands on its own tile to work)
 │   │   ├── LumberjackWorker (wood)
-│   │   └── WaterCarrier (water)
+│   │   ├── WaterCarrier (water)
+│   │   └── Repairer (repairs a building, then becomes a PeonSoldier)
 │   ├── QuarryMiner (stone)
 │   └── GoldMiner (gold)
 ├── CombatUnit (fighting capabilities)
@@ -145,6 +147,17 @@ class Unit {
     this.showProgressIndicator = false
     this.indicatorColor = 0x0000BB
     this.progress = 0
+  }
+
+  /**
+   * Lose some life
+   * @param {number} damage
+   * @param {Player} attacker
+   * @param {string|null} kind - Kind of the projectile, null for a melee attack
+   */
+  takeDamage(damage, attacker, kind = null) {
+    this.life -= damage * (this.damageFactors[kind] ?? 1)
+    this.lastHitBy = attacker
   }
 
   /**
@@ -288,10 +301,16 @@ class Unit {
    */
   isAtGoal() {
     if (!this.goal) return false;
-    const goalX = this.goal.currentNode?.x || this.goal.x;
-    const goalY = this.goal.currentNode?.y || this.goal.y;
-    const dist = distance({ x: this.currentNode.x, y: this.currentNode.y }, { x: goalX, y: goalY });
-    return dist <= this.getEffectiveRange();
+    return this.getDistanceToGoal() <= this.getEffectiveRange();
+  }
+
+  /** Distance to its goal (tiles): to the nearest of its tiles if it is a wide building */
+  getDistanceToGoal() {
+    const { currentNode, extraTile } = this.goal
+    const goalX = currentNode?.x || this.goal.x;
+    const goalY = currentNode?.y || this.goal.y;
+    const dist = distance(this.currentNode, { x: goalX, y: goalY });
+    return extraTile ? Math.min(dist, distance(this.currentNode, extraTile)) : dist
   }
 
   /**
@@ -300,11 +319,8 @@ class Unit {
    */
   isNearGoal() {
     if (!this.goal) return false;
-    const goalX = this.goal.currentNode?.x || this.goal.x;
-    const goalY = this.goal.currentNode?.y || this.goal.y;
-    const dist = distance({ x: this.currentNode.x, y: this.currentNode.y }, { x: goalX, y: goalY });
     // Consider "near" as within 5 tiles or the unit's effective range * 2, whichever is larger
-    return dist <= Math.max(5, this.getEffectiveRange() * 2);
+    return this.getDistanceToGoal() <= Math.max(5, this.getEffectiveRange() * 2);
   }
 
   /**
@@ -383,8 +399,7 @@ class Unit {
     if(this.goal) {
       // Determine if the goal is a unit or a building and apply damage accordingly
       if (this.goal.life !== undefined) { // It's a unit or building
-        this.goal.life -= this.attack * delay / 1000
-        this.goal.lastHitBy = this.owner
+        this.goal.takeDamage(this.attack * delay / 1000, this.owner)
       }
       gameState.events.emit('target-hit', { target: this.goal, continuous: true })
     }
@@ -397,6 +412,11 @@ class Unit {
   handleNoPath(delay) {
     // this.life -= delay / 1000
     // this.goal = null
+  }
+
+  /** Speed when it walks (tiles per second) */
+  getSpeed() {
+    return this.speed
   }
 
   /** Vector (pixels) to where the unit walks: its next node, and a little the one after, to round the corners */
@@ -422,8 +442,9 @@ class Unit {
     const nodeForSpeedFactor = { x: Math.round(this.x / SPRITE_SIZE), y: Math.round(this.y / SPRITE_SIZE) }
     const speedModulation = 1.8 // Used to balance unit walking speed
     const speedFactor = Math.max(1/gameState.map[nodeForSpeedFactor.x][nodeForSpeedFactor.y].weight, 1/8) * speedModulation
-    let vx = this.speed * (delay/1000) * directionX * speedFactor * SPRITE_SIZE
-    let vy = this.speed * (delay/1000) * directionY * speedFactor * SPRITE_SIZE
+    const speed = this.getSpeed()
+    let vx = speed * (delay/1000) * directionX * speedFactor * SPRITE_SIZE
+    let vy = speed * (delay/1000) * directionY * speedFactor * SPRITE_SIZE
 
     let type = 'static'
     if (this.isAtGoal()) {
@@ -435,7 +456,7 @@ class Unit {
     if(this.task === 'attack') {
       type = 'attack'
     }
-    if(this.task === 'gathering') {
+    if(this.task === 'gathering' || this.task === 'repairing') {
       type = 'lumberjack'
     }
     // Walk
@@ -482,6 +503,11 @@ class WorkerUnit extends Unit {
     this.timeSinceLastTask = 0
     this.lastTentReevaluationTime = -Infinity
     this.nearestTentCache = null
+  }
+
+  /** The tools of its player make a worker faster, when it walks and when it works */
+  getSpeed() {
+    return this.speed * this.owner.getBonus('tools')
   }
 
   /**
@@ -532,6 +558,8 @@ class OutdoorWorker extends WorkerUnit {
     super(x, y, owner)
     this.workplace = null // { tile }: the tile where it stands to work, kept from the other workers
     this.spot = null // Where it stands on this tile, rarely in the middle (tiles)
+    this.assignedBuilding = null
+    this.isChoosingTile = false // Whether the paths to the tiles beside its building are being searched
   }
 
   /**
@@ -596,6 +624,31 @@ class OutdoorWorker extends WorkerUnit {
     const from = this.currentNode
     if (Math.abs(x - from.x) !== 1 || Math.abs(y - from.y) !== 1) return false
     return [[x, y], [from.x, y], [x, from.y]].every(([x, y]) => isFreeTile(gameState.map[x][y]))
+  }
+
+  /**
+   * Choose where to stand to work on its building: the tile beside it with the shortest way from here,
+   * if possible one that no other worker has. On the building itself only if there is no room around.
+   */
+  async chooseTile() {
+    if (this.isChoosingTile) return
+    this.isChoosingTile = true
+    const { x, y } = this.assignedBuilding
+    const beside = neighborsOf({ x, y }).filter(tile => isFreeTile(gameState.map[tile.x]?.[tile.y]))
+    const tiles = beside.length > 0 ? beside : [{ x, y }]
+    const paths = await Promise.all(tiles.map(tile => searchPath(this.currentNode.x, this.currentNode.y, tile.x, tile.y)))
+    this.isChoosingTile = false
+
+    const taken = this.owner.getUnits().map(unit => unit.workplace?.tile).filter(Boolean)
+    let lowestCost = Infinity
+    tiles.forEach((tile, index) => {
+      if (!paths[index]) return
+      const isTaken = taken.some(({ x, y }) => x === tile.x && y === tile.y)
+      const cost = paths[index].reduce((sum, { weight }) => sum + weight, isTaken ? SHARED_TILE_COST : 0)
+      if (cost >= lowestCost) return
+      lowestCost = cost
+      this.workplace = { tile }
+    })
   }
 
   /** Whether it can still stand on its tile: something may have been built there */
@@ -689,7 +742,7 @@ class LumberjackWorker extends OutdoorWorker {
 
     // Calculate how much to harvest (limited by what's left in the tree)
     const amountToHarvest = Math.min(
-      this.harvestRate * delay / 1000,
+      this.harvestRate * this.owner.getBonus('tools') * delay / 1000,
       tree.resource,
       this.maxResources - this.resources
     )
@@ -745,6 +798,51 @@ class LumberjackWorker extends OutdoorWorker {
   }
 }
 
+
+/**
+ * A peon that no building needs, sent to repair a damaged one. It works beside it, and only when it is
+ * no longer attacked. Once it has finished, or cannot go on, it is idle: its player makes it a soldier.
+ */
+class Repairer extends OutdoorWorker {
+  constructor(x, y, owner) {
+    super(x, y, owner)
+    this.spriteName = 'human-worker'
+    this.task = 'assigned' // Then 'repairing', 'waiting' while the building is attacked, and 'idle'
+  }
+
+  handleTasks(delay, time) {
+    if (this.task === 'idle') return
+    this.timeSinceLastTask = 0
+    const { life, maxLife } = this.assignedBuilding
+    if (life <= 0 || life >= maxLife) return this.stop()
+
+    if (this.workplace && !this.isWorkplaceFree()) this.workplace = null
+    if (this.workplace) {
+      this.goToWorkplace(this.assignedBuilding)
+    } else {
+      this.goal = null
+      this.task = 'assigned'
+      this.chooseTile()
+    }
+  }
+
+  async chooseTile() {
+    if (this.isChoosingTile) return
+    await super.chooseTile()
+    if (!this.workplace) this.stop() // No way to the building
+  }
+
+  goalReached(delay, time) {
+    this.face(this.assignedBuilding)
+    this.task = this.assignedBuilding.isUnderAttack ? 'waiting' : 'repairing'
+    if (this.task === 'repairing' && !this.assignedBuilding.repair(delay * this.owner.getBonus('tools'))) this.stop()
+  }
+
+  stop() {
+    this.task = 'idle'
+    this.goal = this.path = this.workplace = null
+  }
+}
 
 /**
  * Specialized worker for extracting stone from rock
@@ -823,7 +921,7 @@ class QuarryMiner extends WorkerUnit {
   mine(delay) {
     // Calculate how much to mine
     const amountToMine = Math.min(
-      this.miningRate * this.assignedBuilding.miningSpeed * delay / 1000,
+      this.miningRate * this.assignedBuilding.miningSpeed * this.owner.getBonus('tools') * delay / 1000,
       this.maxResources - this.resources
     )
 
@@ -935,7 +1033,6 @@ class WaterCarrier extends OutdoorWorker {
     this.task = 'collecting'
     this.timeSinceLastTask = 0
     this.waterSource = null
-    this.isChoosingTile = false // Whether the paths to the tiles beside the well are being searched
 
     // Apply game mode modifiers after setting rates
     applyGameModeModifiers(this)
@@ -993,31 +1090,6 @@ class WaterCarrier extends OutdoorWorker {
     }
   }
   
-  /**
-   * Choose where to stand for this trip: the tile beside the well with the shortest way from here,
-   * if possible one that no other worker has. On the well itself only if there is no room around.
-   */
-  async chooseTile() {
-    if (this.isChoosingTile) return
-    this.isChoosingTile = true
-    const { x, y } = this.assignedBuilding
-    const beside = neighborsOf({ x, y }).filter(tile => isFreeTile(gameState.map[tile.x]?.[tile.y]))
-    const tiles = beside.length > 0 ? beside : [{ x, y }]
-    const paths = await Promise.all(tiles.map(tile => searchPath(this.currentNode.x, this.currentNode.y, tile.x, tile.y)))
-    this.isChoosingTile = false
-
-    const taken = this.owner.getUnits().map(unit => unit.workplace?.tile).filter(Boolean)
-    let lowestCost = Infinity
-    tiles.forEach((tile, index) => {
-      if (!paths[index]) return
-      const isTaken = taken.some(({ x, y }) => x === tile.x && y === tile.y)
-      const cost = paths[index].reduce((sum, { weight }) => sum + weight, isTaken ? SHARED_TILE_COST : 0)
-      if (cost >= lowestCost) return
-      lowestCost = cost
-      this.workplace = { tile }
-    })
-  }
-
   // /**
   //  * Find a water source to collect from
   //  */
@@ -1047,7 +1119,7 @@ class WaterCarrier extends OutdoorWorker {
 
     // Calculate how much to collect
     const amountToCollect = Math.min(
-      this.collectionRate * delay / 1000,
+      this.collectionRate * this.owner.getBonus('tools') * delay / 1000,
       this.maxResources - this.resources
     )
 
@@ -1211,7 +1283,7 @@ class GoldMiner extends WorkerUnit {
   mine(delay) {
     // Calculate how much to mine (gold never gets depleted)
     const amountToMine = Math.min(
-      this.miningRate * this.assignedBuilding.miningSpeed * delay / 1000,
+      this.miningRate * this.assignedBuilding.miningSpeed * this.owner.getBonus('tools') * delay / 1000,
       this.maxResources - this.resources
     )
 
@@ -1411,7 +1483,7 @@ class CombatUnit extends Unit {
           this.isExplorationPlanned = true
           after(random() * 1000, async () => {
             // An enemy may have been found in the meantime
-            const newExplorePath = this.goal ? null : await this.findPathToUnexploredTile()
+            const newExplorePath = this.goal ? null : await this.findPathToChest() ?? await this.findPathToUnexploredTile()
             this.isExplorationPlanned = false
             if (newExplorePath) {
               this.path = newExplorePath
@@ -1459,20 +1531,29 @@ class CombatUnit extends Unit {
     const enemies = this.owner.getVisibleEnemies()
     let nearestEnemy = null
     let nearestDistance = maxDistance
+    let isNearestPreferred = false
 
     for (const enemy of enemies) {
       if (enemy.life <= 0) continue // Skip dead enemies
 
       const enemyPos = enemy.currentNode ?? { x: enemy.x, y: enemy.y }
       const dist = distance(referencePos, enemyPos)
+      if (dist >= maxDistance) continue
 
-      if (dist < nearestDistance) {
+      const isPreferred = this.isPreferredTarget(enemy)
+      if (isPreferred === isNearestPreferred ? dist < nearestDistance : isPreferred) {
         nearestDistance = dist
         nearestEnemy = enemy
+        isNearestPreferred = isPreferred
       }
     }
 
     return nearestEnemy
+  }
+
+  /** Whether this unit goes for this enemy before the others, even if it is further */
+  isPreferredTarget(enemy) {
+    return false
   }
 
   /**
@@ -1488,13 +1569,15 @@ class CombatUnit extends Unit {
       .filter(enemy => enemy.life > 0) // The list is only refreshed from time to time: it may hold dead enemies
       //.filter(enemy => distance(this.currentNode, enemy.currentNode ?? { x: enemy.x, y: enemy.y }) < this.visibilityRange * 2) // Only consider enemies within 2x visibility range
       .map(enemy => {
-        return { enemy, distance: distance(this.currentNode, enemy.currentNode ?? { x: enemy.x, y: enemy.y }) || 1 }
+        return { enemy, isPreferred: this.isPreferredTarget(enemy), distance: distance(this.currentNode, enemy.currentNode ?? { x: enemy.x, y: enemy.y }) || 1 }
       })
-      .sort((a, b) => a.distance - b.distance)
+      .sort((a, b) => b.isPreferred - a.isPreferred || a.distance - b.distance)
       //.slice(0, 4)
 
-    if (enemies.length > 0) {
-      const nearestEnemy = enemies[0].enemy
+    // The first one, or the nearest of the others if it was preferred but cannot be reached
+    const others = enemies[0]?.isPreferred ? enemies.filter(({ isPreferred }) => !isPreferred).slice(0, 1) : []
+    for (const { enemy: nearestEnemy } of [...enemies.slice(0, 1), ...others]) {
+      if (nearestEnemy.life <= 0) continue // It has died during the search for the first one
       let tempPath
       if (nearestEnemy instanceof Unit) {
         // Where it is going if it walks, otherwise where it is: it keeps its next node when it stops to attack
@@ -1506,7 +1589,7 @@ class CombatUnit extends Unit {
         tempPath = await searchPath(this.nextNextNode?.x ?? (this.nextNode?.x ?? this.currentNode.x), this.nextNextNode?.y ?? (this.nextNode?.y ?? this.currentNode.y), nearestEnemy.x, nearestEnemy.y)
       }
 
-      if (!tempPath) return null // This enemy cannot be reached
+      if (!tempPath) continue // This enemy cannot be reached
       path = tempPath
       this.goal = nearestEnemy
 
@@ -1516,6 +1599,24 @@ class CombatUnit extends Unit {
     }
 
     return null
+  }
+
+  /**
+   * Find a path to the nearest chest its player has seen, if no other unit is going there.
+   * It may be open by now: the unit only finds out once there.
+   * @returns {Array|null} Path to a chest or null
+   */
+  async findPathToChest() {
+    const isWanted = (chest) => !this.owner.getUnits().some(unit => unit !== this && unit.goal === chest)
+    const [chest] = [...this.owner.knownChests].filter(isWanted)
+      .sort((a, b) => distance(this.currentNode, a) - distance(this.currentNode, b))
+    if (!chest) return null
+
+    const path = await searchPath(this.currentNode.x, this.currentNode.y, chest.x, chest.y)
+    // Things may have changed during the search
+    if (!path || this.goal || !isWanted(chest) || !this.owner.knownChests.has(chest)) return null
+    this.goal = chest
+    return path
   }
 
   /**
@@ -1662,8 +1763,7 @@ class MeleeUnit extends CombatUnit {
     if (this.attackTimer >= this.attackCooldown) {
       this.attackTimer -= this.attackCooldown
       if (this.goal?.life > 0) {
-        this.goal.life -= this.attack
-        this.goal.lastHitBy = this.owner
+        this.goal.takeDamage(this.attack * this.owner.getBonus('blades'), this.owner)
 
         gameState.events.emit('target-hit', { target: this.goal })
       }
@@ -1701,7 +1801,7 @@ class RangedUnit extends CombatUnit {
     if (!(this.goal?.life > 0)) return
 
     const half = getTileSize() / 2
-    const projectile = new this.ProjectileType(this.x + half, this.y + half, this.goal, this.attack, this.owner)
+    const projectile = new this.ProjectileType(this.x + half, this.y + half, this.goal, this.attack * this.owner.getBonus('projectiles'), this.owner)
     projectile.shooter = this
   }
 }
@@ -1805,5 +1905,25 @@ class EliteWarrior extends MeleeUnit {
     this.attack = 12
     this.speed = 0.85
     this.damageFactors = { fireball: 1 / 5 }
+  }
+}
+
+/**
+ * Knight unit implementation (fast rider, who goes for the workers first)
+ */
+class Knight extends MeleeUnit {
+  constructor(x, y, owner) {
+    super(x, y, owner)
+    this.spriteName = 'knight'
+    this.life = 20
+    this.maxLife = this.life // Set maxLife to match life
+    applyGameModeModifiers(this)
+    this.attack = 6
+    this.speed = 1.6
+  }
+
+  /** The workers around it. It does not cross the whole map for one: its whole side sees them, even far away. */
+  isPreferredTarget(enemy) {
+    return enemy instanceof WorkerUnit && distance(this.currentNode, enemy.currentNode) <= WORKER_HUNT_DISTANCE
   }
 }

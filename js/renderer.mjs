@@ -42,12 +42,12 @@ import { getProjectiles } from 'projectile'
 import { UNIT_SPRITE_SIZE, sprites, unitsMaskTextures, buildingMaskSprites, updateAllTexturesScaleMode } from 'sprites'
 import gameState from 'state'
 import { isTerrainBitmapEnabled, updateTerrainBitmapDisplay, clearTerrainBitmaps } from 'terrainBitmaps'
-import { getCurrentWaterFrame, getTileSprites, regenerateGoldTextures } from 'terrainSprites'
+import { getCurrentWaterFrame, getTileSprites } from 'terrainSprites'
 import { ShadowKind, addShadow } from 'shadows'
 import { recreateUIElements } from 'ui'
 import { setUnitLevel } from 'unitLevels'
-import { getBuildingSprite, getLevelSprite, getUnitSprite } from 'unitSprites'
-import { isPositionExplored, isPositionVisible } from 'visibility'
+import { getBuildingLeft, getBuildingSprite, getLevelSprite, getUnitSprite } from 'unitSprites'
+import { isBuildingVisible, isPositionExplored, isPositionVisible } from 'visibility'
 import { getSwayingTexture } from 'wind'
 
 const TERRAIN_TYPES = CONSTANTS.TERRAIN.TYPES
@@ -55,6 +55,7 @@ const TERRAIN_TYPES = CONSTANTS.TERRAIN.TYPES
 // Row of an image that touches the ground, where its shadow starts
 const UNIT_FOOT = 23
 const TREE_FOOT = 15
+const ROCK_FOOT = 14 // Gold too
 
 // Whether the game was auto-paused by losing focus/mouse (vs. intentionally by the menu)
 let _autopaused = false
@@ -318,7 +319,10 @@ async function initCanvases() {
 
   // Reset cached sprite maps
   backgroundSpriteMap.clear()
+  // Still in the container of their row: only destroyed do the trees lose their shadow
+  for (const sprite of worldObjectSpriteMap.values()) sprite.destroy()
   worldObjectSpriteMap.clear()
+  worldRowMap.clear()
   // Clean up unit sprites properly
   for (const [unitId, sprite] of unitSpriteMap.entries()) {
     if (containers.units && sprite.parent === containers.units) {
@@ -510,7 +514,7 @@ async function recreateRenderer() {
 
   // Reinitialize mouse with new canvas - CRITICAL for event listeners
   if (gameState.UI?.mouse) {
-    gameState.UI.mouse.initMouse(app.canvas)
+    if (!gameState.isDemo) gameState.UI.mouse.initMouse(app.canvas) // Nobody plays the game behind the menu
 
     // Restore camera position and zoom
     if (savedViewTransform) {
@@ -518,11 +522,6 @@ async function recreateRenderer() {
       gameState.UI.mouse.viewTransform.y = savedViewTransform.y
       gameState.UI.mouse.viewTransform.scale = savedViewTransform.scale
     }
-  }
-
-  // Regenerate gold textures (RenderTextures invalid after renderer destruction)
-  if (gameState.map) {
-    regenerateGoldTextures()
   }
 
   if (CONSTANTS.BITMAP_RENDERING.ENABLED && gameState.map) {
@@ -609,16 +608,20 @@ function hasViewportChangedSignificantly() {
  * The sprites of the same depth share a container: when a unit moves, only these containers
  * are sorted again with the units and the buildings, not each tree.
  * @param {number} depth - zIndex among the units and the buildings
+ * @param {string} type - Type of terrain: the trees lean in the wind, and all but the stumps have a shadow
  */
-function showWorldObject(uid, x, y, texture, depth, isTree = false) {
+function showWorldObject(uid, x, y, texture, depth, type) {
   let sprite = worldObjectSpriteMap.get(uid)
 
   if (!sprite || sprite._baseTexture !== texture) {
+    const isTree = type === TERRAIN_TYPES.TREE.type
     sprite?.removeFromParent()
     sprite = new PIXI.Sprite(isTree ? getSwayingTexture(texture, 0) : texture)
     sprite._baseTexture = texture
     sprite._treeTexture = isTree ? texture : null
+    if (type === TERRAIN_TYPES.GOLD.type) sprite.tint = CONSTANTS.BITMAP_RENDERING.GOLD_TINT
     if (isTree) addShadow(sprite, ShadowKind.TREE, TREE_FOOT, texture)
+    else if (ShadowKind[type]) addShadow(sprite, ShadowKind[type], ROCK_FOOT)
     sprite.x = x * getTileSize()
     sprite.y = y * getTileSize()
     sprite._tileX = x // Store tile position for cleanup
@@ -683,7 +686,7 @@ function drawMain(player, AIs, progress = 1) {
   const SPRITE_SIZE = getTileSize()
   if(gameState.debug) var start = performance.now()
 
-  if(!['playing', 'paused'].includes(gameState.gameStatus)) return
+  if(!gameState.isRunning) return
 
   // Get current viewport from the mouse
   const viewTransform = gameState.UI?.mouse?.getViewTransform()
@@ -718,7 +721,7 @@ function drawMain(player, AIs, progress = 1) {
           tileY >= viewport.startY &&
           tileY <= viewport.endY
         )) {
-          if (!gameState.settings.fogOfWar || isPositionVisible(tileX, tileY)) {
+          if (!gameState.settings.fogOfWar || (entity.currentNode ? isPositionVisible(tileX, tileY) : isBuildingVisible(entity))) {
             _allEntitiesScratch.push(entity)
           }
         }
@@ -776,7 +779,7 @@ function drawMain(player, AIs, progress = 1) {
 
     if (!sprite) {
       sprite = new PIXI.Sprite(texture)
-      if (isUnit) addShadow(sprite, ShadowKind.UNIT, UNIT_FOOT)
+      if (isUnit) addShadow(sprite, ShadowKind.UNIT, UNIT_FOOT + texture.height - UNIT_SPRITE_SIZE)
       else addShadow(sprite, ShadowKind.BUILDING, texture.height)
       unitSpriteMap.set(entity.uid, sprite)
       containers.world.addChild(sprite)
@@ -789,11 +792,11 @@ function drawMain(player, AIs, progress = 1) {
     if (isUnit) {
       const drawY = getUnitDrawY(entity)
       sprite.x = getUnitDrawX(entity) - UNIT_SPRITE_SIZE/4
-      sprite.y = drawY - UNIT_SPRITE_SIZE/4 - 2
+      sprite.y = drawY + UNIT_SPRITE_SIZE*3/4 - 2 - texture.height // A rider is taller
       sprite.zIndex = drawY + UNIT_SPRITE_SIZE/2
       setUnitLevel(sprite, entity.level)
     } else {
-      sprite.x = entity.x * SPRITE_SIZE
+      sprite.x = getBuildingLeft(entity) * SPRITE_SIZE
       sprite.y = getBuildingTop(entity)
       sprite.zIndex = (entity.y + 1) * SPRITE_SIZE
       drawLevel(sprite, getLevelSprite(entity.level))
@@ -901,7 +904,7 @@ function drawProjectiles(progress) {
 }
 
 /**
- * Render world objects (living trees and buildings) into the world container
+ * Render world objects (trees, stumps, rocks and gold) into the world container
  * These objects need depth sorting, unlike static terrain
  * @param {Array} map - Game map
  * @param {Object} viewport - Current viewport bounds
@@ -917,7 +920,7 @@ function renderWorldObjects(map, viewport) {
   const endX = viewport.endX || width
   const endY = viewport.endY || height
 
-  // Render only trees and stumps in viewport
+  // Render only those in viewport
   for (let x = startX; x < endX; x++) {
     for (let y = startY; y < endY; y++) {
       const tile = map[x][y]
@@ -933,7 +936,14 @@ function renderWorldObjects(map, viewport) {
 
         const { sprite } = getTileSprites(x, y)
         const top = y * SPRITE_SIZE
-        showWorldObject(tile.uid, x, y, sprite, isStump ? top : top + sprite.height, !isStump) // Units walk over a stump
+        showWorldObject(tile.uid, x, y, sprite, isStump ? top : top + sprite.height, tileType) // Units walk over a stump
+      }
+
+      // Rocks and gold stay under a building, behind it: the player may not know that it is there
+      const terrainType = tile.originalType ?? tileType
+      if (terrainType === TERRAIN_TYPES.ROCK.type || terrainType === TERRAIN_TYPES.GOLD.type) {
+        visibleWorldObjectSprites.add(tile.uid)
+        showWorldObject(tile.uid, x, y, getTileSprites(x, y).sprite, y * SPRITE_SIZE + ROCK_FOOT, terrainType)
       }
 
       // Note: Buildings are rendered by drawMain(), not here
@@ -1108,7 +1118,7 @@ function drawBackground(map) {
         // This is a tree, rock or gold - add it to the sortable world container
         // (buildings are rendered by drawMain)
         visibleWorldObjectSprites.add(tileKey)
-        showWorldObject(tileKey, x, y, tileSprites.sprite, y * SPRITE_SIZE + tileSprites.sprite.height)
+        showWorldObject(tileKey, x, y, tileSprites.sprite, y * SPRITE_SIZE + tileSprites.sprite.height, tileType)
       } else {
         // This is flat ground - add it to the non-sorted background container
         visibleBackgroundSprites.add(tileKey)
@@ -1351,6 +1361,16 @@ function getBuildingTop(building) {
   return (building.y + 1) * getTileSize() - getBuildingSprite(building).height
 }
 
+/** Middle of a building, in pixels */
+function getBuildingCenter(building) {
+  return (getBuildingLeft(building) + (building.extraTile ? 1 : 0.5)) * getTileSize()
+}
+
+/** How much higher than the others a unit is, in pixels: a rider */
+function getExtraHeight(unit) {
+  return (unitSpriteMap.get(unit.uid)?.texture.height ?? UNIT_SPRITE_SIZE) - UNIT_SPRITE_SIZE
+}
+
 /** Draw a square around the selected building, if any */
 function drawSelection() {
   const building = gameState.selectedBuilding
@@ -1358,17 +1378,20 @@ function drawSelection() {
   const SPRITE_SIZE = getTileSize()
   drawSelectionRange(isSelected ? building : null)
 
-  // The containers are emptied or replaced for a new game or a new renderer
-  if (isSelected && selectionSquare?.parent !== containers.indicators) {
+  // Another width, or the containers are emptied or replaced for a new game or a new renderer
+  const width = building?.extraTile ? 2 * SPRITE_SIZE : SPRITE_SIZE
+  if (isSelected && (selectionSquare?.parent !== containers.indicators || selectionSquare.tileWidth !== width)) {
+    if (!selectionSquare?.destroyed) selectionSquare?.destroy()
     selectionSquare = new PIXI.Graphics()
-      .rect(0, 0, SPRITE_SIZE, SPRITE_SIZE)
+      .rect(0, 0, width, SPRITE_SIZE)
       .stroke({ width: 0.25, color: 0xFFFF00 })
+    selectionSquare.tileWidth = width
     containers.indicators.addChild(selectionSquare)
   }
 
   if (!selectionSquare || selectionSquare.destroyed) return
   selectionSquare.visible = isSelected
-  if (isSelected) selectionSquare.position.set(building.x * SPRITE_SIZE, building.y * SPRITE_SIZE)
+  if (isSelected) selectionSquare.position.set(getBuildingLeft(building) * SPRITE_SIZE, building.y * SPRITE_SIZE)
 }
 
 /**
@@ -1421,11 +1444,11 @@ async function updateProgressIndicator(entity, progress) {
     } else {
       // Unit is visible, position indicator on the unit
       indicator.x = getUnitDrawX(entity) + 3
-      indicator.y = getUnitDrawY(entity) - 8
+      indicator.y = getUnitDrawY(entity) - 8 - getExtraHeight(entity)
     }
   } else {
     // Building
-    indicator.x = entity.x * SPRITE_SIZE + SPRITE_SIZE/4 - 1
+    indicator.x = getBuildingCenter(entity) - SPRITE_SIZE/4 - 1
     indicator.y = getBuildingTop(entity) - 5
   }
 
@@ -1527,10 +1550,10 @@ async function updateHealthBar(entity) {
   if (entity.currentNode) {
     // Unit
     healthBar.x = getUnitDrawX(entity) + 3
-    healthBar.y = getUnitDrawY(entity) - 6
+    healthBar.y = getUnitDrawY(entity) - 6 - getExtraHeight(entity)
   } else {
     // Building
-    healthBar.x = entity.x * SPRITE_SIZE + SPRITE_SIZE/4 - 1
+    healthBar.x = getBuildingCenter(entity) - SPRITE_SIZE/4 - 1
     healthBar.y = getBuildingTop(entity) - 3
   }
 

@@ -34,6 +34,7 @@ const TILE_PIXELS = Object.fromEntries(Object.keys(TERRAIN_TYPES).map(type => [t
 const GRASS_PIXEL = toPixel(COLORS.GRASS)
 const UNEXPLORED_PIXEL = toPixel(COLORS.UNEXPLORED)
 const HIDDEN_BUILDING_PIXEL = toPixel(COLORS.HIDDEN_BUILDING)
+const CHEST_PIXEL = toPixel(COLORS.CHEST)
 
 /**
  * Initialize the minimap using a dedicated HTML canvas element.
@@ -114,6 +115,9 @@ function updateMinimapContent() {
   tileCtx.putImageData(tileImage, 0, 0)
 }
 
+/** The tiles of a building: a wide one has two */
+const tilesOf = ({ x, y, extraTile }) => extraTile ? [{ x, y }, extraTile] : [{ x, y }]
+
 /**
  * @param {Uint32Array} colors - One pixel per tile, row by row
  */
@@ -135,8 +139,12 @@ function fillMinimapColors(colors) {
   // In the fog, what the player last saw
   if (exploredGrid) {
     for (const { x, y } of getHiddenStumps()) if (exploredGrid[x][y]) colors[y * width + x] = TILE_PIXELS.TREE
-    for (const { x, y } of getHiddenBuildings()) colors[y * width + x] = HIDDEN_BUILDING_PIXEL
+    for (const building of getHiddenBuildings()) {
+      for (const { x, y } of tilesOf(building)) colors[y * width + x] = HIDDEN_BUILDING_PIXEL
+    }
   }
+
+  for (const { x, y } of humanPlayer.knownChests) colors[y * width + x] = CHEST_PIXEL
 
   const drawEntity = (player, pixel, x, y) => {
     if (x < 0 || x >= width || y < 0 || y >= height) return
@@ -144,7 +152,7 @@ function fillMinimapColors(colors) {
   }
   const playerPixels = players.map(player => toPixel(player.color))
   players.forEach((player, i) => {
-    player.getBuildings().forEach(({ x, y }) => drawEntity(player, playerPixels[i], x, y))
+    player.getBuildings().flatMap(tilesOf).forEach(({ x, y }) => drawEntity(player, playerPixels[i], x, y))
   })
   players.forEach((player, i) => {
     player.getUnits().forEach(({ x, y }) => drawEntity(player, playerPixels[i], Math.floor(x / tileSize), Math.floor(y / tileSize)))

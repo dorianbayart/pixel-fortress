@@ -21,12 +21,13 @@ export { initGame, tick }
 'use strict'
 
 import { applyActions, clearActions } from 'actions'
-import { Building } from 'building'
+import { Building, findExtraTile } from 'building'
 import { onGameLoop as campaignTick } from 'campaign'
+import { placeChests, updateChests } from 'chests'
 import CONSTANTS from 'constants'
 import { initMapDimensions, setMapDimensions } from 'dimensions'
 import { generateMap, placeTents } from 'mapGeneration'
-import { applyCustomMap, countAiPositions, findPredefinedMap, loadCustomMap } from 'maps'
+import { applyCustomMap, countAiPositions, findPredefinedMap, loadCustomMap, rememberCustomMap } from 'maps'
 import { deliverPaths, resetPaths, updateMapDimensionsInWorker, updateMapInWorker } from 'pathfinding'
 import { Player, PlayerType } from 'players'
 import { resetProjectiles, updateProjectiles } from 'projectile'
@@ -45,8 +46,36 @@ const MAP_UPDATE_TICKS = Math.round(CONSTANTS.PATHFINDING.MAP_UPDATE_INTERVAL / 
 
 let gameNumber = 0 // Incremented for each new game
 
-// Initialize the game
-const initGame = async () => {
+/**
+ * Place the buildings of a custom map. Call after the starting Tents: the base of a player is its first building.
+ * The game does not check the ground: whoever made the map has chosen it.
+ * @param {Object} mapData - Map data from JSON
+ */
+const placeMapBuildings = ({ buildings = [] }) => {
+  // The wide ones last: they take a tile that the others have left free
+  const typeOf = ({ type }) => Object.values(Building.TYPES).find(({ key }) => key === type)
+  const isWide = (building) => !!typeOf(building)?.isWide
+  const inOrder = [...buildings].sort((a, b) => isWide(a) - isWide(b))
+  inOrder.forEach(({ type, owner, x, y }) => {
+    const player = gameState.players.find(({ id }) => id === owner)
+    if (!player) return // The game may have fewer AIs than the map
+
+    const buildingType = typeOf({ type })
+    const tile = gameState.map[x]?.[y]
+    if (!buildingType || !tile || tile.building || (buildingType.isWide && !findExtraTile({ x, y }))) {
+      console.warn(`Building of the map ignored: ${type} at [${x},${y}]`)
+      return
+    }
+    player.receiveBuilding(x, y, buildingType)
+  })
+}
+
+/**
+ * Create a new game with the current settings
+ * @param {Object} [demoMap] - Map of the game behind the menu (see demoGame.mjs). The map chosen by the player is then left alone
+ * @returns {Promise<boolean>} False if there is no map to play on
+ */
+const initGame = async (demoMap = null) => {
   resetSimulation()
   resetPaths()
   clearActions()
@@ -54,7 +83,8 @@ const initGame = async () => {
   gameNumber++
 
   // A predefined map may only be a seed and a size: it is generated like a random map
-  const predefinedMap = gameState.customMapId ? await findPredefinedMap(gameState.customMapId) : null
+  const chosenMapId = demoMap ? null : gameState.customMapId
+  const predefinedMap = chosenMapId ? await findPredefinedMap(chosenMapId) : null
   const isSeedMap = predefinedMap?.type === 'seed'
   if (isSeedMap) {
     gameState.updateSettings({ mapSize: predefinedMap.size })
@@ -63,9 +93,9 @@ const initGame = async () => {
   }
 
   // Check if user wants to load a custom map
-  const customMapId = isSeedMap ? null : gameState.customMapId
+  const customMapId = isSeedMap ? null : chosenMapId
   if (customMapId) console.log(`Loading custom map: ${customMapId}`)
-  const mapData = customMapId ? await loadCustomMap(customMapId) : null
+  const mapData = demoMap ?? (customMapId ? await loadCustomMap(customMapId) : null)
 
   // Create players (a custom map may not have room for all the AIs asked for)
   const { aiCount = 1, difficulty } = gameState.settings
@@ -75,37 +105,39 @@ const initGame = async () => {
 
   updateMapDimensionsInWorker()
 
-  if (customMapId) {
-    if (!mapData) {
-      console.error(`Failed to load custom map: ${customMapId}`)
-      // Fall back to random generation
-      gameState.customMapId = null
-    } else {
-      // Apply the custom map data
-      const success = await applyCustomMap(mapData)
-      if (!success) {
-        console.error(`Failed to apply custom map: ${customMapId}`)
-        return false
-      }
-
-      // Set dimensions directly from the loaded map (not from constants)
-      setMapDimensions(mapData.mapSize.width, mapData.mapSize.height)
-
-      // Update map dimensions for the loaded map
-      updateMapDimensionsInWorker()
-
-      // Place tents at predefined positions
-      gameState.players.forEach(player => {
-        const position = mapData.startingPositions.find(pos => pos.player === player.id)
-        if (position) player.addBuilding(position.x, position.y, Building.TYPES.TENT)
-      })
-
-      updateMapInWorker()
-      initVisibility()
-
-      console.log(`✓ Custom map loaded successfully: ${mapData.name}`)
-      return true
+  if (customMapId && !mapData) {
+    console.error(`Failed to load custom map: ${customMapId}`)
+    // Fall back to random generation
+    gameState.customMapId = null
+  }
+  if (mapData) {
+    // Apply the custom map data
+    const success = await applyCustomMap(mapData)
+    if (!success) {
+      console.error(`Failed to apply custom map: ${mapData.id}`)
+      return false
     }
+    if (!demoMap) rememberCustomMap(mapData)
+
+    // Set dimensions directly from the loaded map (not from constants)
+    setMapDimensions(mapData.mapSize.width, mapData.mapSize.height)
+
+    // Update map dimensions for the loaded map
+    updateMapDimensionsInWorker()
+
+    // Place tents at predefined positions
+    gameState.players.forEach(player => {
+      const position = mapData.startingPositions.find(pos => pos.player === player.id)
+      if (position) player.addBuilding(position.x, position.y, Building.TYPES.TENT)
+    })
+    placeMapBuildings(mapData)
+    placeChests()
+
+    updateMapInWorker()
+    initVisibility()
+
+    console.log(`✓ Custom map loaded successfully: ${mapData.name}`)
+    return true
   }
 
   // Standard map generation (random or seed-based)
@@ -159,6 +191,7 @@ const initGame = async () => {
     console.log(`✓ Map generated successfully with seed ${userSpecifiedSeed}`)
   }
 
+  placeChests()
   updateMapInWorker() // Initial map update
   initVisibility()
 
@@ -180,7 +213,7 @@ const settle = () => new Promise(resolve => {
  */
 const tick = async () => {
   const game = gameNumber
-  const isOver = () => game !== gameNumber || !['playing', 'paused'].includes(gameState.gameStatus)
+  const isOver = () => game !== gameNumber || !gameState.isRunning
 
   // Start with nothing pending from the previous tick
   await settle()
@@ -200,15 +233,15 @@ const tick = async () => {
   // Update players and units
   gameState.players.forEach(player => player.update(TICK_MS))
 
-  // Check for game over condition (same for both skirmish and campaign)
-  if (gameState.humanPlayer.getTents().length === 0) {
+  // Check for game over condition (same for both skirmish and campaign). The game behind the menu has no end
+  if (!gameState.isDemo && gameState.humanPlayer.getTents().length === 0) {
     gameState.gameStatus = 'gameOver'
     return false
   }
 
   // Check for win condition: the last one standing
   // (skirmish only — campaign win is handled by campaign.mjs phases)
-  if (gameState.settings.gameMode !== 'campaign') {
+  if (!gameState.isDemo && gameState.settings.gameMode !== 'campaign') {
     gameState.aiPlayers.forEach(ai => {
       if (!ai.isEliminated && ai.getTents().length === 0) ai.eliminate()
     })
@@ -224,6 +257,7 @@ const tick = async () => {
   // Update what each player sees
   if (gameState.settings.fogOfWar) {
     updateVisibility(TICK_MS)
+    updateChests()
   }
 
   // Update campaign state (phase triggers, AI script timers)

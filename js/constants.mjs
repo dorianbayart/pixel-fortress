@@ -91,6 +91,9 @@ export default {
         }
     },
 
+    // Tiles on each side of a map made with the editor
+    CUSTOM_MAP_SIDE: { MIN: 20, MAX: 400 },
+
     // ===== TERRAIN & MAP GENERATION =====
     TERRAIN: {
         // Terrain type definitions with sprite ranges and weights
@@ -136,6 +139,7 @@ export default {
             AI_UNIT: 0xff0000,    // Red
             HUMAN_BUILDING: 0x00ffff, // Blue
             AI_BUILDING: 0xff0000,  // Red
+            CHEST: 0xffffff, // White
             HIDDEN_BUILDING: 0xd0d0d0 // Light grey: an enemy building now in the fog
         }
     },
@@ -151,6 +155,27 @@ export default {
     UNITS: {
         TENT_REEVALUATION_COOLDOWN: 5000, // 5 seconds
         TREE_SEARCH_COOLDOWN: 1000 // ms before a lumberjack without a tree searches again
+    },
+
+    // ===== REPAIRS =====
+    REPAIRS: {
+        PRICE: 0.5, // Part of the price of a building that its entire repair costs
+        SPEED: 0.01, // Part of its life given back per second
+        CALM: 10000 // Time without being hit before a building can be repaired (ms)
+    },
+
+    // ===== RESEARCH =====
+    // What a University improves for the whole side of its player
+    RESEARCH: {
+        BONUS: 0.1, // Added by each level
+        MAX_LEVEL: 3,
+        DURATION: 30000, // Of the first level (ms). The second one takes twice as long, the third one three times
+        TOPICS: { // Price of the first level, multiplied like the duration
+            tools: { wood: 15, water: 10, gold: 5 }, // Speed of the workers, when they walk and when they work
+            blades: { wood: 10, stone: 15, gold: 8 }, // Damage of the melee units
+            projectiles: { wood: 20, water: 5, gold: 8 }, // Damage of the arrows and fireballs, towers included
+            walls: { wood: 10, stone: 25, gold: 5 } // Damage the buildings can take
+        }
     },
 
     // ===== PATHFINDING =====
@@ -178,7 +203,7 @@ export default {
         ENABLED: true,
         FOG_UPDATE_INTERVAL_MS: 100,         // Time between two updates of the fog image
         TILE_BITMAP_SIZE: 2048,              // For tiled fallback
-        GOLD_TINT: 0xFFEA7D
+        GOLD_TINT: 0xFFD73D
     },
 
     // ===== MATH CONSTANTS =====

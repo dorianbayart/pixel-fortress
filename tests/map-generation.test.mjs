@@ -18,7 +18,7 @@
 
 import { readFileSync } from 'node:fs'
 import { inflateSync } from 'node:zlib'
-import { test, assertEqual } from './testRunner.mjs'
+import { test, assertDeepEqual, assertEqual } from './testRunner.mjs'
 import { findStartingSpots, generateMap, getSandSpriteCoordinates, getWaterSpriteCoordinates, placeTents, testTentPositionPair } from 'mapGeneration'
 import { getMapDimensions, initMapDimensions } from 'dimensions'
 import { searchPathNow, updateMapDimensionsInWorker, updateMapInWorker } from 'pathfinding'
@@ -379,5 +379,12 @@ for (const { type, getSprite, editorFunction, isShown, frameCount } of [
       }
     }
     assertEqual([...errors].join('\n'), '', 'Grass in:')
+  })
+
+  test(`${type}: a building on the next tile does not hide its ground`, () => {
+    const map = Array.from({ length: 3 }, () => Array.from({ length: 3 }, () => ({ type })))
+    const expected = getSprite(1, 1, map, 3, 3)
+    map[2][1] = { type: { key: 'tower' }, originalType: type }
+    assertDeepEqual(getSprite(1, 1, map, 3, 3), expected, 'Sprite:')
   })
 }

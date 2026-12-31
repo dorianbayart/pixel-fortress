@@ -59,6 +59,7 @@ function getBuildingList() {
     Building.TYPES.TENT,
     Building.TYPES.TOWER,
     Building.TYPES.MARKET,
+    Building.TYPES.UNIVERSITY,
   ]
   const allowed = gameState.campaignAllowedBuildings
   if (!allowed) return all
@@ -317,6 +318,13 @@ function makeActionButton(isAffordable, needsResources = true) {
   return btn
 }
 
+/** The button of a type of building that this one can become. It says why when there is no room for it. */
+function makeSpecializationButton(building, { type, costs }) {
+  const btn = makeActionButton(() => building.hasRoomFor(type) && canAfford(costs))
+  keepUpToDate(() => { btn.title = building.hasRoomFor(type) ? '' : t('ui.needsFreeTile') })
+  return btn
+}
+
 function _makeResourceImg(resource) {
   const img = document.createElement('img')
   img.src = RESOURCE_IMG[resource]
@@ -413,8 +421,13 @@ function renderBuildingInfo(building, specMode = false) {
   addLiveText(main, 'bi-life', () => `${t('ui.life')}: ${Math.max(0, building.life).toFixed(0)}/${building.maxLife}`)
 
   // Production info. A Market has two timers, shown by its buttons
-  if (building.type !== Building.TYPES.MARKET && building.attackDamage === undefined && building.productionCooldown > 1000 && building.productionTimer !== undefined) {
+  if (![Building.TYPES.MARKET, Building.TYPES.UNIVERSITY].includes(building.type) && building.attackDamage === undefined && building.productionCooldown > 1000 && building.productionTimer !== undefined) {
     addLiveText(main, 'bi-extra', () => `${t('ui.producing')}: ${(building.productionTimer / 1000).toFixed(1)}s / ${(building.productionCooldown / 1000).toFixed(1)}s`)
+  }
+
+  // Research in progress
+  if (building.research) {
+    addLiveText(main, 'bi-extra', () => `${t(`research.${building.research}.name`)}: ${(building.productionTimer / 1000).toFixed(1)}s / ${(building.productionCooldown / 1000).toFixed(1)}s`)
   }
 
   // Workers
@@ -434,6 +447,14 @@ function renderBuildingInfo(building, specMode = false) {
 
   const matchupEl = _makeMatchupEl(building.type)
   if (matchupEl) infoPanel.appendChild(matchupEl)
+
+  // How its units fight. The choices need the room
+  if (building.produceWarrior && !specMode) {
+    const detailsEl = document.createElement('div')
+    detailsEl.className = 'bi-details'
+    detailsEl.textContent = t(`buildings.${building.type.key}.details`)
+    infoPanel.appendChild(detailsEl)
+  }
 
   // Market UI
   if (building.type === Building.TYPES.MARKET) {
@@ -461,10 +482,16 @@ function renderBuildingInfo(building, specMode = false) {
   const upgradeBenefits = building.getUpgradeBenefits()
   const hasBothActions = specializationChoices && upgradeCosts && upgradeBenefits
 
-  if (branchChoices) {
+  if (building.getResearchChoices) {
+    const choices = building.getResearchChoices()
+    for (const topic of Object.keys(CONSTANTS.RESEARCH.TOPICS)) {
+      actionsDiv.appendChild(_makeResearchButton(building, topic, choices.find(choice => choice.topic === topic)))
+    }
+  } else if (branchChoices) {
     // Tower branch selection
     for (const branch of branchChoices) {
       const btn = makeActionButton(() => canAfford(branch.costs))
+      btn.classList.add('bi-branch')
 
       const branchName = branch.key ? t(`buildings.${branch.key}.name`) : branch.name
       const statsLabel = branch.key ? t(`buildings.${branch.key}.description`) : branch.description
@@ -513,7 +540,7 @@ function renderBuildingInfo(building, specMode = false) {
 
       // Spec choices
       for (const choice of specializationChoices) {
-        const btn = makeActionButton(() => canAfford(choice.costs))
+        const btn = makeSpecializationButton(building, choice)
 
         const choiceName = choice.type.key ? t(`buildings.${choice.type.key}.name`) : choice.type.name
         const choiceDesc = choice.type.key ? t(`buildings.${choice.type.key}.description`) : choice.type.description
@@ -536,7 +563,7 @@ function renderBuildingInfo(building, specMode = false) {
 
         const t2 = document.createElement('span')
         t2.className = 'bi-btn-sub'
-        t2.textContent = choiceDesc
+        keepUpToDate(() => { t2.textContent = building.hasRoomFor(choice.type) ? choiceDesc : t('ui.needsFreeTile') })
         textEl.appendChild(t2)
 
         const matchupEl = _makeMatchupEl(choice.type, true)
@@ -581,7 +608,7 @@ function renderBuildingInfo(building, specMode = false) {
   } else if (specializationChoices) {
     // Only specialization
     for (const choice of specializationChoices) {
-      const btn = makeActionButton(() => canAfford(choice.costs))
+      const btn = makeSpecializationButton(building, choice)
 
       const choiceName = choice.type.key ? t(`buildings.${choice.type.key}.name`) : choice.type.name
       const choiceDesc = choice.type.key ? t(`buildings.${choice.type.key}.description`) : choice.type.description
@@ -604,7 +631,7 @@ function renderBuildingInfo(building, specMode = false) {
 
       const t2 = document.createElement('span')
       t2.className = 'bi-btn-sub'
-      t2.textContent = choiceDesc
+      keepUpToDate(() => { t2.textContent = building.hasRoomFor(choice.type) ? choiceDesc : t('ui.needsFreeTile') })
       textEl.appendChild(t2)
 
       const matchupEl = _makeMatchupEl(choice.type, true)
@@ -630,6 +657,46 @@ function renderBuildingInfo(building, specMode = false) {
   if (actionsDiv.children.length > 0) {
     infoPanel.appendChild(actionsDiv)
   }
+}
+
+/**
+ * A topic a University can research, with its level. It fills up while it is being researched.
+ * @param {Building} university
+ * @param {string} topic
+ * @param {object} [choice] - From getResearchChoices(), if it can be researched now
+ */
+function _makeResearchButton(university, topic, choice) {
+  const { BONUS, MAX_LEVEL } = CONSTANTS.RESEARCH
+  const { humanPlayer } = gameState
+  const level = humanPlayer.research[topic]
+  const isInProgress = humanPlayer.getBuildings().some(({ research }) => research === topic)
+  const btn = makeActionButton(() => !!choice && canAfford(choice.costs))
+  btn.classList.add('bi-research')
+
+  const textEl = document.createElement('div')
+  textEl.className = 'bi-btn-text'
+  const add = (className, text) => {
+    const el = document.createElement('span')
+    el.className = className
+    el.textContent = text
+    textEl.appendChild(el)
+  }
+  add('bi-btn-title', `${t(`research.${topic}.name`)} ${level}/${MAX_LEVEL}`)
+  add('bi-btn-sub', t(`research.${topic}.description`, { amount: Math.round(100 * BONUS) }))
+  if (isInProgress) add('bi-btn-sub', t('ui.researchInProgress'))
+  else if (level >= MAX_LEVEL) add('bi-btn-sub', t('ui.researchComplete'))
+  else textEl.appendChild(_makeCostEl(university.getResearchCosts(topic)))
+  btn.appendChild(textEl)
+
+  if (university.research === topic) {
+    btn.classList.add('in-progress')
+    keepUpToDate(() => { btn.style.backgroundSize = `${Math.round(100 * university.progress)}% 100%` })
+  }
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation()
+    requestAction({ type: 'research', x: university.x, y: university.y, topic })
+  })
+  return btn
 }
 
 function _makeUpgradeButton(building, benefits, costs) {
@@ -866,6 +933,7 @@ function setupEventListeners() {
     if (event.target.tagName === 'INPUT' || event.target.tagName === 'TEXTAREA') {
       return
     }
+    if (gameState.gameStatus === 'menu') return // The keys are those of the buttons of the menu
 
     event.preventDefault()
     switch(event.key) {
@@ -1189,7 +1257,8 @@ function isValidBuildingPosition(x, y) {
   if (!isPositionExplored(x, y)) return false
 
   // Same in the fog: the preview must not tell that a building is gone, nor that there is a new one
-  if (getHiddenBuildings().some(building => building.x === x && building.y === y)) return false
+  if (getHiddenBuildings().some(({ x: left, y: top, extraTile }) => top === y && (left === x || extraTile?.x === x))) return false
+  if (gameState.humanPlayer.isChestKnownAt(x, y)) return false
   const { type, originalType } = gameState.map[x][y]
   const knownType = isPositionVisible(x, y) ? type : originalType ?? type
 
@@ -1443,6 +1512,8 @@ function followActions() {
   tell('building-upgraded', ({ building, level }) => t('ui.upgradedToLevel', { name: nameOf(building), level }))
   tell('building-specialized', ({ building }) => t('ui.specializedInto', { name: nameOf(building) }))
   tell('tower-specialized', ({ building }) => t('ui.towerSpecialized', { name: nameOf(building) }))
+  tell('research-finished', ({ topic, level }) => t('ui.researchFinished', { name: t(`research.${topic}.name`), level }))
+  tell('chest-opened', ({ chest }) => t('ui.chestOpened', { contents: getCostText(chest.contents) }))
   tell('action-refused', ({ reason, costs = {} }) => t(`ui.${reason}`, { costs: getCostText(costs) }))
 
   gameState.events.on('building-destroyed', ({ building }) => {
@@ -1459,11 +1530,21 @@ function followActions() {
       if (gameState.selectedBuilding === building) gameState.events.emit('selected-building-changed', building)
     })
   }
+
+  // Every University shows the topics of the whole side
+  for (const event of ['research-started', 'research-finished', 'building-destroyed']) {
+    gameState.events.on(event, ({ building }) => {
+      const { selectedBuilding } = gameState
+      const isShown = selectedBuilding?.getResearchChoices && building.getResearchChoices && selectedBuilding.owner === building.owner
+      if (isShown) renderBuildingInfo(selectedBuilding)
+    })
+  }
 }
 
 // ── Debug message ──────────────────────────────────────────────
 
 const showDebugMessage = async (message) => {
+  if (gameState.isDemo) return // Nobody plays the game behind the menu
   const debugElement = document.createElement('div')
   debugElement.style.position = 'fixed'
   debugElement.style.bottom = `${CONSTANTS.UI.BOTTOM_BAR_HEIGHT + 8}px`

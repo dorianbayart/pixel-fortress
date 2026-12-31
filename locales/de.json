@@ -10,7 +10,8 @@
     "muteAudio": "Ton ausschalten",
     "fullscreen": "Vollbild",
     "windowed": "Fenstermodus",
-    "loadingAssets": "Lade Spielressourcen..."
+    "loadingAssets": "Lade Spielressourcen...",
+    "preparingScene": "Die Armeen beziehen Stellung"
   },
   "skirmish": {
     "title": "Gefecht-Einstellungen",
@@ -59,6 +60,14 @@
     "mapTypes": {
       "custom": "Angepasst",
       "seed": "Generiert"
+    }
+  },
+  "ownMaps": {
+    "open": "Kartendatei öffnen",
+    "problems": {
+      "invalid": "Diese Datei ist keine Karte von Pixel Fortress.",
+      "noStart": "Du hast auf dieser Karte keinen Startpunkt: Setze „Spieler 1 Start“ im Karteneditor.",
+      "noEnemy": "Auf dieser Karte gibt es keinen Gegner: Setze den Startpunkt „KI 1“ im Karteneditor."
     }
   },
   "maps": {
@@ -139,6 +148,7 @@
       "Mage": { "one": "Magier", "other": "Magier" },
       "HeavyInfantry": { "one": "schwerer Infanterist", "other": "schwere Infanteristen" },
       "EliteWarrior": { "one": "Elitekrieger", "other": "Elitekrieger" },
+      "Knight": { "one": "Ritter", "other": "Ritter" },
       "PeonSoldier": { "one": "bewaffneter Bauer", "other": "bewaffnete Bauern" }
     },
     "opponents": "Gegner",
@@ -287,12 +297,24 @@
     "errorExportingMap": "Fehler beim Exportieren",
     "specializedInto": "Spezialisiert auf {name}!",
     "cannotAffordSpec": "Nicht genug für Spezialisierung (Benötigt {costs})",
+    "needsFreeTile": "Rechts oder links muss ein Feld frei sein",
     "noMoreUpgrades": "Keine weiteren Upgrades verfügbar.",
     "upgradedToLevel": "{name} auf Level {level} aufgerüstet!",
     "cannotAffordUpgrade": "Nicht genug für Upgrade (Benötigt {costs})",
     "towerSpecialized": "Turm auf {name} spezialisiert!",
     "strongAgainst": "Stark gegen: {unit}",
-    "weakAgainst": "Schwach gegen: {unit}"
+    "weakAgainst": "Schwach gegen: {unit}",
+    "researchInProgress": "Läuft",
+    "researchComplete": "Abgeschlossen",
+    "researchFinished": "{name}: Stufe {level} erreicht!",
+    "cannotAffordResearch": "Nicht genug für diese Forschung (Benötigt {costs})",
+    "chestOpened": "Truhe geöffnet! {contents}"
+  },
+  "research": {
+    "tools": { "name": "Werkzeuge", "description": "Arbeiter {amount}% schneller" },
+    "blades": { "name": "Klingen", "description": "Nahkampfschaden +{amount}%" },
+    "projectiles": { "name": "Geschosse", "description": "Pfeile und Feuerbälle +{amount}%" },
+    "walls": { "name": "Mauern", "description": "Gebäude {amount}% robuster" }
   },
   "resources": {
     "wood": "Holz",
@@ -305,7 +327,9 @@
     "archers": "Bogenschützen",
     "mages": "Magier",
     "heavyInfantry": "schwere Inf.",
-    "eliteWarriors": "Elite"
+    "eliteWarriors": "Elite",
+    "knights": "Ritter",
+    "workers": "Arbeiter"
   },
   "buildings": {
     "tent": {
@@ -336,27 +360,32 @@
     "arcana": {
       "name": "Arkanum",
       "description": "Trainiert Magier",
-      "details": "Fernkampfeinheit, schießt Feuerbälle auf große Distanz."
+      "details": "Der Magier schleudert aus der Ferne mächtige Feuerbälle, ist aber langsam und zerbrechlich."
     },
     "archery": {
       "name": "Bogenschießstand",
       "description": "Trainiert Bogenschützen",
-      "details": "Fernkampfeinheit mit guter Reichweite und moderatem Schaden."
+      "details": "Der Bogenschütze schießt oft und aus der Ferne, hält aber im Nahkampf nicht lange durch."
     },
     "barracks": {
       "name": "Kaserne",
       "description": "Trainiert Soldaten",
-      "details": "Trainiert Infanterieeinheiten."
+      "details": "Der Soldat kämpft im Nahkampf, ohne Stärken oder Schwächen."
     },
     "armory": {
       "name": "Rüstkammer",
       "description": "Trainiert schwere Infanterie",
-      "details": "Trainiert stärkere Einheiten."
+      "details": "Die schwere Infanterie ist langsam, aber sehr zäh: Pfeile richten bei ihr nur halb so viel Schaden an."
     },
     "citadel": {
       "name": "Zitadelle",
       "description": "Trainiert Elite-Krieger",
-      "details": "Trainiert Elite-Kampfeinheiten."
+      "details": "Der Elite-Krieger schlägt im Nahkampf sehr hart zu, und Feuerbälle schaden ihm kaum."
+    },
+    "stable": {
+      "name": "Stall",
+      "description": "Trainiert Ritter",
+      "details": "Der schnelle Ritter greift zuerst die Arbeiter in der Nähe an, selbst mitten unter Soldaten."
     },
     "market": {
       "name": "Markt",
@@ -379,6 +408,15 @@
     "sniperTower": {
       "name": "Fernschuss",
       "description": "Langsam aber trifft hart auf sehr lange Reichweite"
+    },
+    "mageTower": {
+      "name": "Feuerball",
+      "description": "Feuerbälle, verheerend gegen schwere Infanterie"
+    },
+    "university": {
+      "name": "Universität",
+      "description": "Verbessert deine ganze Seite",
+      "details": "Erforscht bessere Werkzeuge, Klingen, Geschosse und Mauern."
     }
   },
   "mapEditor": {
@@ -388,6 +426,8 @@
     "generate": "Generieren",
     "load": "Laden",
     "export": "Exportieren",
+    "play": "▶ Spielen",
+    "defaultName": "Meine Karte",
     "palette": "Palette",
     "terrain": "Gelände",
     "newMapConfirm": "Neue Karte erstellen? Nicht gespeicherte Änderungen gehen verloren.",

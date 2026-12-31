@@ -74,6 +74,6 @@ function drawUnitLevels() {
     ring.visible = sprite.visible
     ring.tint = COLORS[Math.min(level, 4) - 2]
     ring.alpha = gameState.settings.lightEffects ? 1 - 0.25 * night : 1
-    ring.position.set(sprite.x + RING_X, sprite.y + RING_Y) // Not rounded: it would shake when the unit walks
+    ring.position.set(sprite.x + RING_X, sprite.y + sprite.texture.height - 32 + RING_Y) // Not rounded: it would shake when the unit walks
   }
 }

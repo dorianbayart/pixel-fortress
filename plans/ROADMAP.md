@@ -1,129 +1,79 @@
 # Pixel Fortress Roadmap
 
-## Core Gameplay
+What remains comes first, what is done is at the end. Bugs, performance and graphics are in [`TODO.md`](../TODO.md).
 
-- [x] **Game Initialization:** Game window creation, initial resource loading.
-- [x] **Map Generation:** A basic map is randomly generated.
-- [x] **Load Sprites:** Load more sprites to display different kind of units and buildings.
-- [x] **Define Classes:** Define classes for units, buildings, towers, with their type, characteristics, etc.
-- [x] **Resource Gathering:** Implement resource gathering AI.  
-Details: Worker units automatically locate and gather resources.
-- [x] **Resource Management:** Implement a system for collecting and spending resources.
-- [x] **Build Placement:** Allow players to strategically place buildings.  
-Details: Buildings can produce different kind of units.
-- [x] **Unit Production:** Implement automated unit production from buildings.  
-Details: Buildings generate worker units (gather resources) and combat units (attack).
-- [x] **Enemy Spawning:** Generate enemies that move towards the player's base.
-- [x] **Combat:** Implement combat AI for units.  
-Details: Combat units automatically engage and attack enemy units and buildings.
-- [x] **Game Over Condition:** Handling game over scenarios (base health reaches zero).
-- [x] **Win Condition:** Handling win scenarios (enemy base health reaches zero).
-- [x] **AI Opponent:** Implement AI opponent with automated unit management.  
-Details: The AI builds structures and manages units similarly to the player. It builds towers next to its Tents, a first one as soon as a group of enemy soldiers threatens its base, on the side they come from; it makes them evolve into different types, then levels them up. After some time (5, 8 or 12 min depending on the difficulty) it trains every advanced unit, and the medium and hard AIs prefer those that beat the enemies they have seen in the last 2 min. It never knows what is in the fog of war. It gathers first what it lacks the most.
-- [x] **Multiple AI Opponents:** Play against 1, 2 or 3 AIs, every player for itself. *(Done)*  
-Details: a custom map only takes as many AIs as it has starting positions. See `MULTIPLE_AI_PLAYERS.md`.
-- [x] **AI towers:** The AI defends its base with towers of different types. *(Done)*
-- [ ] **AI upgrades:** The AI upgrades its other buildings. *(Planned)*  
-Details: today it only levels up its towers.
-- [ ] **Balance with 2 or 3 AIs:** Test and tune the games against several AIs. *(Planned for 0.0.6)*
-- [x] **Market:** Market sells ressources against Money.
-- [x] **Tower Placement:** Allow players to strategically place towers.
-- [x] **Tower Attacks:** Towers automatically attack enemies within their range.
-- [x] **Explorer:** Add an explorer that will be able to move around the map.
-- [x] **Archery:** Add Archery building to produce archer units.
-- [x] **Mage:** Add Mage building to produce mage units.
-- [ ] **Knight:** A fast mounted unit that goes for the workers first, with its own building. *(Planned)*  
-Details: see `NEW_BUILDING_NEW_UNIT.md`. Its look is chosen (horse with a cloth in the player's colour, 8 directions); it is not in the repository yet. Its Stable is chosen too, on two tiles: buildings only take one today. Three other looks are kept aside: they could be unlocked with achievements.
-- [ ] **Mage Tower:** A tower that fires fireballs. *(Idea)*  
-Details: its image is chosen: a pointed roof on the wall of the Farstrike.
-- [ ] **Chests:** Hidden in the fog, they give resources to the first unit that reaches them. *(Idea)*  
-Details: the images are in the tileset (columns 2 and 3, row 29).
-- [ ] **Bridges:** Units cross the water on them. *(Idea)*  
-Details: the images are in the tileset (columns 10 to 13, rows 30 to 32).
+## In progress
 
-
-## User Interface
-
-- [x] **Tower/Building Selection UI:** Display available towers/buildings and allow players to select them.
-- [x] **Game Menu:** Implement a main menu, pause menu, and options menu.  
-Details: The menu presents what the User can do: Play on random map, Play a predefined map, Play a campaign, Manage options (details, SpecialFX, sound, etc.), etc.
-- [x] **Health Display:** Visual representation of the unit's health.
-- [x] **Resource Display:** Show the player's current resources.
-- [x] **Mini-Map:** Overview of the game world.
-- [x] **Attack Alert:** The minimap shows where the base is attacked, with a sound if the place is not on the screen.
-- [x] **End of Game Summary:** Duration, kills, losses, buildings and resources gathered.
-
-
-## Gameplay
-
-- [x] **Fog of War:** Implement a fog of war mechanism.
-- [x] **Building prices:** Prices of buildings are increasing with the amount of buildings already built.  
-Details: The price of a building is based on the amount of buildings already built. Maybe 25% more expensive for each building.
-- [ ] **Special Maps:** Add predefined maps. *(In progress)*  
-Details: loader, map IDs, previews and map editor are done; only one hand-exported map and four named seeds exist so far.
-- [ ] **Campaign Mode:** Add campaigns maps with scenarii. *(In progress)*  
+- [ ] **Campaign:** More levels.  
 Details: the engine (phases, goals, narrative, AI script) and the first Tutorial level are done; the map of a second level exists without its scenario.
-- [x] **Unit Resistance:** Implement unit resistance to certain types of damage.
-Details: heavy infantry resists arrows and fears fireballs, elite warriors resist fireballs. Nothing between melee units yet.
-
-
-## Game Modes
-
-- [x] **Classic Mode:** Standard gameplay with balanced combat and gathering.
-Details: Default game mode with normal unit and building health, standard resource gathering rates.
-- [x] **One Shot Mode:** Every unit and building has exactly one life point. Any damage is fatal.
-Details: Extreme difficulty mode where any damage is fatal. Requires careful positioning and strategic planning.
-- [x] **Turbo Gathering Mode:** All resource gatherers work at significantly increased speed.
-Details: Accelerated resource gathering (5x faster) allows for rapid base expansion and army building. Focus on economic strategy.
-- [ ] **Tower Defense:** Implement a tower defense mechanic. *(Not Planned)*
-
-
-## Upgrades and Power-ups
-
-- [x] **Tower Upgrades:** Allow players to upgrade towers to increase their effectiveness.
-- [x] **Building Upgrades:** Allow players to upgrade buildings to increase their capacity.  
-Details: Can affect more workers, can produce quicklyer units, etc.
-- [x] **Building Specialization:** Upgrades open branching paths — buildings evolve into specialized variants (e.g. Tower → Bullet, Rapidfire or Farstrike).
-- [ ] **Global Upgrades:** Implement upgrades that affect the entire game (e.g., increased resource gain). *(Planned)*  
-Details: this will come with a new building: the University (its image is chosen: a book on the roof). It improves the whole side: faster workers, stronger arrows, sturdier buildings...
-
-
-
-## Sound and Music
-
-- [x] **Sound Effects:** Sounds for attacks, gathering, buildings and alerts.  
-Details: `js/gameSounds.mjs`. Only what happens near the screen is heard. Walking sounds are in `assets/sounds/` but not used, and nothing plays when a unit dies.
-- [ ] **Background Music:** Add background music to enhance the game's atmosphere. *(In Progress)*  
+- [ ] **Predefined maps:** More maps made by hand.  
+Details: only one exported map and four named seeds exist so far. See `PREDEFINED_MAPS.md`.
+- [ ] **Background music:** More music in the game.  
 Details: one of the ten tracks in `assets/music/` plays in the menu; a forest ambience plays in game.
 
+## Planned
 
-## Multiplayer (Very Low Priority)
-
-- [x] **Fixed-tick simulation:** 30 ticks per second on every display, with movements drawn smoothly between two ticks.  
-Details: `js/tick.mjs`, and "Simulation timing" in `CLAUDE.md`.
-- [x] **Reproducible simulation:** Same map and same actions give the same game.  
-Details: `js/simulation.mjs`, `js/actions.mjs`, and "Simulation timing" in `CLAUDE.md`. Useful for replays and reliable tests; prerequisite for multiplayer.
-- [x] **Simulation separate from the display:** The game runs without a screen; the display listens to it.  
-Details: "Simulation and display" in `CLAUDE.md`. Prerequisite for multiplayer.
-- [ ] **Menu entries:** Add menu entries to choose Multiplayer. *(Not Planned)*  
-Details: This should include: pseudo, host a map, join a map
-- [ ] **Implementation:** 2 players can play on the same map
-
-
-## Others
-
-- [x] **Animated water:** Manage the different water sprites to animate.
-
-
-## Future Features and Ideas
-
-- [x] **New Tower Types:** Towers specialize into Bullet, Rapid, or Sniper variants via the branching upgrade system.
-- [x] **Level Editor:** Map editor allowing players to create their own custom maps.
-- [ ] **Endless Mode:** Hold out against stronger and stronger waves, and beat your record. *(Planned)*  
+- [ ] **Balance with 2 or 3 AIs:** Test and tune the games against several AIs again.  
+Details: already well balanced before the University, the chests, the upgrades of the AI and the knights. These were only measured with 1 AI.
+- [ ] **Endless mode:** Hold out against stronger and stronger waves, and beat your record.  
 Details: the campaign engine already sends waves of enemies.
-- [ ] **Achievements:** Goals to reach across games. *(Planned)*  
-Details: `js/playerStats.mjs` already keeps stats between games; also useful for Steam, see `STEAM_DEPLOYMENT.md`.
-- [ ] **Save a Game:** Save the game in progress and resume it later. *(Planned)*
-- [x] **High Speed:** High speed mode: the time is 1x, 1.33x or 2x accelerated.
-- [ ] **Neutral Monsters:** Camps of monsters that belong to no player and guard gold or a reward, some with special abilities or resistances. *(Planned)*  
+- [ ] **Achievements:** Goals to reach across games.  
+Details: `js/playerStats.mjs` already keeps stats between games; also useful for Steam, see `STEAM_DEPLOYMENT.md`. They could unlock the three other looks of the knight, which are kept aside.
+- [ ] **Save a game:** Save the game in progress and resume it later.
+- [ ] **Neutral monsters:** Camps of monsters that belong to no player and guard gold or a reward, some with special abilities or resistances.  
 Details: slime and orc sprites are already in `assets/units/`.
+
+## Ideas
+
+- [ ] **Bridges:** Units cross the water on them.  
+Details: the images are in the tileset (columns 10 to 13, rows 30 to 32).
+- [ ] **More sounds:** Footsteps, and the death of a unit.  
+Details: walking sounds are in `assets/sounds/` but not used.
+- [ ] **Resistances between melee units:** Today, units only resist or fear projectiles.
+
+## Not planned for now
+
+- [ ] **Multiplayer:** 2 players on the same map, with a name, a map to host and a map to join.  
+Details: the groundwork is done: fixed ticks, reproducible simulation, separate from the display. See "Simulation timing" and "Simulation and display" in `CLAUDE.md`.
+- [ ] **Tower defense mode**
+
+## Done
+
+**The base of the game**
+- [x] Generated maps, with animated water
+- [x] Automatic gathering, production and combat
+- [x] Placement of the buildings, whose price rises with the number already built
+- [x] Victory and defeat, with a summary at the end of the game
+- [x] Fog of war, and explorers
+- [x] Speed of the game: 1x, 1.33x or 2x
+
+**Buildings and units**
+- [x] Archery and archers, Arcana and mages
+- [x] Stable and knights, who go for the workers first: the first building on two tiles
+- [x] Towers, and their specializations: Volley, Rapidfire, Farstrike and Fireblast
+- [x] Upgrades and specializations of the buildings, for the player and the AIs
+- [x] University: upgrades for the whole side
+- [x] Chests hidden in the fog
+- [x] Market: sells and buys resources
+- [x] Resistances: each advanced unit has a strong and a weak point
+- [x] Repairs: peons without a job repair the damaged buildings, for the player and the AIs
+
+All the numbers are in `GAME_REFERENCE.md`.
+
+**AI**
+- [x] 1 to 3 AIs, every player for itself. See `MULTIPLE_AI_PLAYERS.md`
+- [x] It gathers first what it lacks the most, and never knows what is in the fog of war
+- [x] It builds towers next to its Tents, a first one as soon as a group of enemy soldiers threatens its base, on the side they come from. It makes them evolve into different types, then levels them up
+- [x] After some time (5, 8 or 12 min depending on the difficulty) it trains every advanced unit. The medium and hard AIs prefer those that beat the enemies they have seen in the last 2 min
+
+**Game modes**
+- [x] Classic
+- [x] One Shot: every unit and building has a single life point
+- [x] Turbo Gathering: workers gather 5 times faster
+
+**Interface**
+- [x] Main menu, pause menu and options
+- [x] Building list, resources, health bars
+- [x] Minimap, which also shows where the base is attacked
+- [x] Map editor, whose maps can be played at once, or opened from their file
+- [x] Sounds of attacks, gathering, buildings and alerts: only what happens near the screen is heard (`js/gameSounds.mjs`)

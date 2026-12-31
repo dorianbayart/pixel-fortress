@@ -118,6 +118,23 @@ test('The building panel stays open and up to date while the game goes on', asyn
     updateUI({ fps: 60, ticksPerSecond: 30 })
     assertEqual(pressed.disabled || pressed.classList.contains('unaffordable'), false, 'With enough resources, it can be used again:')
 
+    // A Stable needs a second tile: the button says so, and works again as soon as there is one
+    const barracks = Building.create(Building.TYPES.BARRACKS, 5, 5, human.color, human)
+    gameState.selectedBuilding = barracks
+    updateUI({ fps: 60, ticksPerSecond: 30 })
+    buttons()[0].click()
+    const stable = buttons().at(-1)
+    assertEqual(stable.disabled, false, 'With room for a Stable:')
+    gameState.map[4][5].type = gameState.map[6][5].type = 'WATER'
+    updateUI({ fps: 60, ticksPerSecond: 30 })
+    assertEqual(stable.disabled && stable.textContent.includes('Needs a free tile'), true, 'Without room:')
+    gameState.map[4][5].type = 'GRASS'
+    updateUI({ fps: 60, ticksPerSecond: 30 })
+    assertEqual(stable.disabled, false, 'With room on its left:')
+    gameState.selectedBuilding = tent
+    updateUI({ fps: 60, ticksPerSecond: 30 })
+    buttons()[0].click()
+
     buttons()[0].click()
     human.addResource('wood', 1)
     assertEqual(buttons().length, 2, 'The back button closes the choices for good:')
@@ -130,6 +147,7 @@ test('The building panel stays open and up to date while the game goes on', asyn
 
     gameState.selectedBuilding = Building.create(Building.TYPES.ARMORY, 2, 0, human.color, human)
     assertEqual(elements['building-info-panel'].textContent.includes('▲') && elements['building-info-panel'].textContent.includes('▼'), true, 'Strong and weak points of heavy infantry:')
+    assertEqual(elements['building-info-panel'].textContent.includes('Heavy infantry is slow'), true, 'How they fight:')
 
     const market = Building.create(Building.TYPES.MARKET, 3, 0, human.color, human)
     gameState.map[3][0].building = market

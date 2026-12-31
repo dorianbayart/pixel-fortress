@@ -37,15 +37,16 @@
 
   <!-- Displayed first, while the menu is loading: needs no other file -->
   <style>
-    #loader { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; background: #1a1a1a; color: #ffd700; font-size: 24px }
+    #loader { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; background: #1a1a1a; color: #ffd700; font-size: 24px; text-align: center }
     #loader[hidden] { display: none }
-    .loader-tiles { display: flex; gap: 6px }
-    .loader-tiles i { width: 18px; height: 18px; background: #ffd700; opacity: .15; animation: loaderTile 1.6s steps(4) infinite }
+    #loader.in-scene { background: none; pointer-events: none; transform: translateY(var(--shift)); transition: transform .3s steps(6) }
+    .loader-tiles { display: flex; gap: 5px }
+    .loader-tiles i { width: 18px; height: 18px; background: #ffd700; opacity: .15; animation: loaderTile 2s steps(4) infinite }
+    #loader.counts i { animation: none }
     @keyframes loaderTile { 20% { opacity: 1 } 60%, 100% { opacity: .15 } }
   </style>
 
   <!-- Everything the menu needs (the sounds, the game and the rest are loaded once it is displayed) -->
-  <link rel="preload" as="image" href="assets/ui/menu-scene.webp">
   <link rel="preload" as="image" href="assets/icons/sound-mute.svg" crossorigin>
   <link rel="preload" as="image" href="assets/icons/sound-on.svg" crossorigin>
   <link rel="preload" as="image" href="assets/icons/fullscreen.svg" crossorigin>
@@ -66,13 +67,18 @@
         "attackAlerts": "./js/attackAlerts.mjs",
         "audio": "./js/audio.mjs",
         "building": "./js/building.mjs",
+        "chests": "./js/chests.mjs",
+        "chestSprites": "./js/chestSprites.mjs",
         "constants": "./js/constants.mjs",
         "daylight": "./js/daylight.mjs",
+        "demo": "./js/demo.mjs",
+        "demoGame": "./js/demoGame.mjs",
         "dimensions": "./js/dimensions.mjs",
         "effects": "./js/effects.mjs",
         "fogBitmaps": "./js/fogBitmaps.mjs",
         "fogOfWar": "./js/fogOfWar.mjs",
         "game": "./js/game.mjs",
+        "gameFiles": "./js/gameFiles.mjs",
         "gameLoop": "./js/gameLoop.mjs",
         "gameSounds": "./js/gameSounds.mjs",
         "globals": "./js/globals.mjs",
@@ -86,6 +92,7 @@
         "map-preview": "./js/map-preview.mjs",
         "map-editor": "./js/mapEditor.mjs",
         "menu": "./js/menu.mjs",
+        "menuScene": "./js/menuScene.mjs",
         "minimap": "./js/minimap.mjs",
         "options": "./js/options.mjs",
         "mouse": "./js/mouse.mjs",
@@ -130,11 +137,13 @@
   <link rel="modulepreload" href="js/audio.mjs">
   <link rel="modulepreload" href="js/constants.mjs">
   <link rel="modulepreload" href="js/dimensions.mjs">
+  <link rel="modulepreload" href="js/gameFiles.mjs">
   <link rel="modulepreload" href="js/i18n.mjs">
   <link rel="modulepreload" href="js/loading.mjs">
   <link rel="modulepreload" href="js/map-preview.mjs">
   <link rel="modulepreload" href="js/maps.mjs">
   <link rel="modulepreload" href="js/menu.mjs">
+  <link rel="modulepreload" href="js/menuScene.mjs">
   <link rel="modulepreload" href="js/options.mjs">
   <link rel="modulepreload" href="js/playerStats.mjs">
   <link rel="modulepreload" href="js/simulation.mjs">
@@ -149,8 +158,8 @@
 
 <body>
   <div id="loader" role="status" aria-label="Loading">
-    <div class="loader-tiles"><i></i><i style="animation-delay:.15s"></i><i style="animation-delay:.3s"></i><i style="animation-delay:.45s"></i><i style="animation-delay:.6s"></i><i style="animation-delay:.75s"></i></div>
-    <span data-i18n="menu.loadingAssets"></span>
+    <div class="loader-tiles"><i></i><i style="animation-delay:.12s"></i><i style="animation-delay:.24s"></i><i style="animation-delay:.36s"></i><i style="animation-delay:.48s"></i><i style="animation-delay:.60s"></i><i style="animation-delay:.72s"></i><i style="animation-delay:.84s"></i><i style="animation-delay:.96s"></i><i style="animation-delay:1.08s"></i></div>
+    <div><span></span> <span aria-hidden="true"></span></div>
   </div>
 
   <!-- After the loader: a page displays nothing until the style sheets above are loaded -->
@@ -159,16 +168,17 @@
   <link rel="stylesheet" href="css/game-ui.css">
   <link rel="stylesheet" href="css/modal.css">
 
-  <div id="homeMenu" style="display: none">
+  <div id="homeMenu" class="opening" style="display: none">
+    <canvas id="menuFog" aria-hidden="true"></canvas>
     <div class="home-panel">
-      <h1 id="gameName">Pixel Fortress <span class="game-subtitle">Laissez-Faire</span></h1>
+      <h1 id="gameName"><span class="logo"><span class="logo-name">Pixel Fortress</span> <span class="game-subtitle">Laissez-Faire</span></span></h1>
 
       <div id="mainMenuButtons">
         <button id="skirmishButton" class="home-button home-button-primary"><img src="assets/buildings/crossed-swords.png" alt=""><span data-i18n="menu.skirmish">Skirmish</span></button>
         <button id="campaignButton" class="home-button"><img src="assets/buildings/shield.png" alt=""><span data-i18n="menu.campaign">Campaign</span></button>
         <button id="mapEditorButton" class="home-button"><img src="assets/buildings/pick.png" alt=""><span data-i18n="menu.mapEditor">Map Editor</span></button>
-        <button id="options" class="home-button home-button-small" data-i18n="menu.options">Options</button>
-        <button id="about" class="home-button home-button-small" data-i18n="menu.about">About</button>
+        <button id="options" class="home-button home-button-small"><img src="assets/buildings/balance.png" alt=""><span data-i18n="menu.options">Options</span></button>
+        <button id="about" class="home-button home-button-small"><img src="assets/buildings/tent.png" alt=""><span data-i18n="menu.about">About</span></button>
       </div>
     </div>
 
@@ -201,6 +211,7 @@
       <button id="mapEditorGenerate" class="editor-btn" data-i18n="mapEditor.generate">Generate</button>
       <button id="mapEditorLoad" class="editor-btn" data-i18n="mapEditor.load">Load</button>
       <button id="mapEditorExport" class="editor-btn editor-btn-primary" data-i18n="mapEditor.export">Export</button>
+      <button id="mapEditorPlay" class="editor-btn editor-btn-primary" data-i18n="mapEditor.play">▶ Play</button>
       <input type="file" id="mapEditorFileInput" accept=".json" style="display:none">
     </div>
     <div id="mapEditorMain">
@@ -411,9 +422,19 @@
           <!-- Predefined Maps Tab Content -->
           <div id="predefinedMapTab" class="tab-content active">
             <div class="option-group maps-list-group">
-              <h3 data-i18n="skirmish.availableMaps">Available Maps</h3>
-              <div id="predefinedMapsList">
-                <!-- Maps will be dynamically loaded here -->
+              <div class="maps-list-header">
+                <h3 data-i18n="skirmish.availableMaps">Available Maps</h3>
+                <button id="openMapButton" class="option-btn" data-i18n="ownMaps.open">Open a Map File</button>
+                <input type="file" id="openMapInput" accept=".json" hidden>
+              </div>
+              <p id="openMapError" class="maps-list-error" role="alert" hidden></p>
+              <div class="maps-lists">
+                <div id="ownMapsList" class="maps-list-grid">
+                  <!-- The maps the player has opened, or made with the editor -->
+                </div>
+                <div id="predefinedMapsList">
+                  <!-- Maps will be dynamically loaded here -->
+                </div>
               </div>
             </div>
             <!-- Hidden inputs kept for JS compatibility -->

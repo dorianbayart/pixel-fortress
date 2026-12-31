@@ -16,9 +16,9 @@ Want to see what comes next? [Try the unstable version](https://dorianbayart.git
 - **Automated battles:** units move, explore, gather and fight by themselves. You never give them orders.
 - **Resource management:** collect wood, stone, water and gold, sell them at the market for money, and buy the ones you lack.
 - **1 to 3 AI opponents:** easy, normal or hard. Every player for itself: the AIs fight each other too.
-- **Specialized buildings:** turn a tent into a Barracks, an Archery or an Arcana, then a Barracks into an Armory or a Citadel.
+- **Specialized buildings:** turn a tent into a Barracks, an Archery or an Arcana, then a Barracks into an Armory, a Citadel or a Stable.
 - **Defensive towers:** they shoot approaching enemies, and specialize into Bullet, Rapidfire or Farstrike.
-- **Many units:** workers, soldiers, archers, mages, heavy infantry and elite warriors.
+- **Many units:** workers, soldiers, archers, mages, heavy infantry, elite warriors and knights.
 - **Procedural maps:** randomly generated maps in 4 sizes, plus a selection of predefined maps.
 - **Fog of war:** your units reveal the map as they explore it.
 - **Map editor:** create and export your own maps.
@@ -110,6 +110,7 @@ You can also support the game on [Ko-fi](https://ko-fi.com/0xdba) or star this r
 - Main game assets: [Puny World by Merchant-Shade](https://merchant-shade.itch.io/16x16-puny-world)
 - Original game assets: [Mini World by Merchant-Shade](https://merchant-shade.itch.io/16x16-mini-world-sprites)
 - SVG icons: [Pixel Icon Library](https://github.com/hackernoon/pixel-icon-library)
+- Several icons of the buildings and resources: adapted from [Noto Emoji](https://github.com/googlefonts/noto-emoji) by Google ([Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0))
 
 ## License
 

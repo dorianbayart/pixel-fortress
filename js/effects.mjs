@@ -16,12 +16,13 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-export { getBuildingEffect, initEffects, updateEffects }
+export { clearEffects, getBuildingEffect, initEffects, updateEffects }
 
 'use strict'
 
 import { initAttackAlerts } from 'attackAlerts'
 import { playBuildingSound } from 'audio'
+import { clearChestSprites, initChestSprites } from 'chestSprites'
 import { getDaylight } from 'daylight'
 import { getTileSize } from 'dimensions'
 import { loadGameSounds, playSoundAt } from 'gameSounds'
@@ -78,19 +79,24 @@ const timers = new WeakMap() // Unit, building or projectile → time since its 
 const levels = new WeakMap() // Unit → its level at the previous tick
 const shot = new WeakSet() // Projectiles whose sound has been played
 
+/** Forget what the previous game has left on the ground */
+function clearEffects() {
+  clearRemains()
+  clearLastSeen()
+  clearChestSprites()
+  clearMarks()
+  clearFlashes()
+}
+
 /** Follow the events of the simulation. Call once, when the page loads. */
 function initEffects() {
   const on = (event, callback) => gameState.events.on(event, callback)
 
   initAttackAlerts()
+  initChestSprites()
   on('game-status-changed', (status) => {
     if (status === 'playing') loadGameSounds()
-    if (status === 'initialize') {
-      clearRemains()
-      clearLastSeen()
-      clearMarks()
-      clearFlashes()
-    }
+    if (status === 'initialize') clearEffects()
   })
 
   on('unit-died', ({ unit }) => {
@@ -113,6 +119,10 @@ function initEffects() {
     if (Math.random() < 0.28) emitOnTile(x, y, GATHERING_EFFECTS[resource], 800) // Occasionally, not every tick
   })
   on('tree-depleted', onTreeDepleted)
+  on('building-repairing', ({ building }) => {
+    playSoundOn(building, 'repair')
+    if (Math.random() < 0.28) emitOn(building, ParticleEffect.WOOD_HARVEST, 800)
+  })
 
   on('building-built', ({ building, player }) => {
     emitOn(building, ParticleEffect.BUILDING_PLACE, 1500)
@@ -124,12 +134,23 @@ function initEffects() {
       if (player === gameState.humanPlayer) playBuildingSound()
     })
   }
+  on('research-finished', ({ building, player }) => {
+    if (isPositionVisible(building.x, building.y)) emitOn(building, ParticleEffect.LEVEL_UP, 1200)
+    if (player === gameState.humanPlayer) playBuildingSound()
+  })
+  on('chest-opened', ({ chest: { x, y } }) => {
+    if (!isPositionVisible(x, y)) return
+    emitOnTile(x, y, ParticleEffect.GOLD_SPARKLE, 1500)
+    playSoundOnTile(x, y, 'chest')
+  })
   on('building-destroyed', ({ building }) => {
     emitOn(building, ParticleEffect.BUILDING_COLLAPSE, 2500)
     const SPRITE_SIZE = getTileSize()
-    const place = { x: (building.x + 0.5) * SPRITE_SIZE, y: (building.y + 0.6) * SPRITE_SIZE }
-    addMark(MarkType.BURN, place)
-    addMark(MarkType.RUBBLE, place)
+    for (const { x, y } of [building, building.extraTile].filter(Boolean)) {
+      const place = { x: (x + 0.5) * SPRITE_SIZE, y: (y + 0.6) * SPRITE_SIZE }
+      addMark(MarkType.BURN, place)
+      addMark(MarkType.RUBBLE, place)
+    }
     playSoundOn(building, 'collapse')
   })
 }
@@ -223,7 +244,7 @@ function getBuildingEffect({ life, maxLife, isInitialTent }) {
   const health = life / maxLife
   const fires = health < 1 / 3 ? 3 : health <= 1 / 2 ? 2 : health <= 2 / 3 ? 1 : 0
   if (fires) return { ...FIRE, spots: FIRE_SPOTS.slice(0, fires) }
-  if (health <= 3 / 4) return SMOKE // Not above: Barracks that become a Citadel have 80% of its life
+  if (health <= 3 / 4) return SMOKE
   return isInitialTent && gameState.settings.extraParticles ? CAMPFIRE : null
 }
 

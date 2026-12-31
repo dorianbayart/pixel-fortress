@@ -17,7 +17,7 @@
  */
 
 /**
- * Tests for what the player is shown of the map: the fog of war and the minimap
+ * Tests for what the player is shown of the map: the fog of war, the minimap and the ground
  */
 
 import { test, assertEqual } from './testRunner.mjs'
@@ -26,13 +26,14 @@ import CONSTANTS from 'constants'
 import { initMapDimensions, getMapDimensions } from 'dimensions'
 import { clearFogBitmap, fillFogPixels } from 'fogBitmaps'
 import { initFogOfWar, renderFog } from 'fogOfWar'
-import { clearLastSeen, drawLastSeen, getHiddenStumps, onTreeDepleted } from 'lastSeen'
+import { clearLastSeen, drawLastSeen, getHiddenBuildings, getHiddenStumps, onTreeDepleted } from 'lastSeen'
 import { fillMinimapColors } from 'minimap'
+import { addRemains, clearRemains, drawRemains } from 'remains'
 import { containers } from 'renderer'
 import { nextTick } from 'simulation'
-import { loadSprites } from 'sprites'
+import { loadSprites, unitsMaskTextures, unitsSprites } from 'sprites'
 import gameState from 'state'
-import { prepareTerrain } from 'terrainSprites'
+import { getTileSprites, prepareTerrain } from 'terrainSprites'
 import { getHumanGrids, initVisibility } from 'visibility'
 
 const COLORS = CONSTANTS.MINIMAP.COLORS
@@ -58,7 +59,7 @@ test('The minimap shows the terrain, the units and the buildings, but nothing hi
   initMapDimensions()
   const { width, height } = getMapDimensions()
   gameState.map = Array.from({ length: width }, () => Array.from({ length: height }, () => ({ type: 'GRASS', weight: 2 })))
-  const createPlayer = (id, color, units, buildings) => ({ id, color, getUnits: () => units, getBuildings: () => buildings })
+  const createPlayer = (id, color, units, buildings) => ({ id, color, knownChests: new Set(), getUnits: () => units, getBuildings: () => buildings })
   const human = createPlayer('human', 0x112233, [{ x: 5 * 16 + 9, y: 6 * 16 + 3 }], [{ x: 7, y: 8 }])
   const ai = createPlayer('ai_1', 0xaabbcc, [{ x: 9 * 16, y: 9 * 16 }, { x: 10 * 16, y: 10 * 16 }], [{ x: 12, y: 12 }])
   gameState.map[1][2] = { type: 'WATER' }
@@ -103,7 +104,7 @@ test('Nothing covers the map when the fog of war is disabled', () => {
   const { fog } = containers
   let sprites = 0
   containers.fog = { addChild: () => sprites++ }
-  Object.defineProperty(gameState, 'humanPlayer', { value: { id: 'human' }, configurable: true })
+  Object.defineProperty(gameState, 'humanPlayer', { value: { id: 'human', knownChests: new Set() }, configurable: true })
   try {
     for (const fogOfWar of [true, false]) {
       sprites = 0
@@ -125,7 +126,7 @@ test('Nothing covers the map when the fog of war is disabled', () => {
 class FakeWorld {
   drawn = new Set()
   addChild() {
-    const sprite = { parent: this, children: [], position: { set() {} }, destroy: () => { sprite.destroyed = true; this.drawn.delete(sprite) } }
+    const sprite = { parent: this, children: [], position: { set(x, y) { Object.assign(this, { x, y }) } }, destroy: () => { sprite.destroyed = true; this.drawn.delete(sprite) } }
     this.drawn.add(sprite)
     return sprite
   }
@@ -140,11 +141,11 @@ test('The places hidden by the fog stay as the player last saw them', async () =
   globalThis.fetch = async () => ({ json: async () => ({}) })
 
   const owner = { id: 'ai_1', color: 0xaabbcc }
-  const createBuilding = (x, y) => ({ x, y, owner, level: 1, type: { sprite_coords: { cyan: { x: 3, y: 41 } } } })
+  const createBuilding = (x, y) => ({ x, y, owner, level: 1, type: { sprite_coords: { cyan: { x: 3, y: 41 }, mirrored: { x: 3, y: 41 } } } })
   const buildings = [createBuilding(5, 5), createBuilding(9, 9)]
   const ai = { ...owner, getBuildings: () => buildings, getUnits: () => [] }
   Object.defineProperty(gameState, 'aiPlayers', { value: [ai], configurable: true })
-  Object.defineProperty(gameState, 'humanPlayer', { value: { id: 'human' }, configurable: true })
+  Object.defineProperty(gameState, 'humanPlayer', { value: { id: 'human', knownChests: new Set() }, configurable: true })
   Object.defineProperty(gameState, 'players', { value: [ai], configurable: true })
   try {
     await loadSprites()
@@ -174,6 +175,29 @@ test('The places hidden by the fog stay as the player last saw them', async () =
     assertEqual(shown(), 0, 'The player comes back:')
     fogGrid[5][5] = 1
     assertEqual(shown(), 0, 'And leaves again:')
+
+    // A wide building is seen from either of its tiles, and grows out of sight without telling
+    const wide = createBuilding(9, 5)
+    buildings.push(wide)
+    gameState.map[9][5].building = wide
+    fogGrid[9][5] = 0
+    assertEqual(shown(), 0, 'Seen on one tile:')
+    fogGrid[9][5] = 1
+    const extraTile = wide.extraTile = { x: 8, y: 5 }
+    gameState.map[8][5].building = wide
+    assertEqual(shown(), 1, 'It has grown out of sight:')
+    assertEqual([...drawn].find(sprite => sprite.visible).position.x, 9 * 16, 'Drawn where it was:')
+    assertEqual(getHiddenBuildings()[0].extraTile, undefined, 'Its second tile is not known:')
+    fogGrid[8][5] = 0
+    assertEqual(shown(), 0, 'Seen from its second tile:')
+    fogGrid[8][5] = 1
+    assertEqual(shown(), 1, 'No longer seen:')
+    assertEqual(getHiddenBuildings()[0].extraTile, extraTile, 'Its second tile is now known:')
+    buildings.splice(buildings.indexOf(wide), 1)
+    gameState.map[9][5].building = gameState.map[8][5].building = undefined
+    fogGrid[8][5] = 0
+    assertEqual(shown(), 0, 'The player sees that it is gone:')
+    fogGrid[8][5] = 1
 
     // On the minimap, with a tree felled out of sight
     const colors = new Uint32Array(width * height)
@@ -211,5 +235,74 @@ test('The places hidden by the fog stay as the player last saw them', async () =
     gameState.map = map
     containers.world = world
     Object.assign(globalThis, { document, fetch })
+  }
+})
+
+test('The ground is under the buildings that are on the map from the start', async () => {
+  const { map } = gameState
+  const { document, fetch } = globalThis
+  globalThis.document = { createElement: () => globalThis.__anything }
+  globalThis.fetch = async () => ({ json: async () => ({}) })
+  try {
+    await loadSprites()
+    gameState.updateSettings({ mapSize: 'small' })
+    initMapDimensions()
+    const { width, height } = getMapDimensions()
+    gameState.map = Array.from({ length: width }, () => Array.from({ length: height }, () => ({ type: 'GRASS' })))
+    const terrains = ['TREE', 'ROCK', 'WATER', 'DEPLETED_TREE'] // Not the gold: its image needs the graphics card
+    terrains.forEach((originalType, x) => { gameState.map[x][5] = { type: { key: 'quarry' }, originalType } })
+    await prepareTerrain()
+    // Without it, the tree cannot be drawn once the building is destroyed
+    terrains.forEach((terrain, x) => assertEqual(Boolean(getTileSprites(x, 5).sprite), true, `${terrain}:`))
+  } finally {
+    gameState.map = map
+    Object.assign(globalThis, { document, fetch })
+  }
+})
+
+test('The horse of a dead knight runs away, but not into the water, and the other units have none', () => {
+  const { map } = gameState
+  const { world } = containers
+  const { drawn } = containers.world = new FakeWorld()
+  const image = () => ({ source: { resource: {} }, frame: { x: 0, y: 0, width: 32, height: 40 }, height: 40 })
+  const texture = image()
+  const frames = (count) => Object.fromEntries(Array.from({ length: count }, (_, i) => [`_${i}`, { e: texture }]))
+  const before = { ...unitsSprites }
+  const { document } = globalThis
+  globalThis.document = { createElement: () => globalThis.__anything }
+  Object.assign(unitsMaskTextures, { knight: image(), soldier: image() })
+  Object.assign(unitsSprites, { knight: { death: frames(4), flee: frames(4) }, soldier: { death: frames(4) } })
+  const wait = (ms) => { for (let i = 0; i < ms / (1000 / 30); i++) nextTick() }
+  const die = (spriteName) => addRemains({ spriteName, x: 5 * 16, y: 5 * 16, directionX: 1, directionY: 0, owner: { color: 0xaabbcc } })
+  try {
+    gameState.updateSettings({ mapSize: 'small', fogOfWar: false })
+    gameState.map = Array.from({ length: 20 }, () => Array.from({ length: 20 }, () => ({ type: 'GRASS' })))
+    for (const [isBlocked, expected] of [[false, true], [true, false]]) {
+      gameState.map[7][5].type = isBlocked ? 'WATER' : 'GRASS'
+      clearRemains()
+      die('knight')
+      drawRemains()
+      assertEqual(drawn.size, 1, 'At first, the knight and the horse are a single image:')
+      wait(800)
+      drawRemains()
+      assertEqual(drawn.size, 2, 'Then the horse is on its own:')
+      const [knight, horse] = drawn
+      assertEqual(knight.position.x, 5 * 16 - 8, 'The knight stays there:')
+      assertEqual(horse.position.x > 7 * 16 - 8, expected, `The horse has run beyond the tile 7, ${isBlocked ? 'water' : 'free'}:`)
+      wait(1500)
+      drawRemains()
+      assertEqual(drawn.size, 1, 'It ends up disappearing:')
+    }
+    clearRemains()
+    die('soldier')
+    wait(800)
+    drawRemains()
+    assertEqual(drawn.size, 1, 'A soldier has no horse:')
+  } finally {
+    clearRemains()
+    globalThis.document = document
+    for (const name of ['knight', 'soldier']) if (before[name]) unitsSprites[name] = before[name]; else delete unitsSprites[name]
+    containers.world = world
+    gameState.map = map
   }
 })
