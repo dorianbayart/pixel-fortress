@@ -98,4 +98,4 @@ const DATA = [
 ]
 
 /** Already downloaded when the menu is displayed (KB) */
-const MENU_WEIGHT = 88
+const MENU_WEIGHT = 89

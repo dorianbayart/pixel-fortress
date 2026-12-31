@@ -138,12 +138,17 @@ body.playing-mode #canvas {
 }
 
 /* ============================================
-   Home menu: in the bars of the game, around a battle that takes the whole screen (see menuScene.mjs)
+   Home menu: the title over a battle that takes the whole screen (see menuScene.mjs), and the buttons in a bar under it
    ============================================ */
 #homeMenu {
   --fog: #1a1a1a;
   --bar: rgba(17, 70, 17, 0.94);
   --bar-line: 2px solid #b89a1c;
+  --title-size: min(6.25rem, 9.6vw, 15dvh);
+  --title-top: calc(1rem + var(--sat));
+  --title-outline: 4px;
+  --opening-scale: 1.25; /* Of the title, in the middle of the screen */
+  --button-text: clamp(1.25rem, 2.3vw, 1.75rem);
   /* Two pictures side by side */
   --flame: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 9" width="18" height="9" shape-rendering="crispEdges"><path fill="%23e8641e" d="M4 0h1v1h-1zM14 0h1v1h-1zM3 1h2v1h-2zM13 1h2v1h-2zM3 2h3v1h-3zM11 2h1v1h-1zM13 2h2v1h-2zM2 3h2v1h-2zM5 3h1v1h-1zM11 3h3v1h-3zM15 3h1v1h-1zM2 4h1v1h-1zM5 4h2v1h-2zM10 4h2v1h-2zM14 4h2v1h-2zM1 5h2v1h-2zM6 5h1v1h-1zM10 5h1v1h-1zM15 5h1v1h-1zM1 6h1v1h-1zM6 6h1v1h-1zM10 6h1v1h-1zM15 6h2v1h-2zM1 7h2v1h-2zM6 7h1v1h-1zM11 7h1v1h-1zM15 7h1v1h-1zM2 8h4v1h-4zM12 8h3v1h-3z"/><path fill="%23ffc531" d="M4 3h1v1h-1zM14 3h1v1h-1zM3 4h2v1h-2zM12 4h2v1h-2zM3 5h3v1h-3zM11 5h4v1h-4zM2 6h2v1h-2zM5 6h1v1h-1zM11 6h1v1h-1zM14 6h1v1h-1zM3 7h1v1h-1zM5 7h1v1h-1zM12 7h1v1h-1zM14 7h1v1h-1z"/><path fill="%23fff4c2" d="M4 6h1v1h-1zM12 6h2v1h-2zM4 7h1v1h-1zM13 7h1v1h-1z"/></svg>');
   position: absolute;
@@ -209,35 +214,75 @@ body.playing-mode #canvas {
   position: absolute;
   inset: 0 0 auto;
   display: flex;
-  align-items: center;
-  gap: 1.25rem;
-  height: calc(4.5rem + var(--sat));
+  justify-content: center;
   margin: 0;
-  padding: var(--sat) 9rem 0 1.5rem;
-  background: var(--bar);
-  border-bottom: var(--bar-line);
-  font-size: 2.75rem;
+  padding-top: var(--title-top);
+  font-size: var(--title-size);
   font-weight: 400;
   line-height: 1;
   white-space: nowrap;
-  text-shadow: 0 0.06em 0 #000;
+}
+
+.logo {
+  display: flex;
+  flex-direction: column;
+  filter:
+    drop-shadow(var(--title-outline) 0 0 #1a1208) drop-shadow(calc(-1 * var(--title-outline)) 0 0 #1a1208)
+    drop-shadow(0 var(--title-outline) 0 #1a1208) drop-shadow(0 calc(-1 * var(--title-outline)) 0 #1a1208)
+    drop-shadow(0 calc(1.5 * var(--title-outline)) 0 rgba(26, 18, 8, 0.55));
+  transition: transform 0.55s steps(11);
+}
+
+.logo-name {
+  background: linear-gradient(#fffbe0 26%, #ffe23a 26% 48%, #ffd000 48% 68%, #ffae1a 68%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 .game-subtitle {
   display: flex;
   align-items: center;
-  margin-top: 0.35em;
-  font-size: 0.55em;
-  color: #fff4c2;
+  gap: 0.45em;
+  margin-top: 0.1em;
+  font-size: 0.42em;
+  color: #fff;
 }
+
+.game-subtitle::before,
+.game-subtitle::after {
+  content: '';
+  flex: 1;
+  height: var(--title-outline);
+  background: var(--font-color);
+}
+
+/* At the start, the title is alone in the middle of the screen. Then it goes to its place, and the rest appears */
+.opening .logo {
+  transform: translateY(calc(38dvh - var(--title-top) - 0.73em)) scale(var(--opening-scale));
+  transition: none;
+}
+
+#mainMenuButtons,
+.home-icons,
+#gameVersion {
+  transition: opacity 0.3s 0.6s ease-out, transform 0.35s 0.6s steps(7), visibility 0s 0.6s;
+}
+
+.opening :is(#mainMenuButtons, .home-icons, #gameVersion) {
+  visibility: hidden;
+  opacity: 0;
+  transition: none;
+}
+.opening #mainMenuButtons { transform: translateY(100%); }
 
 #mainMenuButtons {
   position: absolute;
   inset: auto 0 0;
   display: flex;
   justify-content: center;
-  gap: 0.625rem;
-  padding: 0.75rem 1.5rem calc(0.75rem + var(--sab));
+  gap: 0.75rem;
+  padding: 0.875rem 1.5rem calc(0.875rem + var(--sab));
   background: var(--bar);
   border-top: var(--bar-line);
   pointer-events: auto;
@@ -247,19 +292,19 @@ body.playing-mode #canvas {
 
 #homeMenu .home-button {
   position: relative;
-  flex: 0 1 14.5rem;
+  flex: 0 1 16.5rem;
   flex-direction: column;
   justify-content: center;
-  gap: 0.375rem;
-  min-height: 5.5rem;
+  gap: 0.5rem;
+  min-height: 6.5rem;
   padding: 0 0.75rem;
   background: #0f2a11;
-  font-size: 1.5rem;
+  font-size: var(--button-text);
   transition: background-color 0.15s ease-out, border-color 0.15s ease-out, color 0.15s ease-out;
 }
-#homeMenu .home-button img { width: 32px; height: 32px; pointer-events: none; }
-#homeMenu .home-button-small { flex-basis: 9rem; }
-#homeMenu .home-button-primary { flex-basis: 20rem; flex-direction: row; gap: 1rem; background: #1f801f; font-size: 2.375rem; }
+#homeMenu .home-button img { width: 48px; height: 48px; pointer-events: none; }
+#homeMenu .home-button-small { flex-basis: 10.5rem; }
+#homeMenu .home-button-primary { flex-basis: 23rem; flex-direction: row; gap: 1rem; background: #1f801f; font-size: calc(1.6 * var(--button-text)); }
 
 /* The flame burns on the button whose place is on the screen */
 #homeMenu .home-button.lit { border-color: var(--font-color); color: #fff4c2; }
@@ -348,7 +393,7 @@ body.playing-mode #canvas {
 #gameVersion {
   position: absolute;
   right: calc(1.25rem + var(--sar));
-  bottom: calc(7.75rem + var(--sab));
+  bottom: calc(9rem + var(--sab));
   margin: 0;
   padding: 0.125rem 0.5rem;
   background: #0d0d0d;
@@ -358,42 +403,52 @@ body.playing-mode #canvas {
 
 /* Narrow or portrait screens: the buttons on three rows */
 @media (max-width: 900px) and (min-height: 521px), (max-aspect-ratio: 1/1) {
-  #gameName {
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: center;
-    gap: 0;
-    height: calc(4.25rem + var(--sat));
-    padding-left: 1rem;
-    font-size: min(2.5rem, 8vw);
+  #homeMenu {
+    --title-size: min(6.25rem, 12.6vw);
+    --title-top: calc(0.75rem + var(--sat));
+    --title-outline: 3px;
+    --opening-scale: 1; /* As wide as the screen already */
+    --button-text: min(1.5rem, 5.1vw);
   }
-  .game-subtitle { margin-top: 0.15em; }
+  .game-subtitle { font-size: 0.5em; }
+  .home-icons { top: calc(var(--title-top) + 1.55 * var(--title-size) + 0.75rem); right: 0.75rem; gap: 0.5rem; }
+  .home-icon { width: 2.75rem; height: 2.75rem; }
   #gameVersion { display: none; }
 
   #mainMenuButtons { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; padding: 0.625rem 0.75rem calc(0.75rem + var(--sab)); }
-  #homeMenu .home-button { flex-direction: row; gap: 0.375rem; min-height: 3.5rem; padding: 0 0.25rem; font-size: 1.0625rem; }
-  #homeMenu .home-button img { width: 20px; height: 20px; }
-  #homeMenu .home-button-primary { grid-column: 1 / -1; min-height: 4.25rem; font-size: 2rem; }
+  #homeMenu .home-button { gap: 0.25rem; min-height: 4.25rem; padding: 0 0.25rem; }
+  #homeMenu .home-button img { width: 24px; height: 24px; }
+  #homeMenu .home-button-primary { grid-column: 1 / -1; gap: 0.625rem; min-height: 4.75rem; font-size: 2.375rem; }
 
   /* No room between the buttons: the flame takes the place of the icon */
-  #homeMenu .home-button::before { position: static; flex: none; order: -1; width: 27px; height: 27px; margin-right: -27px; transform: none; transition: opacity 0.12s; }
-  #homeMenu .home-button.lit::before { margin-right: 0; }
+  #homeMenu .home-button::before { position: static; flex: none; order: -1; width: 27px; height: 27px; margin-bottom: calc(-27px - 0.25rem); transform: none; transition: opacity 0.12s; }
+  #homeMenu .home-button.lit::before { margin: 0; }
   #homeMenu .home-button.lit img { display: none; }
-  #homeMenu .home-button-primary::before { width: 36px; height: 36px; margin-right: -36px; }
+  #homeMenu .home-button-primary::before { width: 36px; height: 36px; margin: 0 calc(-36px - 0.625rem) 0 0; }
+}
+
+@media (min-width: 1400px) and (min-height: 700px) {
+  #homeMenu { --opening-scale: 1.7; }
 }
 
 /* Phone held sideways, or strong zoom: the menu takes the height available */
 @media (max-height: 520px) and (min-aspect-ratio: 1/1) {
-  #homeMenu { --unit: min(1.5rem, 100dvh / 21); }
-  #gameName { height: calc(3 * var(--unit)); font-size: calc(2 * var(--unit)); }
+  #homeMenu {
+    --unit: min(1.5rem, 100dvh / 21);
+    --title-size: min(2.9 * var(--unit), 9vw);
+    --title-top: 0.375rem;
+    --title-outline: 2px;
+    --opening-scale: 1.6;
+    --button-text: min(1.3 * var(--unit), 2.45vw);
+  }
   #gameVersion { display: none; }
-  .home-icons { top: calc(0.25 * var(--unit)); right: calc(0.75rem + var(--sar)); }
+  .home-icons { top: 0.5rem; right: calc(0.75rem + var(--sar)); }
   .home-icon { width: calc(2.5 * var(--unit)); height: calc(2.5 * var(--unit)); }
 
-  #mainMenuButtons { padding: 0.375rem 0.75rem calc(0.375rem + var(--sab)); }
-  #homeMenu .home-button { flex-direction: row; min-height: max(44px, calc(3.5 * var(--unit))); font-size: calc(1.1 * var(--unit)); }
-  #homeMenu .home-button img { width: 16px; height: 16px; }
-  #homeMenu .home-button-primary { font-size: calc(1.6 * var(--unit)); }
+  #mainMenuButtons { gap: 0.5rem; padding: 0.375rem 0.5rem calc(0.375rem + var(--sab)); }
+  #homeMenu .home-button { gap: 0.25rem; min-height: max(52px, calc(3.75 * var(--unit))); padding: 0 0.375rem; }
+  #homeMenu .home-button img { width: 24px; height: 24px; }
+  #homeMenu .home-button-primary { gap: 0.625rem; }
   #homeMenu .home-button::before { bottom: calc(100% - 5px); left: calc(50% - 13.5px); width: 27px; height: 27px; }
 }
 
@@ -405,6 +460,10 @@ body.playing-mode #canvas {
   #gameName,
   #mainMenuButtons,
   .home-icons { animation: none; }
+  .logo,
+  #mainMenuButtons,
+  .home-icons,
+  #gameVersion { transition: none; }
   #homeMenu .home-button::before { animation: none; transition: none; }
 }
 
