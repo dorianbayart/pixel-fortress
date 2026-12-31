@@ -244,6 +244,7 @@ Tests are located in the `tests/` directory and use `.mjs` extension:
 - `tests/setup.mjs` lets the game modules run under Node: it reads the import map of `play.html`, replaces PixiJS with a stand-in, and runs the pathfinding workers in the same process.
 - `tests/separation.test.mjs` checks that the simulation does not depend on the display
 - `tests/gameplay.test.mjs` plays the real game tick by tick (AI, units, buildings): put regression tests for gameplay bugs there
+- `tests/campaign.test.mjs` plays each level of the campaign to the end, with `tests/campaignPlayer.mjs`: a new level of the manifest is tested without adding anything, unless it has a kind of goal that this player does not know
 - `tests/demoGame.test.mjs` runs the game behind the menu: nobody wins, each place has its people, and the choices of the player stay as they are
 - `tests/atmosphere.test.mjs` checks the light of the day and the worn grass
 - `tests/ui.test.mjs` runs the interface with a fake page, for the building panel

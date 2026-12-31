@@ -2,6 +2,14 @@
 
 ## Version {{version}}
 
+### New Features
+- **Two new campaign missions**: Train your first soldiers in Threat from the North, then find the right answer to each enemy army in Know Your Enemy
+- **A faster tutorial**: About five minutes instead of eight
+- **Your victories in the menu**: After a mission, the Campaign window shows it as completed, with the next one
+
+### Bug Fixes
+- The Barracks and the other combat buildings keep training when no enemy is left
+
 ### Try the Next Version — May Be Unstable
 - **Online preview**: [play the next version in your browser](https://dorianbayart.github.io/pixel-fortress/unstable/play.html) — updated on every commit to `main`
 

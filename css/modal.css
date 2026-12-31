@@ -583,10 +583,12 @@ input {
   line-height: 1.4;
 }
 
-.scenarii-item-check {
+.scenarii-item-completed {
   color: limegreen;
-  font-size: 1rem;
-  margin-right: 6px;
+  font-size: 0.75rem;
+  font-weight: bold;
+  text-align: left;
+  margin-top: 6px;
 }
 
 /* Skirmish modal — wider to accommodate two columns, fills viewport height */

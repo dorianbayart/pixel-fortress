@@ -44,6 +44,7 @@ test('The game can be played offline: its modules, maps and levels are cached', 
   const { predefined_maps: maps } = JSON.parse(read('maps/seeds.json'))
   assertEqual(missing(maps.filter(map => map.type === 'custom').map(map => map.data_file)), '', 'Maps not cached:')
   assertEqual(missing(readdirSync(new URL('campaigns/', root)).filter(file => file.endsWith('.json')).map(file => `campaigns/${file}`)), '', 'Levels not cached:')
+  assertEqual(missing(readdirSync(new URL('maps/campaigns/', root)).map(file => `maps/campaigns/${file}`)), '', 'Maps of the levels not cached:')
 })
 
 test('Everything is cached even when the browser only has a part of a sound', async () => {

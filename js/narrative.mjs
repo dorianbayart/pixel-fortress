@@ -120,5 +120,6 @@ function _matchesFilter(data, filter) {
   if (!filter) return true
   if (filter.buildingKey && data.building?.type?.key !== filter.buildingKey) return false
   if (filter.resource && data.type !== filter.resource) return false
+  if (filter.waveTag && data.waveTag !== filter.waveTag) return false
   return true
 }

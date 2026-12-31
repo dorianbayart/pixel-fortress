@@ -5,6 +5,18 @@
       "title": "campaigns.tutorial01.title",
       "description": "campaigns.tutorial01.description",
       "difficulty": "easy"
+    },
+    {
+      "id": "02_tutorial",
+      "title": "campaigns.tutorial02.title",
+      "description": "campaigns.tutorial02.description",
+      "difficulty": "easy"
+    },
+    {
+      "id": "03_counters",
+      "title": "campaigns.counters.title",
+      "description": "campaigns.counters.description",
+      "difficulty": "medium"
     }
   ]
 }

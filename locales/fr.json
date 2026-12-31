@@ -197,7 +197,9 @@
     "missionFailed": "Mission échouée",
     "missionFailedMsg": "Votre Tente a été détruite. Redémarrage de la mission...",
     "allCompleted": "Toutes les missions accomplies ! Vous êtes un vrai commandant.",
-    "lockedLevel": "Terminez le niveau précédent pour déverrouiller"
+    "lockedLevel": "Terminez le niveau précédent pour déverrouiller",
+    "completed": "Mission accomplie",
+    "justCompleted": "Mission accomplie : {title}"
   },
   "campaigns": {
     "tutorial01": {
@@ -206,26 +208,39 @@
       "phase1": {
         "banner": "Phase 1 — Récolte de bois",
         "goals": {
-          "lumberjack1": { "title": "Construire une Scierie", "desc": "Placez une Scierie près des arbres. Plus le chemin vers les arbres est court, plus votre Paysan récolte vite." },
-          "lumberjack2": { "title": "Construire une 2e Scierie", "desc": "Construisez une deuxième Scierie. Votre Tente formera un autre Paysan pour l'occuper." },
-          "lumberjack3": { "title": "Construire une 3e Scierie", "desc": "Construisez une troisième Scierie pour maximiser vos revenus de bois." }
+          "lumberjack1": {
+            "title": "Construire une Scierie",
+            "desc": "Placez une Scierie près des arbres. Plus le chemin vers les arbres est court, plus votre Paysan récolte vite."
+          },
+          "lumberjack2": {
+            "title": "Construire une 2e Scierie",
+            "desc": "Construisez une deuxième Scierie. Votre Tente formera un autre Paysan pour l'occuper."
+          },
+          "lumberjack3": {
+            "title": "Construire une 3e Scierie",
+            "desc": "Construisez une troisième Scierie pour maximiser vos revenus de bois."
+          }
         },
         "narratives": {
           "n1": "Bienvenue dans Pixel Fortress, Commandant !\n\nVoici votre Tente — votre base. Elle forme des paysans et fait tourner votre économie.\n\nPour récolter du bois, construisez une Scierie près de la forêt. Plus le chemin vers les arbres est court, plus votre Paysan travaillera vite. Sélectionnez la Scierie dans la barre du bas et placez-la !",
-          "n2": "Bien joué ! Votre Tente va maintenant former un Paysan et l'envoyer travailler à cette Scierie.\n\nLes Paysans rejoignent automatiquement leur bâtiment — pas besoin de les gérer. Regardez-en apparaître un !",
-          "n3": "Votre premier Paysan est en route ! Il va se diriger vers la Scierie, abattre des arbres proches, puis rapporter le bois pour le stocker.\n\nSurveillez votre compteur de bois dans la barre du haut — il va bientôt augmenter...",
-          "n4": "Premier bois récolté ! Vous pouvez voir toutes vos ressources dans la barre du haut à tout moment.\n\nConstruisez encore 2 Scieries — chacune forme un nouveau Paysan et augmente vos revenus !",
-          "n5": "Bonne progression ! Plus qu'une seule Scierie à construire.\n\nPlacez-la près des arbres pour que votre Paysan ait un trajet court."
+          "n2": "Bien joué ! Votre Tente forme maintenant un Paysan, qui ira de lui-même travailler à la Scierie.\n\nVous avez assez de bois pour deux autres Scieries. Construisez-les : chacune donnera du travail à un Paysan de plus.",
+          "n3": "Bonne progression ! Plus qu'une seule Scierie à construire.\n\nPlacez-la près des arbres pour que votre Paysan ait un trajet court."
         }
       },
       "phase2": {
         "banner": "Phase 2 — Extraction de pierre",
         "goals": {
-          "quarry1": { "title": "Construire une Carrière", "desc": "Placez une Carrière sur des cases rocheuses pour extraire de la pierre. Un nouveau Paysan sera formé." },
-          "quarry2": { "title": "Construire une 2e Carrière", "desc": "Construisez une deuxième Carrière pour doubler votre production de pierre." }
+          "quarry1": {
+            "title": "Construire une Carrière",
+            "desc": "Placez une Carrière sur des cases rocheuses pour extraire de la pierre. Un nouveau Paysan sera formé."
+          },
+          "quarry2": {
+            "title": "Construire une 2e Carrière",
+            "desc": "Construisez une deuxième Carrière pour doubler votre production de pierre."
+          }
         },
         "narratives": {
-          "n1": "Le bois afflue — beau travail ! Il vous faut maintenant de la pierre.\n\nConstruisez une Carrière sur des cases rocheuses — repérez les zones grises sur la carte. Un Paysan y extraira la pierre et la rapportera à votre Tente pour la stocker.",
+          "n1": "Vos trois Scieries sont prêtes ! Dès que vos Paysans rapportent du bois, le compteur augmente dans la barre du haut.\n\nIl vous faut maintenant de la pierre. Dès que vous avez assez de bois, construisez une Carrière sur des cases rocheuses — repérez les zones grises sur la carte. Un Paysan y extraira la pierre et la rapportera à votre Tente.",
           "n2": "La Carrière est opérationnelle ! Un Paysan s'y dirige déjà pour commencer l'extraction.\n\nContrairement au bois, la pierre est rapportée directement à la Tente — placer votre Carrière près de la Tente accélère donc les choses. Surveillez votre compteur de pierre dans la barre du haut...",
           "n3": "La pierre arrive ! Construisez une deuxième Carrière pour doubler votre production et compléter cette phase."
         }
@@ -233,8 +248,18 @@
       "phase3": {
         "banner": "Phase 3 — Eau & Or",
         "goals": {
-          "well": { "title": "Construire un Puits", "desc": "Placez un Puits à côté de cases d'eau pour collecter de l'eau." },
-          "goldMine": { "title": "Construire une Mine d'or", "desc": "Placez une Mine d'or sur des cases de minerai d'or pour extraire l'or précieux." }
+          "well": {
+            "title": "Construire un Puits",
+            "desc": "Placez un Puits à côté de cases d'eau pour collecter de l'eau."
+          },
+          "goldMine": {
+            "title": "Construire une Mine d'or",
+            "desc": "Placez une Mine d'or sur des cases de minerai d'or pour extraire l'or précieux."
+          },
+          "gold": {
+            "title": "Récolter 5 or",
+            "desc": "Un Paysan extrait l'or de la Mine et le rapporte à la Tente."
+          }
         },
         "narratives": {
           "n1": "Deux ressources assurées, deux à venir !\n\nCommencez par construire un Puits pour récolter de l'eau. Placez-le à côté des cases d'eau — repérez les zones bleues sur la carte. Plus le Puits est proche de votre Tente, plus votre Paysan peut revenir stocker l'eau rapidement.",
@@ -245,16 +270,165 @@
       "phase4": {
         "banner": "Phase 4 — Améliorations",
         "goals": {
-          "lumberjack": { "title": "Améliorer une Scierie", "desc": "Sélectionnez une Scierie et améliorez-la au niveau 2 pour accueillir plus d'ouvriers." },
-          "quarry": { "title": "Améliorer une Carrière", "desc": "Améliorez une Carrière au niveau 2 pour une extraction de pierre plus rapide." },
-          "well": { "title": "Améliorer le Puits", "desc": "Améliorez le Puits au niveau 2 pour accueillir plus d'ouvriers." },
-          "goldMine": { "title": "Améliorer la Mine d'or", "desc": "Améliorez la Mine d'or au niveau 2 pour une extraction d'or plus rapide." }
+          "lumberjack": {
+            "title": "Améliorer une Scierie",
+            "desc": "Sélectionnez une Scierie et améliorez-la au niveau 2 pour accueillir plus d'ouvriers."
+          },
+          "quarry": {
+            "title": "Améliorer une Carrière",
+            "desc": "Améliorez une Carrière au niveau 2 pour une extraction de pierre plus rapide."
+          }
         },
         "narratives": {
-          "n1": "Remarquable, Commandant ! Les quatre ressources sont opérationnelles.\n\nLes bâtiments peuvent être améliorés pour gagner en efficacité. Cliquez sur un bâtiment pour le sélectionner — le panneau du bas affichera ses statistiques et un bouton Améliorer.\n\nAméliorer une Scierie ou un Puits permet à davantage de Paysans d'y travailler. Améliorer une Carrière ou une Mine d'or accélère la récolte de vos Paysans.",
-          "n2": "Première amélioration effectuée ! Continuez — améliorez les quatre bâtiments de ressources au niveau 2 pour terminer le tutoriel.\n\nScierie et Puits : plus d'ouvriers. Carrière et Mine d'or : récolte plus rapide.",
-          "n3": "À mi-chemin ! Une économie bien améliorée vous permettra de former des soldats et de construire des tours dans les prochaines missions.\n\nAméliorez les bâtiments restants pour terminer.",
-          "n4": "Plus qu'une seule amélioration !\n\nUne fois votre économie pleinement opérationnelle, le combat vous attend — soldats, archers, tours et batailles dans la prochaine mission !"
+          "n1": "Remarquable, Commandant !\n\nLes bâtiments peuvent être améliorés pour gagner en efficacité. Cliquez sur un bâtiment pour le sélectionner — le panneau du bas affichera ses statistiques et un bouton Améliorer.\n\nAméliorer une Scierie ou un Puits permet à davantage de Paysans d'y travailler. Améliorer une Carrière ou une Mine d'or accélère la récolte de vos Paysans.",
+          "n2": "Plus qu'une seule amélioration !\n\nUne fois votre économie pleinement opérationnelle, le combat vous attend — soldats, archers, tours et batailles dans la prochaine mission !"
+        }
+      }
+    },
+    "tutorial02": {
+      "title": "La menace du nord",
+      "description": "Votre base tourne déjà, mais l'ennemi arrive du nord. Formez vos premiers soldats, repoussez deux attaques, puis détruisez sa Tente.",
+      "phase1": {
+        "banner": "Phase 1 — Une tour de plus",
+        "goals": {
+          "tower": {
+            "title": "Construire une 4e Tour",
+            "desc": "Une Tour tire toute seule sur les ennemis qui s'approchent."
+          }
+        },
+        "narratives": {
+          "n1": "Commandant, l'ennemi s'est installé au nord ! Il attaquera bientôt.\n\nVotre base est déjà construite : votre Tente forme les Paysans qui vont y travailler. Trois Tours gardent le nord.\n\nAjoutez-en une quatrième entre elles et votre Tente."
+        }
+      },
+      "phase2": {
+        "banner": "Phase 2 — Premiers soldats",
+        "goals": {
+          "tent": {
+            "title": "Construire une 2e Tente",
+            "desc": "Votre première Tente reste une Tente. Seules les suivantes peuvent devenir une Caserne."
+          },
+          "barracks": {
+            "title": "Transformer la Tente en Caserne",
+            "desc": "Sélectionnez votre nouvelle Tente, puis choisissez la Caserne."
+          },
+          "soldiers": {
+            "title": "Avoir 5 Soldats",
+            "desc": "La Caserne forme un Soldat toutes les 12 secondes."
+          }
+        },
+        "narratives": {
+          "n1": "Les Tours ne suffiront pas : il vous faut une armée.\n\nConstruisez une deuxième Tente, de préférence au nord de votre base.",
+          "n2": "Sélectionnez votre nouvelle Tente et transformez-la en Caserne.\n\nNe l'améliorez pas avant : une Tente améliorée ne peut plus devenir une Caserne.",
+          "n3": "Votre Caserne forme des Soldats sans s'arrêter.\n\nVous n'avez pas d'ordres à leur donner : ils vont d'eux-mêmes combattre l'ennemi. Attendez d'en avoir cinq."
+        }
+      },
+      "phase3": {
+        "banner": "Phase 3 — L'ennemi attaque",
+        "goals": {
+          "smallWave": {
+            "title": "Repousser la première attaque",
+            "desc": "Six Miliciens viennent du nord."
+          },
+          "bigWave": {
+            "title": "Repousser la grande attaque",
+            "desc": "Six Soldats et trois Archers suivent de près."
+          }
+        },
+        "narratives": {
+          "n1": "L'ennemi attaque ! Six Miliciens viennent du nord.\n\nUne attaque plus forte se prépare. Profitez-en pour construire une autre Caserne ou une Tour.",
+          "n2": "Voici la grande attaque : six Soldats et trois Archers !\n\nLes Archers tirent de loin, mais résistent mal au corps à corps. Si vos Soldats tombent, votre Caserne en forme d'autres."
+        }
+      },
+      "phase4": {
+        "banner": "Phase 4 — Contre-attaque",
+        "goals": {
+          "archery": {
+            "title": "Avoir une Archerie",
+            "desc": "Construisez une autre Tente, puis transformez-la en Archerie."
+          },
+          "enemyTent": {
+            "title": "Détruire la Tente ennemie",
+            "desc": "Elle est tout au nord de la carte. Votre armée y va d'elle-même."
+          }
+        },
+        "narratives": {
+          "n1": "Vous avez tenu ! À vous d'attaquer, avant que l'ennemi agrandisse sa base.\n\nConstruisez une nouvelle Tente et transformez-la en Archerie : vos Archers tireront de loin, derrière les Soldats.",
+          "n2": "Vos Archers rejoignent les Soldats et marchent vers la Tente ennemie.\n\nPour aller plus vite, construisez d'autres Casernes et Archeries. Dès que la Tente tombe, la victoire est à vous !"
+        }
+      }
+    },
+    "counters": {
+      "title": "À chacun son ennemi",
+      "description": "Des Archers, puis des Cuirassiers : l'ennemi change d'armée à chaque attaque. Formez à chaque fois les unités qui le battent, puis détruisez sa Tente.",
+      "phase1": {
+        "banner": "Phase 1 — Le Marché",
+        "goals": {
+          "market": {
+            "title": "Construire un Marché",
+            "desc": "Il vend vos ressources et vous rapporte des pièces."
+          },
+          "barracks": {
+            "title": "Avoir une Caserne",
+            "desc": "Construisez une Tente, puis transformez-la en Caserne."
+          },
+          "sell": {
+            "title": "Gagner 5 pièces",
+            "desc": "Le Marché vend une ressource toutes les 15 secondes."
+          }
+        },
+        "narratives": {
+          "n1": "Commandant, une rivière vous sépare de l'ennemi. Il n'y a qu'un passage, au nord de votre base.\n\nLes meilleurs bâtiments se paient aussi en pièces. Construisez un Marché pour en gagner.",
+          "n2": "Votre Marché vend déjà du bois. Sélectionnez-le si vous préférez vendre autre chose.\n\nPendant ce temps, construisez une Tente et transformez-la en Caserne."
+        }
+      },
+      "phase2": {
+        "banner": "Phase 2 — Des Archers",
+        "goals": {
+          "armory": {
+            "title": "Transformer la Caserne en Armurerie",
+            "desc": "Elle coûte 10 pièces, en plus des autres ressources."
+          },
+          "archers": {
+            "title": "Vaincre les Archers",
+            "desc": "Dix Archers viennent du nord."
+          }
+        },
+        "narratives": {
+          "n1": "Dix Archers se préparent à attaquer ! Ils tirent de loin : vos Soldats tomberont avant de les toucher.\n\nIl vous faut des Cuirassiers : les flèches leur font moitié moins de dégâts. Sélectionnez votre Caserne et transformez-la en Armurerie, sans l'améliorer avant.",
+          "n2": "Votre Armurerie forme un Cuirassier toutes les 20 secondes.\n\nIls sont lents mais très résistants. Laissez-les venir à bout des Archers."
+        }
+      },
+      "phase3": {
+        "banner": "Phase 3 — Des Cuirassiers",
+        "goals": {
+          "arcana": {
+            "title": "Avoir des Arcanes",
+            "desc": "Construisez une autre Tente, puis transformez-la en Arcanes."
+          },
+          "heavy": {
+            "title": "Vaincre les Cuirassiers",
+            "desc": "Sept Cuirassiers viennent du nord."
+          }
+        },
+        "narratives": {
+          "n1": "Les Archers sont vaincus ! Mais l'ennemi envoie maintenant ses propres Cuirassiers, et vos Tours leur font peu de mal.\n\nIl vous faut des Mages : leurs boules de feu font deux fois plus de dégâts aux Cuirassiers. Construisez une Tente et transformez-la en Arcanes.",
+          "n2": "Vos Arcanes forment un Mage toutes les 20 secondes.\n\nLes Mages sont fragiles, mais ils tirent de loin. Vos Cuirassiers les protègent en se battant devant eux."
+        }
+      },
+      "phase4": {
+        "banner": "Phase 4 — Toutes ses forces",
+        "goals": {
+          "lastAttack": {
+            "title": "Vaincre la dernière attaque",
+            "desc": "L'ennemi envoie des Cuirassiers, des Archers et des Soldats."
+          },
+          "enemyTent": {
+            "title": "Détruire la Tente ennemie",
+            "desc": "Elle est au nord, de l'autre côté de la rivière."
+          }
+        },
+        "narratives": {
+          "n1": "L'ennemi envoie tout ce qui lui reste : Cuirassiers, Archers et Soldats ensemble. Repoussez-les, puis détruisez sa Tente !\n\nSélectionnez un bâtiment de combat pour voir contre qui ses unités sont fortes (▲) ou faibles (▼), et construisez ceux qui vous manquent."
         }
       }
     }

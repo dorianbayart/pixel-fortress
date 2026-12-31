@@ -197,7 +197,9 @@
     "missionFailed": "Misión fallida",
     "missionFailedMsg": "Tu Tienda ha sido destruida. Reiniciando misión...",
     "allCompleted": "¡Todas las misiones cumplidas! Eres un verdadero comandante.",
-    "lockedLevel": "Completa el nivel anterior para desbloquear"
+    "lockedLevel": "Completa el nivel anterior para desbloquear",
+    "completed": "Misión completada",
+    "justCompleted": "Misión completada: {title}"
   },
   "campaigns": {
     "tutorial01": {
@@ -206,26 +208,39 @@
       "phase1": {
         "banner": "Fase 1 — Recolección de madera",
         "goals": {
-          "lumberjack1": { "title": "Construir un Aserradero", "desc": "Coloca un Aserradero cerca de los árboles. Cuanto más cerca del bosque, más rápido recolectará tu Peón." },
-          "lumberjack2": { "title": "Construir un 2.º Aserradero", "desc": "Construye un segundo Aserradero. Tu Tienda formará otro Peón para trabajar allí." },
-          "lumberjack3": { "title": "Construir un 3.er Aserradero", "desc": "Construye un tercer Aserradero para maximizar tus ingresos de madera." }
+          "lumberjack1": {
+            "title": "Construir un Aserradero",
+            "desc": "Coloca un Aserradero cerca de los árboles. Cuanto más cerca del bosque, más rápido recolectará tu Peón."
+          },
+          "lumberjack2": {
+            "title": "Construir un 2.º Aserradero",
+            "desc": "Construye un segundo Aserradero. Tu Tienda formará otro Peón para trabajar allí."
+          },
+          "lumberjack3": {
+            "title": "Construir un 3.er Aserradero",
+            "desc": "Construye un tercer Aserradero para maximizar tus ingresos de madera."
+          }
         },
         "narratives": {
           "n1": "¡Bienvenido a Pixel Fortress, Comandante!\n\nEsta es tu Tienda — tu base. Forma trabajadores y mantiene tu economía funcionando.\n\nPara recolectar madera, construye un Aserradero cerca del bosque. Cuanto más corto sea el camino a los árboles, más rápido trabajará tu Peón. ¡Seleccional Aserradero en la barra inferior y colócalo!",
-          "n2": "¡Bien hecho! Tu Tienda ahora formará un Peón y lo enviará a trabajar en ese Aserradero.\n\nLos Peones caminan automáticamente a su edificio asignado — no necesitas gestionarlos. ¡Observa cómo aparece uno!",
-          "n3": "¡Tu primer Peón está en camino! Irá al Aserradero, talará árboles cercanos y traerá la madera de vuelta para almacenarla.\n\nObserva tu contador de madera en la barra superior — crecerá pronto...",
-          "n4": "¡Primera madera conseguida! Puedes ver todos tus recursos en la barra superior en cualquier momento.\n\n¡Construye 2 Aserraderos más — cada uno forma un nuevo Peón y aumenta tus ingresos!",
-          "n5": "¡Buen progreso! Solo falta un Aserradero más.\n\nColócalo cerca de los árboles para que tu Peón tenga un camino corto."
+          "n2": "¡Bien hecho! Tu Tienda está formando a un Peón, que irá por su cuenta a trabajar al Aserradero.\n\nTienes madera suficiente para dos Aserraderos más. Constrúyelos: cada uno dará trabajo a otro Peón.",
+          "n3": "¡Buen progreso! Solo falta un Aserradero más.\n\nColócalo cerca de los árboles para que tu Peón tenga un camino corto."
         }
       },
       "phase2": {
         "banner": "Fase 2 — Extracción de piedra",
         "goals": {
-          "quarry1": { "title": "Construir una Cantera", "desc": "Coloca una Cantera en casillas rocosas para extraer piedra. Se formará un nuevo Peón." },
-          "quarry2": { "title": "Construir una 2ª Cantera", "desc": "Construye una segunda Cantera para duplicar tu producción de piedra." }
+          "quarry1": {
+            "title": "Construir una Cantera",
+            "desc": "Coloca una Cantera en casillas rocosas para extraer piedra. Se formará un nuevo Peón."
+          },
+          "quarry2": {
+            "title": "Construir una 2ª Cantera",
+            "desc": "Construye una segunda Cantera para duplicar tu producción de piedra."
+          }
         },
         "narratives": {
-          "n1": "La madera fluye — ¡buen trabajo! Ahora necesitas piedra.\n\nConstruye una Cantera en casillas rocosas — busca las zonas grises en el mapa. Un Peón extraerá piedra allí y la llevará de vuelta a tu Tienda para almacenarla.",
+          "n1": "¡Tus tres Aserraderos están listos! En cuanto tus Peones traigan madera, el contador subirá en la barra superior.\n\nAhora necesitas piedra. Cuando tengas suficiente madera, construye una Cantera en casillas rocosas — busca las zonas grises en el mapa. Un Peón extraerá la piedra y la llevará a tu Tienda.",
           "n2": "¡La Cantera está operativa! Un Peón ya se dirige allí para empezar a extraer.\n\nA diferencia de la madera, la piedra se lleva directamente a la Tienda — colocar tu Cantera cerca de la Tienda acelera las cosas. Observa tu contador de piedra en la barra superior...",
           "n3": "¡La piedra está llegando! Construye una Cantera más para duplicar tu producción y completar esta fase."
         }
@@ -233,8 +248,18 @@
       "phase3": {
         "banner": "Fase 3 — Agua & Oro",
         "goals": {
-          "well": { "title": "Construir un Pozo", "desc": "Coloca un Pozo junto a casillas de agua para recolectar agua." },
-          "goldMine": { "title": "Construir una Mina de Oro", "desc": "Coloca una Mina de Oro en casillas de mineral de oro para extraer oro precioso." }
+          "well": {
+            "title": "Construir un Pozo",
+            "desc": "Coloca un Pozo junto a casillas de agua para recolectar agua."
+          },
+          "goldMine": {
+            "title": "Construir una Mina de Oro",
+            "desc": "Coloca una Mina de Oro en casillas de mineral de oro para extraer oro precioso."
+          },
+          "gold": {
+            "title": "Recolectar 5 de oro",
+            "desc": "Un Peón extrae el oro de la Mina y lo lleva a la Tienda."
+          }
         },
         "narratives": {
           "n1": "¡Dos recursos asegurados, dos más por venir!\n\nPrimero, construye un Pozo para recolectar agua. Colócalo junto a casillas de agua — busca las zonas azules en el mapa. Cuanto más cerca esté el Pozo de tu Tienda, más rápido podrá tu Peón volver a almacenar el agua.",
@@ -245,16 +270,165 @@
       "phase4": {
         "banner": "Fase 4 — Mejoras",
         "goals": {
-          "lumberjack": { "title": "Mejorar un Aserradero", "desc": "Selecciona un Aserradero y mejóralo al nivel 2 para más trabajadores." },
-          "quarry": { "title": "Mejorar una Cantera", "desc": "Mejora una Cantera al nivel 2 para una extracción de piedra más rápida." },
-          "well": { "title": "Mejorar el Pozo", "desc": "Mejora el Pozo al nivel 2 para permitir más trabajadores." },
-          "goldMine": { "title": "Mejorar la Mina de Oro", "desc": "Mejora la Mina de Oro al nivel 2 para una extracción de oro más rápida." }
+          "lumberjack": {
+            "title": "Mejorar un Aserradero",
+            "desc": "Selecciona un Aserradero y mejóralo al nivel 2 para más trabajadores."
+          },
+          "quarry": {
+            "title": "Mejorar una Cantera",
+            "desc": "Mejora una Cantera al nivel 2 para una extracción de piedra más rápida."
+          }
         },
         "narratives": {
-          "n1": "¡Sobresaliente, Comandante! Los cuatro recursos están en línea.\n\nLos edificios pueden mejorarse para ser más eficientes. Haz clic en cualquier edificio para seleccionarlo — el panel inferior mostrará sus estadísticas y un botón de Mejora.\n\nMejorar un Aserradero o un Pozo permite que más Peones trabajen allí. Mejorar una Cantera o una Mina de Oro hace que tus Peones recolecten más rápido.",
-          "n2": "¡Primera mejora completada! Sigue adelante — mejora los cuatro edificios de recursos al nivel 2 para completar el tutorial.\n\nAserradero y Pozo: más trabajadores. Cantera y Mina de Oro: recolección más rápida.",
-          "n3": "¡A mitad de camino! Una economía bien mejorada te permitirá entrenar soldados y construir torres en futuras misiones.\n\nMejora los edificios restantes para terminar.",
-          "n4": "¡Una última mejora!\n\nUna vez que tu economía esté completamente operativa, ¡el combate te espera — soldados, arqueros, torres y batallas en la próxima misión!"
+          "n1": "¡Sobresaliente, Comandante!\n\nLos edificios pueden mejorarse para ser más eficientes. Haz clic en cualquier edificio para seleccionarlo — el panel inferior mostrará sus estadísticas y un botón de Mejora.\n\nMejorar un Aserradero o un Pozo permite que más Peones trabajen allí. Mejorar una Cantera o una Mina de Oro hace que tus Peones recolecten más rápido.",
+          "n2": "¡Una última mejora!\n\nUna vez que tu economía esté completamente operativa, ¡el combate te espera — soldados, arqueros, torres y batallas en la próxima misión!"
+        }
+      }
+    },
+    "tutorial02": {
+      "title": "La amenaza del norte",
+      "description": "Tu base ya funciona, pero el enemigo llega desde el norte. Entrena a tus primeros soldados, rechaza dos ataques y destruye su Tienda.",
+      "phase1": {
+        "banner": "Fase 1 — Una torre más",
+        "goals": {
+          "tower": {
+            "title": "Construir una 4.ª Torre",
+            "desc": "Una Torre dispara sola a los enemigos que se acercan."
+          }
+        },
+        "narratives": {
+          "n1": "¡Comandante, el enemigo se ha instalado en el norte! Pronto atacará.\n\nTu base ya está construida: tu Tienda forma a los Peones que trabajarán en ella. Tres Torres vigilan el norte.\n\nAñade una cuarta entre ellas y tu Tienda."
+        }
+      },
+      "phase2": {
+        "banner": "Fase 2 — Primeros soldados",
+        "goals": {
+          "tent": {
+            "title": "Construir una 2.ª Tienda",
+            "desc": "Tu primera Tienda no puede cambiar. Solo las siguientes pueden convertirse en Cuartel."
+          },
+          "barracks": {
+            "title": "Convertir la Tienda en Cuartel",
+            "desc": "Selecciona tu nueva Tienda y elige el Cuartel."
+          },
+          "soldiers": {
+            "title": "Tener 5 Soldados",
+            "desc": "El Cuartel entrena a un Soldado cada 12 segundos."
+          }
+        },
+        "narratives": {
+          "n1": "Las Torres no bastarán: necesitas un ejército.\n\nConstruye una segunda Tienda, mejor al norte de tu base.",
+          "n2": "Selecciona tu nueva Tienda y conviértela en Cuartel.\n\nNo la mejores antes: una Tienda mejorada ya no puede convertirse en Cuartel.",
+          "n3": "Tu Cuartel entrena Soldados sin parar.\n\nNo necesitan órdenes: van solos a luchar contra el enemigo. Espera a tener cinco."
+        }
+      },
+      "phase3": {
+        "banner": "Fase 3 — El enemigo ataca",
+        "goals": {
+          "smallWave": {
+            "title": "Rechazar el primer ataque",
+            "desc": "Seis Peones armados llegan desde el norte."
+          },
+          "bigWave": {
+            "title": "Rechazar el gran ataque",
+            "desc": "Seis Soldados y tres Arqueros vienen justo detrás."
+          }
+        },
+        "narratives": {
+          "n1": "¡El enemigo ataca! Seis Peones armados llegan desde el norte.\n\nSe prepara un ataque más fuerte. Aprovecha para construir otro Cuartel o una Torre.",
+          "n2": "¡Aquí llega el gran ataque: seis Soldados y tres Arqueros!\n\nLos Arqueros disparan desde lejos, pero aguantan poco cuerpo a cuerpo. Si tus Soldados caen, tu Cuartel entrena a otros."
+        }
+      },
+      "phase4": {
+        "banner": "Fase 4 — Contraataque",
+        "goals": {
+          "archery": {
+            "title": "Tener una Arquería",
+            "desc": "Construye otra Tienda y conviértela en Arquería."
+          },
+          "enemyTent": {
+            "title": "Destruir la Tienda enemiga",
+            "desc": "Está en el extremo norte del mapa. Tu ejército va hacia allí solo."
+          }
+        },
+        "narratives": {
+          "n1": "¡Has resistido! Ahora te toca atacar, antes de que el enemigo amplíe su base.\n\nConstruye una nueva Tienda y conviértela en Arquería: tus Arqueros dispararán desde lejos, detrás de los Soldados.",
+          "n2": "Tus Arqueros se unen a los Soldados y marchan hacia la Tienda enemiga.\n\nPara ir más rápido, construye más Cuarteles y Arquerías. En cuanto caiga la Tienda, ¡la victoria será tuya!"
+        }
+      }
+    },
+    "counters": {
+      "title": "Conoce a tu enemigo",
+      "description": "Arqueros y luego infantería pesada: el enemigo cambia de ejército en cada ataque. Entrena cada vez a las unidades que lo vencen y destruye su Tienda.",
+      "phase1": {
+        "banner": "Fase 1 — El Mercado",
+        "goals": {
+          "market": {
+            "title": "Construir un Mercado",
+            "desc": "Vende tus recursos y te da monedas."
+          },
+          "barracks": {
+            "title": "Tener un Cuartel",
+            "desc": "Construye una Tienda y conviértela en Cuartel."
+          },
+          "sell": {
+            "title": "Ganar 5 monedas",
+            "desc": "El Mercado vende un recurso cada 15 segundos."
+          }
+        },
+        "narratives": {
+          "n1": "Comandante, un río te separa del enemigo. Solo hay un paso, al norte de tu base.\n\nLos mejores edificios también cuestan monedas. Construye un Mercado para ganarlas.",
+          "n2": "Tu Mercado ya está vendiendo madera. Selecciónalo si prefieres vender otra cosa.\n\nMientras tanto, construye una Tienda y conviértela en Cuartel."
+        }
+      },
+      "phase2": {
+        "banner": "Fase 2 — Arqueros",
+        "goals": {
+          "armory": {
+            "title": "Convertir el Cuartel en Armería",
+            "desc": "Cuesta 10 monedas, además de los otros recursos."
+          },
+          "archers": {
+            "title": "Vencer a los Arqueros",
+            "desc": "Diez Arqueros llegan desde el norte."
+          }
+        },
+        "narratives": {
+          "n1": "¡Diez Arqueros se preparan para atacar! Disparan desde lejos: tus Soldados caerán antes de alcanzarlos.\n\nNecesitas infantería pesada: las flechas le hacen la mitad de daño. Selecciona tu Cuartel y conviértelo en Armería, sin mejorarlo antes.",
+          "n2": "Tu Armería entrena una unidad de infantería pesada cada 20 segundos.\n\nEs lenta pero muy resistente. Deja que se ocupe de los Arqueros."
+        }
+      },
+      "phase3": {
+        "banner": "Fase 3 — Infantería pesada",
+        "goals": {
+          "arcana": {
+            "title": "Tener unos Arcanos",
+            "desc": "Construye otra Tienda y conviértela en Arcanos."
+          },
+          "heavy": {
+            "title": "Vencer a la infantería pesada",
+            "desc": "Siete unidades de infantería pesada llegan desde el norte."
+          }
+        },
+        "narratives": {
+          "n1": "¡Los Arqueros han caído! Pero ahora el enemigo envía su propia infantería pesada, y tus Torres le hacen poco daño.\n\nNecesitas Magos: sus bolas de fuego hacen el doble de daño a la infantería pesada. Construye una Tienda y conviértela en Arcanos.",
+          "n2": "Tus Arcanos entrenan a un Mago cada 20 segundos.\n\nLos Magos son frágiles, pero disparan desde lejos. Tu infantería pesada los protege luchando delante de ellos."
+        }
+      },
+      "phase4": {
+        "banner": "Fase 4 — Todas sus fuerzas",
+        "goals": {
+          "lastAttack": {
+            "title": "Rechazar el último ataque",
+            "desc": "El enemigo envía infantería pesada, Arqueros y Soldados."
+          },
+          "enemyTent": {
+            "title": "Destruir la Tienda enemiga",
+            "desc": "Está al norte, al otro lado del río."
+          }
+        },
+        "narratives": {
+          "n1": "El enemigo envía todo lo que le queda: infantería pesada, Arqueros y Soldados juntos. ¡Recházalos y destruye su Tienda!\n\nSelecciona un edificio de combate para ver contra quién son fuertes (▲) o débiles (▼) sus unidades, y construye los que te falten."
         }
       }
     }

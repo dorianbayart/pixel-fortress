@@ -22,7 +22,9 @@ import gameState from 'state'
 let _levelConfig = null
 let _currentPhaseIndex = -1
 let _campaignElapsedMs = 0
-let _executedTriggers = new Set()   // tracks fired on_time / on_phase_start triggers
+let _phaseElapsedMs = 0
+let _executedEntries = new Set()    // entries of the AI script already executed
+let _aiHome = null                  // where the waves come from, even once the enemy Tent is destroyed
 let _active = false
 
 // ── Public API ─────────────────────────────────────────────────
@@ -36,7 +38,7 @@ function initCampaign(levelConfig) {
   _levelConfig = levelConfig
   _currentPhaseIndex = -1
   _campaignElapsedMs = 0
-  _executedTriggers.clear()
+  _executedEntries.clear()
   _active = true
 
   // Apply starting resources to human player
@@ -44,11 +46,11 @@ function initCampaign(levelConfig) {
     gameState.humanPlayer.updateResources(levelConfig.startingResources)
   }
 
-  // Apply AI initial state
-  const aiConfig = levelConfig.ai
-  if (aiConfig && !aiConfig.enabled) {
-    gameState.campaignNormalAiEnabled = false
-  }
+  // Without it, the enemy only has its first buildings and the waves of the script
+  gameState.campaignNormalAiEnabled = levelConfig.ai?.enabled === true
+
+  const aiTent = gameState.aiPlayers?.[0]?.getTents()[0]
+  _aiHome = aiTent ? { x: aiTent.x, y: aiTent.y } : null
 
   // Register phase completion callback so objectives.mjs can notify us
   setOnPhaseComplete(_advancePhase)
@@ -63,7 +65,8 @@ function resetCampaign() {
   _levelConfig = null
   _currentPhaseIndex = -1
   _campaignElapsedMs = 0
-  _executedTriggers.clear()
+  _executedEntries.clear()
+  _aiHome = null
   // Reset gameState campaign flags to defaults
   gameState.campaignAllowedBuildings = null
   gameState.campaignRestrictSpecialization = false
@@ -80,19 +83,13 @@ function resetCampaign() {
 function onGameLoop(elapsedMs) {
   if (!_active || !_levelConfig) return
   _campaignElapsedMs += elapsedMs
+  _phaseElapsedMs += elapsedMs
 
-  const elapsedSeconds = _campaignElapsedMs / 1000
-  const script = _levelConfig.ai?.script || []
-
-  for (const trigger of script) {
-    const triggerId = `time_${trigger.seconds}`
-    if (trigger.trigger === 'on_time' && !_executedTriggers.has(triggerId)) {
-      if (elapsedSeconds >= trigger.seconds) {
-        _executedTriggers.add(triggerId)
-        _executeScriptEntry(trigger)
-      }
-    }
-  }
+  const phaseId = _levelConfig.phases[_currentPhaseIndex]?.id
+  _executeScript(entry => {
+    if (entry.trigger !== 'on_time' || (entry.phaseId && entry.phaseId !== phaseId)) return false
+    return (entry.phaseId ? _phaseElapsedMs : _campaignElapsedMs) >= entry.seconds * 1000
+  })
 }
 
 function isAllowedBuilding(key) {
@@ -118,6 +115,7 @@ function _enterPhase(index) {
   if (!_levelConfig || index >= _levelConfig.phases.length) return
 
   _currentPhaseIndex = index
+  _phaseElapsedMs = 0
   const phase = _levelConfig.phases[index]
 
   // Apply restrictions for this phase
@@ -126,11 +124,10 @@ function _enterPhase(index) {
   // The UI shows the new phase: allowed buildings, banner, story
   gameState.events.emit('campaign-phase-changed', { phaseIndex: index, phase })
 
-  // Initialize objectives
-  initPhaseGoals(phase.goals || [])
+  _executeScript(entry => entry.trigger === 'on_phase_start' && entry.phaseId === phase.id)
 
-  // Execute on_phase_start AI triggers
-  _executePhaseScriptTriggers('on_phase_start', phase.id)
+  // Last: the goals may already be reached, and the next phase then starts at once
+  initPhaseGoals(phase.goals || [])
 }
 
 function _advancePhase() {
@@ -140,7 +137,7 @@ function _advancePhase() {
 
   // Fire on_phase_complete triggers for the phase that just finished
   if (completedPhase) {
-    _executePhaseScriptTriggers('on_phase_complete', completedPhase.id)
+    _executeScript(entry => entry.trigger === 'on_phase_complete' && entry.phaseId === completedPhase.id)
   }
 
   if (nextIndex >= _levelConfig.phases.length) {
@@ -167,14 +164,18 @@ function _onLevelComplete() {
 
 // ── AI script execution ────────────────────────────────────────
 
-function _executePhaseScriptTriggers(triggerType, phaseId) {
-  if (!_levelConfig?.ai?.script) return
-  for (const entry of _levelConfig.ai.script) {
-    const triggerId = `${triggerType}_${phaseId}_${entry.action}`
-    if (entry.trigger === triggerType && entry.phaseId === phaseId && !_executedTriggers.has(triggerId)) {
-      _executedTriggers.add(triggerId)
-      _executeScriptEntry(entry)
-    }
+/*
+ * An entry of `ai.script` is an `action` and its `trigger`:
+ * - on_phase_start, on_phase_complete: of the phase `phaseId`;
+ * - on_time: `seconds` after the start of the phase `phaseId`, only while it lasts. Without `phaseId`, after the start of the level.
+ */
+
+/** Execute the entries of the script that are due, once each. */
+function _executeScript(isDue) {
+  for (const entry of _levelConfig.ai?.script || []) {
+    if (_executedEntries.has(entry) || !isDue(entry)) continue
+    _executedEntries.add(entry)
+    _executeScriptEntry(entry)
   }
 }
 
@@ -197,14 +198,9 @@ function _executeScriptEntry(entry) {
  */
 function _spawnWave(entry) {
   const aiPlayer = gameState.aiPlayers?.[0]
-  if (!aiPlayer) return
+  if (!aiPlayer || !_aiHome) return
 
-  // Find spawn position near AI tent
-  const aiTent = aiPlayer.getTents()?.[0]
-  if (!aiTent) return
-
-  const spawnX = aiTent.x
-  const spawnY = aiTent.y
+  const { x: spawnX, y: spawnY } = _aiHome
   const spawnedUnits = []
 
   const unitMethodMap = {
@@ -245,5 +241,6 @@ function _spawnWave(entry) {
   if (entry.waveTag && spawnedUnits.length > 0) {
     setWaveUnits(entry.waveTag, spawnedUnits)
   }
+  gameState.events.emit('campaign-wave-sent', { waveTag: entry.waveTag })
 }
 

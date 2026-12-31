@@ -104,10 +104,13 @@ const CACHED_URLS = [
   'maps/menu_scene.json',
   'maps/campaigns/01_tutorial.json',
   'maps/campaigns/02_tutorial.json',
+  'maps/campaigns/03_counters.json',
 
   // Campaigns
   'campaigns/manifest.json',
   'campaigns/01_tutorial.json',
+  'campaigns/02_tutorial.json',
+  'campaigns/03_counters.json',
 
   // Assets - General
   'assets/logo.png',

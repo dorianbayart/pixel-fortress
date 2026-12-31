@@ -18,11 +18,12 @@ import { getExplorationPercent } from 'visibility'
 // ── Runtime state ──────────────────────────────────────────────
 
 let _goals = []          // GoalState[]
-let _waveUnits = new Map() // waveTag → Set<Unit>
+let _waveUnits = new Map() // waveTag → Unit[], dead or alive. A wave may be sent before the phase that asks to kill it
 let _unsubscribers = []
 
 // Callback invoked when all goals in the current phase are complete
 let _onPhaseComplete = null
+let _isStarting = false // The goals of the phase are being set up
 
 function setOnPhaseComplete(callback) {
   _onPhaseComplete = callback
@@ -35,7 +36,7 @@ function setOnPhaseComplete(callback) {
  * @param {object[]} goalConfigs - Array of goal config objects from level JSON
  */
 function initPhaseGoals(goalConfigs) {
-  resetGoals()
+  _clearGoals()
 
   _goals = goalConfigs.map(cfg => ({
     ...cfg,
@@ -43,15 +44,22 @@ function initPhaseGoals(goalConfigs) {
     progress: 0
   }))
 
+  _isStarting = true
   _goals.forEach(goal => _setupEvaluator(goal))
+  _isStarting = false
   gameState.events.emit('objectives-changed', _goals)
+  _endPhaseIfComplete()
 }
 
 function resetGoals() {
+  _clearGoals()
+  _waveUnits.clear()
+}
+
+function _clearGoals() {
   _unsubscribers.forEach(fn => fn())
   _unsubscribers = []
   _goals = []
-  _waveUnits.clear()
 }
 
 function getGoals() {
@@ -68,7 +76,7 @@ function areAllGoalsComplete() {
  * @param {object[]} units - Unit instances
  */
 function setWaveUnits(waveTag, units) {
-  _waveUnits.set(waveTag, new Set(units))
+  _waveUnits.set(waveTag, [...(_waveUnits.get(waveTag) ?? []), ...units])
 }
 
 // ── Goal evaluators ────────────────────────────────────────────
@@ -78,9 +86,11 @@ function _complete(goal) {
   goal.completed = true
   goal.progress = 1
   gameState.events.emit('objectives-changed', _goals)
-  if (areAllGoalsComplete() && _onPhaseComplete) {
-    _onPhaseComplete()
-  }
+  _endPhaseIfComplete()
+}
+
+function _endPhaseIfComplete() {
+  if (!_isStarting && areAllGoalsComplete()) _onPhaseComplete?.()
 }
 
 function _setupEvaluator(goal) {
@@ -246,26 +256,26 @@ function _evalExplorePercent(goal) {
 // ── kill_units: kill all units tagged to a wave ────────────────
 
 function _evalKillUnits(goal) {
-  // waveUnits may not be registered yet at init; check on each kill event
-  _unsubscribers.push(
-    gameState.events.on('unit-killed', ({ unit }) => {
-      if (goal.completed) return
-      const waveSet = _waveUnits.get(goal.waveTag)
-      if (!waveSet || !waveSet.has(unit)) return
-      waveSet.delete(unit)
-      const total = (goal._totalCount || 0) || waveSet.size + 1
-      if (!goal._totalCount) goal._totalCount = total
-      const killed = goal._totalCount - waveSet.size
-      goal.progress = Math.min(1, killed / goal._totalCount)
-      if (waveSet.size === 0) _complete(goal)
-      else gameState.events.emit('objectives-changed', _goals)
-    })
-  )
+  const check = () => {
+    const units = _waveUnits.get(goal.waveTag)
+    if (goal.completed || !units) return // The wave may come later
+    const killed = units.filter(unit => unit.life <= 0).length
+    if (killed === units.length) return _complete(goal)
+    if (killed / units.length === goal.progress) return
+    goal.progress = killed / units.length
+    gameState.events.emit('objectives-changed', _goals)
+  }
+  check()
+  _unsubscribers.push(gameState.events.on('unit-killed', check))
 }
 
 // ── kill_building: destroy a building of type owned by target ──
 
 function _evalKillBuilding(goal) {
+  // The army does not wait for the order: it may have destroyed the last one in a previous phase
+  const isStanding = (player) => player.getBuildings().some(building => building.type?.key === goal.buildingKey)
+  if (goal.targetPlayer === 'ai' && !gameState.aiPlayers.some(isStanding)) return _complete(goal)
+
   _unsubscribers.push(
     gameState.events.on('building-destroyed', ({ building, owner }) => {
       if (goal.completed) return
