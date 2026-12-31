@@ -12,7 +12,23 @@
   overflow: hidden;
 }
 
-/* Scanlines overlay — reuses @keyframes scanlines from landing.css */
+@keyframes scanlines {
+  0% { transform: translateY(0); }
+  100% { transform: translateY(20px); }
+}
+
+@keyframes pulse {
+  0%, 100% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 30px rgba(255, 215, 0, 0.6));
+  }
+  50% {
+    transform: scale(1.08);
+    filter: drop-shadow(0 0 50px rgba(255, 215, 0, 0.8));
+  }
+}
+
+/* Scanlines overlay */
 .rn-hero-bg {
   position: absolute;
   top: 0;
@@ -57,24 +73,6 @@
 .rn-subtitle {
   color: var(--color-text-muted);
   font-size: 1.1rem;
-}
-
-/* ============================================
-   Mobile navbar override
-   landing.css hides .nav-links at ≤768px, but the
-   release notes page only has 2 short links — keep
-   them always visible inline.
-   ============================================ */
-@media (max-width: 768px) {
-  .nav-links {
-    display: flex;
-    position: static;
-    flex-direction: row;
-    background: none;
-    border: none;
-    padding: 0;
-    gap: var(--spacing-sm);
-  }
 }
 
 /* ============================================
@@ -271,6 +269,8 @@
 }
 
 .rn-toc h2 {
+  font-family: var(--font-body);
+  font-weight: 600;
   font-size: 1rem;
   color: var(--color-text-muted);
   text-align: left;

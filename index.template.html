@@ -66,9 +66,8 @@
     "license": "https://www.gnu.org/licenses/gpl-3.0.html",
     "image": "https://dorianbayart.github.io/pixel-fortress/assets/og-image.png",
     "screenshot": [
-      "https://dorianbayart.github.io/pixel-fortress/assets/screenshots/InGame_Screenshot_01_building-placement-paths.png",
-      "https://dorianbayart.github.io/pixel-fortress/assets/screenshots/InGame_Screenshot_02_big-maps.png",
-      "https://dorianbayart.github.io/pixel-fortress/assets/screenshots/InGame_Screenshot_03_lots-of-units-going-battle.png"
+      "https://dorianbayart.github.io/pixel-fortress/assets/screenshots/pixel-fortress-base-building.webp",
+      "https://dorianbayart.github.io/pixel-fortress/assets/screenshots/pixel-fortress-large-map.webp"
     ],
     "author": {
       "@type": "Person",
@@ -103,33 +102,32 @@
   <script defer src="https://pixelfortress-analytics.0xdba.dev/script.js" data-website-id="98186ad7-063c-4852-bc7e-7cb0b60de48f"></script>
 </head>
 <body>
-  <!-- Navigation Bar (Sticky) -->
   <nav class="navbar">
     <div class="nav-container">
-      <div class="nav-logo">
+      <a href="#top" class="nav-logo">
         <img src="{{root}}assets/base_512_pixelated.png" alt="" width="32" height="32">
         <span>Pixel Fortress</span>
-      </div>
-      <div class="nav-links">
+      </a>
+      <div class="nav-links" id="nav-links">
         <a href="#features">{{nav.features}}</a>
         <a href="#pricing">{{nav.pricing}}</a>
+        <a href="#faq">{{nav.faq}}</a>
         <a href="#opensource">{{nav.opensource}}</a>
-        <a href="https://github.com/dorianbayart/pixel-fortress" target="_blank">{{nav.github}}</a>
-        <a href="{{root}}play.html" class="btn-play" target="_blank">{{nav.playNow}}</a>
       </div>
+      <a href="{{root}}play.html" class="btn-play" target="_blank">{{nav.playNow}}</a>
       <div class="nav-lang">
-        <button class="lang-btn" aria-haspopup="true" aria-expanded="false" data-lang="{{lang}}">
-          <span class="lang-current">{{lang}}</span>
-          <span class="lang-arrow">▾</span>
+        <button class="lang-btn" aria-expanded="false" aria-controls="lang-list" aria-label="{{nav.language}}">
+          <span>{{lang}}</span>
+          <svg width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2"/></svg>
         </button>
-        <div class="lang-dropdown">
-          <a href="https://dorianbayart.github.io/pixel-fortress/" hreflang="en" lang="en" data-lang="en">EN</a>
-          <a href="https://dorianbayart.github.io/pixel-fortress/fr/" hreflang="fr" lang="fr" data-lang="fr">FR</a>
-          <a href="https://dorianbayart.github.io/pixel-fortress/de/" hreflang="de" lang="de" data-lang="de">DE</a>
-          <a href="https://dorianbayart.github.io/pixel-fortress/es/" hreflang="es" lang="es" data-lang="es">ES</a>
+        <div class="lang-dropdown" id="lang-list">
+          <a href="https://dorianbayart.github.io/pixel-fortress/" hreflang="en" lang="en">English</a>
+          <a href="https://dorianbayart.github.io/pixel-fortress/fr/" hreflang="fr" lang="fr">Français</a>
+          <a href="https://dorianbayart.github.io/pixel-fortress/de/" hreflang="de" lang="de">Deutsch</a>
+          <a href="https://dorianbayart.github.io/pixel-fortress/es/" hreflang="es" lang="es">Español</a>
         </div>
       </div>
-      <button class="nav-toggle" aria-label="Menu" aria-expanded="false">
+      <button class="nav-toggle" aria-label="{{nav.menu}}" aria-expanded="false" aria-controls="nav-links">
         <span></span>
         <span></span>
         <span></span>
@@ -137,321 +135,162 @@
     </div>
   </nav>
 
-  <main>
-  <!-- Hero Section -->
+  <main id="top">
   <section class="hero">
-    <div class="hero-background"></div>
-    <div class="hero-content">
-      <img src="{{root}}assets/base_512_pixelated.png" alt="" class="hero-logo" width="120" height="120" fetchpriority="high">
-      <h1 class="hero-title">Pixel Fortress <span class="hero-name">Laissez-Faire</span></h1>
-      <p class="hero-tagline">{{hero.tagline}}</p>
-      <p class="hero-subtitle">{{hero.subtitle}}</p>
-      <p class="hero-genre">{{hero.genre}}</p>
-      <div class="hero-cta">
-        <a href="{{root}}play.html" class="btn btn-primary btn-large" target="_blank">{{hero.ctaPrimary}}</a>
-        <a href="#pricing" class="btn btn-secondary btn-large">{{hero.ctaSecondary}}</a>
+    <h1 class="hero-title"><span>Pixel Fortress</span></h1>
+    <div class="hero-content container">
+      <div>
+        <p class="hero-name">Laissez-Faire</p>
+        <p class="hero-tagline">{{hero.tagline}}</p>
       </div>
-      <p class="hero-note">{{hero.note}}</p>
-      <div class="hero-support-links">
-        <a href="https://github.com/dorianbayart/pixel-fortress" class="github-star-link" target="_blank" rel="noopener noreferrer">
-          {{hero.githubStar}}
-        </a>
-        <a href="https://ko-fi.com/0xdba" class="kofi-star-link" target="_blank" rel="noopener noreferrer">
-          {{hero.kofiSupport}}
-        </a>
+      <div>
+        <p class="hero-subtitle">{{hero.subtitle}}</p>
+        <div class="hero-cta">
+          <a href="{{root}}play.html" class="btn btn-primary btn-large" target="_blank">{{hero.ctaPrimary}}</a>
+          <a href="https://github.com/dorianbayart/pixel-fortress" class="btn btn-outline" target="_blank" rel="noopener noreferrer"><span class="icon-star" aria-hidden="true"></span>{{hero.githubStar}}</a>
+          <a href="https://ko-fi.com/0xdba" class="btn btn-outline" target="_blank" rel="noopener noreferrer"><img src="{{root}}assets/icons/kofi_symbol.png" alt="" width="25" height="20">{{hero.kofiSupport}}</a>
+        </div>
+        <p class="hero-note">{{hero.note}}</p>
       </div>
-      <p class="hero-release-link">📋 <a href="{{root}}release-notes.html">{{hero.releaseNotes}}</a></p>
     </div>
-  </section>
-
-  <!-- Game Preview Section -->
-  <section class="preview">
     <div class="container">
-      <h2>{{preview.heading}}</h2>
-      <p class="preview-intro">{{preview.intro}}</p>
-      <div class="preview-gallery">
-        <div class="preview-item">
-          <picture class="preview-screenshot">
-            <img src="{{root}}assets/screenshots/pixel-fortress-base-building.webp"
-                 alt="{{preview.alt1}}"
-                 width="1920"
-                 height="1080"
-                 loading="lazy">
-          </picture>
-          <p class="preview-caption">{{preview.caption1}}</p>
-        </div>
-        <div class="preview-item">
-          <picture class="preview-screenshot">
-            <img src="{{root}}assets/screenshots/pixel-fortress-large-map.webp"
-                 srcset="{{root}}assets/screenshots/pixel-fortress-large-map-960.webp 960w, {{root}}assets/screenshots/pixel-fortress-large-map.webp 1920w"
-                 sizes="(max-width: 1400px) calc(100vw - 4rem), 1336px"
-                 alt="{{preview.alt2}}"
-                 width="1920"
-                 height="1080"
-                 loading="lazy">
-          </picture>
-          <p class="preview-caption">{{preview.caption2}}</p>
-        </div>
-        <div class="preview-item">
-          <picture class="preview-screenshot">
-            <img src="{{root}}assets/screenshots/pixel-fortress-automated-battle.webp"
-                 srcset="{{root}}assets/screenshots/pixel-fortress-automated-battle-960.webp 960w, {{root}}assets/screenshots/pixel-fortress-automated-battle.webp 1920w"
-                 sizes="(max-width: 1400px) calc(100vw - 4rem), 1336px"
-                 alt="{{preview.alt3}}"
-                 width="1920"
-                 height="1080"
-                 loading="lazy">
-          </picture>
-          <p class="preview-caption">{{preview.caption3}}</p>
-        </div>
+      <div class="trailer">
+        <video controls loop muted playsinline preload="none" width="1280" height="720"
+               poster="{{root}}assets/screenshots/pixel-fortress-gameplay.webp" aria-label="{{hero.videoLabel}}">
+          <source src="{{root}}assets/screenshots/pixel-fortress-gameplay-480.mp4" type="video/mp4" media="(max-width: 600px)">
+          <source src="{{root}}assets/screenshots/pixel-fortress-gameplay.mp4" type="video/mp4">
+        </video>
+        <!-- data-from: when each shot starts in the video (s) -->
+        <ol class="trailer-captions">
+          <li data-from="0.4">{{trailer.caption1}}</li>
+          <li data-from="5.9">{{trailer.caption2}}</li>
+          <li data-from="9.3">{{trailer.caption3}}</li>
+          <li data-from="13.6">{{trailer.caption4}}</li>
+          <li data-from="20.1">{{trailer.caption5}}</li>
+          <li data-from="25.3">{{trailer.caption6}}</li>
+        </ol>
+        <button class="trailer-toggle" hidden data-play="{{hero.videoPlay}}" data-pause="{{hero.videoPause}}"></button>
       </div>
     </div>
   </section>
 
-  <!-- Features Section -->
   <section id="features" class="features">
     <div class="container">
       <h2>{{features.heading}}</h2>
-      <div class="features-grid">
-        <div class="feature-card">
-          <div class="feature-icon">🏰</div>
-          <h3>{{features.f1title}}</h3>
-          <p>{{features.f1desc}}</p>
+      <p class="section-intro">{{features.intro}}</p>
+      <div class="roles">
+        <div class="role">
+          <h3>{{features.youTitle}}</h3>
+          <ul>
+            <li><img src="{{root}}assets/buildings/axe.png" alt="" width="48" height="48" loading="lazy"><div><h4>{{features.you1title}}</h4><p>{{features.you1desc}}</p></div></li>
+            <li><img src="{{root}}assets/buildings/crossed-swords.png" alt="" width="48" height="48" loading="lazy"><div><h4>{{features.you2title}}</h4><p>{{features.you2desc}}</p></div></li>
+            <li><img src="{{root}}assets/buildings/tower.png" alt="" width="48" height="48" loading="lazy"><div><h4>{{features.you3title}}</h4><p>{{features.you3desc}}</p></div></li>
+          </ul>
         </div>
-        <div class="feature-card">
-          <div class="feature-icon">⚔️</div>
-          <h3>{{features.f2title}}</h3>
-          <p>{{features.f2desc}}</p>
+        <div class="role">
+          <h3>{{features.theyTitle}}</h3>
+          <ul>
+            <li><img src="{{root}}assets/buildings/wood.png" alt="" width="48" height="48" loading="lazy"><div><h4>{{features.they1title}}</h4><p>{{features.they1desc}}</p></div></li>
+            <li><img src="{{root}}assets/buildings/busts-in-silhouette.png" alt="" width="48" height="48" loading="lazy"><div><h4>{{features.they2title}}</h4><p>{{features.they2desc}}</p></div></li>
+            <li><img src="{{root}}assets/buildings/bow-and-arrow.png" alt="" width="48" height="48" loading="lazy"><div><h4>{{features.they3title}}</h4><p>{{features.they3desc}}</p></div></li>
+          </ul>
         </div>
-        <div class="feature-card">
-          <div class="feature-icon">🎯</div>
-          <h3>{{features.f3title}}</h3>
-          <p>{{features.f3desc}}</p>
+      </div>
+
+      <div class="stories">
+        <div class="story">
+          <a href="{{root}}assets/screenshots/pixel-fortress-base-building.webp" class="shot">
+            <img src="{{root}}assets/screenshots/pixel-fortress-base-building-960.webp" alt="{{gallery.alt1}}" width="960" height="540" loading="lazy">
+          </a>
+          <div>
+            <h3>{{gallery.title1}}</h3>
+            <p>{{gallery.text1}}</p>
+          </div>
         </div>
-        <div class="feature-card">
-          <div class="feature-icon">🤖</div>
-          <h3>{{features.f4title}}</h3>
-          <p>{{features.f4desc}}</p>
+        <div class="story">
+          <a href="{{root}}assets/screenshots/pixel-fortress-large-map.webp" class="shot">
+            <img src="{{root}}assets/screenshots/pixel-fortress-large-map-960.webp" alt="{{gallery.alt2}}" width="960" height="540" loading="lazy">
+          </a>
+          <div>
+            <h3>{{gallery.title2}}</h3>
+            <p>{{gallery.text2}}</p>
+          </div>
         </div>
-        <div class="feature-card">
-          <div class="feature-icon">🗺️</div>
-          <h3>{{features.f5title}}</h3>
-          <p>{{features.f5desc}}</p>
-        </div>
-        <div class="feature-card">
-          <div class="feature-icon">👁️</div>
-          <h3>{{features.f6title}}</h3>
-          <p>{{features.f6desc}}</p>
-        </div>
-        <div class="feature-card">
-          <div class="feature-icon">🎮</div>
-          <h3>{{features.f7title}}</h3>
-          <p>{{features.f7desc}}</p>
-        </div>
-        <div class="feature-card">
-          <div class="feature-icon">🗼</div>
-          <h3>{{features.f8title}}</h3>
-          <p>{{features.f8desc}}</p>
-        </div>
-        <div class="feature-card">
-          <div class="feature-icon">🔱</div>
-          <h3>{{features.f9title}}</h3>
-          <p>{{features.f9desc}}</p>
-        </div>
-        <div class="feature-card">
-          <div class="feature-icon">🌊</div>
-          <h3>{{features.f10title}}</h3>
-          <p>{{features.f10desc}}</p>
+        <div class="story">
+          <a href="{{root}}assets/screenshots/pixel-fortress-enemy-base.webp" class="shot">
+            <img src="{{root}}assets/screenshots/pixel-fortress-enemy-base-960.webp" alt="{{gallery.alt3}}" width="960" height="540" loading="lazy">
+          </a>
+          <div>
+            <h3>{{gallery.title3}}</h3>
+            <p>{{gallery.text3}}</p>
+          </div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Pricing Comparison Section -->
   <section id="pricing" class="pricing">
     <div class="container">
       <h2>{{pricing.heading}}</h2>
       <div class="pricing-grid">
         <div class="pricing-card pricing-free">
-          <div class="pricing-header">
-            <h3>{{pricing.free.name}}</h3>
-            <div class="pricing-price">{{pricing.free.price}}</div>
-            <p class="pricing-subtitle">{{pricing.free.subtitle}}</p>
-          </div>
-          <ul class="pricing-features">
+          <h3>{{pricing.free.name}}</h3>
+          <p class="pricing-price">{{pricing.free.price}}</p>
+          <ul>
             <li>{{pricing.free.feature1}}</li>
             <li>{{pricing.free.feature2}}</li>
             <li>{{pricing.free.feature3}}</li>
             <li>{{pricing.free.feature4}}</li>
             <li>{{pricing.free.feature5}}</li>
-            <li>{{pricing.free.feature6}}</li>
-            <li>{{pricing.free.feature7}}</li>
-            <li>{{pricing.free.feature8}}</li>
-            <li>{{pricing.free.feature9}}</li>
-            <li>{{pricing.free.feature10}}</li>
-            <li class="limited">{{pricing.free.feature11}}</li>
           </ul>
           <a href="{{root}}play.html" class="btn btn-primary" target="_blank">{{pricing.free.cta}}</a>
+          <a href="https://github.com/dorianbayart/pixel-fortress/releases" class="pricing-link" target="_blank" rel="noopener noreferrer">{{pricing.free.downloads}}</a>
         </div>
-
-        <div class="pricing-card pricing-premium">
-          <div class="pricing-badge">{{pricing.premium.badge}}</div>
-          <div class="pricing-header">
-            <h3>{{pricing.premium.name}}</h3>
-            <div class="pricing-price">{{pricing.premium.price}}</div>
-            <p class="pricing-subtitle">{{pricing.premium.subtitle}}</p>
-          </div>
-          <ul class="pricing-features">
-            <li>{{pricing.premium.feature1}}</li>
-            <li>{{pricing.premium.feature2}}</li>
-            <li>{{pricing.premium.feature3}}</li>
-            <li>{{pricing.premium.feature4}}</li>
-            <li>{{pricing.premium.feature5}}</li>
-            <li>{{pricing.premium.feature6}}</li>
-            <li>{{pricing.premium.feature7}}</li>
-            <li>{{pricing.premium.feature8}}</li>
+        <div class="pricing-card">
+          <h3>{{pricing.steam.name}}</h3>
+          <p class="pricing-price">{{pricing.steam.price}}</p>
+          <ul>
+            <li>{{pricing.steam.feature1}}</li>
+            <li>{{pricing.steam.feature2}}</li>
+            <li>{{pricing.steam.feature3}}</li>
+            <li>{{pricing.steam.feature4}}</li>
+            <li>{{pricing.steam.feature5}}</li>
           </ul>
-          <a href="#opensource" class="btn btn-steam">{{pricing.premium.cta}}</a>
+          <p class="pricing-note">{{pricing.steam.note}}</p>
         </div>
-      </div>
-      <p class="pricing-note">
-        {{pricing.note}}
-      </p>
-    </div>
-  </section>
-
-  <!-- Open Source Section -->
-  <section id="opensource" class="opensource">
-    <div class="container">
-      <h2>{{opensource.heading}}</h2>
-      <p class="opensource-intro">
-        {{opensource.intro}}
-      </p>
-
-      <div class="opensource-grid">
-        <div class="opensource-card">
-          <h3>{{opensource.card1title}}</h3>
-          <p>{{opensource.card1desc}}</p>
-        </div>
-        <div class="opensource-card">
-          <h3>{{opensource.card2title}}</h3>
-          <p>{{opensource.card2desc}}</p>
-        </div>
-        <div class="opensource-card">
-          <h3>{{opensource.card3title}}</h3>
-          <p>{{opensource.card3desc}}</p>
-        </div>
-        <div class="opensource-card">
-          <h3>{{opensource.card4title}}</h3>
-          <p>{{opensource.card4desc}}</p>
-        </div>
-      </div>
-
-      <div class="opensource-cta">
-        <a href="https://github.com/dorianbayart/pixel-fortress" class="btn btn-github" target="_blank">
-          {{opensource.githubStar}}
-        </a>
-        <a href="https://github.com/dorianbayart/pixel-fortress/blob/main/LICENSE" class="btn btn-outline" target="_blank">
-          {{opensource.readLicense}}
-        </a>
-        <a href="https://ko-fi.com/0xdba" class="btn btn-kofi" target="_blank" rel="noopener noreferrer">
-          {{opensource.kofiSupport}}
-        </a>
-      </div>
-
-      <div class="opensource-faq">
-        <h3>{{opensource.steamHeading}}</h3>
-        <p>
-          {{opensource.steamP1}}
-        </p>
-        <p><strong>{{opensource.steamFeaturesTitle}}</strong></p>
-        <ul>
-          <li><strong>{{opensource.steamF1title}}</strong> - {{opensource.steamF1desc}}</li>
-          <li><strong>{{opensource.steamF2title}}</strong> - {{opensource.steamF2desc}}</li>
-          <li><strong>{{opensource.steamF3title}}</strong> - {{opensource.steamF3desc}}</li>
-          <li><strong>{{opensource.steamF4title}}</strong> - {{opensource.steamF4desc}}</li>
-        </ul>
-        <p>
-          {{opensource.steamP2}}
-        </p>
       </div>
     </div>
   </section>
 
-  <!-- Platform Links Section -->
-  <section class="platforms">
-    <div class="container">
-      <h2>{{platforms.heading}}</h2>
-      <div class="platforms-grid">
-        <a href="{{root}}play.html" class="platform-card" target="_blank">
-          <div class="platform-icon">🌐</div>
-          <h3>{{platforms.web.title}}</h3>
-          <p>{{platforms.web.desc}}</p>
-          <span class="platform-tag">{{platforms.web.tag}}</span>
-        </a>
-
-        <a href="#pricing" class="platform-card">
-          <div class="platform-icon">🎮</div>
-          <h3>{{platforms.steam.title}}</h3>
-          <p>{{platforms.steam.desc}}</p>
-          <span class="platform-tag premium">{{platforms.steam.tag}}</span>
-        </a>
-
-        <a href="https://github.com/dorianbayart/pixel-fortress" class="platform-card" target="_blank">
-          <div class="platform-icon">💻</div>
-          <h3>{{platforms.github.title}}</h3>
-          <p>{{platforms.github.desc}}</p>
-          <span class="platform-tag">{{platforms.github.tag}}</span>
-        </a>
-
-        <a href="https://github.com/dorianbayart/pixel-fortress/releases" class="platform-card" target="_blank">
-          <div class="platform-icon">📦</div>
-          <h3>{{platforms.desktop.title}}</h3>
-          <p>{{platforms.desktop.desc}}</p>
-          <span class="platform-tag">{{platforms.desktop.tag}}</span>
-        </a>
-      </div>
-    </div>
-  </section>
-
-  <!-- FAQ Section -->
-  <section class="faq">
+  <section id="faq" class="faq">
     <div class="container">
       <h2>{{faq.heading}}</h2>
       <div class="faq-list">
-        <details class="faq-item" name="faq">
-          <summary class="faq-question"><h3>{{faq.q1}}</h3></summary>
-          <p class="faq-answer">{{faq.a1}}</p>
-        </details>
-        <details class="faq-item" name="faq">
-          <summary class="faq-question"><h3>{{faq.q2}}</h3></summary>
-          <p class="faq-answer">{{faq.a2}}</p>
-        </details>
-        <details class="faq-item" name="faq">
-          <summary class="faq-question"><h3>{{faq.q3}}</h3></summary>
-          <p class="faq-answer">{{faq.a3}}</p>
-        </details>
-        <details class="faq-item" name="faq">
-          <summary class="faq-question"><h3>{{faq.q4}}</h3></summary>
-          <p class="faq-answer">{{faq.a4}}</p>
-        </details>
-        <details class="faq-item" name="faq">
-          <summary class="faq-question"><h3>{{faq.q5}}</h3></summary>
-          <p class="faq-answer">{{faq.a5}}</p>
-        </details>
-        <details class="faq-item" name="faq">
-          <summary class="faq-question"><h3>{{faq.q6}}</h3></summary>
-          <p class="faq-answer">{{faq.a6}}</p>
-        </details>
-        <details class="faq-item" name="faq">
-          <summary class="faq-question"><h3>{{faq.q7}}</h3></summary>
-          <p class="faq-answer">{{faq.a7}}</p>
-        </details>
+        <details name="faq"><summary><h3>{{faq.q1}}</h3></summary><p>{{faq.a1}}</p></details>
+        <details name="faq"><summary><h3>{{faq.q2}}</h3></summary><p>{{faq.a2}}</p></details>
+        <details name="faq"><summary><h3>{{faq.q3}}</h3></summary><p>{{faq.a3}}</p></details>
+        <details name="faq"><summary><h3>{{faq.q4}}</h3></summary><p>{{faq.a4}}</p></details>
+        <details name="faq"><summary><h3>{{faq.q5}}</h3></summary><p>{{faq.a5}}</p></details>
       </div>
     </div>
   </section>
 
+  <section id="opensource" class="opensource">
+    <div class="container">
+      <h2>{{opensource.heading}}</h2>
+      <p class="section-intro">{{opensource.intro}}</p>
+      <div class="opensource-cta">
+        <a href="https://github.com/dorianbayart/pixel-fortress" class="btn btn-outline" target="_blank" rel="noopener noreferrer"><span class="icon-star" aria-hidden="true"></span>{{hero.githubStar}}</a>
+        <a href="https://ko-fi.com/0xdba" class="btn btn-outline" target="_blank" rel="noopener noreferrer"><img src="{{root}}assets/icons/kofi_symbol.png" alt="" width="25" height="20" loading="lazy">{{hero.kofiSupport}}</a>
+      </div>
+    </div>
+  </section>
   </main>
+
+  <dialog class="viewer" aria-label="{{gallery.viewer}}">
+    <img alt="">
+    <form method="dialog"><button class="btn btn-outline">{{gallery.close}}</button></form>
+  </dialog>
 
   <!-- Footer -->
   <footer class="footer">
@@ -489,7 +328,7 @@
           <h4>{{footer.community}}</h4>
           <ul>
             <li><a href="https://github.com/dorianbayart" target="_blank">{{footer.developer}}</a></li>
-            <li><a href="https://ko-fi.com/0xdba" target="_blank" rel="noopener noreferrer">{{footer.kofiSupport}}</a></li>
+            <li><a href="https://ko-fi.com/0xdba" target="_blank" rel="noopener noreferrer">{{hero.kofiSupport}}</a></li>
           </ul>
         </div>
       </div>
