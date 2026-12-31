@@ -2,27 +2,32 @@
 
 ## Version {{version}}
 
-### Try the Next Version — May Be Unstable
-- **Online preview**: [play the next version in your browser](https://dorianbayart.github.io/pixel-fortress/unstable/play.html) — updated on every commit to `main`
-
 ### New Features
-- **A living home menu**: A real battle is fought behind the menu, and each button takes you to another place of the map — on a phone, slide your finger from one to another
-- **Your own maps**: Play a map right from the map editor, or open the file of a map that a friend has sent you
-
-- **University**: A new building that improves your whole side, in three levels: faster workers, sharper blades, stronger arrows and fireballs, sturdier buildings
-- **Fireblast**: A fourth kind of tower, which fires fireballs: strong against heavy infantry, weak against elite warriors
-- **Knights**: Turn a Barracks into a Stable to train these fast riders, who go for the enemy workers first — the AI trains them too
-- **Chests in the fog**: Explore the map to find them — the first unit to reach one takes what is inside
+- **A living home menu**: A real battle rages behind the menu, and each button takes you to another corner of the map
+- **Knights**: Send these fast riders after the enemy workers — and watch over yours, the AI trains knights too
+- **University**: Make your whole side stronger, from the tools of the workers to the walls
+- **Fireblast**: A fourth kind of tower, whose fireballs stop heavy infantry
+- **Chests in the fog**: Go exploring: the first to reach a chest takes what is inside
+- **Your own maps**: Play the maps you draw, and those your friends send you
 
 ### Gameplay
-- **The AI improves its buildings**: Not only its towers any more, but also its huts, mines, markets and barracks — and it uses the University
+- **A tougher AI**: It improves all its buildings and learns at the University
+- **Repairs**: Once the fight is over, peons without a job repair your damaged buildings — the AI repairs too
+
+### Interface
+- **Know your units**: A short sentence tells you what each one is good at
 - **Clearer names**: The Bullet tower, which shoots arrows, is now called Volley — and several buildings and units have better names in French and Spanish
-- **Repairs**: A peon that no building needs repairs a damaged one once the fight is over, for a part of its price, then becomes a soldier — the AI repairs too
+
+### Visuals
+- **New building icons**: All in the same style, and easier to tell apart
+- **Shadows everywhere**: Rocks and gold have theirs too
 
 ### Bug Fixes
 - A new Citadel has all its life
 - The buildings placed in the map editor are in the game
-- **Map editor**: The Archery and the Arcana can be placed, each player has a single start, and nothing of the previous map stays when its size changes
+- The Archery and the Arcana can be placed in the map editor
+- In the map editor, each player has a single start, and nothing of the previous map stays when its size changes
+- The shadows of the trees of the previous game no longer stay on the map
 
 ---
 
