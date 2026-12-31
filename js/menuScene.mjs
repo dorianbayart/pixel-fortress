@@ -41,10 +41,10 @@ let demo = null, demoGame = null
  */
 const PLACES = {
   skirmishButton: { getTile: () => demoGame.getBattle() },
-  campaignButton: { getTile: () => demoGame.PARADE, clear: [7.4, 4.6] },
-  mapEditorButton: { getTile: () => demoGame.CAMP, clear: [8.6, 5.2] },
-  options: { getTile: () => demoGame.MARKET, clear: [7.6, 4.6] },
-  about: { getTile: () => demoGame.FIRE, clear: [5.6, 4.4] },
+  campaignButton: { getTile: () => demoGame.PARADE, clear: [9.2, 5.8] },
+  mapEditorButton: { getTile: () => demoGame.CAMP, clear: [10.8, 6.5] },
+  options: { getTile: () => demoGame.MARKET, clear: [9.5, 5.8] },
+  about: { getTile: () => demoGame.FIRE, clear: [7, 5.5] },
 }
 
 const isCalm = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -172,12 +172,12 @@ function getDensity(x, y, screenX, screenY, size, now) {
 
   // The corners of the screen, and a little of its edges
   const distance = Math.pow(Math.pow(devX / stage.halfWidth, 2.6) + Math.pow(devY / (stage.halfHeight + size * 0.3), 2.6), 1 / 2.6)
-  let density = (distance - 0.8) / 0.44 + unevenness * 0.31 + drift * 0.9
+  let density = (distance - 0.92) / 0.5 + unevenness * 0.31 + drift * 0.9
 
-  // Closer around a place
+  // Closer around a place, but light: the menu must stay bright
   if (focus > 0.01) {
     const near = Math.hypot(devX / size / view.clearX, devY / size / view.clearY)
-    const around = Math.min(0.86, (near - 0.94) / 0.75 + unevenness * 0.34 + drift)
+    const around = Math.min(0.45, (near - 0.94) / 0.75 + unevenness * 0.34 + drift)
     density = mix(density, Math.max(density, around), focus * focus * (3 - 2 * focus))
   }
 
@@ -221,7 +221,7 @@ function onFrame(delay, now) {
     clearInterval(waiting)
     const { width, height } = getMapDimensions()
     opacities = new Float32Array(width * height).fill(1)
-    Object.assign(view, { opening: 0, focus: 0, clearX: 7.4, clearY: 4.6 })
+    Object.assign(view, { opening: 0, focus: 0, clearX: 9.2, clearY: 5.8 })
     camera.ease = 0.5
   } else if (view.place !== choice.shown) {
     const distance = Math.hypot(camera.target.x - tile.x, camera.target.y - tile.y)
