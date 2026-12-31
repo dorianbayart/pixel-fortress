@@ -42,7 +42,7 @@ import { getProjectiles } from 'projectile'
 import { UNIT_SPRITE_SIZE, sprites, unitsMaskTextures, buildingMaskSprites, updateAllTexturesScaleMode } from 'sprites'
 import gameState from 'state'
 import { isTerrainBitmapEnabled, updateTerrainBitmapDisplay, clearTerrainBitmaps } from 'terrainBitmaps'
-import { getCurrentWaterFrame, getTileSprites, regenerateGoldTextures } from 'terrainSprites'
+import { getCurrentWaterFrame, getTileSprites } from 'terrainSprites'
 import { ShadowKind, addShadow } from 'shadows'
 import { recreateUIElements } from 'ui'
 import { setUnitLevel } from 'unitLevels'
@@ -55,6 +55,7 @@ const TERRAIN_TYPES = CONSTANTS.TERRAIN.TYPES
 // Row of an image that touches the ground, where its shadow starts
 const UNIT_FOOT = 23
 const TREE_FOOT = 15
+const ROCK_FOOT = 14 // Gold too
 
 // Whether the game was auto-paused by losing focus/mouse (vs. intentionally by the menu)
 let _autopaused = false
@@ -318,7 +319,10 @@ async function initCanvases() {
 
   // Reset cached sprite maps
   backgroundSpriteMap.clear()
+  // Still in the container of their row: only destroyed do the trees lose their shadow
+  for (const sprite of worldObjectSpriteMap.values()) sprite.destroy()
   worldObjectSpriteMap.clear()
+  worldRowMap.clear()
   // Clean up unit sprites properly
   for (const [unitId, sprite] of unitSpriteMap.entries()) {
     if (containers.units && sprite.parent === containers.units) {
@@ -520,11 +524,6 @@ async function recreateRenderer() {
     }
   }
 
-  // Regenerate gold textures (RenderTextures invalid after renderer destruction)
-  if (gameState.map) {
-    regenerateGoldTextures()
-  }
-
   if (CONSTANTS.BITMAP_RENDERING.ENABLED && gameState.map) {
     console.log('Regenerating terrain bitmaps after renderer recreation...')
     const { generateTerrainBitmaps } = await import('terrainBitmaps')
@@ -609,16 +608,20 @@ function hasViewportChangedSignificantly() {
  * The sprites of the same depth share a container: when a unit moves, only these containers
  * are sorted again with the units and the buildings, not each tree.
  * @param {number} depth - zIndex among the units and the buildings
+ * @param {string} type - Type of terrain: the trees lean in the wind, and all but the stumps have a shadow
  */
-function showWorldObject(uid, x, y, texture, depth, isTree = false) {
+function showWorldObject(uid, x, y, texture, depth, type) {
   let sprite = worldObjectSpriteMap.get(uid)
 
   if (!sprite || sprite._baseTexture !== texture) {
+    const isTree = type === TERRAIN_TYPES.TREE.type
     sprite?.removeFromParent()
     sprite = new PIXI.Sprite(isTree ? getSwayingTexture(texture, 0) : texture)
     sprite._baseTexture = texture
     sprite._treeTexture = isTree ? texture : null
+    if (type === TERRAIN_TYPES.GOLD.type) sprite.tint = CONSTANTS.BITMAP_RENDERING.GOLD_TINT
     if (isTree) addShadow(sprite, ShadowKind.TREE, TREE_FOOT, texture)
+    else if (ShadowKind[type]) addShadow(sprite, ShadowKind[type], ROCK_FOOT)
     sprite.x = x * getTileSize()
     sprite.y = y * getTileSize()
     sprite._tileX = x // Store tile position for cleanup
@@ -901,7 +904,7 @@ function drawProjectiles(progress) {
 }
 
 /**
- * Render world objects (living trees and buildings) into the world container
+ * Render world objects (trees, stumps, rocks and gold) into the world container
  * These objects need depth sorting, unlike static terrain
  * @param {Array} map - Game map
  * @param {Object} viewport - Current viewport bounds
@@ -917,7 +920,7 @@ function renderWorldObjects(map, viewport) {
   const endX = viewport.endX || width
   const endY = viewport.endY || height
 
-  // Render only trees and stumps in viewport
+  // Render only those in viewport
   for (let x = startX; x < endX; x++) {
     for (let y = startY; y < endY; y++) {
       const tile = map[x][y]
@@ -933,7 +936,14 @@ function renderWorldObjects(map, viewport) {
 
         const { sprite } = getTileSprites(x, y)
         const top = y * SPRITE_SIZE
-        showWorldObject(tile.uid, x, y, sprite, isStump ? top : top + sprite.height, !isStump) // Units walk over a stump
+        showWorldObject(tile.uid, x, y, sprite, isStump ? top : top + sprite.height, tileType) // Units walk over a stump
+      }
+
+      // Rocks and gold stay under a building, behind it: the player may not know that it is there
+      const terrainType = tile.originalType ?? tileType
+      if (terrainType === TERRAIN_TYPES.ROCK.type || terrainType === TERRAIN_TYPES.GOLD.type) {
+        visibleWorldObjectSprites.add(tile.uid)
+        showWorldObject(tile.uid, x, y, getTileSprites(x, y).sprite, y * SPRITE_SIZE + ROCK_FOOT, terrainType)
       }
 
       // Note: Buildings are rendered by drawMain(), not here
@@ -1108,7 +1118,7 @@ function drawBackground(map) {
         // This is a tree, rock or gold - add it to the sortable world container
         // (buildings are rendered by drawMain)
         visibleWorldObjectSprites.add(tileKey)
-        showWorldObject(tileKey, x, y, tileSprites.sprite, y * SPRITE_SIZE + tileSprites.sprite.height)
+        showWorldObject(tileKey, x, y, tileSprites.sprite, y * SPRITE_SIZE + tileSprites.sprite.height, tileType)
       } else {
         // This is flat ground - add it to the non-sorted background container
         visibleBackgroundSprites.add(tileKey)

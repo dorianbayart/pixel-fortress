@@ -16,7 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-export { animateWater, getCurrentWaterFrame, getTileSprites, prepareTerrain, regenerateGoldTextures, showDepletedTree }
+export { animateWater, getCurrentWaterFrame, getTileSprites, prepareTerrain, showDepletedTree }
 
 'use strict'
 
@@ -88,18 +88,6 @@ const getCurrentWaterFrame = () => {
   return Math.floor(waterAnimationTimer / 300) % 4
 }
 
-/** Texture of the gold tiles: the rock of the tileset, tinted */
-const createGoldTexture = () => {
-  const SPRITE_SIZE = getTileSize()
-  const { x, y } = TERRAIN_TYPES.GOLD.spriteRange
-  const goldSprite = new PIXI.Sprite(sprites[`tile_${x[0]}_${y[0]}`])
-  goldSprite.tint = 0xFFEA7D
-  const texture = PIXI.RenderTexture.create({ width: SPRITE_SIZE, height: SPRITE_SIZE, scaleMode: PIXI.SCALE_MODES.NEAREST })
-  app.renderer.render(goldSprite, { renderTexture: texture })
-  goldSprite.destroy()
-  return texture
-}
-
 /** Choose the sprites of all the tiles of a new map */
 const assignSpritesOnMap = () => {
   const { width: MAP_WIDTH, height: MAP_HEIGHT } = getMapDimensions()
@@ -131,7 +119,7 @@ const assignSpritesOnMap = () => {
           tileSprite.back = sprites[`tile_${grassSpriteX}_${grassSpriteY}`]
           break
         case TERRAIN_TYPES.GOLD.type:
-          tileSprite.sprite = createGoldTexture()
+          tileSprite.sprite = sprites[`tile_${terrainType.spriteRange.x[0]}_${terrainType.spriteRange.y[0]}`] // Tinted when it is displayed
           tileSprite.back = sprites[`tile_${grassSpriteX}_${grassSpriteY}`]
           gameState.goldTiles.push({ x, y })
           break
@@ -152,17 +140,6 @@ const assignSpritesOnMap = () => {
       }
     }
   }
-}
-
-/**
- * Create the gold textures again after renderer recreation:
- * they are drawn by the renderer, and become invalid with it.
- */
-const regenerateGoldTextures = () => {
-  gameState.goldTiles.forEach(({ x, y }) => {
-    tileSprites[x][y].sprite?.destroy(true)
-    tileSprites[x][y].sprite = createGoldTexture()
-  })
 }
 
 /** Show that a tree has no wood left */

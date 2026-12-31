@@ -203,7 +203,7 @@ export default {
         ENABLED: true,
         FOG_UPDATE_INTERVAL_MS: 100,         // Time between two updates of the fog image
         TILE_BITMAP_SIZE: 2048,              // For tiled fallback
-        GOLD_TINT: 0xFFEA7D
+        GOLD_TINT: 0xFFD73D
     },
 
     // ===== MATH CONSTANTS =====

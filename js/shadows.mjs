@@ -29,7 +29,7 @@ import gameState from 'state'
 import { ViewPicture } from 'viewPicture'
 
 /**
- * Shadows of the units, the buildings and the trees on the ground. They are all drawn in black on one picture,
+ * Shadows of the units, the buildings, the trees, the rocks and the gold on the ground. They are all drawn in black on one picture,
  * which is transparent as a whole: two shadows that cross are not darker.
  * The shape of each one is made pixel by pixel, on a sheet drawn again when the sun has moved enough.
  */
@@ -42,10 +42,13 @@ const ROWS = 8
 const STEP = 1 / 16 // The sheet is drawn again when the top of something 16 pixels high moves by a pixel
 
 // depth: thickness of the object, seen from above. stain: size of the shadow right under it, `stainRise` pixels above
-// its foot (trees have theirs in their image)
+// its foot (trees and rocks have theirs in their image). 'outline': the shape of the object itself, one pixel lower.
+// farther: from this column (from the middle), what the image shows lies this many pixels farther on the ground, not higher
 const ShadowKind = {
   UNIT: { depth: 3, stain: [10, 4], stainRise: 0 },
   TREE: { depth: 3, stain: null },
+  ROCK: { depth: 3, stain: null },
+  GOLD: { depth: 2, stain: 'outline', stainRise: -1, farther: [1, 2] }, // Two nuggets side by side
   BUILDING: { depth: 7, stain: [18, 5], stainRise: 1.5 }
 }
 
@@ -68,7 +71,7 @@ function addShadow(sprite, kind, foot, image = sprite.texture) {
   shadows.set(sprite, { image, foot, kind, shadow: null, stain: null })
 }
 
-/** The opaque pixels of an image, from its foot to its top: a list of rows of [left, right] from its middle */
+/** The opaque pixels of an image, from its foot to its top: a list of rows of [left, right, farther] from its middle */
 function readRows({ image, foot, kind }) {
   if (kind === ShadowKind.UNIT) { // The same body for all of them, whatever they do: it does not flicker when they walk
     return [3, 3, 4, 4, 4, 4, 4, 5, 5, 5, 4, 4, 3, 2].map(half => [[-half, half]])
@@ -78,16 +81,18 @@ function readRows({ image, foot, kind }) {
   const ctx = canvas.getContext('2d')
   ctx.drawImage(image.source.resource, x, y, width, foot, 0, 0, width, foot)
   const { data } = ctx.getImageData(0, 0, width, foot)
-  const rows = []
+  const rows = Array.from({ length: foot }, () => [])
+  const [fartherFrom, distance] = kind.farther ?? [Infinity, 0]
   for (let row = foot - 1; row >= 0; row--) {
-    const runs = []
     for (let column = 0; column < width; column++) {
       if (data[(row * width + column) * 4 + 3] < 128) continue // The stain at the foot of the trees is lighter
+      const x = column - width / 2
+      const farther = x >= fartherFrom ? distance : 0
+      const runs = rows[Math.max(0, foot - 1 - row - farther)]
       const last = runs.at(-1)
-      if (last?.[1] === column - width / 2) last[1]++
-      else runs.push([column - width / 2, column - width / 2 + 1])
+      if (last?.[1] === x && last[2] === farther) last[1]++
+      else runs.push([x, x + 1, farther])
     }
-    rows.push(runs)
   }
   return rows
 }
@@ -101,7 +106,7 @@ function drawShape({ index, rows, kind }) {
   rows.forEach((runs, height) => {
     const x = left + CELL_WIDTH / 2 + Math.round(sheet.lean * height)
     const y = top + CELL_HEIGHT / 2 - Math.round(LENGTH * height) - kind.depth
-    for (const [start, end] of runs) ctx.fillRect(x + start, y, end - start, kind.depth)
+    for (const [start, end, farther = 0] of runs) ctx.fillRect(x + start, y - farther, end - start, kind.depth)
   })
 }
 
@@ -127,18 +132,28 @@ function createSheet(lean) {
 
 /** The dark stain under an object, which is there at any hour */
 const stainTextures = new Map()
-function createStain([width, height]) {
-  const key = `${width}x${height}`
+function createStain({ stain: size }, rows) {
+  const isOutline = size === 'outline'
+  const [width, height] = isOutline ? [getTileSize(), rows.length] : size
+  const key = isOutline ? size : `${width}x${height}`
   if (!stainTextures.has(key)) {
     const canvas = Object.assign(document.createElement('canvas'), { width, height })
     const ctx = canvas.getContext('2d')
     ctx.fillStyle = '#fff'
-    ctx.fillRect(0, 1, width, height - 2)
-    ctx.fillRect(1, 0, width - 2, height)
-    stainTextures.set(key, PIXI.Texture.from(canvas))
+    if (isOutline) {
+      rows.forEach((runs, row) => {
+        for (const [start, end, farther] of runs) ctx.fillRect(width / 2 + start, height - 1 - row - farther, end - start, 1)
+      })
+    } else {
+      ctx.fillRect(0, 1, width, height - 2)
+      ctx.fillRect(1, 0, width - 2, height)
+    }
+    const texture = PIXI.Texture.from(canvas)
+    if (isOutline) texture.source.scaleMode = 'nearest' // It never moves: as sharp as the object
+    stainTextures.set(key, texture)
   }
   const stain = new PIXI.Sprite(stainTextures.get(key))
-  stain.anchor.set(0.5)
+  stain.anchor.set(0.5, isOutline ? 1 : 0.5)
   stain.alpha = 0.6
   return stain
 }
@@ -170,9 +185,10 @@ function drawShadows() {
   for (const [sprite, cast] of shadows) {
     if (!cast.shadow) {
       if (!sprite.visible) continue
-      cast.shadow = picture.world.addChild(new PIXI.Sprite(getCell(cast).texture))
+      const { texture, rows } = getCell(cast)
+      cast.shadow = picture.world.addChild(new PIXI.Sprite(texture))
       cast.shadow.anchor.set(0.5)
-      if (cast.kind.stain) cast.stain = picture.world.addChild(createStain(cast.kind.stain))
+      if (cast.kind.stain) cast.stain = picture.world.addChild(createStain(cast.kind, rows))
     }
     const { shadow, stain } = cast
     const isCast = sprite.visible && !(cast.kind === ShadowKind.UNIT && isSwimming(sprite, cast.foot))
