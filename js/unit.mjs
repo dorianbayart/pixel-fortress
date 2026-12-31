@@ -22,6 +22,7 @@ const MAX_STEP = 0.12 // The same, nearer to its work or further from it
 const SHARED_TILE_COST = 500 // Longer than any detour to a free tile, shorter than crossing a tree or water
 const SEARCHES_PER_TURN = 20 // Units of an army that search a new target at the same tick
 const MAX_SEARCH_TURNS = 10 // Ticks between two turns of a unit, at most
+const WORKER_HUNT_DISTANCE = 12 // A knight leaves the other enemies for a worker this close, at most (tiles)
 const TERRAIN_TYPES = CONSTANTS.TERRAIN.TYPES
 
 /** Whether a unit can stand on a tile of the map: no tree, water, rock or building there */
@@ -1921,8 +1922,8 @@ class Knight extends MeleeUnit {
     this.speed = 1.6
   }
 
-  /** The workers it sees, wherever they are. The other enemies only when there is none. */
+  /** The workers around it. It does not cross the whole map for one: its whole side sees them, even far away. */
   isPreferredTarget(enemy) {
-    return enemy instanceof WorkerUnit
+    return enemy instanceof WorkerUnit && distance(this.currentNode, enemy.currentNode) <= WORKER_HUNT_DISTANCE
   }
 }

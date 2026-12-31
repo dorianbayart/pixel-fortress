@@ -448,6 +448,14 @@ function renderBuildingInfo(building, specMode = false) {
   const matchupEl = _makeMatchupEl(building.type)
   if (matchupEl) infoPanel.appendChild(matchupEl)
 
+  // How its units fight. The choices need the room
+  if (building.produceWarrior && !specMode) {
+    const detailsEl = document.createElement('div')
+    detailsEl.className = 'bi-details'
+    detailsEl.textContent = t(`buildings.${building.type.key}.details`)
+    infoPanel.appendChild(detailsEl)
+  }
+
   // Market UI
   if (building.type === Building.TYPES.MARKET) {
     const marketArea = document.createElement('div')

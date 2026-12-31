@@ -418,7 +418,7 @@ High attack power. Best melee damage output.
 ---
 
 #### 🐴 Knight
-Fast rider, who goes for the workers it sees first, even if other enemies are closer. It attacks the nearest of the others when there is no worker, or when it cannot reach them.
+Fast rider, who goes first for the workers up to 12 tiles away, even if other enemies are closer. When there is none, or when it cannot reach them, it attacks the nearest enemy, like the other units.
 
 | Stat | Value |
 |------|-------|

@@ -360,32 +360,32 @@
     "arcana": {
       "name": "Arkanum",
       "description": "Trainiert Magier",
-      "details": "Fernkampfeinheit, schießt Feuerbälle auf große Distanz."
+      "details": "Der Magier schleudert aus der Ferne mächtige Feuerbälle, ist aber langsam und zerbrechlich."
     },
     "archery": {
       "name": "Bogenschießstand",
       "description": "Trainiert Bogenschützen",
-      "details": "Fernkampfeinheit mit guter Reichweite und moderatem Schaden."
+      "details": "Der Bogenschütze schießt oft und aus der Ferne, hält aber im Nahkampf nicht lange durch."
     },
     "barracks": {
       "name": "Kaserne",
       "description": "Trainiert Soldaten",
-      "details": "Trainiert Infanterieeinheiten."
+      "details": "Der Soldat kämpft im Nahkampf, ohne Stärken oder Schwächen."
     },
     "armory": {
       "name": "Rüstkammer",
       "description": "Trainiert schwere Infanterie",
-      "details": "Trainiert stärkere Einheiten."
+      "details": "Die schwere Infanterie ist langsam, aber sehr zäh: Pfeile richten bei ihr nur halb so viel Schaden an."
     },
     "citadel": {
       "name": "Zitadelle",
       "description": "Trainiert Elite-Krieger",
-      "details": "Trainiert Elite-Kampfeinheiten."
+      "details": "Der Elite-Krieger schlägt im Nahkampf sehr hart zu, und Feuerbälle schaden ihm kaum."
     },
     "stable": {
       "name": "Stall",
-      "description": "Trainiert Ritter, auf zwei Feldern",
-      "details": "Der Ritter ist schnell und greift zuerst die Arbeiter an. Der Stall belegt das freie Feld rechts oder links daneben."
+      "description": "Trainiert Ritter",
+      "details": "Der schnelle Ritter greift zuerst die Arbeiter in der Nähe an, selbst mitten unter Soldaten."
     },
     "market": {
       "name": "Markt",

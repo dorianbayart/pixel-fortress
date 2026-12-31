@@ -360,32 +360,32 @@
     "arcana": {
       "name": "Arcana",
       "description": "Trains mages",
-      "details": "Ranged unit, fires fireballs at long range."
+      "details": "The mage throws powerful fireballs from afar, but is slow and fragile."
     },
     "archery": {
       "name": "Archery",
       "description": "Trains archers",
-      "details": "Ranged unit, good range and moderate damage."
+      "details": "The archer shoots often and from afar, but does not last long hand to hand."
     },
     "barracks": {
       "name": "Barracks",
       "description": "Trains soldiers",
-      "details": "Trains infantry units."
+      "details": "The soldier fights hand to hand, with no strong or weak point."
     },
     "armory": {
       "name": "Armory",
       "description": "Trains heavy infantry",
-      "details": "Trains stronger units."
+      "details": "Heavy infantry is slow but very tough: arrows do half as much damage to it."
     },
     "citadel": {
       "name": "Citadel",
       "description": "Trains elite warriors",
-      "details": "Trains elite combat units."
+      "details": "The elite warrior strikes very hard hand to hand, and fireballs do little damage to it."
     },
     "stable": {
       "name": "Stable",
-      "description": "Trains knights, on two tiles",
-      "details": "The knight is fast, and goes for the workers first. The Stable takes the free tile on its right, or on its left."
+      "description": "Trains knights",
+      "details": "The knight is fast, and goes first for the workers nearby, even among soldiers."
     },
     "market": {
       "name": "Market",
