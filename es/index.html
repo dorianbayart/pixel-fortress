@@ -66,9 +66,8 @@
     "license": "https://www.gnu.org/licenses/gpl-3.0.html",
     "image": "https://dorianbayart.github.io/pixel-fortress/assets/og-image.png",
     "screenshot": [
-      "https://dorianbayart.github.io/pixel-fortress/assets/screenshots/InGame_Screenshot_01_building-placement-paths.png",
-      "https://dorianbayart.github.io/pixel-fortress/assets/screenshots/InGame_Screenshot_02_big-maps.png",
-      "https://dorianbayart.github.io/pixel-fortress/assets/screenshots/InGame_Screenshot_03_lots-of-units-going-battle.png"
+      "https://dorianbayart.github.io/pixel-fortress/assets/screenshots/pixel-fortress-base-building.webp",
+      "https://dorianbayart.github.io/pixel-fortress/assets/screenshots/pixel-fortress-large-map.webp"
     ],
     "author": {
       "@type": "Person",
@@ -103,33 +102,32 @@
   <script defer src="https://pixelfortress-analytics.0xdba.dev/script.js" data-website-id="98186ad7-063c-4852-bc7e-7cb0b60de48f"></script>
 </head>
 <body>
-  <!-- Navigation Bar (Sticky) -->
   <nav class="navbar">
     <div class="nav-container">
-      <div class="nav-logo">
+      <a href="#top" class="nav-logo">
         <img src="../assets/base_512_pixelated.png" alt="" width="32" height="32">
         <span>Pixel Fortress</span>
+      </a>
+      <div class="nav-links" id="nav-links">
+        <a href="#features">El juego</a>
+        <a href="#pricing">Versiones</a>
+        <a href="#faq">Preguntas</a>
+        <a href="#opensource">Código abierto</a>
       </div>
-      <div class="nav-links">
-        <a href="#features">Características</a>
-        <a href="#pricing">Precios</a>
-        <a href="#opensource">Código Abierto</a>
-        <a href="https://github.com/dorianbayart/pixel-fortress" target="_blank">GitHub</a>
-        <a href="../play.html" class="btn-play" target="_blank">Jugar</a>
-      </div>
+      <a href="../play.html" class="btn-play" target="_blank">Jugar</a>
       <div class="nav-lang">
-        <button class="lang-btn" aria-haspopup="true" aria-expanded="false" data-lang="es">
-          <span class="lang-current">es</span>
-          <span class="lang-arrow">▾</span>
+        <button class="lang-btn" aria-expanded="false" aria-controls="lang-list" aria-label="Idioma">
+          <span>es</span>
+          <svg width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2"/></svg>
         </button>
-        <div class="lang-dropdown">
-          <a href="https://dorianbayart.github.io/pixel-fortress/" hreflang="en" lang="en" data-lang="en">EN</a>
-          <a href="https://dorianbayart.github.io/pixel-fortress/fr/" hreflang="fr" lang="fr" data-lang="fr">FR</a>
-          <a href="https://dorianbayart.github.io/pixel-fortress/de/" hreflang="de" lang="de" data-lang="de">DE</a>
-          <a href="https://dorianbayart.github.io/pixel-fortress/es/" hreflang="es" lang="es" data-lang="es">ES</a>
+        <div class="lang-dropdown" id="lang-list">
+          <a href="https://dorianbayart.github.io/pixel-fortress/" hreflang="en" lang="en">English</a>
+          <a href="https://dorianbayart.github.io/pixel-fortress/fr/" hreflang="fr" lang="fr">Français</a>
+          <a href="https://dorianbayart.github.io/pixel-fortress/de/" hreflang="de" lang="de">Deutsch</a>
+          <a href="https://dorianbayart.github.io/pixel-fortress/es/" hreflang="es" lang="es">Español</a>
         </div>
       </div>
-      <button class="nav-toggle" aria-label="Menu" aria-expanded="false">
+      <button class="nav-toggle" aria-label="Menú" aria-expanded="false" aria-controls="nav-links">
         <span></span>
         <span></span>
         <span></span>
@@ -137,321 +135,162 @@
     </div>
   </nav>
 
-  <main>
-  <!-- Hero Section -->
+  <main id="top">
   <section class="hero">
-    <div class="hero-background"></div>
-    <div class="hero-content">
-      <img src="../assets/base_512_pixelated.png" alt="" class="hero-logo" width="120" height="120" fetchpriority="high">
-      <h1 class="hero-title">Pixel Fortress <span class="hero-name">Laissez-Faire</span></h1>
-      <p class="hero-tagline">Construye con inteligencia. Deja que luchen.</p>
-      <p class="hero-subtitle">Un auto-battler de construcción de bases, gratis y de código abierto</p>
-      <p class="hero-genre">Construcción de base • Estrategia automatizada • Pixel Art</p>
-      <div class="hero-cta">
-        <a href="../play.html" class="btn btn-primary btn-large" target="_blank">Jugar gratis ahora</a>
-        <a href="#pricing" class="btn btn-secondary btn-large">Lista de deseos en Steam (pronto)</a>
+    <h1 class="hero-title"><span>Pixel Fortress</span></h1>
+    <div class="hero-content container">
+      <div>
+        <p class="hero-name">Laissez-Faire</p>
+        <p class="hero-tagline">Construye con inteligencia. Deja que luchen.</p>
       </div>
-      <p class="hero-note">Sin descarga • Juega en el navegador • Código fuente completo GPL v3</p>
-      <div class="hero-support-links">
-        <a href="https://github.com/dorianbayart/pixel-fortress" class="github-star-link" target="_blank" rel="noopener noreferrer">
-          ⭐ Star en GitHub
-        </a>
-        <a href="https://ko-fi.com/0xdba" class="kofi-star-link" target="_blank" rel="noopener noreferrer">
-          ☕ Apoyar en Ko-fi
-        </a>
+      <div>
+        <p class="hero-subtitle">Tú eliges los edificios y dónde ponerlos. Tus unidades recolectan, exploran y luchan solas.</p>
+        <div class="hero-cta">
+          <a href="../play.html" class="btn btn-primary btn-large" target="_blank">Jugar gratis</a>
+          <a href="https://github.com/dorianbayart/pixel-fortress" class="btn btn-outline" target="_blank" rel="noopener noreferrer"><span class="icon-star" aria-hidden="true"></span>Estrella en GitHub</a>
+          <a href="https://ko-fi.com/0xdba" class="btn btn-outline" target="_blank" rel="noopener noreferrer"><img src="../assets/icons/kofi_symbol.png" alt="" width="25" height="20">Apoyar en Ko-fi</a>
+        </div>
+        <p class="hero-note">En el navegador, sin descargas. 100 % código abierto.</p>
       </div>
-      <p class="hero-release-link">📋 <a href="../release-notes.html">¿Qué hay de nuevo? Ver las notas de versión →</a></p>
     </div>
-  </section>
-
-  <!-- Game Preview Section -->
-  <section class="preview">
     <div class="container">
-      <h2>Estrategia sin lo tedioso</h2>
-      <p class="preview-intro">Tú eliges qué construir y dónde. Tus unidades reúnen recursos, exploran el mapa y luchan solas.</p>
-      <div class="preview-gallery">
-        <div class="preview-item">
-          <picture class="preview-screenshot">
-            <img src="../assets/screenshots/pixel-fortress-base-building.webp"
-                 alt="Base en pixel art con tiendas, trabajadores y soldados al borde de un bosque"
-                 width="1920"
-                 height="1080"
-                 loading="lazy">
-          </picture>
-          <p class="preview-caption">Coloca tus edificios: los trabajadores y soldados encuentran su camino solos</p>
-        </div>
-        <div class="preview-item">
-          <picture class="preview-screenshot">
-            <img src="../assets/screenshots/pixel-fortress-large-map.webp"
-                 srcset="../assets/screenshots/pixel-fortress-large-map-960.webp 960w, ../assets/screenshots/pixel-fortress-large-map.webp 1920w"
-                 sizes="(max-width: 1400px) calc(100vw - 4rem), 1336px"
-                 alt="Gran mapa en pixel art con lagos, bosques, caminos y una base, en parte oculto por la niebla de guerra"
-                 width="1920"
-                 height="1080"
-                 loading="lazy">
-          </picture>
-          <p class="preview-caption">Explora enormes mapas generados, ocultos por la niebla de guerra</p>
-        </div>
-        <div class="preview-item">
-          <picture class="preview-screenshot">
-            <img src="../assets/screenshots/pixel-fortress-automated-battle.webp"
-                 srcset="../assets/screenshots/pixel-fortress-automated-battle-960.webp 960w, ../assets/screenshots/pixel-fortress-automated-battle.webp 1920w"
-                 sizes="(max-width: 1400px) calc(100vw - 4rem), 1336px"
-                 alt="Decenas de soldados en pixel art avanzan por un camino entre dos lagos"
-                 width="1920"
-                 height="1080"
-                 loading="lazy">
-          </picture>
-          <p class="preview-caption">Ejércitos enteros avanzan y luchan sin recibir órdenes</p>
-        </div>
+      <div class="trailer">
+        <video controls loop muted playsinline preload="none" width="1280" height="720"
+               poster="../assets/screenshots/pixel-fortress-gameplay.webp" aria-label="Vídeo del juego: se construye una aldea, los trabajadores recolectan, un ejército se pone en marcha, lucha de noche e incendia una base enemiga">
+          <source src="../assets/screenshots/pixel-fortress-gameplay-480.mp4" type="video/mp4" media="(max-width: 600px)">
+          <source src="../assets/screenshots/pixel-fortress-gameplay.mp4" type="video/mp4">
+        </video>
+        <!-- data-from: when each shot starts in the video (s) -->
+        <ol class="trailer-captions">
+          <li data-from="0.4">Tú eliges dónde construir.</li>
+          <li data-from="5.9">Tus trabajadores se ponen manos a la obra.</li>
+          <li data-from="9.3">Tus soldados salen al combate.</li>
+          <li data-from="13.6">Siguen luchando de noche.</li>
+          <li data-from="20.1">La base enemiga cae.</li>
+          <li data-from="25.3">Y no has dado ni una sola orden.</li>
+        </ol>
+        <button class="trailer-toggle" hidden data-play="Reproducir el vídeo" data-pause="Pausar el vídeo"></button>
       </div>
     </div>
   </section>
 
-  <!-- Features Section -->
   <section id="features" class="features">
     <div class="container">
-      <h2>Características del juego</h2>
-      <div class="features-grid">
-        <div class="feature-card">
-          <div class="feature-icon">🏰</div>
-          <h3>Construcción estratégica de bases</h3>
-          <p>Construye aserraderos, minas y cuarteles. Gestiona recursos y expande tu fortaleza.</p>
+      <h2>Estrategia sin rutina</h2>
+      <p class="section-intro">Nunca das órdenes. Los edificios que eliges marcan la diferencia.</p>
+      <div class="roles">
+        <div class="role">
+          <h3>Tú decides</h3>
+          <ul>
+            <li><img src="../assets/buildings/axe.png" alt="" width="48" height="48" loading="lazy"><div><h4>Dónde construir</h4><p>Un aserradero cerca de los árboles, una cantera sobre la roca, un pozo junto al agua. Cuanto más corto es el camino, más rápido se trabaja.</p></div></li>
+            <li><img src="../assets/buildings/crossed-swords.png" alt="" width="48" height="48" loading="lazy"><div><h4>Qué ejército formar</h4><p>Convierte una tienda en cuartel, arquería o arcanos para entrenar soldados, arqueros o magos.</p></div></li>
+            <li><img src="../assets/buildings/tower.png" alt="" width="48" height="48" loading="lazy"><div><h4>Qué defender</h4><p>Coloca torres por donde llega el enemigo. Disparan en cuanto está a su alcance.</p></div></li>
+          </ul>
         </div>
-        <div class="feature-card">
-          <div class="feature-icon">⚔️</div>
-          <h3>Combate totalmente automatizado</h3>
-          <p>Despliega tus unidades y déjalas luchar. Cero micro-gestión.</p>
+        <div class="role">
+          <h3>Ellos hacen el resto</h3>
+          <ul>
+            <li><img src="../assets/buildings/wood.png" alt="" width="48" height="48" loading="lazy"><div><h4>Recolectar</h4><p>Cuando un edificio necesita un trabajador, un peón se encarga y trae madera, piedra, agua u oro.</p></div></li>
+            <li><img src="../assets/buildings/busts-in-silhouette.png" alt="" width="48" height="48" loading="lazy"><div><h4>Explorar</h4><p>Tus unidades se adentran en la niebla de guerra y descubren el mapa.</p></div></li>
+            <li><img src="../assets/buildings/bow-and-arrow.png" alt="" width="48" height="48" loading="lazy"><div><h4>Luchar</h4><p>Tus soldados encuentran al enemigo y lo atacan. Quien pierde su última tienda queda eliminado.</p></div></li>
+          </ul>
         </div>
-        <div class="feature-card">
-          <div class="feature-icon">🎯</div>
-          <h3>Múltiples modos de juego</h3>
-          <p>Clásico, One Shot y Turbo Gathering para diferentes estilos de juego.</p>
+      </div>
+
+      <div class="stories">
+        <div class="story">
+          <a href="../assets/screenshots/pixel-fortress-base-building.webp" class="shot">
+            <img src="../assets/screenshots/pixel-fortress-base-building-960.webp" alt="Base en pixel art con tiendas, un cuartel, una universidad, torres y trabajadores en un camino" width="960" height="540" loading="lazy">
+          </a>
+          <div>
+            <h3>Una tienda. Luego, una fortaleza.</h3>
+            <p>Empiezas con una tienda y unos pocos recursos. Cada edificio nuevo te da trabajadores, oro o soldados. ¿Hasta dónde llegarás?</p>
+          </div>
         </div>
-        <div class="feature-card">
-          <div class="feature-icon">🤖</div>
-          <h3>Adversarios IA</h3>
-          <p>Combate contra hasta 3 adversarios IA con dificultad ajustable (Fácil, Normal, Difícil).</p>
+        <div class="story">
+          <a href="../assets/screenshots/pixel-fortress-large-map.webp" class="shot">
+            <img src="../assets/screenshots/pixel-fortress-large-map-960.webp" alt="Mapa grande en pixel art con bosques, lagos y una base, rodeado por la niebla de guerra" width="960" height="540" loading="lazy">
+          </a>
+          <div>
+            <h3>¿Quién se esconde en la niebla?</h3>
+            <p>Hasta tres rivales te esperan en algún lugar del mapa. Se odian entre ellos tanto como a ti: mientras se desgastan, hazte más fuerte.</p>
+          </div>
         </div>
-        <div class="feature-card">
-          <div class="feature-icon">🗺️</div>
-          <h3>Miles de millones de mapas únicos</h3>
-          <p>Mapas infinitos generados proceduralmente en 4 tamaños.</p>
-        </div>
-        <div class="feature-card">
-          <div class="feature-icon">👁️</div>
-          <h3>Exploración dinámica</h3>
-          <p>Las unidades exploran automáticamente. La colocación de edificios determina los descubrimientos.</p>
-        </div>
-        <div class="feature-card">
-          <div class="feature-icon">🎮</div>
-          <h3>Tipos de unidades especializadas</h3>
-          <p>Leñadores, mineros, soldados, arqueros, magos — cada uno con habilidades únicas.</p>
-        </div>
-        <div class="feature-card">
-          <div class="feature-icon">🗼</div>
-          <h3>Torres defensivas</h3>
-          <p>Torres de puntería automática que derriban enemigos. Controla puntos clave.</p>
-        </div>
-        <div class="feature-card">
-          <div class="feature-icon">🔱</div>
-          <h3>Especialización de edificios</h3>
-          <p>Mejora edificios a variantes especializadas. Moldea tu estrategia.</p>
-        </div>
-        <div class="feature-card">
-          <div class="feature-icon">🌊</div>
-          <h3>Mundo animado</h3>
-          <p>Entornos totalmente animados con efectos visuales dinámicos.</p>
+        <div class="story">
+          <a href="../assets/screenshots/pixel-fortress-enemy-base.webp" class="shot">
+            <img src="../assets/screenshots/pixel-fortress-enemy-base-960.webp" alt="Base enemiga en llamas, atacada por soldados, caballeros y magos" width="960" height="540" loading="lazy">
+          </a>
+          <div>
+            <h3>Una flecha y la torre se derrumba</h3>
+            <p>En el modo One Shot, todo tiene un solo punto de vida: tus soldados, tus torres y hasta tu última tienda. El menor hueco en tu defensa puede costarte la partida.</p>
+          </div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Pricing Comparison Section -->
   <section id="pricing" class="pricing">
     <div class="container">
-      <h2>Elige tu versión</h2>
+      <h2>Gratis hoy, en Steam más adelante</h2>
       <div class="pricing-grid">
         <div class="pricing-card pricing-free">
-          <div class="pricing-header">
-            <h3>Versión gratuita</h3>
-            <div class="pricing-price">0 €</div>
-            <p class="pricing-subtitle">Para siempre</p>
-          </div>
-          <ul class="pricing-features">
-            <li>✅ Jugabilidad auto-battler completa</li>
-            <li>✅ Juega en navegador o escritorio</li>
-            <li>✅ Un jugador contra IA</li>
-            <li>✅ Diferentes modos de juego para diferentes desafíos</li>
-            <li>✅ 3 niveles de dificultad</li>
-            <li>✅ Generación procedural de mapas (de pequeño a gigante)</li>
-            <li>✅ Mapas predefinidos seleccionados</li>
-            <li>✅ Todas las unidades, edificios y mejoras</li>
-            <li>✅ Editor de mapas — crea y exporta tus propios mapas</li>
-            <li>✅ Código fuente completo (GPL v3)</li>
-            <li class="limited">⚠️ Solo guardado local (apps de escritorio)</li>
+          <h3>Versión gratuita</h3>
+          <p class="pricing-price">0 €</p>
+          <ul>
+            <li>Todos los edificios, unidades y mejoras</li>
+            <li>Mapas generados sin límite y algunos hechos a mano</li>
+            <li>Todos los modos de juego y dificultades</li>
+            <li>La primera misión de la campaña</li>
+            <li>El editor de mapas</li>
           </ul>
-          <a href="../play.html" class="btn btn-primary" target="_blank">Jugar gratis ahora</a>
+          <a href="../play.html" class="btn btn-primary" target="_blank">Jugar gratis</a>
+          <a href="https://github.com/dorianbayart/pixel-fortress/releases" class="pricing-link" target="_blank" rel="noopener noreferrer">Descargar para Windows o Linux</a>
         </div>
-
-        <div class="pricing-card pricing-premium">
-          <div class="pricing-badge">Previsto</div>
-          <div class="pricing-header">
-            <h3>Steam Premium</h3>
-            <div class="pricing-price">Próximamente</div>
-            <p class="pricing-subtitle">Compra única (previsto ~4,99 €)</p>
-          </div>
-          <ul class="pricing-features">
-            <li>✅ Todo lo de la versión gratuita</li>
-            <li>🌟 Modo campaña completo</li>
-            <li>🌟 Numerosos mapas adicionales</li>
-            <li>🌟 Modos de juego exclusivos</li>
-            <li>🌟 Steam Workshop — comparte y descubre mapas de la comunidad</li>
-            <li>🌟 Logros de Steam</li>
-            <li>🌟 Guardado en la nube</li>
-            <li>🌟 Apoyar al desarrollador</li>
+        <div class="pricing-card">
+          <h3>Versión de Steam (prevista)</h3>
+          <p class="pricing-price">Unos 4,99 €</p>
+          <ul>
+            <li>Todo lo que incluye la versión gratuita</li>
+            <li>La campaña completa</li>
+            <li>Más mapas y modos de juego exclusivos</li>
+            <li>Logros y partidas guardadas en la nube</li>
+            <li>Mapas compartidos por los jugadores en Workshop</li>
           </ul>
-          <a href="#opensource" class="btn btn-steam">Más información sobre el lanzamiento en Steam</a>
+          <p class="pricing-note">En desarrollo, todavía sin fecha de lanzamiento. Comprarla ayudará a financiar lo que viene.</p>
         </div>
-      </div>
-      <p class="pricing-note">
-        💡 Todo el código fuente es abierto. La versión Steam está en desarrollo y ofrecerá contenido exclusivo e integración Steam, ayudando a financiar el desarrollo futuro. Aún sin fecha de lanzamiento — ¡estén atentos!
-      </p>
-    </div>
-  </section>
-
-  <!-- Open Source Section -->
-  <section id="opensource" class="opensource">
-    <div class="container">
-      <h2>100% Código Abierto</h2>
-      <p class="opensource-intro">
-        Cada línea de código es pública bajo la Licencia GPL v3. Aprende de él, contribuye o crea tu propia versión.
-      </p>
-
-      <div class="opensource-grid">
-        <div class="opensource-card">
-          <h3>📖 Código transparente</h3>
-          <p>Toda la lógica del juego, funciones premium y sistemas son visibles en GitHub. Nada está oculto.</p>
-        </div>
-        <div class="opensource-card">
-          <h3>🤝 Impulsado por la comunidad</h3>
-          <p>¡Contribuciones bienvenidas! Añade funciones, corrige errores, crea mapas o mejora la documentación.</p>
-        </div>
-        <div class="opensource-card">
-          <h3>🎓 Educativo</h3>
-          <p>Aprende desarrollo de juegos estudiando una implementación completa de auto-battler en JavaScript puro con PixiJS.</p>
-        </div>
-        <div class="opensource-card">
-          <h3>🔓 Libertad</h3>
-          <p>GPL v3 garantiza que las obras derivadas permanezcan abiertas. Haz fork, modifica y comparte libremente.</p>
-        </div>
-      </div>
-
-      <div class="opensource-cta">
-        <a href="https://github.com/dorianbayart/pixel-fortress" class="btn btn-github" target="_blank">
-          ⭐ Star en GitHub
-        </a>
-        <a href="https://github.com/dorianbayart/pixel-fortress/blob/main/LICENSE" class="btn btn-outline" target="_blank">
-          Leer licencia
-        </a>
-        <a href="https://ko-fi.com/0xdba" class="btn btn-kofi" target="_blank" rel="noopener noreferrer">
-          ☕ Apoyar en Ko-fi
-        </a>
-      </div>
-
-      <div class="opensource-faq">
-        <h3>¡Versión Steam próximamente!</h3>
-        <p>
-          El juego se está preparando para su lanzamiento en Steam (sin fecha anunciada). Estará disponible para Windows y Linux.
-        </p>
-        <p><strong>Funciones Steam previstas:</strong></p>
-        <ul>
-          <li><strong>Contenido exclusivo</strong> - Numerosos mapas exclusivos, campañas completas, modos de juego únicos y más.</li>
-          <li><strong>Guardado en la nube</strong> - Integración con la API de Steam para progresión persistente en todos tus dispositivos</li>
-          <li><strong>Logros</strong> - Sigue tus logros</li>
-          <li><strong>Comodidad</strong> - Instalación con un clic, actualizaciones automáticas, posible soporte para Steam Workshop</li>
-        </ul>
-        <p>
-          Y por último, pero no menos importante: ¡la versión Steam apoya al creador! Tu compra financia directamente nuevas funciones y contenido.
-        </p>
       </div>
     </div>
   </section>
 
-  <!-- Platform Links Section -->
-  <section class="platforms">
-    <div class="container">
-      <h2>Juega en cualquier lugar</h2>
-      <div class="platforms-grid">
-        <a href="../play.html" class="platform-card" target="_blank">
-          <div class="platform-icon">🌐</div>
-          <h3>Navegador web</h3>
-          <p>Juega al instante, sin descargas. Funciona en cualquier navegador moderno.</p>
-          <span class="platform-tag">Gratis</span>
-        </a>
-
-        <a href="#pricing" class="platform-card">
-          <div class="platform-icon">🎮</div>
-          <h3>Steam</h3>
-          <p>Campaña completa, mapas exclusivos, guardado en la nube y logros.</p>
-          <span class="platform-tag premium">Próximamente</span>
-        </a>
-
-        <a href="https://github.com/dorianbayart/pixel-fortress" class="platform-card" target="_blank">
-          <div class="platform-icon">💻</div>
-          <h3>GitHub</h3>
-          <p>Ver código fuente, contribuir o crear tu propia versión de escritorio.</p>
-          <span class="platform-tag">Código Abierto</span>
-        </a>
-
-        <a href="https://github.com/dorianbayart/pixel-fortress/releases" class="platform-card" target="_blank">
-          <div class="platform-icon">📦</div>
-          <h3>Versiones de escritorio</h3>
-          <p>Versiones autónomas gratuitas para Windows y Linux.</p>
-          <span class="platform-tag">Gratis</span>
-        </a>
-      </div>
-    </div>
-  </section>
-
-  <!-- FAQ Section -->
-  <section class="faq">
+  <section id="faq" class="faq">
     <div class="container">
       <h2>Preguntas frecuentes</h2>
       <div class="faq-list">
-        <details class="faq-item" name="faq">
-          <summary class="faq-question"><h3>¿El juego es realmente gratuito?</h3></summary>
-          <p class="faq-answer">La versión gratuita es 100% gratis, para siempre. Sin anuncios. Sin pay-to-win. Toda la jugabilidad principal, mapas aleatorios ilimitados, diferentes modos de juego. Juega en el navegador o en escritorio. La versión Steam Premium añade más mapas, modos de juego exclusivos, guardado en la nube y logros.</p>
-        </details>
-        <details class="faq-item" name="faq">
-          <summary class="faq-question"><h3>¿Controlo yo las unidades?</h3></summary>
-          <p class="faq-answer">No. Tú decides qué construir y dónde, y qué edificios mejorar o especializar. Los trabajadores, soldados, arqueros y magos recolectan, exploran y luchan solos.</p>
-        </details>
-        <details class="faq-item" name="faq">
-          <summary class="faq-question"><h3>¿Puedo jugar en el móvil o la tableta?</h3></summary>
-          <p class="faq-answer">Sí. El juego funciona en cualquier navegador moderno y su interfaz se adapta a pantallas pequeñas. También puedes instalarlo desde el navegador, como una aplicación. Hay versiones de escritorio gratuitas para Windows y Linux.</p>
-        </details>
-        <details class="faq-item" name="faq">
-          <summary class="faq-question"><h3>¿Cuál es la diferencia entre la versión gratuita y la de Steam?</h3></summary>
-          <p class="faq-answer">La versión gratuita incluye el juego completo con una selección de mapas predefinidos y guardado local en apps de escritorio. La versión Steam prevista añadirá guardado en la nube, logros de Steam, extenso contenido premium adicional (mapas, modos de juego, campaña) y ayudará a financiar el desarrollo continuo.</p>
-        </details>
-        <details class="faq-item" name="faq">
-          <summary class="faq-question"><h3>¿Puedo compilar yo mismo la versión "premium"?</h3></summary>
-          <p class="faq-answer">¡Técnicamente sí! El código es 100% público. Sin embargo, no tendrás funciones de Steam como guardado en la nube y logros sin la API de Steam. La mayoría de los jugadores prefieren la comodidad de Steam.</p>
-        </details>
-        <details class="faq-item" name="faq">
-          <summary class="faq-question"><h3>¿Cómo puedo contribuir al proyecto?</h3></summary>
-          <p class="faq-answer">Haz fork del repositorio en GitHub, realiza tus cambios y envía un pull request. El README explica cómo empezar. ¡Las contribuciones a todas las funciones (incluidas las premium) son bienvenidas!</p>
-        </details>
-        <details class="faq-item" name="faq">
-          <summary class="faq-question"><h3>¿Se añadirá nuevo contenido?</h3></summary>
-          <p class="faq-answer">¡Sí! El juego está en desarrollo activo. La versión gratuita recibe actualizaciones principales, correcciones de errores y nuevas funciones. Cuando se lance, la versión Steam incluirá extenso contenido premium adicional: campañas, mapas exclusivos, modos de juego y actualizaciones continuas.</p>
-        </details>
+        <details name="faq"><summary><h3>¿Controlo mis unidades?</h3></summary><p>No. Decides qué construir y dónde, y qué edificios mejorar o especializar. Los trabajadores, soldados, arqueros y magos hacen el resto solos.</p></details>
+        <details name="faq"><summary><h3>¿Se puede jugar en el móvil o la tableta?</h3></summary><p>Sí. El juego funciona en cualquier navegador reciente y se adapta a las pantallas pequeñas. También puedes instalarlo desde el navegador, como una aplicación.</p></details>
+        <details name="faq"><summary><h3>¿Es gratis de verdad?</h3></summary><p>Sí, para siempre. Sin publicidad y sin pagar para ganar. La versión de Steam prevista añadirá contenido, sin quitarle nada a la gratuita.</p></details>
+        <details name="faq"><summary><h3>¿Puedo compilar yo la versión de Steam?</h3></summary><p>Sí, todo el código es público. Solo te faltará lo que depende de Steam, como las partidas en la nube y los logros.</p></details>
+        <details name="faq"><summary><h3>¿El juego sigue en desarrollo?</h3></summary><p>Sí. Ya puedes probar la próxima versión, actualizada con cada cambio, desde el enlace al final de esta página.</p></details>
       </div>
     </div>
   </section>
 
+  <section id="opensource" class="opensource">
+    <div class="container">
+      <h2>Todo es código abierto</h2>
+      <p class="section-intro">Todo el código está en GitHub, con licencia GPL v3. Léelo, modifícalo, propón una mejora. Si te gusta el juego, una estrella o un café le ayudan a avanzar.</p>
+      <div class="opensource-cta">
+        <a href="https://github.com/dorianbayart/pixel-fortress" class="btn btn-outline" target="_blank" rel="noopener noreferrer"><span class="icon-star" aria-hidden="true"></span>Estrella en GitHub</a>
+        <a href="https://ko-fi.com/0xdba" class="btn btn-outline" target="_blank" rel="noopener noreferrer"><img src="../assets/icons/kofi_symbol.png" alt="" width="25" height="20" loading="lazy">Apoyar en Ko-fi</a>
+      </div>
+    </div>
+  </section>
   </main>
+
+  <dialog class="viewer" aria-label="Captura a tamaño completo">
+    <img alt="">
+    <form method="dialog"><button class="btn btn-outline">Cerrar</button></form>
+  </dialog>
 
   <!-- Footer -->
   <footer class="footer">
@@ -489,7 +328,7 @@
           <h4>Comunidad</h4>
           <ul>
             <li><a href="https://github.com/dorianbayart" target="_blank">Desarrollador</a></li>
-            <li><a href="https://ko-fi.com/0xdba" target="_blank" rel="noopener noreferrer">☕ Apoyar en Ko-fi</a></li>
+            <li><a href="https://ko-fi.com/0xdba" target="_blank" rel="noopener noreferrer">Apoyar en Ko-fi</a></li>
           </ul>
         </div>
       </div>

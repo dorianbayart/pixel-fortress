@@ -1,366 +1,409 @@
-// Pixel Fortress Landing Page JavaScript
+// Pixel Fortress: landing page. Also loaded by the release notes page, where most of these elements do not exist.
 
 'use strict'
 
-// ============================================
-// Mobile Navigation Toggle
-// ============================================
-function initMobileNav() {
-  const navToggle = document.querySelector('.nav-toggle')
-  const navLinks = document.querySelector('.nav-links')
+// ── The title, built by the people of the game ─────────────────
 
-  if (navToggle && navLinks) {
-    navToggle.addEventListener('click', () => {
-      navLinks.classList.toggle('active')
-      navToggle.classList.toggle('active')
-      navToggle.setAttribute('aria-expanded', String(navToggle.classList.contains('active')))
+// The two words in the font of the title, one character per block. The last three rows are in the ground.
+const WORDS = [[
+  '..###.###.....#................#',
+  '.#..##...#....................#.',
+  '.#...#....#...................#.',
+  '..#..#....#..#.#..#.##....##..#.',
+  '.##..#....#.#.#..#.#..#..#.##.#.',
+  '.....#....#...#....##....####.#.',
+  '.....#....#...#...##.....#....#.',
+  '...####..#....#.#..#.#...#.##.#.',
+  '.##..#.##....#.#.##.#...#.##.#.#',
+  '.....#..........................',
+  '.....#..........................',
+  '.....#..........................'
+], [
+  '..####..##.............................................',
+  '.#....#..#.................#...........................',
+  '.#.....##.................#............................',
+  '..#...#......##.#..#.##..####.#.##....##....##.#...##.#',
+  '......#.##..#..#..#.#..#..#..#.#..#..#..#..#..#...#..#.',
+  '...##.##....#..#....#.....#....#.....####..#.#....#.#..',
+  '....#..##...#..#....#.....#....#.....#......#.#....#.#.',
+  '...#....##..#..#....#.#...###..#.#...#..#..#..#...#..#.',
+  '..#......#.#.##....#.#.....#..#.#...#.##..#.##...#.##..',
+  '..#......#.............................................',
+  '...#....#..............................................',
+  '....####...............................................'
+]]
+const WORD_GAP = 5
+const ABOVE_GROUND = 9 // Rows of the letters
+const DEPTH = 4 // Rows of ground
+const LOOKOUT = { column: 29.5, row: 1 } // Top of the "l"
+const TITLE_COLORS = { sky: ['#17501b', '#2f8029'], trees: '#216622', grass: '#57a02f', ground: '#10310f', block: '#ffd700', top: '#fff0a0', side: '#8a6a00', missing: 'rgba(255, 236, 160, 0.34)' }
 
-      // Animate hamburger icon
-      const spans = navToggle.querySelectorAll('span')
-      if (navToggle.classList.contains('active')) {
-        spans[0].style.transform = 'rotate(45deg) translateY(5px) translateX(5px)'
-        spans[1].style.opacity = '0'
-        spans[2].style.transform = 'rotate(-45deg) translateY(-5px) translateX(5px)'
-      } else {
-        spans[0].style.transform = 'none'
-        spans[1].style.opacity = '1'
-        spans[2].style.transform = 'none'
-      }
-    })
+// In the images of the units: 32 pixels per frame, one row per direction, feet on the 23rd row
+const FRAME = 32
+const FEET = 23
+const FACING = { down: 0, right: 2, left: 6 }
+const FRAMES = { stand: [0, 1], walk: [1, 2, 1, 3], hammer: [12, 13, 14] }
 
-    // Close mobile menu when clicking a link
-    const navLinkItems = navLinks.querySelectorAll('a')
-    navLinkItems.forEach(link => {
-      link.addEventListener('click', () => {
-        navLinks.classList.remove('active')
-        navToggle.classList.remove('active')
-        navToggle.setAttribute('aria-expanded', 'false')
-
-        const spans = navToggle.querySelectorAll('span')
-        spans[0].style.transform = 'none'
-        spans[1].style.opacity = '1'
-        spans[2].style.transform = 'none'
-      })
-    })
-
-    // Close menu when clicking outside
-    document.addEventListener('click', (e) => {
-      if (!navToggle.contains(e.target) && !navLinks.contains(e.target)) {
-        navLinks.classList.remove('active')
-        navToggle.classList.remove('active')
-        navToggle.setAttribute('aria-expanded', 'false')
-
-        const spans = navToggle.querySelectorAll('span')
-        spans[0].style.transform = 'none'
-        spans[1].style.opacity = '1'
-        spans[2].style.transform = 'none'
-      }
-    })
-  }
-}
-
-// ============================================
-// Smooth Scrolling
-// ============================================
-function initSmoothScroll() {
-  const links = document.querySelectorAll('a[href^="#"]')
-
-  links.forEach(link => {
-    link.addEventListener('click', (e) => {
-      const href = link.getAttribute('href')
-
-      // Only smooth scroll for internal hash links
-      if (href && href !== '#' && href.startsWith('#')) {
-        const targetId = href.substring(1)
-        const targetElement = document.getElementById(targetId)
-
-        if (targetElement) {
-          e.preventDefault()
-
-          // Get navbar height for offset
-          const navbar = document.querySelector('.navbar')
-          const navbarHeight = navbar ? navbar.offsetHeight : 0
-
-          // Calculate position
-          const targetPosition = targetElement.getBoundingClientRect().top + window.pageYOffset - navbarHeight - 20
-
-          // Smooth scroll
-          window.scrollTo({
-            top: targetPosition,
-            behavior: 'smooth'
-          })
-        }
-      }
-    })
+/**
+ * The title is a building site: nobody gives an order, and it gets built. A click breaks it, and they repair it.
+ * Without this script, or if a picture is missing, it is an ordinary text.
+ */
+async function initTitle() {
+  const title = document.querySelector('.hero-title')
+  if (!title) return
+  const root = document.querySelector('.nav-logo img').getAttribute('src').replace(/assets.*/, '')
+  const canvas = document.createElement('canvas')
+  const context = canvas.getContext('2d')
+  const isStill = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const blocks = WORDS.flatMap((rows, word) => rows.flatMap((row, y) =>
+    [...row].flatMap((cell, x) => cell === '#' ? [{ word, column: x, y, isBuilt: isStill, builtAt: 0 }] : [])))
+  const people = [['Character-Base', 0], ['Human-Worker-Cyan', 1], ['Human-Worker-Cyan', 1], ['Soldier-Blue', 0]].map(([name, word], i) => {
+    const image = new Image()
+    image.src = `${root}assets/units/${name}.png`
+    return { image, word, isBuilder: i < 3, x: null, height: 0, speedY: 0, pose: 'stand', facing: 'down', target: null, wait: 0, work: 0 }
   })
-}
+  const lookout = people[3]
 
-// ============================================
-// Navbar Scroll Effects
-// ============================================
-function initNavbarScroll() {
-  const navbar = document.querySelector('.navbar')
+  let size, unit, floors, scenery // Of a block and of a pixel of the units, in pixels of the page
+  let falling = []
+  let isFinished = isStill // Built once: then they take their time
 
-  if (navbar) {
-    let lastScroll = 0
-
-    window.addEventListener('scroll', () => {
-      const currentScroll = window.pageYOffset
-
-      // Add shadow when scrolled
-      if (currentScroll > 50) {
-        navbar.style.boxShadow = '0 4px 20px rgba(0, 0, 0, 0.7)'
-      } else {
-        navbar.style.boxShadow = '0 2px 10px rgba(0, 0, 0, 0.5)'
-      }
-
-      lastScroll = currentScroll
+  /** One floor for both words, or one each on a narrow screen */
+  function arrange() {
+    const width = document.documentElement.clientWidth
+    const [first, second] = WORDS.map(rows => rows[0].length)
+    const isWide = width >= 700
+    size = isWide ? Math.floor(Math.min(width - 64, 1300) / (first + WORD_GAP + second + 8)) : Math.floor((width - 16) / second)
+    unit = Math.max(2, Math.round(size / 3))
+    const columns = width / size
+    const words = isWide
+      ? [(columns - first - WORD_GAP - second) / 2, (columns + first + WORD_GAP - second) / 2]
+      : [(columns - first) / 2, (columns - second) / 2]
+    const lefts = words.map(left => Math.round(left * size) / size)
+    const ground = Math.ceil(FEET * unit / size) + 1 + ABOVE_GROUND
+    floors = isWide
+      ? [{ top: 0, ground, homes: [lefts[0] - 3, lefts[1] - WORD_GAP / 2, lefts[1] + second + 3] }]
+      : [{ top: 0, ground, homes: [lefts[0] - 5, lefts[0] + first + 5] },
+        { top: ground + DEPTH, ground: ground + DEPTH + 2 + ABOVE_GROUND, homes: [-5, columns + 5] }]
+    const rows = floors.at(-1).ground + DEPTH
+    for (const block of blocks) {
+      block.floor = floors[block.word] ?? floors[0]
+      block.x = lefts[block.word] + block.column
+      block.row = block.floor.ground - ABOVE_GROUND + block.y
+    }
+    people.forEach((person, i) => {
+      person.floor = floors[person.word] ?? floors[0]
+      const { homes } = person.floor
+      person.home = person.isBuilder ? homes[i % homes.length] : lefts[0] + LOOKOUT.column + 1
+      person.x = isStill ? person.home : [-3, columns + 3, lefts[1] - WORD_GAP / 2, -8][i]
+      person.target = null
+      person.height = isStill && !person.isBuilder ? ABOVE_GROUND - LOOKOUT.row : 0
     })
+
+    const ratio = devicePixelRatio || 1
+    canvas.width = Math.round(width * ratio)
+    canvas.height = Math.round(rows * size * ratio)
+    canvas.style.aspectRatio = `${canvas.width} / ${canvas.height}`
+    scenery = document.createElement('canvas')
+    scenery.width = canvas.width
+    scenery.height = canvas.height
+    const paint = scenery.getContext('2d')
+    paint.scale(ratio, ratio)
+    for (const { top, ground } of floors) drawScenery(paint, top, ground, columns)
+    context.setTransform(ratio, 0, 0, ratio, 0, 0)
+    context.imageSmoothingEnabled = false
   }
-}
 
-// ============================================
-// Hero Logo Animation
-// ============================================
-function initHeroAnimation() {
-  const heroLogo = document.querySelector('.hero-logo')
-
-  if (heroLogo) {
-    // Add random floating particles effect (optional enhancement)
-    const hero = document.querySelector('.hero')
-
-    if (hero && window.innerWidth > 768 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      // Create particle container
-      const particleContainer = document.createElement('div')
-      particleContainer.style.position = 'absolute'
-      particleContainer.style.top = '0'
-      particleContainer.style.left = '0'
-      particleContainer.style.width = '100%'
-      particleContainer.style.height = '100%'
-      particleContainer.style.pointerEvents = 'none'
-      particleContainer.style.overflow = 'hidden'
-      hero.appendChild(particleContainer)
-
-      // Create particles
-      const particleCount = 20
-      for (let i = 0; i < particleCount; i++) {
-        createParticle(particleContainer)
+  /** Sky, a row of fir trees far away, and the ground */
+  function drawScenery(paint, top, ground, columns) {
+    const sky = paint.createLinearGradient(0, top * size, 0, ground * size)
+    TITLE_COLORS.sky.forEach((color, i) => sky.addColorStop(i, color))
+    paint.fillStyle = sky
+    paint.fillRect(0, top * size, columns * size, (ground - top) * size)
+    paint.fillStyle = TITLE_COLORS.trees
+    for (let x = -1, i = 0; x < columns; i++) {
+      const height = 3 + (i * 7 + top) % 4
+      for (let y = 0; y < height; y++) {
+        const half = y % 2 + Math.floor(y / 2) * 0.5 + 0.5
+        paint.fillRect(Math.round((x - half) * size), Math.round((ground - height + y) * size), Math.round(half * 2 * size), size)
       }
+      x += 3 + (i * 5) % 4
+    }
+    paint.fillStyle = TITLE_COLORS.ground
+    paint.fillRect(0, ground * size, columns * size, DEPTH * size)
+    paint.fillStyle = TITLE_COLORS.grass
+    for (let x = 0; x * unit < columns * size; x++) paint.fillRect(x * unit, ground * size, unit, unit * (2 + (x * x + 3 * x) % 5 % 3))
+  }
+
+  // ── What they do ──
+
+  /** Walk to a column. Returns true once there. */
+  function walk(person, x, speed, delay) {
+    const distance = x - person.x
+    const step = speed * delay
+    if (Math.abs(distance) <= step) {
+      person.x = x
+      return true
+    }
+    person.x += Math.sign(distance) * step
+    person.pose = 'walk'
+    person.facing = distance > 0 ? 'right' : 'left'
+    return false
+  }
+
+  function build(person, now, delay) {
+    if (!person.target || person.target.isBuilt) {
+      const others = people.filter(other => other !== person && other.target).map(({ target }) => target)
+      const isFree = (block) => !block.isBuilt && block.floor === person.floor && !others.some(({ x, floor }) => floor === block.floor && Math.abs(x - block.x) < 4)
+      person.target = blocks.filter(isFree).sort((a, b) => Math.abs(a.x - person.x) - Math.abs(b.x - person.x) || b.y - a.y)[0] ?? null
+    }
+    const { target } = person
+    if (!target) return false
+    const side = target.x + 0.5 > person.x ? -1.5 : 1.5
+    if (Math.abs(target.x + 0.5 - person.x) > 2.5 && !walk(person, target.x + 0.5 + side, isFinished ? 9 : 14, delay)) return true
+
+    person.pose = 'hammer'
+    person.facing = target.x + 0.5 > person.x ? 'right' : 'left'
+    person.work += delay / (isFinished ? 0.06 : 0.018) // Blocks to place
+    const around = blocks.filter(block => !block.isBuilt && block.floor === person.floor && Math.abs(block.x - target.x) <= 1).sort((a, b) => b.y - a.y)
+    for (const block of around.slice(0, person.work)) {
+      block.isBuilt = true
+      block.builtAt = now
+    }
+    person.work %= 1
+    return true
+  }
+
+  /** Nothing to build: they go for a short walk from time to time */
+  function rest(person, delay) {
+    if (!walk(person, person.home, 5, delay)) return
+    person.pose = 'stand'
+    person.facing = 'down'
+    person.wait -= delay
+    if (person.wait > 0) return
+    person.wait = 5 + Math.random() * 9
+    const { homes } = person.floor
+    person.home = homes[Math.floor(Math.random() * homes.length)] + Math.random() * 2 - 1
+  }
+
+  /** Once the title is built, a soldier jumps on the "l" to keep watch. He falls if it breaks. */
+  function watch(person, delay) {
+    const top = ABOVE_GROUND - LOOKOUT.row
+    const isSolid = blocks.every(({ word, column, y, isBuilt }) => isBuilt || word || column !== 30 || y >= ABOVE_GROUND)
+    if (person.height || person.speedY) {
+      const isLanding = isSolid && person.speedY <= 0 && person.height >= top - 0.6
+      if (isLanding && person.height + person.speedY * delay <= top) {
+        Object.assign(person, { height: top, speedY: 0, pose: 'stand', facing: 'down' })
+        return
+      }
+      person.speedY -= 60 * delay
+      person.height = Math.max(0, person.height + person.speedY * delay)
+      if (!person.height) person.speedY = 0
+      return
+    }
+    person.pose = 'stand'
+    if (!isFinished) return
+    if (walk(person, person.home, 9, delay) && isSolid) {
+      person.speedY = Math.sqrt(2 * 60 * (top + 1.2))
+      person.height = 0.01
     }
   }
+
+  function smash(event) {
+    const { left, top } = canvas.getBoundingClientRect()
+    const x = (event.clientX - left) / size, row = (event.clientY - top) / size
+    for (const block of blocks) {
+      if (!block.isBuilt || Math.hypot(block.x + 0.5 - x, block.row + 0.5 - row) > 2.6) continue
+      block.isBuilt = false
+      falling.push({ x: block.x, row: block.row, floor: block.floor, speedX: (block.x + 0.5 - x) * 3 + Math.random() * 4 - 2, speedY: -8 - Math.random() * 8 })
+    }
+  }
+
+  // ── Drawing ──
+
+  function drawPerson({ image, x, height, floor, pose, facing }, now) {
+    const frames = FRAMES[pose]
+    const frame = frames[Math.floor(now / (pose === 'stand' ? 600 : 110)) % frames.length]
+    const left = Math.round(x * size - FRAME / 2 * unit), feet = Math.round((floor.ground - height) * size) + unit
+    if (!height) {
+      context.fillStyle = 'rgba(0, 0, 0, 0.3)'
+      context.fillRect(left + 11 * unit, feet - unit, 10 * unit, 2 * unit)
+    }
+    context.drawImage(image, frame * FRAME, FACING[facing] * FRAME, FRAME, FRAME, left, feet - FEET * unit, FRAME * unit, FRAME * unit)
+  }
+
+  function draw(now) {
+    context.drawImage(scenery, 0, 0, scenery.width, scenery.height, 0, 0, scenery.width / (devicePixelRatio || 1), scenery.height / (devicePixelRatio || 1))
+    const isAtWork = ({ pose, height }) => pose === 'hammer' || height > 0
+    for (const person of people) if (!isAtWork(person)) drawPerson(person, now)
+
+    const depth = Math.max(2, Math.round(size / 3))
+    context.fillStyle = TITLE_COLORS.missing
+    for (const { x, row, isBuilt } of blocks) if (!isBuilt) context.fillRect(Math.round(x * size), row * size, size, size)
+    context.fillStyle = TITLE_COLORS.side
+    for (const { x, row, isBuilt } of blocks) if (isBuilt) context.fillRect(Math.round(x * size), row * size + depth, size, size)
+    for (const { x, row, isBuilt, builtAt } of blocks) {
+      if (!isBuilt) continue
+      context.fillStyle = now - builtAt < 120 && builtAt ? '#ffffff' : TITLE_COLORS.block
+      context.fillRect(Math.round(x * size), row * size, size, size)
+    }
+    context.fillStyle = TITLE_COLORS.block
+    for (const { x, row } of falling) context.fillRect(Math.round(x * size), Math.round(row * size), size, size)
+    for (const person of people) if (isAtWork(person)) drawPerson(person, now)
+  }
+
+  let previous = 0, request = null
+  function animate(now) {
+    const delay = Math.min(now - previous, 50) / 1000
+    previous = now
+    for (const person of people) {
+      if (!person.isBuilder) watch(person, delay)
+      else if (!build(person, now, delay)) rest(person, delay)
+    }
+    isFinished ||= blocks.every(({ isBuilt }) => isBuilt)
+    for (const block of falling) {
+      block.speedY += 60 * delay
+      block.x += block.speedX * delay
+      block.row += block.speedY * delay
+    }
+    falling = falling.filter(({ row, floor }) => row < floor.ground)
+    draw(now)
+    request = requestAnimationFrame(animate)
+  }
+
+  try {
+    await Promise.all(people.map(({ image }) => image.decode()))
+  } catch (e) {
+    return
+  }
+  arrange()
+  canvas.setAttribute('aria-hidden', 'true')
+  title.append(canvas)
+  title.classList.add('is-drawn')
+  draw(0)
+
+  let width = document.documentElement.clientWidth
+  addEventListener('resize', () => {
+    if (width === document.documentElement.clientWidth) return // The bars of a phone come and go
+    width = document.documentElement.clientWidth
+    arrange()
+    draw(performance.now())
+  })
+  if (isStill) return
+  canvas.addEventListener('click', smash)
+  new IntersectionObserver(([{ isIntersecting }]) => {
+    cancelAnimationFrame(request)
+    previous = performance.now()
+    if (isIntersecting) request = requestAnimationFrame(animate)
+  }).observe(canvas)
 }
 
-function createParticle(container) {
-  const particle = document.createElement('div')
-  particle.textContent = ['🌲', '⚔️', '🏰', '✨'][Math.floor(Math.random() * 4)]
-  particle.style.position = 'absolute'
-  particle.style.fontSize = Math.random() * 20 + 10 + 'px'
-  particle.style.opacity = Math.random() * 0.3 + 0.1
-  particle.style.left = Math.random() * 100 + '%'
-  particle.style.top = Math.random() * 100 + '%'
-  particle.style.filter = 'drop-shadow(0 0 5px rgba(255, 215, 0, 0.3))'
+// ── The rest of the page ───────────────────────────────────────
 
-  container.appendChild(particle)
+/** A button that opens and closes a menu: a click elsewhere or Escape closes it */
+function initMenu(button, onChange = () => {}) {
+  if (!button) return
+  const setOpen = (isOpen) => {
+    button.setAttribute('aria-expanded', String(isOpen))
+    onChange(isOpen)
+  }
+  const isOpen = () => button.getAttribute('aria-expanded') === 'true'
 
-  // Animate particle
-  const duration = Math.random() * 10 + 10
-  const distance = Math.random() * 100 + 50
-
-  particle.animate([
-    { transform: 'translateY(0px) rotate(0deg)' },
-    { transform: `translateY(-${distance}px) rotate(360deg)` }
-  ], {
-    duration: duration * 1000,
-    iterations: Infinity,
-    easing: 'ease-in-out'
+  button.addEventListener('click', () => setOpen(!isOpen()))
+  document.addEventListener('click', ({ target }) => {
+    if (isOpen() && !button.contains(target)) setOpen(false)
+  })
+  document.addEventListener('keydown', ({ key }) => {
+    if (key !== 'Escape' || !isOpen()) return
+    setOpen(false)
+    button.focus()
   })
 }
 
-// ============================================
-// Button Ripple Effect
-// ============================================
-function initButtonRipple() {
-  const buttons = document.querySelectorAll('.btn')
+function initMenus() {
+  const links = document.getElementById('nav-links')
+  initMenu(document.querySelector('.nav-toggle'), (isOpen) => links.classList.toggle('active', isOpen))
+  initMenu(document.querySelector('.lang-btn'))
+  document.querySelector(`.lang-dropdown a[lang="${document.documentElement.lang}"]`)?.setAttribute('aria-current', 'true')
+}
 
-  buttons.forEach(button => {
-    button.addEventListener('click', function(e) {
-      const ripple = document.createElement('span')
-      const rect = this.getBoundingClientRect()
-      const size = Math.max(rect.width, rect.height)
-      const x = e.clientX - rect.left - size / 2
-      const y = e.clientY - rect.top - size / 2
+/** The video plays while it is on the screen, unless the visitor stops it, prefers less motion or saves data */
+function initTrailer() {
+  const video = document.querySelector('.trailer video')
+  const button = document.querySelector('.trailer-toggle')
+  if (!video || !('IntersectionObserver' in window)) return // It keeps the controls of the browser
 
-      ripple.style.width = ripple.style.height = size + 'px'
-      ripple.style.left = x + 'px'
-      ripple.style.top = y + 'px'
-      ripple.style.position = 'absolute'
-      ripple.style.borderRadius = '50%'
-      ripple.style.background = 'rgba(255, 255, 255, 0.3)'
-      ripple.style.pointerEvents = 'none'
-      ripple.style.transform = 'scale(0)'
-      ripple.style.animation = 'ripple 0.6s ease-out'
+  let isWanted = !matchMedia('(prefers-reduced-motion: reduce)').matches && !navigator.connection?.saveData
+  let isVisible = false
+  const update = () => {
+    if (isWanted && isVisible) video.play().catch(() => {}) // Refused by the browser: the button starts it
+    else video.pause()
+  }
+  const showState = () => {
+    button.classList.toggle('playing', !video.paused)
+    button.setAttribute('aria-label', video.paused ? button.dataset.play : button.dataset.pause)
+  }
 
-      this.style.position = 'relative'
-      this.style.overflow = 'hidden'
-      this.appendChild(ripple)
+  const captions = [...document.querySelectorAll('.trailer-captions li')]
+  const showCaption = () => {
+    const current = captions.findLast(({ dataset }) => video.currentTime >= Number(dataset.from))
+    for (const caption of captions) caption.classList.toggle('current', caption === current)
+  }
+  video.addEventListener('timeupdate', showCaption)
 
-      setTimeout(() => {
-        ripple.remove()
-      }, 600)
+  video.controls = false
+  button.hidden = false
+  button.addEventListener('click', () => {
+    isWanted = video.paused
+    update()
+  })
+  video.addEventListener('play', showState)
+  video.addEventListener('pause', showState)
+  showState()
+  new IntersectionObserver(([entry]) => {
+    isVisible = entry.isIntersecting
+    update()
+  }, { threshold: 0.25 }).observe(video)
+}
+
+/** Screenshots open in full size on the page. Without this, the link opens the picture. */
+function initViewer() {
+  const viewer = document.querySelector('.viewer')
+  if (!viewer?.showModal) return
+  const picture = viewer.querySelector('img')
+
+  for (const link of document.querySelectorAll('.shot')) {
+    link.addEventListener('click', (event) => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey) return // In another tab, as asked
+      event.preventDefault()
+      picture.src = link.href
+      picture.alt = link.querySelector('img').alt
+      viewer.showModal()
     })
-  })
-
-  // Add ripple animation to stylesheet dynamically
-  if (!document.querySelector('#ripple-animation')) {
-    const style = document.createElement('style')
-    style.id = 'ripple-animation'
-    style.textContent = `
-      @keyframes ripple {
-        to {
-          transform: scale(2);
-          opacity: 0;
-        }
-      }
-    `
-    document.head.appendChild(style)
   }
-}
-
-// ============================================
-// Lazy Load Images (Future Enhancement)
-// ============================================
-function initLazyLoad() {
-  if ('IntersectionObserver' in window) {
-    const images = document.querySelectorAll('img[data-src]')
-
-    const imageObserver = new IntersectionObserver((entries, observer) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          const img = entry.target
-          img.src = img.dataset.src
-          img.removeAttribute('data-src')
-          observer.unobserve(img)
-        }
-      })
-    })
-
-    images.forEach(img => imageObserver.observe(img))
-  }
-}
-
-// ============================================
-// Language Dropdown
-// convertIsoCodeToEmoji: https://github.com/dorianbayart/sandbox
-// ============================================
-function convertIsoCodeToEmoji(code) {
-  return code
-    .split('')
-    .map(letter => letter.charCodeAt(0) % 32 + 0x1F1E5)
-    .map(n => String.fromCodePoint(n))
-    .join('')
-}
-
-// Maps language codes that differ from their country codes
-const LANG_TO_COUNTRY = { en: 'gb' }
-
-function initLangDropdown() {
-  const navLang = document.querySelector('.nav-lang')
-  const langBtn = document.querySelector('.lang-btn')
-  const langDropdown = document.querySelector('.lang-dropdown')
-  if (!navLang || !langBtn || !langDropdown) return
-
-  const currentLang = (langBtn.dataset.lang || document.documentElement.lang || 'en').split('-')[0].toLowerCase()
-
-  // Populate dropdown options with emoji flags
-  const options = langDropdown.querySelectorAll('a[data-lang]')
-  options.forEach(opt => {
-    const code = opt.dataset.lang
-    const countryCode = LANG_TO_COUNTRY[code] || code
-    opt.textContent = `${convertIsoCodeToEmoji(countryCode)} ${code.toUpperCase()}`
-    if (code === currentLang) opt.classList.add('active')
-  })
-
-  // Update button label with current language flag
-  const currentSpan = langBtn.querySelector('.lang-current')
-  if (currentSpan) {
-    const currentCountry = LANG_TO_COUNTRY[currentLang] || currentLang
-    currentSpan.textContent = `${convertIsoCodeToEmoji(currentCountry)} ${currentLang.toUpperCase()}`
-  }
-
-  // Toggle on button click
-  langBtn.addEventListener('click', (e) => {
-    e.stopPropagation()
-    const isOpen = navLang.classList.toggle('open')
-    langBtn.setAttribute('aria-expanded', String(isOpen))
-  })
-
-  // Close when clicking outside
-  document.addEventListener('click', () => {
-    navLang.classList.remove('open')
-    langBtn.setAttribute('aria-expanded', 'false')
+  viewer.addEventListener('click', ({ target }) => {
+    if (target === viewer || target === picture) viewer.close()
   })
 }
 
-// ============================================
-// Language Persistence
-// Saves the current page language to localStorage so other pages
-// (e.g. release-notes.html) can link back to the right locale.
-// The in-game i18n system uses the same key: pixelFortress.language
-// ============================================
+/**
+ * Save the language of the page, so that the others (release notes, game) use the same.
+ * The game reads the same key: pixelFortress.language
+ */
 function savePageLanguage() {
-  // Only persist language from actual landing pages (URLs ending in / or index.html).
-  // Other pages that load landing.js (e.g. release-notes.html) must not overwrite
-  // the preference that was set by the localized landing page.
+  // Only from the landing pages: the release notes must not overwrite the choice of the visitor
   const path = window.location.pathname
   if (!path.endsWith('/') && !path.endsWith('index.html')) return
   try {
-    const lang = document.documentElement.lang
-    if (lang && lang !== '') {
-      // Normalise "fr-FR" → "fr" etc.
-      const code = lang.split('-')[0].toLowerCase()
-      localStorage.setItem('pixelFortress.language', code)
-    }
+    localStorage.setItem('pixelFortress.language', document.documentElement.lang.split('-')[0].toLowerCase())
   } catch (e) {
     // localStorage may be unavailable (private browsing, etc.)
   }
 }
 
-// ============================================
-// Initialize on Page Load
-// ============================================
-function init() {
-  savePageLanguage()
-
-  // Core functionality
-  initLangDropdown()
-  initMobileNav()
-  initSmoothScroll()
-  initNavbarScroll()
-
-  // Visual enhancements
-  initHeroAnimation()
-  initButtonRipple()
-
-  // Optional features
-  initLazyLoad()
-
-}
-
-// Run initialization when DOM is ready
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', init)
-} else {
-  init()
-}
-
-// Export functions for testing (optional)
-if (typeof module !== 'undefined' && module.exports) {
-  module.exports = {
-    initMobileNav,
-    initFAQ,
-    initSmoothScroll,
-    initNavbarScroll,
-    initScrollReveal,
-    trackEvent
-  }
-}
+document.documentElement.classList.add('has-js')
+savePageLanguage()
+initTitle()
+initMenus()
+initTrailer()
+initViewer()
