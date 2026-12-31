@@ -183,7 +183,7 @@ body.playing-mode #canvas {
   position: absolute;
   inset: 0;
   z-index: -2;
-  background: radial-gradient(ellipse 78% 78% at center, transparent 62%, rgba(16, 16, 20, 0.42));
+  background: radial-gradient(ellipse 78% 78% at center, transparent 62%, rgba(16, 16, 20, 0.18));
   pointer-events: none;
 }
 

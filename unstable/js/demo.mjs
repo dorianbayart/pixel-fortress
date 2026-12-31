@@ -49,7 +49,7 @@ import { blowWind } from 'wind'
  * automatic pause, nobody is playing.
  */
 
-const HOUR = 18.6 // Light of the evening
+const HOUR = 17.5 // Golden, before it gets dark
 const WARM_UP_TICKS = 240 // The battle has already started when the scene appears
 const MAX_SLICE = 12 // While the scene is being prepared, the menu goes on answering (ms)
 

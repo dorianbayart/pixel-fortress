@@ -42,6 +42,7 @@ import { getWindOffset } from 'wind'
 const CLOUD_SIZE = 256 // Side of the picture of the clouds
 const CLOUD_SCALE = 4 // Pixels of the game for each of its pixels: it repeats every 64 tiles
 const CLOUD_OPACITY = 0.24
+const MENU_CLOUD_OPACITY = 0.1 // A single cloud may cover the whole screen of a phone
 const LIGHT_SIZE = 64
 
 const FIRE_COLOR = 0xFF7A28
@@ -183,7 +184,7 @@ function drawLighting() {
   clouds.width = innerWidth / scale + 16
   clouds.height = innerHeight / scale + 16
   clouds.tilePosition.set(offset.x - left, offset.y - top)
-  clouds.alpha = CLOUD_OPACITY * (1 - 0.8 * night)
+  clouds.alpha = (gameState.isDemo ? MENU_CLOUD_OPACITY : CLOUD_OPACITY) * (1 - 0.8 * night)
 
   let count = 0
   for (const { x, y, color, radius, glow, halo } of getLights(night)) {
