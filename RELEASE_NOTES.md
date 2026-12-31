@@ -2,6 +2,13 @@
 
 ## Version {{version}}
 
+### Try the Next Version — May Be Unstable
+- **Online preview**: [play the next version in your browser](https://dorianbayart.github.io/pixel-fortress/unstable/play.html) — updated on every commit to `main`
+
+---
+
+## Version 0.0.7
+
 ### New Features
 - **A living home menu**: A real battle rages behind the menu, and each button takes you to another corner of the map
 - **Knights**: Send these fast riders after the enemy workers — and watch over yours, the AI trains knights too
