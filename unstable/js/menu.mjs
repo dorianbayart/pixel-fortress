@@ -984,14 +984,25 @@ async function setupOptionsSection() {
 
 // ── Campaign menu ──────────────────────────────────────────────
 
-function openCampaignModal() {
+/** Back in the menu after a victory, show the level as completed, and the next one. Call once. */
+function followCompletedLevels() {
+  let completedId = null
+  gameState.events.on('level-completed', ({ levelId }) => { completedId = levelId })
+  gameState.events.on('game-status-changed', (status) => {
+    if (status === 'menu' && completedId) openCampaignModal(completedId)
+    if (status === 'menu' || status === 'initialize') completedId = null
+  })
+}
+
+/** @param {string} [justCompletedId] - The level that the player has just won */
+function openCampaignModal(justCompletedId = null) {
   const modal = document.getElementById('campaignSetupSection')
   if (!modal) return
 
   // Populate level list
   fetch('campaigns/manifest.json')
     .then(r => r.json())
-    .then(manifest => _renderCampaignLevels(manifest.levels || []))
+    .then(manifest => _renderCampaignLevels(manifest.levels || [], justCompletedId))
     .catch(err => console.error('[campaign] Failed to load manifest:', err))
 
   modal.style.display = 'flex'
@@ -1008,7 +1019,7 @@ function closeCampaignModal() {
   setTimeout(() => { modal.style.display = 'none' }, 600)
 }
 
-function _renderCampaignLevels(levels) {
+function _renderCampaignLevels(levels, justCompletedId) {
   const list = document.getElementById('campaignLevelsList')
   if (!list) return
   list.innerHTML = ''
@@ -1025,11 +1036,12 @@ function _renderCampaignLevels(levels) {
 
   const allCompleted = nextToUnlockIndex === -1 && levels.length > 0 && levels.every(l => isLevelCompleted(l.id))
 
-  // Show success banner if all levels are completed
-  if (allCompleted) {
+  // Tell which level has just been won, or that all of them are completed
+  const justCompleted = levels.find(({ id }) => id === justCompletedId)
+  if (allCompleted || justCompleted) {
     const banner = document.createElement('div')
     banner.className = 'campaign-success-banner'
-    banner.textContent = t('campaign.allCompleted')
+    banner.textContent = allCompleted ? t('campaign.allCompleted') : t('campaign.justCompleted', { title: t(justCompleted.title) })
     list.appendChild(banner)
   }
 
@@ -1054,12 +1066,6 @@ function _renderCampaignLevels(levels) {
     const titleEl = document.createElement('span')
     titleEl.className = 'scenarii-item-title'
 
-    if (isCompleted) {
-      const check = document.createElement('span')
-      check.className = 'scenarii-item-check'
-      check.textContent = '✓'
-      titleEl.appendChild(check)
-    }
     titleEl.appendChild(document.createTextNode(t(level.title)))
 
     const diffEl = document.createElement('span')
@@ -1075,6 +1081,12 @@ function _renderCampaignLevels(levels) {
 
     card.appendChild(header)
     card.appendChild(desc)
+    if (isCompleted) {
+      const completed = document.createElement('div')
+      completed.className = 'scenarii-item-completed'
+      completed.textContent = `✓ ${t('campaign.completed')}`
+      card.appendChild(completed)
+    }
 
     if (isUnlocked) {
       card.addEventListener('click', () => {
@@ -1097,8 +1109,8 @@ async function startCampaignLevel(levelId) {
     gameState.updateSettings({
       gameMode: 'campaign',
       fogOfWar: true,
-      aiCount: 1,
-      difficulty: 'easy'
+      aiCount: levelConfig.aiCount ?? 1,
+      difficulty: levelConfig.difficulty ?? 'easy' // Of the AI
     })
     gameState.gameStatus = 'initialize'
   } catch (err) {
@@ -1127,6 +1139,7 @@ function setupMainMenu() {
     playClickSound()
     openCampaignModal()
   })
+  followCompletedLevels()
   document.getElementById('mapEditorButton').addEventListener('click', async () => {
     const { openMapEditor } = await loadMapEditor()
     openMapEditor()

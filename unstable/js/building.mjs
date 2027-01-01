@@ -640,11 +640,7 @@ class Building {
     this.produceWarrior = async function() {
       if (this.owner) {
         const enemy = this.owner.getEnemies()[0]
-        if (!enemy) {
-          console.warn('No enemy tent found to target for combat unit spawn.')
-          return
-        }
-        const target = enemy.currentNode ? enemy.currentNode : enemy
+        const target = enemy ? enemy.currentNode ?? enemy : this // A campaign may go on without any enemy left
         const spawnLocation = await findBestSpawnLocation(this.x, this.y, target.x, target.y)
         if (spawnLocation) {
           this.owner[addMethod](spawnLocation.x, spawnLocation.y)
@@ -1570,11 +1566,7 @@ class Barracks extends CombatBuilding {
   async produceWarrior() {
     if (this.owner) {
       const enemy = this.owner.getEnemies()[0]
-      if (!enemy) {
-        console.warn('No enemy tent found to target for combat unit spawn.')
-        return
-      }
-      const target = enemy.currentNode ? enemy.currentNode : enemy
+      const target = enemy ? enemy.currentNode ?? enemy : this // A campaign may go on without any enemy left
       const spawnLocation = await findBestSpawnLocation(this.x, this.y, target.x, target.y)
       if (spawnLocation) {
         this.owner.addSoldier(spawnLocation.x, spawnLocation.y)
@@ -1604,11 +1596,7 @@ class Arcana extends CombatBuilding {
   async produceWarrior() {
     if (this.owner) {
       const enemy = this.owner.getEnemies()[0]
-      if (!enemy) {
-        console.warn('No enemy tent found to target for combat unit spawn.')
-        return
-      }
-      const target = enemy.currentNode ? enemy.currentNode : enemy
+      const target = enemy ? enemy.currentNode ?? enemy : this // A campaign may go on without any enemy left
       const spawnLocation = await findBestSpawnLocation(this.x, this.y, target.x, target.y)
       if (spawnLocation) {
         this.owner.addMage(spawnLocation.x, spawnLocation.y)
@@ -1638,11 +1626,7 @@ class Archery extends CombatBuilding {
   async produceWarrior() {
     if (this.owner) {
       const enemy = this.owner.getEnemies()[0]
-      if (!enemy) {
-        console.warn('No enemy tent found to target for combat unit spawn.')
-        return
-      }
-      const target = enemy.currentNode ? enemy.currentNode : enemy
+      const target = enemy ? enemy.currentNode ?? enemy : this // A campaign may go on without any enemy left
       const spawnLocation = await findBestSpawnLocation(this.x, this.y, target.x, target.y)
       if (spawnLocation) {
         this.owner.addArcher(spawnLocation.x, spawnLocation.y)
@@ -1672,11 +1656,7 @@ class Armory extends CombatBuilding {
   async produceWarrior() {
     if (this.owner) {
       const enemy = this.owner.getEnemies()[0]
-      if (!enemy) {
-        console.warn('No enemy tent found to target for combat unit spawn.')
-        return
-      }
-      const target = enemy.currentNode ? enemy.currentNode : enemy
+      const target = enemy ? enemy.currentNode ?? enemy : this // A campaign may go on without any enemy left
       const spawnLocation = await findBestSpawnLocation(this.x, this.y, target.x, target.y)
       if (spawnLocation) {
         this.owner.addHeavyInfantry(spawnLocation.x, spawnLocation.y)
@@ -1706,11 +1686,7 @@ class Citadel extends CombatBuilding {
   async produceWarrior() {
     if (this.owner) {
       const enemy = this.owner.getEnemies()[0]
-      if (!enemy) {
-        console.warn('No enemy tent found to target for combat unit spawn.')
-        return
-      }
-      const target = enemy.currentNode ? enemy.currentNode : enemy
+      const target = enemy ? enemy.currentNode ?? enemy : this // A campaign may go on without any enemy left
       const spawnLocation = await findBestSpawnLocation(this.x, this.y, target.x, target.y)
       if (spawnLocation) {
         this.owner.addEliteWarrior(spawnLocation.x, spawnLocation.y)
@@ -1741,11 +1717,7 @@ class Stable extends CombatBuilding {
   async produceWarrior() {
     if (this.owner) {
       const enemy = this.owner.getEnemies()[0]
-      if (!enemy) {
-        console.warn('No enemy tent found to target for combat unit spawn.')
-        return
-      }
-      const target = enemy.currentNode ? enemy.currentNode : enemy
+      const target = enemy ? enemy.currentNode ?? enemy : this // A campaign may go on without any enemy left
       const spawnLocation = await findBestSpawnLocation(this.x, this.y, target.x, target.y)
       if (spawnLocation) {
         this.owner.addKnight(spawnLocation.x, spawnLocation.y)

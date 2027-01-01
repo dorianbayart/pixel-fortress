@@ -1632,6 +1632,7 @@ function showEndOfGame(status) {
   if (gameState.campaignLevelId) {
     recordLevelComplete(gameState.campaignLevelId)
     saveGameStats()
+    gameState.events.emit('level-completed', { levelId: gameState.campaignLevelId })
   }
   showModal(t('campaign.levelComplete'), t('campaign.levelCompleteMsg'), 'menu')
 }

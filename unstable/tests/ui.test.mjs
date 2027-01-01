@@ -190,7 +190,10 @@ test('The building panel stays open and up to date while the game goes on', asyn
 
     gameState.updateSettings({ gameMode: 'campaign' })
     gameState.campaignLevelId = 'test-level'
+    let completedId = null
+    gameState.events.on('level-completed', ({ levelId }) => { completedId = levelId })
     gameState.gameStatus = 'win'
+    assertEqual(completedId, 'test-level', 'The menu is told which level has been won:')
     assertEqual(isLevelCompleted('test-level'), true, 'A level is completed as soon as it is won, even if the page is closed on the message:')
   } finally {
     for (const [name, descriptor] of previous) descriptor ? Object.defineProperty(globalThis, name, descriptor) : delete globalThis[name]

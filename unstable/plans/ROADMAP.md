@@ -5,7 +5,7 @@ What remains comes first, what is done is at the end. Bugs, performance and grap
 ## In progress
 
 - [ ] **Campaign:** More levels.  
-Details: the engine (phases, goals, narrative, AI script) and the first Tutorial level are done; the map of a second level exists without its scenario.
+Details: the engine (phases, goals, narrative, AI script) and five levels are done: the resources, the first fights, which unit beats which, the Stable and the University, then two enemies at once.
 - [ ] **Predefined maps:** More maps made by hand.  
 Details: only one exported map and four named seeds exist so far. See `PREDEFINED_MAPS.md`.
 - [ ] **Background music:** More music in the game.  

@@ -197,7 +197,9 @@
     "missionFailed": "Mission fehlgeschlagen",
     "missionFailedMsg": "Ihr Zelt wurde zerstört. Mission wird neu gestartet...",
     "allCompleted": "Alle Missionen abgeschlossen! Sie sind ein echter Kommandant.",
-    "lockedLevel": "Schließen Sie das vorherige Level ab, um es freizuschalten"
+    "lockedLevel": "Schließen Sie das vorherige Level ab, um es freizuschalten",
+    "completed": "Mission abgeschlossen",
+    "justCompleted": "Mission abgeschlossen: {title}"
   },
   "campaigns": {
     "tutorial01": {
@@ -206,26 +208,39 @@
       "phase1": {
         "banner": "Phase 1 — Holzgewinnung",
         "goals": {
-          "lumberjack1": { "title": "Holzhütte bauen", "desc": "Platziere eine Holzhütte in der Nähe von Bäumen. Je kürzer der Weg zum Wald, desto schneller sammelt dein Bauer." },
-          "lumberjack2": { "title": "2. Holzhütte bauen", "desc": "Baue eine zweite Holzhütte. Dein Zelt bildet einen weiteren Bauern aus, der dort arbeitet." },
-          "lumberjack3": { "title": "3. Holzhütte bauen", "desc": "Baue eine dritte Holzhütte, um dein Holzeinkommen zu maximieren." }
+          "lumberjack1": {
+            "title": "Holzhütte bauen",
+            "desc": "Platziere eine Holzhütte in der Nähe von Bäumen. Je kürzer der Weg zum Wald, desto schneller sammelt dein Bauer."
+          },
+          "lumberjack2": {
+            "title": "2. Holzhütte bauen",
+            "desc": "Baue eine zweite Holzhütte. Dein Zelt bildet einen weiteren Bauern aus, der dort arbeitet."
+          },
+          "lumberjack3": {
+            "title": "3. Holzhütte bauen",
+            "desc": "Baue eine dritte Holzhütte, um dein Holzeinkommen zu maximieren."
+          }
         },
         "narratives": {
           "n1": "Willkommen bei Pixel Fortress, Kommandant!\n\nDas ist dein Zelt — deine Heimatbasis. Es bildet Arbeiter aus und hält deine Wirtschaft am Laufen.\n\nUm Holz zu sammeln, baue eine Holzhütte in der Nähe des Waldes. Je kürzer der Weg zu den Bäumen, desto schneller arbeitet dein Bauer. Wähle die Holzhütte aus der unteren Leiste aus und platziere sie!",
-          "n2": "Gut gemacht! Dein Zelt bildet nun einen Bauern aus und schickt ihn zur Holzhütte.\n\nBauern gehen automatisch zu ihrem zugewiesenen Gebäude — du musst sie nicht verwalten. Schau, wie einer erscheint!",
-          "n3": "Dein erster Bauer ist unterwegs! Er geht zur Holzhütte, fällt nahe Bäume und bringt das Holz zurück zum Lagern.\n\nBeobachte deinen Holzzähler in der oberen Leiste — er wächst bald...",
-          "n4": "Erstes Holz gesichert! Du kannst alle deine Ressourcen jederzeit in der oberen Leiste sehen.\n\nBaue noch 2 Holzhütten — jede bildet einen neuen Bauern aus und steigert dein Einkommen!",
-          "n5": "Guter Fortschritt! Noch eine Holzhütte fehlt.\n\nPlatziere sie nah an Bäumen, damit dein Bauer kurze Wege hat."
+          "n2": "Gut gemacht! Dein Zelt bildet jetzt einen Bauern aus, der von selbst zur Holzhütte arbeiten geht.\n\nDu hast genug Holz für zwei weitere Holzhütten. Baue sie: Jede gibt einem weiteren Bauern Arbeit.",
+          "n3": "Guter Fortschritt! Noch eine Holzhütte fehlt.\n\nPlatziere sie nah an Bäumen, damit dein Bauer kurze Wege hat."
         }
       },
       "phase2": {
         "banner": "Phase 2 — Steingewinnung",
         "goals": {
-          "quarry1": { "title": "Steinbruch bauen", "desc": "Platziere einen Steinbruch auf Felskacheln, um Stein abzubauen. Ein neuer Bauer wird ausgebildet." },
-          "quarry2": { "title": "2. Steinbruch bauen", "desc": "Baue einen zweiten Steinbruch, um deine Steinproduktion zu verdoppeln." }
+          "quarry1": {
+            "title": "Steinbruch bauen",
+            "desc": "Platziere einen Steinbruch auf Felskacheln, um Stein abzubauen. Ein neuer Bauer wird ausgebildet."
+          },
+          "quarry2": {
+            "title": "2. Steinbruch bauen",
+            "desc": "Baue einen zweiten Steinbruch, um deine Steinproduktion zu verdoppeln."
+          }
         },
         "narratives": {
-          "n1": "Das Holz fließt — gute Arbeit! Nun brauchst du Stein.\n\nBaue einen Steinbruch auf Felskacheln — achte auf die grauen Felsgebiete auf der Karte. Ein Bauer baut dort Stein ab und bringt ihn zu deinem Zelt zurück.",
+          "n1": "Deine drei Holzhütten stehen! Sobald deine Bauern Holz bringen, steigt der Zähler in der oberen Leiste.\n\nJetzt brauchst du Stein. Sobald du genug Holz hast, baue einen Steinbruch auf Felskacheln — achte auf die grauen Stellen auf der Karte. Ein Bauer baut dort Stein ab und bringt ihn zu deinem Zelt.",
           "n2": "Der Steinbruch ist in Betrieb! Ein Bauer macht sich bereits auf den Weg.\n\nAnders als Holz wird Stein direkt zum Zelt getragen — ein Steinbruch in Zeltnähe beschleunigt also alles. Beobachte deinen Steinzähler in der oberen Leiste...",
           "n3": "Stein kommt rein! Baue noch einen Steinbruch, um deine Produktion zu verdoppeln und diese Phase abzuschließen."
         }
@@ -233,8 +248,18 @@
       "phase3": {
         "banner": "Phase 3 — Wasser & Gold",
         "goals": {
-          "well": { "title": "Brunnen bauen", "desc": "Platziere einen Brunnen neben Wasserkacheln, um Wasser zu sammeln." },
-          "goldMine": { "title": "Goldmine bauen", "desc": "Platziere eine Goldmine auf Golderzkacheln, um wertvolles Gold abzubauen." }
+          "well": {
+            "title": "Brunnen bauen",
+            "desc": "Platziere einen Brunnen neben Wasserkacheln, um Wasser zu sammeln."
+          },
+          "goldMine": {
+            "title": "Goldmine bauen",
+            "desc": "Platziere eine Goldmine auf Golderzkacheln, um wertvolles Gold abzubauen."
+          },
+          "gold": {
+            "title": "5 Gold sammeln",
+            "desc": "Ein Bauer baut das Gold ab und bringt es zum Zelt."
+          }
         },
         "narratives": {
           "n1": "Zwei Ressourcen gesichert, zwei weitere folgen!\n\nBaue zuerst einen Brunnen für Wasser. Platziere ihn neben Wasserkacheln — achte auf die blauen Bereiche auf der Karte. Je näher der Brunnen am Zelt ist, desto schneller kann dein Bauer das Wasser bringen.",
@@ -245,16 +270,311 @@
       "phase4": {
         "banner": "Phase 4 — Aufwertungen",
         "goals": {
-          "lumberjack": { "title": "Holzhütte aufwerten", "desc": "Wähle eine Holzhütte aus und werte sie auf Stufe 2 auf, um mehr Arbeiter zu erlauben." },
-          "quarry": { "title": "Steinbruch aufwerten", "desc": "Werte einen Steinbruch auf Stufe 2 auf, um Stein schneller abzubauen." },
-          "well": { "title": "Brunnen aufwerten", "desc": "Werte den Brunnen auf Stufe 2 auf, um mehr Arbeiter zu erlauben." },
-          "goldMine": { "title": "Goldmine aufwerten", "desc": "Werte die Goldmine auf Stufe 2 auf, um Gold schneller abzubauen." }
+          "lumberjack": {
+            "title": "Holzhütte aufwerten",
+            "desc": "Wähle eine Holzhütte aus und werte sie auf Stufe 2 auf, um mehr Arbeiter zu erlauben."
+          },
+          "quarry": {
+            "title": "Steinbruch aufwerten",
+            "desc": "Werte einen Steinbruch auf Stufe 2 auf, um Stein schneller abzubauen."
+          }
         },
         "narratives": {
-          "n1": "Hervorragend, Kommandant! Alle vier Ressourcen laufen.\n\nGebäude können aufgewertet werden, um effizienter zu werden. Klicke ein Gebäude an, um es auszuwählen — das untere Panel zeigt seine Werte und einen Aufwerten-Button.\n\nEine Holzhütte oder einen Brunnen aufzuwerten erlaubt mehr Bauern. Einen Steinbruch oder eine Goldmine aufzuwerten lässt deine Bauern schneller sammeln.",
-          "n2": "Erste Aufwertung fertig! Weiter so — werte alle vier Ressourcengebäude auf Stufe 2 auf, um das Tutorial abzuschließen.\n\nHolzhütte und Brunnen: mehr Arbeiter. Steinbruch und Goldmine: schnelleres Sammeln.",
-          "n3": "Auf halbem Weg! Eine gut aufgewertete Wirtschaft lässt dich in zukünftigen Missionen Soldaten ausbilden und Türme bauen.\n\nWerte die restlichen Gebäude auf, um fertig zu werden.",
-          "n4": "Noch eine letzte Aufwertung!\n\nSobald deine Wirtschaft voll läuft, wartet der Kampf — Soldaten, Bogenschützen, Türme und Schlachten in der nächsten Mission!"
+          "n1": "Hervorragend, Kommandant!\n\nGebäude können aufgewertet werden, um effizienter zu werden. Klicke ein Gebäude an, um es auszuwählen — das untere Panel zeigt seine Werte und einen Aufwerten-Button.\n\nEine Holzhütte oder einen Brunnen aufzuwerten erlaubt mehr Bauern. Einen Steinbruch oder eine Goldmine aufzuwerten lässt deine Bauern schneller sammeln.",
+          "n2": "Noch eine letzte Aufwertung!\n\nSobald deine Wirtschaft voll läuft, wartet der Kampf — Soldaten, Bogenschützen, Türme und Schlachten in der nächsten Mission!"
+        }
+      }
+    },
+    "tutorial02": {
+      "title": "Gefahr aus dem Norden",
+      "description": "Deine Basis läuft schon, aber der Feind kommt aus dem Norden. Bilde deine ersten Soldaten aus, wehre zwei Angriffe ab und zerstöre dann sein Zelt.",
+      "phase1": {
+        "banner": "Phase 1 — Noch ein Turm",
+        "goals": {
+          "tower": {
+            "title": "4. Turm bauen",
+            "desc": "Ein Turm schießt von selbst auf Feinde, die näher kommen."
+          }
+        },
+        "narratives": {
+          "n1": "Kommandant, der Feind hat sich im Norden niedergelassen! Er greift bald an.\n\nDeine Basis steht schon: Dein Zelt bildet die Bauern aus, die dort arbeiten werden. Drei Türme bewachen den Norden.\n\nBaue einen vierten zwischen ihnen und deinem Zelt."
+        }
+      },
+      "phase2": {
+        "banner": "Phase 2 — Die ersten Soldaten",
+        "goals": {
+          "tent": {
+            "title": "2. Zelt bauen",
+            "desc": "Dein erstes Zelt bleibt ein Zelt. Nur die nächsten können zur Kaserne werden."
+          },
+          "barracks": {
+            "title": "Das Zelt zur Kaserne machen",
+            "desc": "Wähle dein neues Zelt aus und dann die Kaserne."
+          },
+          "soldiers": {
+            "title": "5 Soldaten haben",
+            "desc": "Die Kaserne bildet alle 12 Sekunden einen Soldaten aus."
+          }
+        },
+        "narratives": {
+          "n1": "Türme allein reichen nicht: Du brauchst eine Armee.\n\nBaue ein zweites Zelt, am besten im Norden deiner Basis.",
+          "n2": "Wähle dein neues Zelt aus und mach es zur Kaserne.\n\nVerbessere es nicht vorher: Ein verbessertes Zelt kann keine Kaserne mehr werden.",
+          "n3": "Deine Kaserne bildet ständig Soldaten aus.\n\nSie brauchen keine Befehle: Sie ziehen von selbst gegen den Feind. Warte, bis du fünf hast."
+        }
+      },
+      "phase3": {
+        "banner": "Phase 3 — Der Feind greift an",
+        "goals": {
+          "smallWave": {
+            "title": "Den ersten Angriff abwehren",
+            "desc": "Sechs bewaffnete Bauern kommen aus dem Norden."
+          },
+          "bigWave": {
+            "title": "Den großen Angriff abwehren",
+            "desc": "Sechs Soldaten und drei Bogenschützen folgen dicht dahinter."
+          }
+        },
+        "narratives": {
+          "n1": "Der Feind greift an! Sechs bewaffnete Bauern kommen aus dem Norden.\n\nEin stärkerer Angriff steht bevor. Nutze die Zeit und baue noch eine Kaserne oder einen Turm.",
+          "n2": "Jetzt kommt der große Angriff: sechs Soldaten und drei Bogenschützen!\n\nBogenschützen schießen aus der Ferne, halten aber im Nahkampf nicht lange durch. Wenn deine Soldaten fallen, bildet deine Kaserne neue aus."
+        }
+      },
+      "phase4": {
+        "banner": "Phase 4 — Gegenangriff",
+        "goals": {
+          "archery": {
+            "title": "Einen Bogenschießstand haben",
+            "desc": "Baue noch ein Zelt und mach es zum Bogenschießstand."
+          },
+          "enemyTent": {
+            "title": "Das feindliche Zelt zerstören",
+            "desc": "Es steht ganz im Norden der Karte. Deine Armee geht von selbst dorthin."
+          }
+        },
+        "narratives": {
+          "n1": "Du hast standgehalten! Jetzt greifst du an, bevor der Feind seine Basis vergrößert.\n\nBaue ein neues Zelt und mach es zum Bogenschießstand: Deine Bogenschützen schießen aus der Ferne, hinter den Soldaten.",
+          "n2": "Deine Bogenschützen schließen sich den Soldaten an und ziehen zum feindlichen Zelt.\n\nMit mehr Kasernen und Bogenschießständen geht es schneller. Sobald das Zelt fällt, hast du gewonnen!"
+        }
+      }
+    },
+    "knights": {
+      "title": "Im Galopp",
+      "description": "In diesen weiten Ebenen sind Ritter gefürchtet. Halte den feindlichen stand und schick dann deine eigenen gegen die Arbeiter des Feindes.",
+      "phase1": {
+        "banner": "Phase 1 — Die Universität",
+        "goals": {
+          "university": {
+            "title": "Eine Universität bauen",
+            "desc": "Sie verbessert deine ganze Seite."
+          },
+          "research": {
+            "title": "Eine Forschung abschließen",
+            "desc": "Wähle die Universität aus und such dir eine aus."
+          }
+        },
+        "narratives": {
+          "n1": "Kommandant, im Osten wurden feindliche Ritter gesehen. Bereite dich vor, bevor sie angreifen.\n\nBaue zuerst eine Universität.",
+          "n2": "Wähle deine Universität aus und starte eine Forschung. Die erste jeder Art dauert 30 Sekunden.\n\nKlingen machen deine Soldaten stärker, Werkzeuge deine Arbeiter schneller."
+        }
+      },
+      "phase2": {
+        "banner": "Phase 2 — Ritter",
+        "goals": {
+          "armory": {
+            "title": "Die Kaserne zur Rüstkammer machen",
+            "desc": "Sie kostet 10 Münzen, zusätzlich zu den anderen Ressourcen."
+          },
+          "raid": {
+            "title": "Die Ritter besiegen",
+            "desc": "Sechs Ritter kommen aus dem Osten."
+          }
+        },
+        "narratives": {
+          "n1": "Sechs Ritter bereiten sich auf den Angriff vor! Sie sind schnell und gehen zuerst auf die Arbeiter los.\n\nDeine Soldaten reichen nicht aus, aber schwere Infanterie besiegt Ritter. Mach deine Kaserne zur Rüstkammer.",
+          "n2": "Die Ritter kommen! Deine schwere Infanterie ist langsam: Schütze deine Arbeiter mit ein oder zwei Türmen direkt neben ihnen."
+        }
+      },
+      "phase3": {
+        "banner": "Phase 3 — Jetzt bist du dran",
+        "goals": {
+          "stable": {
+            "title": "Einen Stall haben",
+            "desc": "Baue ein Zelt und mach es zum Stall."
+          },
+          "barracks": {
+            "title": "Eine Kaserne haben",
+            "desc": "Die Rüstkammer hat die erste ersetzt."
+          },
+          "workers": {
+            "title": "8 feindliche Arbeiter töten",
+            "desc": "Ohne sie hat der Feind keine Ressourcen mehr."
+          }
+        },
+        "narratives": {
+          "n1": "Gut gemacht! Jetzt ruiniere den Feind: Ohne Arbeiter kann er nichts mehr bauen.\n\nBaue ein Zelt und mach es zum Stall. Er braucht zwei Felder: Lass daneben eines frei.",
+          "n2": "Dein Stall bildet alle 18 Sekunden einen Ritter aus. Sie stürzen sich auf die Arbeiter, denen sie begegnen.\n\nSie fürchten schwere Infanterie: Bilde in einer neuen Kaserne auch Soldaten aus."
+        }
+      },
+      "phase4": {
+        "banner": "Phase 4 — Der Sturmangriff",
+        "goals": {
+          "lastAttack": {
+            "title": "Den letzten Angriff abwehren",
+            "desc": "Der Feind schickt Ritter, Soldaten und Bogenschützen."
+          },
+          "enemyTent": {
+            "title": "Das feindliche Zelt zerstören",
+            "desc": "Es steht im Osten, am Ende des Weges."
+          }
+        },
+        "narratives": {
+          "n1": "Der Feind schickt seine ganze Armee. Wehre sie ab und zerstöre dann sein Zelt, bevor er wieder zu bauen beginnt!\n\nDeine Universität kann deine Truppen noch stärker machen."
+        }
+      }
+    },
+    "twoFronts": {
+      "title": "Zwischen zwei Fronten",
+      "description": "Zwei Rivalen umgeben dich, einer im Westen, einer im Osten. Baue deine Basis fast von null auf, halte durch und schalte dann beide aus.",
+      "phase1": {
+        "banner": "Phase 1 — Sich einrichten",
+        "goals": {
+          "lumberjacks": {
+            "title": "3 Holzhütten haben",
+            "desc": "Neben Bäumen."
+          },
+          "quarries": {
+            "title": "2 Steinbrüche haben",
+            "desc": "Auf Felsen."
+          },
+          "wells": {
+            "title": "2 Brunnen haben",
+            "desc": "Am Wasser."
+          },
+          "goldMines": {
+            "title": "2 Goldminen haben",
+            "desc": "Auf Gold."
+          }
+        },
+        "narratives": {
+          "n1": "Kommandant, zwei Rivalen wollen dieses Land: einer im Nordwesten, einer im Nordosten. Sie sind auch untereinander Feinde.\n\nNoch sind sie nicht bereit. Nutze die Zeit, um alle Ressourcen zu sammeln."
+        }
+      },
+      "phase2": {
+        "banner": "Phase 2 — Zwei Angriffe",
+        "goals": {
+          "barracks": {
+            "title": "Eine Kaserne haben",
+            "desc": "Baue ein Zelt und mach es zur Kaserne."
+          },
+          "archery": {
+            "title": "Einen Bogenschießstand haben",
+            "desc": "Baue ein Zelt und mach es zum Bogenschießstand."
+          },
+          "westAttack": {
+            "title": "Den Angriff aus dem Westen abwehren",
+            "desc": "Drei Ritter und vier Soldaten."
+          },
+          "eastAttack": {
+            "title": "Den Angriff aus dem Osten abwehren",
+            "desc": "Sieben Bogenschützen."
+          }
+        },
+        "narratives": {
+          "n1": "Deine Rivalen kommen, einer nach dem anderen! Erst Ritter und Soldaten, dann Bogenschützen.\n\nDu brauchst schnell eine Kaserne und einen Bogenschießstand. Auch ein Turm nördlich deiner Basis hilft.",
+          "n2": "Der Angriff aus dem Westen ist unterwegs! Der aus dem Osten folgt bald.\n\nGegen die Bogenschützen ist die schwere Infanterie einer Rüstkammer am besten.",
+          "n3": "Da kommen die Bogenschützen aus dem Osten! Halte durch: Danach bist du mit dem Angriff dran."
+        }
+      },
+      "phase3": {
+        "banner": "Phase 3 — Zwei Lager zerstören",
+        "goals": {
+          "west": {
+            "title": "Den Rivalen im Westen ausschalten",
+            "desc": "Zerstöre alle seine Zelte."
+          },
+          "east": {
+            "title": "Den Rivalen im Osten ausschalten",
+            "desc": "Zerstöre alle seine Zelte."
+          }
+        },
+        "narratives": {
+          "n1": "Du hast beiden standgehalten! Doch sie bauen wieder und werden mit der Zeit stärker.\n\nVergrößere deine Armee und zerstöre ihre Zelte. Ein Rivale ohne Zelt verliert alles, was er besitzt.",
+          "n2": "Ein Rivale weniger! Nur einer ist noch übrig.\n\nJetzt kann deine ganze Armee auf derselben Seite kämpfen."
+        }
+      }
+    },
+    "counters": {
+      "title": "Kenne deinen Feind",
+      "description": "Erst Bogenschützen, dann schwere Infanterie: Der Feind schickt jedes Mal eine andere Armee. Bilde jeweils die Einheiten aus, die sie besiegen, und zerstöre dann sein Zelt.",
+      "phase1": {
+        "banner": "Phase 1 — Der Markt",
+        "goals": {
+          "market": {
+            "title": "Einen Markt bauen",
+            "desc": "Er verkauft deine Ressourcen und bringt dir Münzen ein."
+          },
+          "barracks": {
+            "title": "Eine Kaserne haben",
+            "desc": "Baue ein Zelt und mach es zur Kaserne."
+          },
+          "sell": {
+            "title": "5 Münzen verdienen",
+            "desc": "Der Markt verkauft alle 15 Sekunden eine Ressource."
+          }
+        },
+        "narratives": {
+          "n1": "Kommandant, ein Fluss trennt dich vom Feind. Es gibt nur einen Übergang, nördlich deiner Basis.\n\nDie besten Gebäude kosten auch Münzen. Baue einen Markt, um welche zu verdienen.",
+          "n2": "Dein Markt verkauft schon Holz. Wähle ihn aus, wenn du lieber etwas anderes verkaufst.\n\nBaue in der Zwischenzeit ein Zelt und mach es zur Kaserne."
+        }
+      },
+      "phase2": {
+        "banner": "Phase 2 — Bogenschützen",
+        "goals": {
+          "armory": {
+            "title": "Die Kaserne zur Rüstkammer machen",
+            "desc": "Sie kostet 10 Münzen, zusätzlich zu den anderen Ressourcen."
+          },
+          "archers": {
+            "title": "Die Bogenschützen besiegen",
+            "desc": "Zehn Bogenschützen kommen aus dem Norden."
+          }
+        },
+        "narratives": {
+          "n1": "Zehn Bogenschützen bereiten sich auf den Angriff vor! Sie schießen aus der Ferne: Deine Soldaten fallen, bevor sie sie erreichen.\n\nDu brauchst schwere Infanterie: Pfeile richten bei ihr nur halb so viel Schaden an. Wähle deine Kaserne aus und mach sie zur Rüstkammer, ohne sie vorher zu verbessern.",
+          "n2": "Deine Rüstkammer bildet alle 20 Sekunden einen schweren Infanteristen aus.\n\nSie sind langsam, aber sehr zäh. Überlass ihnen die Bogenschützen."
+        }
+      },
+      "phase3": {
+        "banner": "Phase 3 — Schwere Infanterie",
+        "goals": {
+          "arcana": {
+            "title": "Ein Arkanum haben",
+            "desc": "Baue noch ein Zelt und mach es zum Arkanum."
+          },
+          "heavy": {
+            "title": "Die schwere Infanterie besiegen",
+            "desc": "Sieben schwere Infanteristen kommen aus dem Norden."
+          }
+        },
+        "narratives": {
+          "n1": "Die Bogenschützen sind besiegt! Doch jetzt schickt der Feind seine eigene schwere Infanterie, und deine Türme schaden ihr kaum.\n\nDu brauchst Magier: Ihre Feuerbälle richten bei schwerer Infanterie doppelt so viel Schaden an. Baue ein Zelt und mach es zum Arkanum.",
+          "n2": "Dein Arkanum bildet alle 20 Sekunden einen Magier aus.\n\nMagier sind zerbrechlich, schießen aber aus der Ferne. Deine schwere Infanterie kämpft vor ihnen und schützt sie."
+        }
+      },
+      "phase4": {
+        "banner": "Phase 4 — Mit aller Kraft",
+        "goals": {
+          "lastAttack": {
+            "title": "Den letzten Angriff abwehren",
+            "desc": "Der Feind schickt schwere Infanterie, Bogenschützen und Soldaten."
+          },
+          "enemyTent": {
+            "title": "Das feindliche Zelt zerstören",
+            "desc": "Es steht im Norden, auf der anderen Seite des Flusses."
+          }
+        },
+        "narratives": {
+          "n1": "Der Feind schickt alles, was er noch hat: schwere Infanterie, Bogenschützen und Soldaten zusammen. Wehre sie ab und zerstöre dann sein Zelt!\n\nWähle ein Kampfgebäude aus, um zu sehen, gegen wen seine Einheiten stark (▲) oder schwach (▼) sind, und baue die, die dir fehlen."
         }
       }
     }

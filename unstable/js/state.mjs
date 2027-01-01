@@ -80,6 +80,7 @@ class GameState {
     this.campaignMaxPeons = null          // number | null
     this.campaignPeonsMatchBuilding = null // string key | null — caps peons at count of that building type
     this.campaignNormalAiEnabled = false  // true after 'enable_normal_ai' script action
+    this.campaignEliminatesAi = false     // whether an AI without a Tent loses everything, as in a skirmish
 
     // Game status
     this._gameStatus = 'menu' // 'menu', 'initialize', 'playing', 'paused', 'gameOver', 'win'
