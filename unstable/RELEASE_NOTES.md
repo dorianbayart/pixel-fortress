@@ -8,6 +8,7 @@
 - **Your victories in the menu**: After a mission, the Campaign window shows it as completed, with the next one
 
 ### Bug Fixes
+- The trees no longer vanish, leaving only their shadows, when you play several maps in a row
 - The Barracks and the other combat buildings keep training when no enemy is left
 - The P and the F of the title are complete in the home menu
 - After an update, the game no longer mixes the files of two versions, which left the campaign without its texts

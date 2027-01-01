@@ -32,7 +32,7 @@ const SWAY_INTERVAL = 110 // Time of game between two moves of the trees (ms)
 const TILE = 16
 const MARGIN = 2 // Room on each side of a leaning tree
 
-const swaying = new Map() // Texture of a tree → [straight, leaning, leaning more]
+const swaying = new Map() // Place of a tree in the tileset → [straight, leaning, leaning more]
 let sheet = null // One picture for all of them: PixiJS draws them all together
 let lastSway = 0
 
@@ -53,8 +53,10 @@ const isGusty = (x, y) => getWind(x, y, getGameTime()) > 0.75
 
 /** The image of a tree, straight or leaning. The higher, the further its pixels are pushed. */
 function getSwayingTexture(texture, lean) {
-  if (!swaying.has(texture)) swaying.set(texture, createLeaningTextures(texture))
-  return swaying.get(texture)[lean]
+  // Not by texture: each game creates its own, and the sheet would soon be full
+  const key = `${texture.frame.x},${texture.frame.y}`
+  if (!swaying.has(key)) swaying.set(key, createLeaningTextures(texture))
+  return swaying.get(key)[lean]
 }
 
 function createLeaningTextures(texture) {
