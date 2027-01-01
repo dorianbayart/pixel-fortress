@@ -233,8 +233,11 @@ body.playing-mode #canvas {
   transition: transform 0.55s steps(11);
 }
 
+/* The P and the F go lower than their line, and the background only paints inside the box: it needs room for their last row of pixels */
 .logo-name {
-  background: linear-gradient(#fffbe0 26%, #ffe23a 26% 48%, #ffd000 48% 68%, #ffae1a 68%);
+  margin-bottom: -0.1em;
+  padding-bottom: 0.1em;
+  background: linear-gradient(#fffbe0 0.26em, #ffe23a 0.26em 0.48em, #ffd000 0.48em 0.68em, #ffae1a 0.68em);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
