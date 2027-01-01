@@ -24,7 +24,7 @@ let _currentPhaseIndex = -1
 let _campaignElapsedMs = 0
 let _phaseElapsedMs = 0
 let _executedEntries = new Set()    // entries of the AI script already executed
-let _aiHome = null                  // where the waves come from, even once the enemy Tent is destroyed
+let _aiHomes = {}                   // where the waves of each AI come from, even once its Tent is destroyed
 let _active = false
 
 // ── Public API ─────────────────────────────────────────────────
@@ -49,8 +49,13 @@ function initCampaign(levelConfig) {
   // Without it, the enemy only has its first buildings and the waves of the script
   gameState.campaignNormalAiEnabled = levelConfig.ai?.enabled === true
 
-  const aiTent = gameState.aiPlayers?.[0]?.getTents()[0]
-  _aiHome = aiTent ? { x: aiTent.x, y: aiTent.y } : null
+  gameState.campaignEliminatesAi = levelConfig.ai?.eliminates === true
+
+  _aiHomes = {}
+  for (const player of gameState.aiPlayers ?? []) {
+    const tent = player.getTents()[0]
+    if (tent) _aiHomes[player.id] = { x: tent.x, y: tent.y }
+  }
 
   // Register phase completion callback so objectives.mjs can notify us
   setOnPhaseComplete(_advancePhase)
@@ -66,7 +71,7 @@ function resetCampaign() {
   _currentPhaseIndex = -1
   _campaignElapsedMs = 0
   _executedEntries.clear()
-  _aiHome = null
+  _aiHomes = {}
   // Reset gameState campaign flags to defaults
   gameState.campaignAllowedBuildings = null
   gameState.campaignRestrictSpecialization = false
@@ -74,6 +79,7 @@ function resetCampaign() {
   gameState.campaignMaxPeons = null
   gameState.campaignPeonsMatchBuilding = null
   gameState.campaignNormalAiEnabled = false
+  gameState.campaignEliminatesAi = false
 }
 
 /**
@@ -88,6 +94,8 @@ function onGameLoop(elapsedMs) {
   const phaseId = _levelConfig.phases[_currentPhaseIndex]?.id
   _executeScript(entry => {
     if (entry.trigger !== 'on_time' || (entry.phaseId && entry.phaseId !== phaseId)) return false
+    // Nobody comes from an eliminated player: do not make the human player wait for its wave
+    if (entry.action === 'send_wave' && _getAi(entry)?.isEliminated) return true
     return (entry.phaseId ? _phaseElapsedMs : _campaignElapsedMs) >= entry.seconds * 1000
   })
 }
@@ -192,15 +200,19 @@ function _executeScriptEntry(entry) {
   }
 }
 
+function _getAi({ player = 'ai_1' }) {
+  return gameState.aiPlayers?.find(({ id }) => id === player)
+}
+
 /**
- * Spawn a scripted wave of units for the AI player.
+ * Spawn a scripted wave of units for an AI: `player` of the entry, the first one by default.
  * Spawned units are registered with objectives.mjs for kill_units goal tracking.
  */
 function _spawnWave(entry) {
-  const aiPlayer = gameState.aiPlayers?.[0]
-  if (!aiPlayer || !_aiHome) return
+  const aiPlayer = _getAi(entry)
+  if (!aiPlayer || !_aiHomes[aiPlayer.id]) return
 
-  const { x: spawnX, y: spawnY } = _aiHome
+  const { x: spawnX, y: spawnY } = _aiHomes[aiPlayer.id]
   const spawnedUnits = []
 
   const unitMethodMap = {
@@ -214,7 +226,8 @@ function _spawnWave(entry) {
     'PeonSoldier': 'addPeonSoldier'
   }
 
-  for (const unitDef of (entry.units || [])) {
+  // An eliminated player sends nobody: its wave is already beaten
+  for (const unitDef of aiPlayer.isEliminated ? [] : entry.units || []) {
     const method = unitMethodMap[unitDef.unitClass]
     if (!method || typeof aiPlayer[method] !== 'function') {
       console.warn(`[campaign] Unknown unit class for wave: ${unitDef.unitClass}`)
@@ -238,7 +251,7 @@ function _spawnWave(entry) {
   }
 
   // Register units with objectives for kill_units tracking
-  if (entry.waveTag && spawnedUnits.length > 0) {
+  if (entry.waveTag) {
     setWaveUnits(entry.waveTag, spawnedUnits)
   }
   gameState.events.emit('campaign-wave-sent', { waveTag: entry.waveTag })

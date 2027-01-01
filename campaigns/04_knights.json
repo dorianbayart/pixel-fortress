@@ -1,0 +1,242 @@
+{
+  "id": "04_knights",
+  "version": "1.0",
+  "title": "Hoofbeats",
+  "mapId": "campaigns/04_knights",
+  "difficulty": "easy",
+  "startingResources": {
+    "wood": 50,
+    "stone": 45,
+    "water": 25,
+    "gold": 20,
+    "money": 10
+  },
+  "phases": [
+    {
+      "id": "phase_1",
+      "bannerText": "campaigns.knights.phase1.banner",
+      "restrictions": {
+        "allowedBuildings": [
+          "lumberjack",
+          "quarry",
+          "well",
+          "goldMine",
+          "tent",
+          "tower",
+          "market",
+          "university"
+        ]
+      },
+      "goals": [
+        {
+          "id": "university",
+          "type": "has_buildings",
+          "buildingKey": "university",
+          "count": 1,
+          "title": "campaigns.knights.phase1.goals.university.title",
+          "description": "campaigns.knights.phase1.goals.university.desc"
+        },
+        {
+          "id": "research",
+          "type": "research",
+          "count": 1,
+          "title": "campaigns.knights.phase1.goals.research.title",
+          "description": "campaigns.knights.phase1.goals.research.desc"
+        }
+      ],
+      "narratives": [
+        {
+          "message": "campaigns.knights.phase1.narratives.n1",
+          "autoAdvanceOn": "building-built",
+          "autoAdvanceFilter": {
+            "buildingKey": "university"
+          }
+        },
+        {
+          "message": "campaigns.knights.phase1.narratives.n2"
+        }
+      ]
+    },
+    {
+      "id": "phase_2",
+      "bannerText": "campaigns.knights.phase2.banner",
+      "restrictions": {
+        "allowedBuildings": [
+          "lumberjack",
+          "quarry",
+          "well",
+          "goldMine",
+          "tent",
+          "tower",
+          "market",
+          "university"
+        ]
+      },
+      "goals": [
+        {
+          "id": "armory",
+          "type": "has_specialized",
+          "buildingKey": "armory",
+          "count": 1,
+          "title": "campaigns.knights.phase2.goals.armory.title",
+          "description": "campaigns.knights.phase2.goals.armory.desc"
+        },
+        {
+          "id": "raid",
+          "type": "kill_units",
+          "waveTag": "raid",
+          "title": "campaigns.knights.phase2.goals.raid.title",
+          "description": "campaigns.knights.phase2.goals.raid.desc"
+        }
+      ],
+      "narratives": [
+        {
+          "message": "campaigns.knights.phase2.narratives.n1",
+          "autoAdvanceOn": "campaign-wave-sent",
+          "autoAdvanceFilter": {
+            "waveTag": "raid"
+          }
+        },
+        {
+          "message": "campaigns.knights.phase2.narratives.n2"
+        }
+      ]
+    },
+    {
+      "id": "phase_3",
+      "bannerText": "campaigns.knights.phase3.banner",
+      "restrictions": {
+        "allowedBuildings": [
+          "lumberjack",
+          "quarry",
+          "well",
+          "goldMine",
+          "tent",
+          "tower",
+          "market",
+          "university"
+        ]
+      },
+      "goals": [
+        {
+          "id": "stable",
+          "type": "has_specialized",
+          "buildingKey": "stable",
+          "count": 1,
+          "title": "campaigns.knights.phase3.goals.stable.title",
+          "description": "campaigns.knights.phase3.goals.stable.desc"
+        },
+        {
+          "id": "barracks",
+          "type": "has_specialized",
+          "buildingKey": "barracks",
+          "count": 1,
+          "title": "campaigns.knights.phase3.goals.barracks.title",
+          "description": "campaigns.knights.phase3.goals.barracks.desc"
+        },
+        {
+          "id": "workers",
+          "type": "kill_workers",
+          "count": 8,
+          "title": "campaigns.knights.phase3.goals.workers.title",
+          "description": "campaigns.knights.phase3.goals.workers.desc"
+        }
+      ],
+      "narratives": [
+        {
+          "message": "campaigns.knights.phase3.narratives.n1",
+          "autoAdvanceOn": "building-specialized",
+          "autoAdvanceFilter": {
+            "buildingKey": "stable"
+          }
+        },
+        {
+          "message": "campaigns.knights.phase3.narratives.n2"
+        }
+      ]
+    },
+    {
+      "id": "phase_4",
+      "bannerText": "campaigns.knights.phase4.banner",
+      "restrictions": {
+        "allowedBuildings": [
+          "lumberjack",
+          "quarry",
+          "well",
+          "goldMine",
+          "tent",
+          "tower",
+          "market",
+          "university"
+        ]
+      },
+      "goals": [
+        {
+          "id": "last_attack",
+          "type": "kill_units",
+          "waveTag": "last",
+          "title": "campaigns.knights.phase4.goals.lastAttack.title",
+          "description": "campaigns.knights.phase4.goals.lastAttack.desc"
+        },
+        {
+          "id": "destroy_tent",
+          "type": "kill_building",
+          "buildingKey": "tent",
+          "targetPlayer": "ai",
+          "title": "campaigns.knights.phase4.goals.enemyTent.title",
+          "description": "campaigns.knights.phase4.goals.enemyTent.desc"
+        }
+      ],
+      "narratives": [
+        {
+          "message": "campaigns.knights.phase4.narratives.n1"
+        }
+      ]
+    }
+  ],
+  "ai": {
+    "enabled": false,
+    "script": [
+      {
+        "trigger": "on_time",
+        "phaseId": "phase_2",
+        "seconds": 90,
+        "action": "send_wave",
+        "waveTag": "raid",
+        "units": [
+          {
+            "unitClass": "Knight",
+            "count": 6
+          }
+        ]
+      },
+      {
+        "trigger": "on_time",
+        "phaseId": "phase_4",
+        "seconds": 180,
+        "action": "enable_normal_ai"
+      },
+      {
+        "trigger": "on_time",
+        "phaseId": "phase_4",
+        "seconds": 20,
+        "action": "send_wave",
+        "waveTag": "last",
+        "units": [
+          {
+            "unitClass": "Knight",
+            "count": 5
+          },
+          {
+            "unitClass": "Soldier",
+            "count": 6
+          },
+          {
+            "unitClass": "Archer",
+            "count": 4
+          }
+        ]
+      }
+    ]
+  }
+}

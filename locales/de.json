@@ -357,6 +357,152 @@
         }
       }
     },
+    "knights": {
+      "title": "Im Galopp",
+      "description": "In diesen weiten Ebenen sind Ritter gefürchtet. Halte den feindlichen stand und schick dann deine eigenen gegen die Arbeiter des Feindes.",
+      "phase1": {
+        "banner": "Phase 1 — Die Universität",
+        "goals": {
+          "university": {
+            "title": "Eine Universität bauen",
+            "desc": "Sie verbessert deine ganze Seite."
+          },
+          "research": {
+            "title": "Eine Forschung abschließen",
+            "desc": "Wähle die Universität aus und such dir eine aus."
+          }
+        },
+        "narratives": {
+          "n1": "Kommandant, im Osten wurden feindliche Ritter gesehen. Bereite dich vor, bevor sie angreifen.\n\nBaue zuerst eine Universität.",
+          "n2": "Wähle deine Universität aus und starte eine Forschung. Die erste jeder Art dauert 30 Sekunden.\n\nKlingen machen deine Soldaten stärker, Werkzeuge deine Arbeiter schneller."
+        }
+      },
+      "phase2": {
+        "banner": "Phase 2 — Ritter",
+        "goals": {
+          "armory": {
+            "title": "Die Kaserne zur Rüstkammer machen",
+            "desc": "Sie kostet 10 Münzen, zusätzlich zu den anderen Ressourcen."
+          },
+          "raid": {
+            "title": "Die Ritter besiegen",
+            "desc": "Sechs Ritter kommen aus dem Osten."
+          }
+        },
+        "narratives": {
+          "n1": "Sechs Ritter bereiten sich auf den Angriff vor! Sie sind schnell und gehen zuerst auf die Arbeiter los.\n\nDeine Soldaten reichen nicht aus, aber schwere Infanterie besiegt Ritter. Mach deine Kaserne zur Rüstkammer.",
+          "n2": "Die Ritter kommen! Deine schwere Infanterie ist langsam: Schütze deine Arbeiter mit ein oder zwei Türmen direkt neben ihnen."
+        }
+      },
+      "phase3": {
+        "banner": "Phase 3 — Jetzt bist du dran",
+        "goals": {
+          "stable": {
+            "title": "Einen Stall haben",
+            "desc": "Baue ein Zelt und mach es zum Stall."
+          },
+          "barracks": {
+            "title": "Eine Kaserne haben",
+            "desc": "Die Rüstkammer hat die erste ersetzt."
+          },
+          "workers": {
+            "title": "8 feindliche Arbeiter töten",
+            "desc": "Ohne sie hat der Feind keine Ressourcen mehr."
+          }
+        },
+        "narratives": {
+          "n1": "Gut gemacht! Jetzt ruiniere den Feind: Ohne Arbeiter kann er nichts mehr bauen.\n\nBaue ein Zelt und mach es zum Stall. Er braucht zwei Felder: Lass daneben eines frei.",
+          "n2": "Dein Stall bildet alle 18 Sekunden einen Ritter aus. Sie stürzen sich auf die Arbeiter, denen sie begegnen.\n\nSie fürchten schwere Infanterie: Bilde in einer neuen Kaserne auch Soldaten aus."
+        }
+      },
+      "phase4": {
+        "banner": "Phase 4 — Der Sturmangriff",
+        "goals": {
+          "lastAttack": {
+            "title": "Den letzten Angriff abwehren",
+            "desc": "Der Feind schickt Ritter, Soldaten und Bogenschützen."
+          },
+          "enemyTent": {
+            "title": "Das feindliche Zelt zerstören",
+            "desc": "Es steht im Osten, am Ende des Weges."
+          }
+        },
+        "narratives": {
+          "n1": "Der Feind schickt seine ganze Armee. Wehre sie ab und zerstöre dann sein Zelt, bevor er wieder zu bauen beginnt!\n\nDeine Universität kann deine Truppen noch stärker machen."
+        }
+      }
+    },
+    "twoFronts": {
+      "title": "Zwischen zwei Fronten",
+      "description": "Zwei Rivalen umgeben dich, einer im Westen, einer im Osten. Baue deine Basis fast von null auf, halte durch und schalte dann beide aus.",
+      "phase1": {
+        "banner": "Phase 1 — Sich einrichten",
+        "goals": {
+          "lumberjacks": {
+            "title": "3 Holzhütten haben",
+            "desc": "Neben Bäumen."
+          },
+          "quarries": {
+            "title": "2 Steinbrüche haben",
+            "desc": "Auf Felsen."
+          },
+          "wells": {
+            "title": "2 Brunnen haben",
+            "desc": "Am Wasser."
+          },
+          "goldMines": {
+            "title": "2 Goldminen haben",
+            "desc": "Auf Gold."
+          }
+        },
+        "narratives": {
+          "n1": "Kommandant, zwei Rivalen wollen dieses Land: einer im Nordwesten, einer im Nordosten. Sie sind auch untereinander Feinde.\n\nNoch sind sie nicht bereit. Nutze die Zeit, um alle Ressourcen zu sammeln."
+        }
+      },
+      "phase2": {
+        "banner": "Phase 2 — Zwei Angriffe",
+        "goals": {
+          "barracks": {
+            "title": "Eine Kaserne haben",
+            "desc": "Baue ein Zelt und mach es zur Kaserne."
+          },
+          "archery": {
+            "title": "Einen Bogenschießstand haben",
+            "desc": "Baue ein Zelt und mach es zum Bogenschießstand."
+          },
+          "westAttack": {
+            "title": "Den Angriff aus dem Westen abwehren",
+            "desc": "Drei Ritter und vier Soldaten."
+          },
+          "eastAttack": {
+            "title": "Den Angriff aus dem Osten abwehren",
+            "desc": "Sieben Bogenschützen."
+          }
+        },
+        "narratives": {
+          "n1": "Deine Rivalen kommen, einer nach dem anderen! Erst Ritter und Soldaten, dann Bogenschützen.\n\nDu brauchst schnell eine Kaserne und einen Bogenschießstand. Auch ein Turm nördlich deiner Basis hilft.",
+          "n2": "Der Angriff aus dem Westen ist unterwegs! Der aus dem Osten folgt bald.\n\nGegen die Bogenschützen ist die schwere Infanterie einer Rüstkammer am besten.",
+          "n3": "Da kommen die Bogenschützen aus dem Osten! Halte durch: Danach bist du mit dem Angriff dran."
+        }
+      },
+      "phase3": {
+        "banner": "Phase 3 — Zwei Lager zerstören",
+        "goals": {
+          "west": {
+            "title": "Den Rivalen im Westen ausschalten",
+            "desc": "Zerstöre alle seine Zelte."
+          },
+          "east": {
+            "title": "Den Rivalen im Osten ausschalten",
+            "desc": "Zerstöre alle seine Zelte."
+          }
+        },
+        "narratives": {
+          "n1": "Du hast beiden standgehalten! Doch sie bauen wieder und werden mit der Zeit stärker.\n\nVergrößere deine Armee und zerstöre ihre Zelte. Ein Rivale ohne Zelt verliert alles, was er besitzt.",
+          "n2": "Ein Rivale weniger! Nur einer ist noch übrig.\n\nJetzt kann deine ganze Armee auf derselben Seite kämpfen."
+        }
+      }
+    },
     "counters": {
       "title": "Kenne deinen Feind",
       "description": "Erst Bogenschützen, dann schwere Infanterie: Der Feind schickt jedes Mal eine andere Armee. Bilde jeweils die Einheiten aus, die sie besiegen, und zerstöre dann sein Zelt.",

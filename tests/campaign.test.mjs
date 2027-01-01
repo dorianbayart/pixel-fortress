@@ -24,6 +24,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { test, assertEqual } from './testRunner.mjs'
 import { playLevel, readLevel } from './campaignPlayer.mjs'
 import { Building } from 'building'
+import { getGoals } from 'objectives'
 import gameState from 'state'
 
 const root = new URL('../', import.meta.url)
@@ -79,8 +80,8 @@ const wave = (trigger, waveTag, unitClass, count = 1) => ({ action: 'send_wave',
 const enemies = (unitClass) => gameState.aiPlayers[0].getUnits().filter(unit => unit.constructor.name === unitClass).length
 
 /** Play a level made for a test, on the map of the second one, and look at it at each second */
-const playTest = (phases, ai, maxSeconds, onSecond) =>
-  playLevel({ id: 'test', mapId: 'campaigns/02_tutorial', phases, ai }, { isPassive: true, maxMinutes: maxSeconds / 60, onSecond })
+const playTest = (phases, ai, maxSeconds, onSecond, level = { mapId: 'campaigns/02_tutorial' }) =>
+  playLevel({ id: 'test', phases, ai, ...level }, { isPassive: true, maxMinutes: maxSeconds / 60, onSecond })
 
 test('Several waves can come at the same time', async () => {
   const start = { trigger: 'on_phase_start', phaseId: 'first' }
@@ -130,4 +131,60 @@ test('A combat building goes on training without any enemy', async () => {
     if (seconds === 1) gameState.humanPlayer.addBuilding(12, 60, Building.TYPES.BARRACKS)
   })
   assertEqual(gameState.humanPlayer.getUnits().some(unit => unit.constructor.name === 'Soldier'), true, 'A soldier:')
+})
+
+/** Two enemies, on the map of the fifth level */
+const twoEnemies = { mapId: 'campaigns/05_two_fronts', aiCount: 2 }
+const destroy = (player) => [...player.getUnits(), ...player.getBuildings()].forEach(entity => { entity.life = 0 })
+
+test('Each enemy sends its own waves, and one without a Tent loses everything', async () => {
+  const script = [{ ...wave({ trigger: 'on_time', seconds: 2 }, 'east', 'Mage', 2), player: 'ai_2' }]
+  const seen = []
+  await playTest([{ id: 'first', goals: [never] }], { script, eliminates: true }, 6, seconds => {
+    const [west, east] = gameState.aiPlayers
+    seen.push([west, east].map(player => player.getUnits().filter(unit => unit.constructor.name === 'Mage').length).join('/'))
+    if (seconds === 3) east.getTents().forEach(tent => { tent.life = 0 })
+  }, twoEnemies)
+  const [west, east] = gameState.aiPlayers
+  assertEqual(seen[2], '0/2', 'Mages of the west and of the east:')
+  assertEqual([west, east].map(player => player.isEliminated).join(), 'false,true', 'Eliminated:')
+  assertEqual(east.getBuildings().length + east.getUnits().length, 0, 'What the east still has:')
+})
+
+test('Nobody waits for the wave of an eliminated enemy', async () => {
+  const goals = [{ id: 'wave', type: 'kill_units', waveTag: 'east' }, { id: 'east', type: 'eliminate_player', player: 'ai_2' }]
+  const script = [{ ...wave({ trigger: 'on_time', seconds: 50, phaseId: 'first' }, 'east', 'Mage'), player: 'ai_2' }]
+  const { status, seconds } = await playTest([{ id: 'first', goals }], { script, eliminates: true }, 60, seconds => {
+    if (seconds === 2) destroy(gameState.aiPlayers[1])
+  }, twoEnemies)
+  assertEqual(status, 'win', 'Status:')
+  assertEqual(seconds < 6, true, `Won after ${seconds} seconds:`)
+})
+
+test('An enemy without a Tent has no more workers to kill, and the next phase knows that its Tent is gone', async () => {
+  const phases = [
+    { id: 'first', goals: [{ id: 'workers', type: 'kill_workers', count: 100 }] },
+    { id: 'second', goals: [{ id: 'tent', type: 'kill_building', buildingKey: 'tent', targetPlayer: 'ai' }] }
+  ]
+  const { status, seconds } = await playTest(phases, {}, 10, seconds => {
+    if (seconds === 2) gameState.aiPlayers[0].getTents().forEach(tent => { tent.life = 0 })
+  })
+  assertEqual(status, 'win', `After ${seconds} seconds:`)
+})
+
+test('Only the workers killed by the player count', async () => {
+  const goals = [{ id: 'workers', type: 'kill_workers', count: 2 }]
+  let progress
+  const kill = (killer) => {
+    const peon = gameState.aiPlayers[0].addWorker(12, 8)
+    peon.lastHitBy = killer
+    peon.life = 0
+  }
+  const { status } = await playTest([{ id: 'first', goals }], {}, 8, seconds => {
+    if (seconds === 1) kill(null)
+    if (seconds === 2) kill(gameState.humanPlayer)
+    if (seconds === 4) { progress = getGoals()[0].progress; kill(gameState.humanPlayer) }
+  })
+  assertEqual(progress, 0.5, 'After one of its own:')
+  assertEqual(status, 'win', 'After two:')
 })

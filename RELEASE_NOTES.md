@@ -3,7 +3,7 @@
 ## Version {{version}}
 
 ### New Features
-- **Two new campaign missions**: Train your first soldiers in Threat from the North, then find the right answer to each enemy army in Know Your Enemy
+- **Four new campaign missions**: Train your first soldiers, find the right answer to each enemy army, ride down the enemy workers, then stand alone between two rivals
 - **A faster tutorial**: About five minutes instead of eight
 - **Your victories in the menu**: After a mission, the Campaign window shows it as completed, with the next one
 

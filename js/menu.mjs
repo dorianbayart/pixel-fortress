@@ -1109,7 +1109,7 @@ async function startCampaignLevel(levelId) {
     gameState.updateSettings({
       gameMode: 'campaign',
       fogOfWar: true,
-      aiCount: 1,
+      aiCount: levelConfig.aiCount ?? 1,
       difficulty: levelConfig.difficulty ?? 'easy' // Of the AI
     })
     gameState.gameStatus = 'initialize'

@@ -17,6 +17,18 @@
       "title": "campaigns.counters.title",
       "description": "campaigns.counters.description",
       "difficulty": "medium"
+    },
+    {
+      "id": "04_knights",
+      "title": "campaigns.knights.title",
+      "description": "campaigns.knights.description",
+      "difficulty": "medium"
+    },
+    {
+      "id": "05_two_fronts",
+      "title": "campaigns.twoFronts.title",
+      "description": "campaigns.twoFronts.description",
+      "difficulty": "hard"
     }
   ]
 }

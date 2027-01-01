@@ -357,6 +357,152 @@
         }
       }
     },
+    "knights": {
+      "title": "At a Gallop",
+      "description": "On these wide plains, Knights are fearsome. Withstand theirs, then send yours after the enemy workers.",
+      "phase1": {
+        "banner": "Phase 1 — The University",
+        "goals": {
+          "university": {
+            "title": "Build a University",
+            "desc": "It improves your whole side."
+          },
+          "research": {
+            "title": "Finish a research",
+            "desc": "Select the University and choose one."
+          }
+        },
+        "narratives": {
+          "n1": "Commander, enemy Knights have been seen in the east. Get ready before they attack.\n\nStart by building a University.",
+          "n2": "Select your University and start a research. The first one of each kind takes 30 seconds.\n\nBlades make your Soldiers stronger, Tools make your workers faster."
+        }
+      },
+      "phase2": {
+        "banner": "Phase 2 — Knights",
+        "goals": {
+          "armory": {
+            "title": "Turn the Barracks into an Armory",
+            "desc": "It costs 10 coins, on top of the other resources."
+          },
+          "raid": {
+            "title": "Defeat the Knights",
+            "desc": "Six Knights are coming from the east."
+          }
+        },
+        "narratives": {
+          "n1": "Six Knights are getting ready to attack! They are fast, and go for the workers first.\n\nYour Soldiers will not be enough, but Heavy Infantry beats Knights. Turn your Barracks into an Armory.",
+          "n2": "The Knights are coming! Your Heavy Infantry is slow: protect your workers by building a Tower or two next to them."
+        }
+      },
+      "phase3": {
+        "banner": "Phase 3 — Your Turn",
+        "goals": {
+          "stable": {
+            "title": "Have a Stable",
+            "desc": "Build a Tent, then turn it into a Stable."
+          },
+          "barracks": {
+            "title": "Have a Barracks",
+            "desc": "The Armory took the place of the first one."
+          },
+          "workers": {
+            "title": "Kill 8 enemy workers",
+            "desc": "Without them, the enemy has no more resources."
+          }
+        },
+        "narratives": {
+          "n1": "Well done! Now ruin the enemy: without workers, it cannot build anything.\n\nBuild a Tent and turn it into a Stable. It takes two tiles: leave a free one next to it.",
+          "n2": "Your Stable trains a Knight every 18 seconds. They go straight for the workers they meet.\n\nThey fear Heavy Infantry: train Soldiers too, in a new Barracks."
+        }
+      },
+      "phase4": {
+        "banner": "Phase 4 — The Charge",
+        "goals": {
+          "lastAttack": {
+            "title": "Defeat the last attack",
+            "desc": "The enemy sends Knights, Soldiers and Archers."
+          },
+          "enemyTent": {
+            "title": "Destroy the enemy Tent",
+            "desc": "It is in the east, at the end of the path."
+          }
+        },
+        "narratives": {
+          "n1": "The enemy sends its whole army. Push it back, then destroy its Tent before it starts building again!\n\nYour University can still make your troops stronger."
+        }
+      }
+    },
+    "twoFronts": {
+      "title": "Between Two Fires",
+      "description": "Two rivals surround you, one in the west, one in the east. Build your base almost from scratch, hold on, then eliminate them both.",
+      "phase1": {
+        "banner": "Phase 1 — Settling In",
+        "goals": {
+          "lumberjacks": {
+            "title": "Have 3 Wood Huts",
+            "desc": "Next to trees."
+          },
+          "quarries": {
+            "title": "Have 2 Quarries",
+            "desc": "On rocks."
+          },
+          "wells": {
+            "title": "Have 2 Wells",
+            "desc": "Next to water."
+          },
+          "goldMines": {
+            "title": "Have 2 Gold Mines",
+            "desc": "On gold."
+          }
+        },
+        "narratives": {
+          "n1": "Commander, two rivals want this land: one in the north-west, one in the north-east. They are also enemies of each other.\n\nThey are not ready yet. Use this time to gather every resource."
+        }
+      },
+      "phase2": {
+        "banner": "Phase 2 — Two Attacks",
+        "goals": {
+          "barracks": {
+            "title": "Have a Barracks",
+            "desc": "Build a Tent, then turn it into a Barracks."
+          },
+          "archery": {
+            "title": "Have an Archery",
+            "desc": "Build a Tent, then turn it into an Archery."
+          },
+          "westAttack": {
+            "title": "Defeat the attack from the west",
+            "desc": "Three Knights and four Soldiers."
+          },
+          "eastAttack": {
+            "title": "Defeat the attack from the east",
+            "desc": "Seven Archers."
+          }
+        },
+        "narratives": {
+          "n1": "Your rivals are coming, one after the other! First Knights and Soldiers, then Archers.\n\nYou quickly need a Barracks and an Archery. A Tower north of your base will help too.",
+          "n2": "The attack from the west is on its way! The one from the east will follow soon.\n\nAgainst its Archers, the Heavy Infantry of an Armory is best.",
+          "n3": "Here come the Archers from the east! Hold on: then it will be your turn to attack."
+        }
+      },
+      "phase3": {
+        "banner": "Phase 3 — Two Camps to Destroy",
+        "goals": {
+          "west": {
+            "title": "Eliminate the western rival",
+            "desc": "Destroy all its Tents."
+          },
+          "east": {
+            "title": "Eliminate the eastern rival",
+            "desc": "Destroy all its Tents."
+          }
+        },
+        "narratives": {
+          "n1": "You held against both! But they are building again, and they will get stronger with time.\n\nGrow your army and destroy their Tents. A rival without a Tent loses everything it owns.",
+          "n2": "One rival less! Only one is left.\n\nYour whole army can now fight on the same side."
+        }
+      }
+    },
     "counters": {
       "title": "Know Your Enemy",
       "description": "Archers, then Heavy Infantry: the enemy changes its army with each attack. Each time, train the units that beat it, then destroy its Tent.",

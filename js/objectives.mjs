@@ -113,6 +113,12 @@ function _setupEvaluator(goal) {
       return _evalKillUnits(goal)
     case 'kill_building':
       return _evalKillBuilding(goal)
+    case 'kill_workers':
+      return _evalKillWorkers(goal)
+    case 'research':
+      return _evalResearch(goal)
+    case 'eliminate_player':
+      return _evalEliminatePlayer(goal)
     default:
       console.warn(`[objectives] Unknown goal type: ${goal.type}`)
   }
@@ -267,13 +273,14 @@ function _evalKillUnits(goal) {
   }
   check()
   _unsubscribers.push(gameState.events.on('unit-killed', check))
+  _unsubscribers.push(gameState.events.on('campaign-wave-sent', check)) // Nobody comes from an eliminated player
 }
 
 // ── kill_building: destroy a building of type owned by target ──
 
 function _evalKillBuilding(goal) {
   // The army does not wait for the order: it may have destroyed the last one in a previous phase
-  const isStanding = (player) => player.getBuildings().some(building => building.type?.key === goal.buildingKey)
+  const isStanding = (player) => player.getBuildings().some(({ type, life }) => type?.key === goal.buildingKey && life > 0)
   if (goal.targetPlayer === 'ai' && !gameState.aiPlayers.some(isStanding)) return _complete(goal)
 
   _unsubscribers.push(
@@ -284,4 +291,50 @@ function _evalKillBuilding(goal) {
       if (isTargetAi) _complete(goal)
     })
   )
+}
+
+// ── kill_workers: kill N enemy workers ─────────────────────────
+
+function _evalKillWorkers(goal) {
+  // Without a Tent, no new worker comes: the goal could never be reached
+  const check = () => {
+    if (!gameState.aiPlayers.some(player => player.getTents().some(({ life }) => life > 0))) _complete(goal)
+  }
+  check()
+  _unsubscribers.push(gameState.events.on('building-destroyed', check))
+
+  let killed = 0
+  _unsubscribers.push(gameState.events.on('unit-killed', ({ unit, owner }) => {
+    if (goal.completed || !unit.isWorker || owner === gameState.humanPlayer || unit.lastHitBy !== gameState.humanPlayer) return
+    killed++
+    goal.progress = Math.min(1, killed / goal.count)
+    if (killed >= goal.count) _complete(goal)
+    else gameState.events.emit('objectives-changed', _goals)
+  }))
+}
+
+// ── research: have found N improvements in a University ────────
+
+function _evalResearch(goal) {
+  const check = () => {
+    if (goal.completed) return
+    const found = Object.values(gameState.humanPlayer.research).reduce((sum, level) => sum + level, 0)
+    goal.progress = Math.min(1, found / goal.count)
+    if (found >= goal.count) _complete(goal)
+    else gameState.events.emit('objectives-changed', _goals)
+  }
+  check()
+  _unsubscribers.push(gameState.events.on('research-finished', ({ player }) => {
+    if (player === gameState.humanPlayer) check()
+  }))
+}
+
+// ── eliminate_player: this AI has no Tent left (levels whose ai.eliminates is true) ──
+
+function _evalEliminatePlayer(goal) {
+  const check = () => {
+    if (gameState.aiPlayers.find(({ id }) => id === goal.player)?.isEliminated) _complete(goal)
+  }
+  check()
+  _unsubscribers.push(gameState.events.on('player-eliminated', check))
 }

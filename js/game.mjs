@@ -241,11 +241,12 @@ const tick = async () => {
 
   // Check for win condition: the last one standing
   // (skirmish only — campaign win is handled by campaign.mjs phases)
-  if (!gameState.isDemo && gameState.settings.gameMode !== 'campaign') {
+  const isCampaign = gameState.settings.gameMode === 'campaign'
+  if (!gameState.isDemo && (!isCampaign || gameState.campaignEliminatesAi)) {
     gameState.aiPlayers.forEach(ai => {
       if (!ai.isEliminated && ai.getTents().length === 0) ai.eliminate()
     })
-    if (gameState.aiPlayers.every(ai => ai.isEliminated)) {
+    if (!isCampaign && gameState.aiPlayers.every(ai => ai.isEliminated)) {
       gameState.gameStatus = 'win'
       return false
     }

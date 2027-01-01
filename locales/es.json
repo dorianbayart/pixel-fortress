@@ -357,6 +357,152 @@
         }
       }
     },
+    "knights": {
+      "title": "Al galope",
+      "description": "En estas grandes llanuras, los Caballeros son temibles. Resiste a los suyos y lanza después los tuyos contra los trabajadores enemigos.",
+      "phase1": {
+        "banner": "Fase 1 — La Universidad",
+        "goals": {
+          "university": {
+            "title": "Construir una Universidad",
+            "desc": "Mejora todo tu bando."
+          },
+          "research": {
+            "title": "Terminar una investigación",
+            "desc": "Selecciona la Universidad y elige una."
+          }
+        },
+        "narratives": {
+          "n1": "Comandante, se han visto Caballeros enemigos al este. Prepárate antes de que ataquen.\n\nEmpieza por construir una Universidad.",
+          "n2": "Selecciona tu Universidad y empieza una investigación. La primera de cada tipo dura 30 segundos.\n\nLas Espadas refuerzan a tus Soldados y las Herramientas aceleran a tus trabajadores."
+        }
+      },
+      "phase2": {
+        "banner": "Fase 2 — Caballeros",
+        "goals": {
+          "armory": {
+            "title": "Convertir el Cuartel en Armería",
+            "desc": "Cuesta 10 monedas, además de los otros recursos."
+          },
+          "raid": {
+            "title": "Vencer a los Caballeros",
+            "desc": "Seis Caballeros vienen del este."
+          }
+        },
+        "narratives": {
+          "n1": "¡Seis Caballeros se preparan para atacar! Son rápidos y van primero a por los trabajadores.\n\nTus Soldados no bastarán, pero la infantería pesada vence a los Caballeros. Convierte tu Cuartel en Armería.",
+          "n2": "¡Llegan los Caballeros! Tu infantería pesada es lenta: protege a tus trabajadores con una o dos Torres a su lado."
+        }
+      },
+      "phase3": {
+        "banner": "Fase 3 — Ahora te toca a ti",
+        "goals": {
+          "stable": {
+            "title": "Tener un Establo",
+            "desc": "Construye una Tienda y conviértela en Establo."
+          },
+          "barracks": {
+            "title": "Tener un Cuartel",
+            "desc": "La Armería ocupó el lugar del primero."
+          },
+          "workers": {
+            "title": "Matar a 8 trabajadores enemigos",
+            "desc": "Sin ellos, el enemigo se queda sin recursos."
+          }
+        },
+        "narratives": {
+          "n1": "¡Bien hecho! Ahora arruina al enemigo: sin trabajadores, no puede construir nada.\n\nConstruye una Tienda y conviértela en Establo. Ocupa dos casillas: deja una libre al lado.",
+          "n2": "Tu Establo entrena un Caballero cada 18 segundos. Van directos a por los trabajadores que encuentran.\n\nTemen a la infantería pesada: entrena también Soldados en un nuevo Cuartel."
+        }
+      },
+      "phase4": {
+        "banner": "Fase 4 — La carga",
+        "goals": {
+          "lastAttack": {
+            "title": "Vencer el último ataque",
+            "desc": "El enemigo envía Caballeros, Soldados y Arqueros."
+          },
+          "enemyTent": {
+            "title": "Destruir la Tienda enemiga",
+            "desc": "Está al este, al final del camino."
+          }
+        },
+        "narratives": {
+          "n1": "El enemigo envía todo su ejército. ¡Recházalo y destruye su Tienda antes de que vuelva a construir!\n\nTu Universidad aún puede reforzar a tus tropas."
+        }
+      }
+    },
+    "twoFronts": {
+      "title": "Entre dos fuegos",
+      "description": "Dos rivales te rodean, uno al oeste y otro al este. Construye tu base casi desde cero, resiste y elimina a los dos.",
+      "phase1": {
+        "banner": "Fase 1 — Instalarse",
+        "goals": {
+          "lumberjacks": {
+            "title": "Tener 3 Aserraderos",
+            "desc": "Junto a los árboles."
+          },
+          "quarries": {
+            "title": "Tener 2 Canteras",
+            "desc": "Sobre rocas."
+          },
+          "wells": {
+            "title": "Tener 2 Pozos",
+            "desc": "Junto al agua."
+          },
+          "goldMines": {
+            "title": "Tener 2 Minas de oro",
+            "desc": "Sobre oro."
+          }
+        },
+        "narratives": {
+          "n1": "Comandante, dos rivales quieren estas tierras: uno al noroeste y otro al noreste. También son enemigos entre sí.\n\nTodavía no están listos. Aprovecha para recoger todos los recursos."
+        }
+      },
+      "phase2": {
+        "banner": "Fase 2 — Dos ataques",
+        "goals": {
+          "barracks": {
+            "title": "Tener un Cuartel",
+            "desc": "Construye una Tienda y conviértela en Cuartel."
+          },
+          "archery": {
+            "title": "Tener una Arquería",
+            "desc": "Construye una Tienda y conviértela en Arquería."
+          },
+          "westAttack": {
+            "title": "Vencer el ataque del oeste",
+            "desc": "Tres Caballeros y cuatro Soldados."
+          },
+          "eastAttack": {
+            "title": "Vencer el ataque del este",
+            "desc": "Siete Arqueros."
+          }
+        },
+        "narratives": {
+          "n1": "¡Tus rivales llegan, uno tras otro! Primero Caballeros y Soldados, luego Arqueros.\n\nNecesitas pronto un Cuartel y una Arquería. Una Torre al norte de tu base también ayudará.",
+          "n2": "¡El ataque del oeste está en camino! El del este llegará pronto.\n\nContra sus Arqueros, la infantería pesada de una Armería es la mejor.",
+          "n3": "¡Ahí vienen los Arqueros del este! Resiste: después te tocará atacar a ti."
+        }
+      },
+      "phase3": {
+        "banner": "Fase 3 — Dos campamentos que destruir",
+        "goals": {
+          "west": {
+            "title": "Eliminar al rival del oeste",
+            "desc": "Destruye todas sus Tiendas."
+          },
+          "east": {
+            "title": "Eliminar al rival del este",
+            "desc": "Destruye todas sus Tiendas."
+          }
+        },
+        "narratives": {
+          "n1": "¡Has resistido a los dos! Pero vuelven a construir y serán más fuertes con el tiempo.\n\nHaz crecer tu ejército y destruye sus Tiendas. Un rival sin Tienda pierde todo lo que tiene.",
+          "n2": "¡Un rival menos! Solo queda uno.\n\nAhora todo tu ejército puede luchar en el mismo lado."
+        }
+      }
+    },
     "counters": {
       "title": "Conoce a tu enemigo",
       "description": "Arqueros y luego infantería pesada: el enemigo cambia de ejército en cada ataque. Entrena cada vez a las unidades que lo vencen y destruye su Tienda.",

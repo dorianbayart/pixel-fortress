@@ -27,7 +27,7 @@ import { readFileSync } from 'node:fs'
 import { requestAction } from 'actions'
 import { Building } from 'building'
 import { initCampaign, isAllowedBuilding, resetCampaign } from 'campaign'
-import { initMapDimensions } from 'dimensions'
+import { getMapDimensions, initMapDimensions, setMapDimensions } from 'dimensions'
 import { initGame, tick } from 'game'
 import { getGoals } from 'objectives'
 import { initLevelStats } from 'playerStats'
@@ -91,21 +91,32 @@ function findAction(goal) {
     }
     return obtain(typeNameOf(goal.buildingKey))
   }
+
+  if (goal.type === 'research') {
+    const university = player.getBuildings().find(({ type }) => type.key === 'university')
+    if (!university) return build('university')
+    const choice = university.getResearchChoices().find(({ costs }) => university.canPay(costs))
+    return choice ? { type: 'research', x: university.x, y: university.y, topic: choice.topic } : null
+  }
   return null
 }
+
+const countOf = (key) => gameState.humanPlayer.getBuildings().filter(({ type }) => type.key === key).length
 
 /**
  * Play a level until its end.
  * @param {object} level - The content of its file
  * @param {number} [reaction] - Seconds between the moment when something can be done and the moment when it is
+ * @param {string[]} [extras] - Combat buildings that it adds, in this order, when the goals leave it the time and the resources
  * @param {boolean} [isPassive] - Does nothing at all
  * @param {number} [maxMinutes] - Stop there, even if it is not finished
  * @param {(seconds: number) => void} [onSecond] - Called at each second of the game
  * @returns {Promise<{status: string, seconds: number, phases: Object<string, number>, goals: Object<string, number>}>}
  *   The time of each beginning of phase and of each goal reached, in seconds
  */
-async function playLevel(level, { reaction = 10, isPassive = false, maxMinutes = 30, onSecond = null } = {}) {
+async function playLevel(level, { reaction = 10, extras = [], isPassive = false, maxMinutes = 30, onSecond = null } = {}) {
   const { fetch } = globalThis
+  const { width, height } = getMapDimensions()
   globalThis.fetch = async (path) => ({ ok: true, json: async () => readJson(path) })
   let stopListening
   try {
@@ -113,7 +124,7 @@ async function playLevel(level, { reaction = 10, isPassive = false, maxMinutes =
     gameState.clearHumanPlayer()
     gameState.clearAiPlayers()
     gameState.customMapId = level.mapId
-    gameState.updateSettings({ gameMode: 'campaign', fogOfWar: true, aiCount: 1, difficulty: level.difficulty ?? 'easy' }) // As the menu does
+    gameState.updateSettings({ gameMode: 'campaign', fogOfWar: true, aiCount: level.aiCount ?? 1, difficulty: level.difficulty ?? 'easy' }) // As the menu does
     initMapDimensions()
     if (!await initGame()) throw new Error(`The map of ${level.id} cannot be played.`)
     gameState.gameStatus = 'playing'
@@ -131,7 +142,10 @@ async function playLevel(level, { reaction = 10, isPassive = false, maxMinutes =
       getGoals().forEach(({ id, completed }) => { if (completed) goals[id] ??= seconds })
       if (isPassive) continue
 
-      const action = getGoals().filter(({ completed }) => !completed).map(findAction).find(Boolean)
+      const wanted = getGoals().filter(({ completed }) => !completed)
+      const extra = extras.find((key, index) => countOf(key) <= extras.slice(0, index).filter(other => other === key).length)
+      if (extra) wanted.push({ type: 'has_specialized', buildingKey: extra })
+      const action = wanted.map(findAction).find(Boolean)
       waited = action ? waited + 1 : 0
       if (!action || waited <= reaction) continue
       requestAction(action)
@@ -142,6 +156,7 @@ async function playLevel(level, { reaction = 10, isPassive = false, maxMinutes =
     stopListening?.()
     resetCampaign()
     gameState.customMapId = null
+    setMapDimensions(width, height) // The next tests have their own map
     globalThis.fetch = fetch
   }
 }

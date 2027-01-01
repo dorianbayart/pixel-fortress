@@ -357,6 +357,152 @@
         }
       }
     },
+    "knights": {
+      "title": "Au galop",
+      "description": "Dans ces grandes plaines, les Chevaliers sont redoutables. Résistez aux leurs, puis lancez les vôtres sur les ouvriers ennemis.",
+      "phase1": {
+        "banner": "Phase 1 — L'Université",
+        "goals": {
+          "university": {
+            "title": "Construire une Université",
+            "desc": "Elle améliore tout votre camp."
+          },
+          "research": {
+            "title": "Finir une recherche",
+            "desc": "Sélectionnez l'Université et choisissez-en une."
+          }
+        },
+        "narratives": {
+          "n1": "Commandant, des Chevaliers ennemis ont été vus à l'est. Préparez-vous avant leur attaque.\n\nCommencez par construire une Université.",
+          "n2": "Sélectionnez votre Université et lancez une recherche. La première de chaque sorte dure 30 secondes.\n\nLes Lames renforcent vos Soldats, les Outils accélèrent vos ouvriers."
+        }
+      },
+      "phase2": {
+        "banner": "Phase 2 — Des Chevaliers",
+        "goals": {
+          "armory": {
+            "title": "Transformer la Caserne en Armurerie",
+            "desc": "Elle coûte 10 pièces, en plus des autres ressources."
+          },
+          "raid": {
+            "title": "Vaincre les Chevaliers",
+            "desc": "Six Chevaliers viennent de l'est."
+          }
+        },
+        "narratives": {
+          "n1": "Six Chevaliers se préparent à attaquer ! Ils sont rapides et s'en prennent d'abord aux ouvriers.\n\nVos Soldats n'y suffiront pas, mais les Cuirassiers battent les Chevaliers. Transformez votre Caserne en Armurerie.",
+          "n2": "Les Chevaliers arrivent ! Vos Cuirassiers sont lents : gardez-les près de vos ouvriers en construisant une Tour ou deux à côté."
+        }
+      },
+      "phase3": {
+        "banner": "Phase 3 — À votre tour",
+        "goals": {
+          "stable": {
+            "title": "Avoir une Écurie",
+            "desc": "Construisez une Tente, puis transformez-la en Écurie."
+          },
+          "barracks": {
+            "title": "Avoir une Caserne",
+            "desc": "L'Armurerie a pris la place de la première."
+          },
+          "workers": {
+            "title": "Tuer 8 ouvriers ennemis",
+            "desc": "Sans eux, l'ennemi n'a plus de ressources."
+          }
+        },
+        "narratives": {
+          "n1": "Bien joué ! À vous de ruiner l'ennemi : sans ouvriers, il ne peut plus rien construire.\n\nConstruisez une Tente et transformez-la en Écurie. Elle prend deux cases : laissez-en une libre à côté.",
+          "n2": "Votre Écurie forme un Chevalier toutes les 18 secondes. Ils vont droit sur les ouvriers qu'ils croisent.\n\nIls craignent les Cuirassiers : formez aussi des Soldats dans une nouvelle Caserne."
+        }
+      },
+      "phase4": {
+        "banner": "Phase 4 — La charge",
+        "goals": {
+          "lastAttack": {
+            "title": "Vaincre la dernière attaque",
+            "desc": "L'ennemi envoie des Chevaliers, des Soldats et des Archers."
+          },
+          "enemyTent": {
+            "title": "Détruire la Tente ennemie",
+            "desc": "Elle est à l'est, au bout du chemin."
+          }
+        },
+        "narratives": {
+          "n1": "L'ennemi envoie toute son armée. Repoussez-la, puis détruisez sa Tente avant qu'il ne recommence à construire !\n\nVotre Université peut encore renforcer vos troupes."
+        }
+      }
+    },
+    "twoFronts": {
+      "title": "Entre deux feux",
+      "description": "Deux rivaux vous entourent, l'un à l'ouest, l'autre à l'est. Construisez votre base presque de zéro, tenez bon, puis éliminez-les tous les deux.",
+      "phase1": {
+        "banner": "Phase 1 — S'installer",
+        "goals": {
+          "lumberjacks": {
+            "title": "Avoir 3 Scieries",
+            "desc": "À côté des arbres."
+          },
+          "quarries": {
+            "title": "Avoir 2 Carrières",
+            "desc": "Sur des rochers."
+          },
+          "wells": {
+            "title": "Avoir 2 Puits",
+            "desc": "Au bord de l'eau."
+          },
+          "goldMines": {
+            "title": "Avoir 2 Mines d'or",
+            "desc": "Sur de l'or."
+          }
+        },
+        "narratives": {
+          "n1": "Commandant, deux rivaux veulent ces terres : l'un au nord-ouest, l'autre au nord-est. Ils sont aussi ennemis entre eux.\n\nIls ne sont pas encore prêts. Profitez-en pour récolter toutes les ressources."
+        }
+      },
+      "phase2": {
+        "banner": "Phase 2 — Deux attaques",
+        "goals": {
+          "barracks": {
+            "title": "Avoir une Caserne",
+            "desc": "Construisez une Tente, puis transformez-la en Caserne."
+          },
+          "archery": {
+            "title": "Avoir une Archerie",
+            "desc": "Construisez une Tente, puis transformez-la en Archerie."
+          },
+          "westAttack": {
+            "title": "Vaincre l'attaque de l'ouest",
+            "desc": "Trois Chevaliers et quatre Soldats."
+          },
+          "eastAttack": {
+            "title": "Vaincre l'attaque de l'est",
+            "desc": "Sept Archers."
+          }
+        },
+        "narratives": {
+          "n1": "Vos rivaux arrivent, l'un après l'autre ! D'abord des Chevaliers et des Soldats, puis des Archers.\n\nIl vous faut vite une Caserne et une Archerie. Une Tour au nord de votre base aidera aussi.",
+          "n2": "L'attaque de l'ouest est partie ! Celle de l'est suivra bientôt.\n\nContre ses Archers, les Cuirassiers d'une Armurerie sont les meilleurs.",
+          "n3": "Voilà les Archers de l'est ! Tenez bon : ensuite, ce sera à vous d'attaquer."
+        }
+      },
+      "phase3": {
+        "banner": "Phase 3 — Deux camps à détruire",
+        "goals": {
+          "west": {
+            "title": "Éliminer le rival de l'ouest",
+            "desc": "Détruisez toutes ses Tentes."
+          },
+          "east": {
+            "title": "Éliminer le rival de l'est",
+            "desc": "Détruisez toutes ses Tentes."
+          }
+        },
+        "narratives": {
+          "n1": "Vous avez résisté aux deux ! Mais ils se remettent à construire, et ils seront plus forts avec le temps.\n\nAgrandissez votre armée et détruisez leurs Tentes. Un rival sans Tente perd tout ce qu'il possède.",
+          "n2": "Un rival de moins ! Il n'en reste qu'un.\n\nToute votre armée peut maintenant se battre du même côté."
+        }
+      }
+    },
     "counters": {
       "title": "À chacun son ennemi",
       "description": "Des Archers, puis des Cuirassiers : l'ennemi change d'armée à chaque attaque. Formez à chaque fois les unités qui le battent, puis détruisez sa Tente.",
