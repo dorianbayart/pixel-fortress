@@ -5,10 +5,10 @@
   "mapId": "campaigns/06_until_dawn",
   "difficulty": "easy",
   "startingResources": {
-    "wood": 180,
-    "stone": 240,
-    "water": 60,
-    "gold": 140,
+    "wood": 207,
+    "stone": 276,
+    "water": 69,
+    "gold": 161,
     "money": 25
   },
   "phases": [

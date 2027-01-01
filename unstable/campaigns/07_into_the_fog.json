@@ -5,10 +5,10 @@
   "mapId": "campaigns/07_into_the_fog",
   "difficulty": "easy",
   "startingResources": {
-    "wood": 60,
-    "stone": 35,
-    "water": 20,
-    "gold": 6,
+    "wood": 69,
+    "stone": 41,
+    "water": 23,
+    "gold": 7,
     "money": 15
   },
   "chests": [

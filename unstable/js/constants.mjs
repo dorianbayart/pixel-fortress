@@ -178,6 +178,20 @@ export default {
         }
     },
 
+    // ===== LOADS =====
+    // What the buildings that gather a resource can find: all the workers of this resource then carry more of it
+    LOADS: {
+        START: 1, // Units of its resource that a worker brings back from each trip
+        IMPROVED: 2, // The same, once it is found
+        DURATION: 30000, // ms
+        COSTS: {
+            wood: { wood: 20, stone: 10 },
+            stone: { wood: 20, water: 10 },
+            water: { wood: 15, stone: 15 },
+            gold: { wood: 25, stone: 20 }
+        }
+    },
+
     // ===== PATHFINDING =====
     PATHFINDING: {
         NUM_WORKERS: Math.max(1, Math.min(navigator.hardwareConcurrency - 1 || 2, 5)), // Dynamic: 1-5 workers based on CPU cores

@@ -848,11 +848,18 @@
     "towerSpecialized": "Tour spécialisée en {name} !",
     "strongAgainst": "Fort contre : {unit}",
     "weakAgainst": "Faible contre : {unit}",
+    "doubleLoad": "Double charge",
     "researchInProgress": "En cours",
     "researchComplete": "Terminé",
     "researchFinished": "{name} : niveau {level} atteint !",
     "cannotAffordResearch": "Pas assez pour cette recherche (Besoin de {costs})",
     "chestOpened": "Coffre ouvert ! {contents}"
+  },
+  "loads": {
+    "wood": "Toutes vos Scieries : {amount} bois par trajet",
+    "stone": "Toutes vos Carrières : {amount} pierres par trajet",
+    "water": "Tous vos Puits : {amount} eau par trajet",
+    "gold": "Toutes vos Mines d'or : {amount} or par trajet"
   },
   "research": {
     "tools": { "name": "Outils", "description": "Ouvriers {amount}% plus rapides" },

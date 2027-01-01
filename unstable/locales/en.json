@@ -848,11 +848,18 @@
     "towerSpecialized": "Tower specialized to {name}!",
     "strongAgainst": "Strong against: {unit}",
     "weakAgainst": "Weak against: {unit}",
+    "doubleLoad": "Double Load",
     "researchInProgress": "In progress",
     "researchComplete": "Complete",
     "researchFinished": "{name}: level {level} reached!",
     "cannotAffordResearch": "Cannot afford this research (Needs {costs})",
     "chestOpened": "Chest opened! {contents}"
+  },
+  "loads": {
+    "wood": "All your Wood Huts: {amount} wood per trip",
+    "stone": "All your Quarries: {amount} stone per trip",
+    "water": "All your Wells: {amount} water per trip",
+    "gold": "All your Gold Mines: {amount} gold per trip"
   },
   "research": {
     "tools": { "name": "Tools", "description": "Workers {amount}% faster" },

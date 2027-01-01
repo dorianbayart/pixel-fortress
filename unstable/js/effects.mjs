@@ -134,10 +134,12 @@ function initEffects() {
       if (player === gameState.humanPlayer) playBuildingSound()
     })
   }
-  on('research-finished', ({ building, player }) => {
-    if (isPositionVisible(building.x, building.y)) emitOn(building, ParticleEffect.LEVEL_UP, 1200)
-    if (player === gameState.humanPlayer) playBuildingSound()
-  })
+  for (const event of ['research-finished', 'load-improved']) {
+    on(event, ({ building, player }) => {
+      if (isPositionVisible(building.x, building.y)) emitOn(building, ParticleEffect.LEVEL_UP, 1200)
+      if (player === gameState.humanPlayer) playBuildingSound()
+    })
+  }
   on('chest-opened', ({ chest: { x, y } }) => {
     if (!isPositionVisible(x, y)) return
     emitOnTile(x, y, ParticleEffect.GOLD_SPARKLE, 1500)

@@ -6,10 +6,10 @@
   "difficulty": "medium",
   "aiCount": 3,
   "startingResources": {
-    "wood": 70,
-    "stone": 60,
-    "water": 45,
-    "gold": 40,
+    "wood": 81,
+    "stone": 69,
+    "water": 52,
+    "gold": 46,
     "money": 15
   },
   "phases": [
