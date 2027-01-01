@@ -300,27 +300,66 @@ self.addEventListener('install', event => {
   })())
 })
 
+const PATIENCE = 4000 // How long the network has to answer before the cache does (ms)
+const CHECK_INTERVAL = 60000 // How long what is known of the network is trusted (ms)
+
+let network = null // Promise: whether the network answers
+let checkedAt = -Infinity
+
+/** A page is the same whatever the parameters of its address */
+const findInCache = (request) => caches.match(request, { ignoreSearch: request.mode === 'navigate' })
+
+async function keepInCache(request, download) {
+  try {
+    const response = await download
+    if (response.status !== 200) return // Neither an error, nor a part of a sound
+    const copy = response.clone() // Before the page reads it
+    const cache = await caches.open(CACHE_NAME)
+    await cache.put(request.mode === 'navigate' ? request.url.split('?')[0] : request, copy)
+  } catch (error) {
+    console.warn('Not cached:', request.url, error)
+  }
+}
+
+async function answer(event) {
+  const { request } = event
+  // Only one request tells whether the network answers, and the others follow it: with a slow connection, those of a page being loaded may all wait for long
+  const isCheck = request.mode === 'navigate' || Date.now() - checkedAt > CHECK_INTERVAL
+  if (!isCheck && !await network) {
+    const cached = await findInCache(request)
+    if (cached) return cached
+  }
+
+  // The browser keeps the files for 10 minutes without asking: it must ask, but a file that has not changed is not downloaded again
+  // A page is asked by its address: some browsers refuse options on its request
+  const controller = new AbortController()
+  const download = fetch(request.mode === 'navigate' ? request.url : request, { cache: 'no-cache', redirect: request.redirect, signal: controller.signal })
+  event.waitUntil(keepInCache(request, download))
+
+  if (isCheck) {
+    checkedAt = Date.now()
+    network = Promise.race([
+      download.then(response => response.status < 500, () => false),
+      new Promise(resolve => setTimeout(resolve, PATIENCE, false))
+    ])
+    const cached = !await network && await findInCache(request)
+    if (cached) {
+      controller.abort() // Received later, it would be kept with the files of another version
+      return cached
+    }
+  }
+
+  const response = await download.catch(() => null)
+  if (response && response.status < 500) return response
+  return await findInCache(request) || response || new Response('Offline', { status: 404 })
+}
+
 // Listen for requests - Network first, the cache is only for when it does not answer
 // Never the fastest of both: a page would mix the files of two versions, such as a new menu with translations that do not have its texts yet
 self.addEventListener('fetch', event => {
   const { request } = event
   if (request.method !== 'GET' || !request.url.startsWith(self.location.origin)) return
-
-  // The browser keeps the files for 10 minutes without asking: it must ask, but a file that has not changed is not downloaded again
-  // A page is asked by its address: some browsers refuse options on its request
-  const download = fetch(request.mode === 'navigate' ? request.url : request, { cache: 'no-cache', redirect: request.redirect })
-
-  event.waitUntil(
-    download
-      .then(async response => {
-        if (response.status !== 200) return // Neither an error, nor a part of a sound
-        const copy = response.clone() // Before the page reads it
-        const cache = await caches.open(CACHE_NAME)
-        await cache.put(request, copy)
-      })
-      .catch(error => console.warn('Not cached:', request.url, error))
-  )
-  event.respondWith(download.catch(async () => await caches.match(request) || new Response('Offline', { status: 404 })))
+  event.respondWith(answer(event))
 })
 
 // Clean up the caches of the other versions (other projects of the same site have their own)
