@@ -107,6 +107,9 @@ const CACHED_URLS = [
   'maps/campaigns/03_counters.json',
   'maps/campaigns/04_knights.json',
   'maps/campaigns/05_two_fronts.json',
+  'maps/campaigns/06_until_dawn.json',
+  'maps/campaigns/07_into_the_fog.json',
+  'maps/campaigns/08_against_all.json',
 
   // Campaigns
   'campaigns/manifest.json',
@@ -115,6 +118,9 @@ const CACHED_URLS = [
   'campaigns/03_counters.json',
   'campaigns/04_knights.json',
   'campaigns/05_two_fronts.json',
+  'campaigns/06_until_dawn.json',
+  'campaigns/07_into_the_fog.json',
+  'campaigns/08_against_all.json',
 
   // Assets - General
   'assets/logo.png',

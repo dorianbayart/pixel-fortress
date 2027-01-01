@@ -1392,6 +1392,7 @@ class CombatUnit extends Unit {
     this.task = 'idle' // 'idle', 'attack', 'explore'
     this.lastExplorationUpdate = -Infinity // Track when exploration path was last updated
     this.deadTargetPos = null // Where the last target died, until another one is searched
+    this.destination = null // Tile where it goes when it sees no enemy: a wave of the campaign knows where the player is
     this.isExplorationPlanned = false // Whether a search for a place to explore is planned or running
   }
 
@@ -1483,7 +1484,7 @@ class CombatUnit extends Unit {
           this.isExplorationPlanned = true
           after(random() * 1000, async () => {
             // An enemy may have been found in the meantime
-            const newExplorePath = this.goal ? null : await this.findPathToChest() ?? await this.findPathToUnexploredTile()
+            const newExplorePath = this.goal ? null : await this.findPathToDestination() ?? await this.findPathToChest() ?? await this.findPathToUnexploredTile()
             this.isExplorationPlanned = false
             if (newExplorePath) {
               this.path = newExplorePath
@@ -1599,6 +1600,20 @@ class CombatUnit extends Unit {
     }
 
     return null
+  }
+
+  /** Path to its destination, or null if it has none or if it is there */
+  async findPathToDestination() {
+    const { destination } = this
+    if (!destination) return null
+    if (distance(this.currentNode, destination) < 4) {
+      this.destination = null
+      return null
+    }
+    const path = await searchPath(this.currentNode.x, this.currentNode.y, destination.x, destination.y)
+    if (!path || this.goal) return null
+    this.goal = destination
+    return path
   }
 
   /**

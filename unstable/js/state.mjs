@@ -80,6 +80,7 @@ class GameState {
     this.campaignMaxPeons = null          // number | null
     this.campaignPeonsMatchBuilding = null // string key | null — caps peons at count of that building type
     this.campaignNormalAiEnabled = false  // true after 'enable_normal_ai' script action
+    this.campaignHour = null              // number | null — hour of the day chosen by the level (26 is 2 in the morning)
     this.campaignEliminatesAi = false     // whether an AI without a Tent loses everything, as in a skirmish
 
     // Game status

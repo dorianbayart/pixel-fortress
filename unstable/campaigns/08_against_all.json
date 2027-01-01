@@ -1,0 +1,244 @@
+{
+  "id": "08_against_all",
+  "version": "1.0",
+  "title": "One Against All",
+  "mapId": "campaigns/08_against_all",
+  "difficulty": "medium",
+  "aiCount": 3,
+  "startingResources": {
+    "wood": 70,
+    "stone": 60,
+    "water": 45,
+    "gold": 40,
+    "money": 15
+  },
+  "phases": [
+    {
+      "id": "phase_1",
+      "bannerText": "campaigns.againstAll.phase1.banner",
+      "restrictions": {
+        "allowedBuildings": [
+          "lumberjack",
+          "quarry",
+          "well",
+          "goldMine",
+          "tent",
+          "tower",
+          "market",
+          "university"
+        ]
+      },
+      "goals": [
+        {
+          "id": "barracks",
+          "type": "has_specialized",
+          "buildingKey": "barracks",
+          "count": 1,
+          "title": "campaigns.againstAll.phase1.goals.barracks.title",
+          "description": "campaigns.againstAll.phase1.goals.barracks.desc"
+        },
+        {
+          "id": "archery",
+          "type": "has_specialized",
+          "buildingKey": "archery",
+          "count": 1,
+          "title": "campaigns.againstAll.phase1.goals.archery.title",
+          "description": "campaigns.againstAll.phase1.goals.archery.desc"
+        },
+        {
+          "id": "research",
+          "type": "research",
+          "count": 1,
+          "title": "campaigns.againstAll.phase1.goals.research.title",
+          "description": "campaigns.againstAll.phase1.goals.research.desc"
+        }
+      ],
+      "narratives": [
+        {
+          "message": "campaigns.againstAll.phase1.narratives.n1"
+        }
+      ]
+    },
+    {
+      "id": "phase_2",
+      "bannerText": "campaigns.againstAll.phase2.banner",
+      "restrictions": {
+        "allowedBuildings": [
+          "lumberjack",
+          "quarry",
+          "well",
+          "goldMine",
+          "tent",
+          "tower",
+          "market",
+          "university"
+        ]
+      },
+      "goals": [
+        {
+          "id": "west_attack",
+          "type": "kill_units",
+          "waveTag": "west",
+          "title": "campaigns.againstAll.phase2.goals.west.title",
+          "description": "campaigns.againstAll.phase2.goals.west.desc"
+        },
+        {
+          "id": "north_attack",
+          "type": "kill_units",
+          "waveTag": "north",
+          "title": "campaigns.againstAll.phase2.goals.north.title",
+          "description": "campaigns.againstAll.phase2.goals.north.desc"
+        },
+        {
+          "id": "east_attack",
+          "type": "kill_units",
+          "waveTag": "east",
+          "title": "campaigns.againstAll.phase2.goals.east.title",
+          "description": "campaigns.againstAll.phase2.goals.east.desc"
+        }
+      ],
+      "narratives": [
+        {
+          "message": "campaigns.againstAll.phase2.narratives.n1",
+          "autoAdvanceOn": "campaign-wave-sent",
+          "autoAdvanceFilter": {
+            "waveTag": "west"
+          }
+        },
+        {
+          "message": "campaigns.againstAll.phase2.narratives.n2",
+          "autoAdvanceOn": "campaign-wave-sent",
+          "autoAdvanceFilter": {
+            "waveTag": "north"
+          }
+        },
+        {
+          "message": "campaigns.againstAll.phase2.narratives.n3",
+          "autoAdvanceOn": "campaign-wave-sent",
+          "autoAdvanceFilter": {
+            "waveTag": "east"
+          }
+        },
+        {
+          "message": "campaigns.againstAll.phase2.narratives.n4"
+        }
+      ]
+    },
+    {
+      "id": "phase_3",
+      "bannerText": "campaigns.againstAll.phase3.banner",
+      "restrictions": {
+        "allowedBuildings": [
+          "lumberjack",
+          "quarry",
+          "well",
+          "goldMine",
+          "tent",
+          "tower",
+          "market",
+          "university"
+        ]
+      },
+      "goals": [
+        {
+          "id": "west_rival",
+          "type": "eliminate_player",
+          "player": "ai_1",
+          "title": "campaigns.againstAll.phase3.goals.west.title",
+          "description": "campaigns.againstAll.phase3.goals.west.desc"
+        },
+        {
+          "id": "north_rival",
+          "type": "eliminate_player",
+          "player": "ai_2",
+          "title": "campaigns.againstAll.phase3.goals.north.title",
+          "description": "campaigns.againstAll.phase3.goals.north.desc"
+        },
+        {
+          "id": "east_rival",
+          "type": "eliminate_player",
+          "player": "ai_3",
+          "title": "campaigns.againstAll.phase3.goals.east.title",
+          "description": "campaigns.againstAll.phase3.goals.east.desc"
+        }
+      ],
+      "narratives": [
+        {
+          "message": "campaigns.againstAll.phase3.narratives.n1",
+          "autoAdvanceOn": "player-eliminated",
+          "autoAdvanceFilter": {
+            "player": "ai"
+          }
+        },
+        {
+          "message": "campaigns.againstAll.phase3.narratives.n2"
+        }
+      ]
+    }
+  ],
+  "ai": {
+    "enabled": false,
+    "eliminates": true,
+    "script": [
+      {
+        "trigger": "on_time",
+        "phaseId": "phase_2",
+        "seconds": 50,
+        "player": "ai_1",
+        "from": {
+          "x": 14,
+          "y": 36
+        },
+        "action": "send_wave",
+        "waveTag": "west",
+        "units": [
+          {
+            "unitClass": "Knight",
+            "count": 7
+          }
+        ]
+      },
+      {
+        "trigger": "on_time",
+        "phaseId": "phase_2",
+        "seconds": 130,
+        "player": "ai_2",
+        "from": {
+          "x": 40,
+          "y": 22
+        },
+        "action": "send_wave",
+        "waveTag": "north",
+        "units": [
+          {
+            "unitClass": "Archer",
+            "count": 10
+          }
+        ]
+      },
+      {
+        "trigger": "on_time",
+        "phaseId": "phase_2",
+        "seconds": 210,
+        "player": "ai_3",
+        "from": {
+          "x": 66,
+          "y": 38
+        },
+        "action": "send_wave",
+        "waveTag": "east",
+        "units": [
+          {
+            "unitClass": "HeavyInfantry",
+            "count": 7
+          }
+        ]
+      },
+      {
+        "trigger": "on_phase_start",
+        "phaseId": "phase_2",
+        "action": "enable_normal_ai"
+      }
+    ]
+  }
+}

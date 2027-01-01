@@ -31,7 +31,7 @@ Want to see what comes next? [Try the unstable version](https://dorianbayart.git
   - **Classic:** standard gameplay.
   - **One Shot:** every unit and building has a single life point.
   - **Turbo Gathering:** workers gather resources much faster.
-- **Campaign:** a first tutorial mission is available. More missions are in progress.
+- **Campaign:** eight missions, from the tutorial to a battle against three rivals.
 
 Online multiplayer is an idea for later, not a planned release.
 

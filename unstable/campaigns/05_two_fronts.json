@@ -169,7 +169,10 @@
       "narratives": [
         {
           "message": "campaigns.twoFronts.phase3.narratives.n1",
-          "autoAdvanceOn": "player-eliminated"
+          "autoAdvanceOn": "player-eliminated",
+          "autoAdvanceFilter": {
+            "player": "ai"
+          }
         },
         {
           "message": "campaigns.twoFronts.phase3.narratives.n2"

@@ -503,6 +503,230 @@
         }
       }
     },
+    "untilDawn": {
+      "title": "Until Dawn",
+      "description": "Three paths lead to your camp, and the enemy attacks as soon as night falls. Specialize your Towers, hold until morning, then destroy its Tent.",
+      "phase1": {
+        "banner": "Phase 1 — Before Nightfall",
+        "goals": {
+          "volley": {
+            "title": "Turn a Tower into a Volley",
+            "desc": "Select a Tower, then choose Volley."
+          },
+          "fireblast": {
+            "title": "Turn a Tower into a Fireblast",
+            "desc": "Its fireballs are deadly against Heavy Infantry."
+          }
+        },
+        "narratives": {
+          "n1": "Commander, the sun is setting and the enemy is waiting for the night. Three paths lead here: north, west and east.\n\nNo Tents for now: your Towers will have to do. Select one and turn it into a Volley.",
+          "n2": "Good. You also need a Fireblast.\n\nYour stone is precious: look at which path each Tower guards before you choose."
+        }
+      },
+      "phase2": {
+        "banner": "Phase 2 — Night Falls",
+        "goals": {
+          "rapid": {
+            "title": "Have a Rapidfire",
+            "desc": "It shoots fast, but not far: ideal against groups."
+          },
+          "sniper": {
+            "title": "Have a Farstrike",
+            "desc": "It hits Archers before they can shoot."
+          },
+          "first": {
+            "title": "Defeat the first attack",
+            "desc": "Soldiers, from the west."
+          },
+          "second": {
+            "title": "Defeat the second attack",
+            "desc": "Knights in the west, Archers in the east."
+          },
+          "third": {
+            "title": "Defeat the third attack",
+            "desc": "From all three paths at once."
+          }
+        },
+        "narratives": {
+          "n1": "Night has come. Soldiers will soon arrive from the west.\n\nUse the quiet to add Towers: a Rapidfire against groups, a Farstrike against Archers.",
+          "n2": "The Soldiers are coming from the west!\n\nNext, the enemy will come from the east too. Do not leave that side undefended.",
+          "n3": "Knights in the west, Archers in the east!\n\nThe next attack will come from all three sides. Expect Heavy Infantry in the north: a Fireblast will be useful there.",
+          "n4": "They are coming from everywhere! Hold on, commander."
+        }
+      },
+      "phase3": {
+        "banner": "Phase 3 — The Darkest Hour",
+        "goals": {
+          "citadel": {
+            "title": "Have a Citadel",
+            "desc": "A Tent, then a Barracks, then a Citadel. Keep 50 gold."
+          },
+          "chief": {
+            "title": "Defeat the enemy chief",
+            "desc": "An Elite Warrior, much tougher than the others."
+          },
+          "dawn": {
+            "title": "Hold until dawn",
+            "desc": "The sun will rise in the end."
+          }
+        },
+        "narratives": {
+          "n1": "Their chief is coming in person, from the north. It is an Elite Warrior, and a very tough one.\n\nYou can build Tents again. Turn one into a Barracks, then into a Citadel: your Elite Warriors will help you.",
+          "n2": "Here it comes! Fireballs barely hurt it: count on your other Towers and your Elite Warriors instead.\n\nDawn is near."
+        }
+      },
+      "phase4": {
+        "banner": "Phase 4 — Dawn",
+        "goals": {
+          "barracks": {
+            "title": "Have a Barracks",
+            "desc": "Build a Tent, then turn it into a Barracks."
+          },
+          "archery": {
+            "title": "Have an Archery",
+            "desc": "Build a Tent, then turn it into an Archery."
+          },
+          "enemyTent": {
+            "title": "Destroy the enemy Tent",
+            "desc": "It is in the north, at the end of the path."
+          }
+        },
+        "narratives": {
+          "n1": "The sun is rising, and your camp still stands!\n\nThe enemy has lost its chief. Raise an army and destroy its Tent, in the north."
+        }
+      }
+    },
+    "intoTheFog": {
+      "title": "Into the Fog",
+      "description": "You arrive with almost nothing, and nobody knows these woods. Send your units to open the chests lost in the fog before the enemy finds them.",
+      "phase1": {
+        "banner": "Phase 1 — First Steps",
+        "goals": {
+          "barracks": {
+            "title": "Have a Barracks",
+            "desc": "Build a Tent, then turn it into a Barracks."
+          },
+          "chests": {
+            "title": "Open 2 chests",
+            "desc": "Your Soldiers go there by themselves as soon as they see one."
+          }
+        },
+        "narratives": {
+          "n1": "Commander, we have almost nothing, and there is no water or gold nearby. But they say chests are hidden in these woods.\n\nBuild a Tent, then turn it into a Barracks.",
+          "n2": "Your Soldiers go exploring by themselves. As soon as they see a chest, they go and open it.\n\nBe quick: the enemy can find them too."
+        }
+      },
+      "phase2": {
+        "banner": "Phase 2 — From Clearing to Clearing",
+        "goals": {
+          "well": {
+            "title": "Have a Well",
+            "desc": "Next to water: there is some north-east of your Tent."
+          },
+          "goldMine": {
+            "title": "Have a Gold Mine",
+            "desc": "On gold, in another clearing."
+          },
+          "chests": {
+            "title": "Open 4 chests",
+            "desc": "Those you have already opened count."
+          },
+          "raiders": {
+            "title": "Defeat the raiders",
+            "desc": "Soldiers and Archers are coming from the north."
+          }
+        },
+        "narratives": {
+          "n1": "These chests will not last. You need water and gold, and they are in other clearings.\n\nBuild a Well and a Gold Mine where your Soldiers have been.",
+          "n2": "The enemy knows you are here! Raiders are coming from the north.\n\nAdd an Archery or a Tower if you can."
+        }
+      },
+      "phase3": {
+        "banner": "Phase 3 — Beyond the Fog",
+        "goals": {
+          "armory": {
+            "title": "Have an Armory",
+            "desc": "Turn a Barracks into one. It costs 10 coins."
+          },
+          "enemyTent": {
+            "title": "Destroy the enemy Tent",
+            "desc": "It is far in the north."
+          }
+        },
+        "narratives": {
+          "n1": "The enemy Tent is far in the north, behind the fog. Towers guard the paths that lead there.\n\nTurn a Barracks into an Armory: arrows do half as much damage to Heavy Infantry.",
+          "n2": "Your Heavy Infantry is slow, but tough. Add more Tents to make the army grow fast.\n\nThere may be chests left: they will pay for your reinforcements."
+        }
+      }
+    },
+    "againstAll": {
+      "title": "One Against All",
+      "description": "Three rivals surround you, each with its own army. Use everything you have learnt to be the last one standing.",
+      "phase1": {
+        "banner": "Phase 1 — The Calm",
+        "goals": {
+          "barracks": {
+            "title": "Have a Barracks",
+            "desc": "Build a Tent, then turn it into a Barracks."
+          },
+          "archery": {
+            "title": "Have an Archery",
+            "desc": "Build a Tent, then turn it into an Archery."
+          },
+          "research": {
+            "title": "Finish a research",
+            "desc": "Build a University, then choose one."
+          }
+        },
+        "narratives": {
+          "n1": "Commander, this is the last battle. One rival in the west, one in the north, one in the east, and you in the south.\n\nThey are still asleep. Prepare a Barracks, an Archery and a University."
+        }
+      },
+      "phase2": {
+        "banner": "Phase 2 — Three Armies",
+        "goals": {
+          "west": {
+            "title": "Defeat the attack from the west",
+            "desc": "Seven Knights."
+          },
+          "north": {
+            "title": "Defeat the attack from the north",
+            "desc": "Ten Archers."
+          },
+          "east": {
+            "title": "Defeat the attack from the east",
+            "desc": "Seven Heavy Infantry."
+          }
+        },
+        "narratives": {
+          "n1": "They are waking up, and each one is preparing an attack: Knights in the west, Archers in the north, Heavy Infantry in the east.\n\nYou already know how to beat them.",
+          "n2": "The Knights from the west are coming!\n\nHeavy Infantry from an Armory stops them, and it will also serve against the Archers from the north.",
+          "n3": "Here are the Archers from the north!\n\nThe east comes next: against Heavy Infantry, nothing beats the Mages of an Arcana or a Fireblast.",
+          "n4": "The Heavy Infantry from the east is coming! This is the last of their three attacks."
+        }
+      },
+      "phase3": {
+        "banner": "Phase 3 — The Last One Standing",
+        "goals": {
+          "west": {
+            "title": "Eliminate the western rival",
+            "desc": "Destroy all its Tents."
+          },
+          "north": {
+            "title": "Eliminate the northern rival",
+            "desc": "Destroy all its Tents."
+          },
+          "east": {
+            "title": "Eliminate the eastern rival",
+            "desc": "Destroy all its Tents."
+          }
+        },
+        "narratives": {
+          "n1": "You held against all three! Now it is your turn to attack, in any order you like.\n\nThey are also enemies of each other: each one grows weaker by fighting the others.",
+          "n2": "One rival less! Do not give the others time to grow stronger."
+        }
+      }
+    },
     "counters": {
       "title": "Know Your Enemy",
       "description": "Archers, then Heavy Infantry: the enemy changes its army with each attack. Each time, train the units that beat it, then destroy its Tent.",

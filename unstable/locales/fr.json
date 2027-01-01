@@ -503,6 +503,230 @@
         }
       }
     },
+    "untilDawn": {
+      "title": "Jusqu'à l'aube",
+      "description": "Trois chemins mènent à votre camp, et l'ennemi attaque dès la tombée de la nuit. Spécialisez vos Tours, tenez jusqu'au matin, puis détruisez sa Tente.",
+      "phase1": {
+        "banner": "Phase 1 — Avant la nuit",
+        "goals": {
+          "volley": {
+            "title": "Transformer une Tour en Flécheur",
+            "desc": "Sélectionnez une Tour, puis choisissez le Flécheur."
+          },
+          "fireblast": {
+            "title": "Transformer une Tour en Boutefeu",
+            "desc": "Ses boules de feu sont redoutables contre les Cuirassiers."
+          }
+        },
+        "narratives": {
+          "n1": "Commandant, le soleil se couche et l'ennemi attend la nuit. Trois chemins mènent ici : au nord, à l'ouest et à l'est.\n\nPas de Tente pour l'instant : vos Tours doivent suffire. Sélectionnez-en une et transformez-la en Flécheur.",
+          "n2": "Bien. Il vous faut aussi un Boutefeu.\n\nVotre pierre est précieuse : regardez quel chemin chaque Tour protège avant de choisir."
+        }
+      },
+      "phase2": {
+        "banner": "Phase 2 — La nuit tombe",
+        "goals": {
+          "rapid": {
+            "title": "Avoir une Rafale",
+            "desc": "Elle tire vite, mais de près : idéale contre les groupes."
+          },
+          "sniper": {
+            "title": "Avoir un Tirlong",
+            "desc": "Il touche les Archers avant qu'ils ne tirent."
+          },
+          "first": {
+            "title": "Vaincre la première attaque",
+            "desc": "Des Soldats, par l'ouest."
+          },
+          "second": {
+            "title": "Vaincre la deuxième attaque",
+            "desc": "Des Chevaliers à l'ouest, des Archers à l'est."
+          },
+          "third": {
+            "title": "Vaincre la troisième attaque",
+            "desc": "Par les trois chemins à la fois."
+          }
+        },
+        "narratives": {
+          "n1": "Il fait nuit. Des Soldats vont arriver par l'ouest.\n\nProfitez du calme pour ajouter des Tours : une Rafale contre les groupes, un Tirlong contre les Archers.",
+          "n2": "Les Soldats arrivent par l'ouest !\n\nEnsuite, l'ennemi passera aussi par l'est. Ne laissez pas ce côté sans défense.",
+          "n3": "Des Chevaliers à l'ouest, des Archers à l'est !\n\nLa prochaine attaque viendra des trois côtés. Au nord, attendez-vous à des Cuirassiers : un Boutefeu y sera utile.",
+          "n4": "Ils arrivent de partout ! Tenez bon, commandant."
+        }
+      },
+      "phase3": {
+        "banner": "Phase 3 — L'heure la plus noire",
+        "goals": {
+          "citadel": {
+            "title": "Avoir une Citadelle",
+            "desc": "Une Tente, puis une Caserne, puis une Citadelle. Gardez 50 d'or."
+          },
+          "chief": {
+            "title": "Vaincre le chef ennemi",
+            "desc": "Un Champion bien plus résistant que les autres."
+          },
+          "dawn": {
+            "title": "Tenir jusqu'à l'aube",
+            "desc": "Le soleil finira par se lever."
+          }
+        },
+        "narratives": {
+          "n1": "Leur chef va venir en personne, par le nord. C'est un Champion, et il est très résistant.\n\nVous pouvez de nouveau construire des Tentes. Transformez-en une en Caserne, puis en Citadelle : vos Champions vous aideront.",
+          "n2": "Le voilà ! Les boules de feu ne lui font presque rien : comptez plutôt sur vos autres Tours et sur vos Champions.\n\nL'aube est proche."
+        }
+      },
+      "phase4": {
+        "banner": "Phase 4 — L'aube",
+        "goals": {
+          "barracks": {
+            "title": "Avoir une Caserne",
+            "desc": "Construisez une Tente, puis transformez-la en Caserne."
+          },
+          "archery": {
+            "title": "Avoir une Archerie",
+            "desc": "Construisez une Tente, puis transformez-la en Archerie."
+          },
+          "enemyTent": {
+            "title": "Détruire la Tente ennemie",
+            "desc": "Elle est au nord, au bout du chemin."
+          }
+        },
+        "narratives": {
+          "n1": "Le soleil se lève, et votre camp est toujours debout !\n\nL'ennemi a perdu son chef. Formez une armée et détruisez sa Tente, au nord."
+        }
+      }
+    },
+    "intoTheFog": {
+      "title": "Dans le brouillard",
+      "description": "Vous arrivez presque sans rien, et personne ne connaît ces bois. Envoyez vos unités ouvrir les coffres perdus dans le brouillard avant que l'ennemi ne les trouve.",
+      "phase1": {
+        "banner": "Phase 1 — Les premiers pas",
+        "goals": {
+          "barracks": {
+            "title": "Avoir une Caserne",
+            "desc": "Construisez une Tente, puis transformez-la en Caserne."
+          },
+          "chests": {
+            "title": "Ouvrir 2 coffres",
+            "desc": "Vos Soldats y vont seuls dès qu'ils en voient un."
+          }
+        },
+        "narratives": {
+          "n1": "Commandant, nous n'avons presque rien, et ni eau ni or près d'ici. Mais on dit que des coffres sont cachés dans ces bois.\n\nConstruisez une Tente, puis transformez-la en Caserne.",
+          "n2": "Vos Soldats partent explorer tout seuls. Dès qu'ils voient un coffre, ils vont l'ouvrir.\n\nFaites vite : l'ennemi aussi peut les trouver."
+        }
+      },
+      "phase2": {
+        "banner": "Phase 2 — De clairière en clairière",
+        "goals": {
+          "well": {
+            "title": "Avoir un Puits",
+            "desc": "Au bord de l'eau : il y en a au nord-est de votre Tente."
+          },
+          "goldMine": {
+            "title": "Avoir une Mine d'or",
+            "desc": "Sur de l'or, dans une autre clairière."
+          },
+          "chests": {
+            "title": "Ouvrir 4 coffres",
+            "desc": "Ceux que vous avez déjà ouverts comptent."
+          },
+          "raiders": {
+            "title": "Vaincre les pillards",
+            "desc": "Des Soldats et des Archers viennent du nord."
+          }
+        },
+        "narratives": {
+          "n1": "Ces coffres ne dureront pas. Il vous faut de l'eau et de l'or, et ils sont dans d'autres clairières.\n\nConstruisez un Puits et une Mine d'or là où vos Soldats sont passés.",
+          "n2": "L'ennemi sait que vous êtes là ! Des pillards arrivent par le nord.\n\nAjoutez une Archerie ou une Tour si vous le pouvez."
+        }
+      },
+      "phase3": {
+        "banner": "Phase 3 — Au bout du brouillard",
+        "goals": {
+          "armory": {
+            "title": "Avoir une Armurerie",
+            "desc": "Transformez une Caserne. Elle coûte 10 pièces."
+          },
+          "enemyTent": {
+            "title": "Détruire la Tente ennemie",
+            "desc": "Elle est tout au nord."
+          }
+        },
+        "narratives": {
+          "n1": "La Tente ennemie est tout au nord, derrière le brouillard. Des Tours gardent les chemins qui y mènent.\n\nTransformez une Caserne en Armurerie : les flèches font moitié moins de dégâts aux Cuirassiers.",
+          "n2": "Vos Cuirassiers sont lents, mais solides. Ajoutez d'autres Tentes pour que l'armée grandisse vite.\n\nIl reste peut-être des coffres : ils paieront vos renforts."
+        }
+      }
+    },
+    "againstAll": {
+      "title": "Seul contre tous",
+      "description": "Trois rivaux vous entourent, et chacun a sa propre armée. Servez-vous de tout ce que vous avez appris pour être le dernier debout.",
+      "phase1": {
+        "banner": "Phase 1 — Le calme",
+        "goals": {
+          "barracks": {
+            "title": "Avoir une Caserne",
+            "desc": "Construisez une Tente, puis transformez-la en Caserne."
+          },
+          "archery": {
+            "title": "Avoir une Archerie",
+            "desc": "Construisez une Tente, puis transformez-la en Archerie."
+          },
+          "research": {
+            "title": "Finir une recherche",
+            "desc": "Construisez une Université, puis choisissez-en une."
+          }
+        },
+        "narratives": {
+          "n1": "Commandant, c'est la dernière bataille. Un rival à l'ouest, un au nord, un à l'est, et vous au sud.\n\nIls dorment encore. Préparez une Caserne, une Archerie et une Université."
+        }
+      },
+      "phase2": {
+        "banner": "Phase 2 — Trois armées",
+        "goals": {
+          "west": {
+            "title": "Vaincre l'attaque de l'ouest",
+            "desc": "Sept Chevaliers."
+          },
+          "north": {
+            "title": "Vaincre l'attaque du nord",
+            "desc": "Dix Archers."
+          },
+          "east": {
+            "title": "Vaincre l'attaque de l'est",
+            "desc": "Sept Cuirassiers."
+          }
+        },
+        "narratives": {
+          "n1": "Ils se réveillent, et chacun vous prépare une attaque : des Chevaliers à l'ouest, des Archers au nord, des Cuirassiers à l'est.\n\nVous savez déjà comment les battre.",
+          "n2": "Les Chevaliers de l'ouest arrivent !\n\nLes Cuirassiers d'une Armurerie les arrêtent, et ils serviront encore contre les Archers du nord.",
+          "n3": "Voilà les Archers du nord !\n\nCeux de l'est suivront : contre des Cuirassiers, rien ne vaut les Mages d'une école des Arcanes ou un Boutefeu.",
+          "n4": "Les Cuirassiers de l'est arrivent ! C'est la dernière de leurs trois attaques."
+        }
+      },
+      "phase3": {
+        "banner": "Phase 3 — Le dernier debout",
+        "goals": {
+          "west": {
+            "title": "Éliminer le rival de l'ouest",
+            "desc": "Détruisez toutes ses Tentes."
+          },
+          "north": {
+            "title": "Éliminer le rival du nord",
+            "desc": "Détruisez toutes ses Tentes."
+          },
+          "east": {
+            "title": "Éliminer le rival de l'est",
+            "desc": "Détruisez toutes ses Tentes."
+          }
+        },
+        "narratives": {
+          "n1": "Vous avez tenu contre les trois ! À vous d'attaquer, dans l'ordre que vous voulez.\n\nIls sont aussi ennemis entre eux : chacun s'affaiblit en se battant contre les autres.",
+          "n2": "Un rival de moins ! Ne laissez pas aux autres le temps de se renforcer."
+        }
+      }
+    },
     "counters": {
       "title": "À chacun son ennemi",
       "description": "Des Archers, puis des Cuirassiers : l'ennemi change d'armée à chaque attaque. Formez à chaque fois les unités qui le battent, puis détruisez sa Tente.",

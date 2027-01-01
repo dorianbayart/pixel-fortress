@@ -503,6 +503,230 @@
         }
       }
     },
+    "untilDawn": {
+      "title": "Bis zum Morgengrauen",
+      "description": "Drei Wege führen zu deinem Lager, und der Feind greift an, sobald es dunkel wird. Spezialisiere deine Türme, halte bis zum Morgen durch und zerstöre dann sein Zelt.",
+      "phase1": {
+        "banner": "Phase 1 — Vor der Nacht",
+        "goals": {
+          "volley": {
+            "title": "Einen Turm zum Turm „Schuss“ machen",
+            "desc": "Wähle einen Turm aus und dann „Schuss“."
+          },
+          "fireblast": {
+            "title": "Einen Turm zum Turm „Feuerball“ machen",
+            "desc": "Verheerend gegen schwere Infanterie."
+          }
+        },
+        "narratives": {
+          "n1": "Kommandant, die Sonne geht unter und der Feind wartet auf die Nacht. Drei Wege führen hierher: im Norden, im Westen und im Osten.\n\nVorerst keine Zelte: Deine Türme müssen reichen. Wähle einen aus und mach ihn zum Turm „Schuss“.",
+          "n2": "Gut. Du brauchst auch einen Turm „Feuerball“.\n\nDein Stein ist kostbar: Schau vor der Wahl, welchen Weg jeder Turm schützt."
+        }
+      },
+      "phase2": {
+        "banner": "Phase 2 — Die Nacht bricht an",
+        "goals": {
+          "rapid": {
+            "title": "Einen Turm „Salve“ haben",
+            "desc": "Er schießt schnell, aber nicht weit: ideal gegen Gruppen."
+          },
+          "sniper": {
+            "title": "Einen Turm „Fernschuss“ haben",
+            "desc": "Er trifft Bogenschützen, bevor sie schießen."
+          },
+          "first": {
+            "title": "Den ersten Angriff abwehren",
+            "desc": "Soldaten aus dem Westen."
+          },
+          "second": {
+            "title": "Den zweiten Angriff abwehren",
+            "desc": "Ritter im Westen, Bogenschützen im Osten."
+          },
+          "third": {
+            "title": "Den dritten Angriff abwehren",
+            "desc": "Auf allen drei Wegen zugleich."
+          }
+        },
+        "narratives": {
+          "n1": "Es ist Nacht. Bald kommen Soldaten aus dem Westen.\n\nNutze die Ruhe für weitere Türme: „Salve“ gegen Gruppen, „Fernschuss“ gegen Bogenschützen.",
+          "n2": "Die Soldaten kommen aus dem Westen!\n\nDanach kommt der Feind auch aus dem Osten. Lass diese Seite nicht ohne Schutz.",
+          "n3": "Ritter im Westen, Bogenschützen im Osten!\n\nDer nächste Angriff kommt von allen drei Seiten. Im Norden ist mit schwerer Infanterie zu rechnen: Dort hilft ein Turm „Feuerball“.",
+          "n4": "Sie kommen von überall! Halte durch, Kommandant."
+        }
+      },
+      "phase3": {
+        "banner": "Phase 3 — Die dunkelste Stunde",
+        "goals": {
+          "citadel": {
+            "title": "Eine Zitadelle haben",
+            "desc": "Ein Zelt, dann eine Kaserne, dann eine Zitadelle. Spare 50 Gold."
+          },
+          "chief": {
+            "title": "Den feindlichen Anführer besiegen",
+            "desc": "Ein Elite-Krieger, viel zäher als die anderen."
+          },
+          "dawn": {
+            "title": "Bis zum Morgengrauen durchhalten",
+            "desc": "Irgendwann geht die Sonne auf."
+          }
+        },
+        "narratives": {
+          "n1": "Ihr Anführer kommt selbst, aus dem Norden. Er ist ein Elite-Krieger und hält sehr viel aus.\n\nDu kannst wieder Zelte bauen. Mach eines zur Kaserne und dann zur Zitadelle: Deine Elite-Krieger werden dir helfen.",
+          "n2": "Da ist er! Feuerbälle schaden ihm kaum: Verlass dich auf deine anderen Türme und deine Elite-Krieger.\n\nDer Morgen ist nah."
+        }
+      },
+      "phase4": {
+        "banner": "Phase 4 — Der Morgen",
+        "goals": {
+          "barracks": {
+            "title": "Eine Kaserne haben",
+            "desc": "Baue ein Zelt und mach es zur Kaserne."
+          },
+          "archery": {
+            "title": "Einen Schießstand haben",
+            "desc": "Baue ein Zelt und mach es zum Schießstand."
+          },
+          "enemyTent": {
+            "title": "Das feindliche Zelt zerstören",
+            "desc": "Es steht im Norden, am Ende des Weges."
+          }
+        },
+        "narratives": {
+          "n1": "Die Sonne geht auf, und dein Lager steht noch!\n\nDer Feind hat seinen Anführer verloren. Stell eine Armee auf und zerstöre sein Zelt im Norden."
+        }
+      }
+    },
+    "intoTheFog": {
+      "title": "Im Nebel",
+      "description": "Du kommst fast mit leeren Händen an, und niemand kennt diese Wälder. Lass deine Einheiten die Truhen im Nebel öffnen, bevor der Feind sie findet.",
+      "phase1": {
+        "banner": "Phase 1 — Die ersten Schritte",
+        "goals": {
+          "barracks": {
+            "title": "Eine Kaserne haben",
+            "desc": "Baue ein Zelt und mach es zur Kaserne."
+          },
+          "chests": {
+            "title": "2 Truhen öffnen",
+            "desc": "Deine Soldaten gehen von selbst hin, sobald sie eine sehen."
+          }
+        },
+        "narratives": {
+          "n1": "Kommandant, wir haben fast nichts, und in der Nähe gibt es weder Wasser noch Gold. Aber in diesen Wäldern sollen Truhen versteckt sein.\n\nBaue ein Zelt und mach es zur Kaserne.",
+          "n2": "Deine Soldaten gehen von selbst auf Erkundung. Sobald sie eine Truhe sehen, öffnen sie sie.\n\nBeeil dich: Auch der Feind kann sie finden."
+        }
+      },
+      "phase2": {
+        "banner": "Phase 2 — Von Lichtung zu Lichtung",
+        "goals": {
+          "well": {
+            "title": "Einen Brunnen haben",
+            "desc": "Am Wasser: Nordöstlich deines Zeltes gibt es welches."
+          },
+          "goldMine": {
+            "title": "Eine Goldmine haben",
+            "desc": "Auf Gold, in einer anderen Lichtung."
+          },
+          "chests": {
+            "title": "4 Truhen öffnen",
+            "desc": "Die schon geöffneten zählen mit."
+          },
+          "raiders": {
+            "title": "Die Plünderer besiegen",
+            "desc": "Soldaten und Bogenschützen kommen aus dem Norden."
+          }
+        },
+        "narratives": {
+          "n1": "Diese Truhen reichen nicht lange. Du brauchst Wasser und Gold, und die gibt es in anderen Lichtungen.\n\nBaue einen Brunnen und eine Goldmine dort, wo deine Soldaten schon waren.",
+          "n2": "Der Feind weiß, dass du hier bist! Plünderer kommen aus dem Norden.\n\nBaue noch einen Schießstand oder einen Turm, wenn du kannst."
+        }
+      },
+      "phase3": {
+        "banner": "Phase 3 — Hinter dem Nebel",
+        "goals": {
+          "armory": {
+            "title": "Eine Rüstkammer haben",
+            "desc": "Mach eine Kaserne dazu. Sie kostet 10 Münzen."
+          },
+          "enemyTent": {
+            "title": "Das feindliche Zelt zerstören",
+            "desc": "Es steht ganz im Norden."
+          }
+        },
+        "narratives": {
+          "n1": "Das feindliche Zelt steht ganz im Norden, hinter dem Nebel. Türme bewachen die Wege dorthin.\n\nMach eine Kaserne zur Rüstkammer: Pfeile richten bei schwerer Infanterie nur halb so viel Schaden an.",
+          "n2": "Deine schwere Infanterie ist langsam, aber zäh. Baue weitere Zelte, damit die Armee schnell wächst.\n\nVielleicht gibt es noch Truhen: Sie bezahlen deine Verstärkung."
+        }
+      }
+    },
+    "againstAll": {
+      "title": "Allein gegen alle",
+      "description": "Drei Rivalen umgeben dich, und jeder hat seine eigene Armee. Nutze alles, was du gelernt hast, um als Letzter übrig zu bleiben.",
+      "phase1": {
+        "banner": "Phase 1 — Die Ruhe",
+        "goals": {
+          "barracks": {
+            "title": "Eine Kaserne haben",
+            "desc": "Baue ein Zelt und mach es zur Kaserne."
+          },
+          "archery": {
+            "title": "Einen Schießstand haben",
+            "desc": "Baue ein Zelt und mach es zum Schießstand."
+          },
+          "research": {
+            "title": "Eine Forschung abschließen",
+            "desc": "Baue eine Universität und such dir eine aus."
+          }
+        },
+        "narratives": {
+          "n1": "Kommandant, das ist die letzte Schlacht. Ein Rivale im Westen, einer im Norden, einer im Osten, und du im Süden.\n\nNoch schlafen sie. Bereite eine Kaserne, einen Schießstand und eine Universität vor."
+        }
+      },
+      "phase2": {
+        "banner": "Phase 2 — Drei Armeen",
+        "goals": {
+          "west": {
+            "title": "Den Angriff aus dem Westen abwehren",
+            "desc": "Sieben Ritter."
+          },
+          "north": {
+            "title": "Den Angriff aus dem Norden abwehren",
+            "desc": "Zehn Bogenschützen."
+          },
+          "east": {
+            "title": "Den Angriff aus dem Osten abwehren",
+            "desc": "Siebenmal schwere Infanterie."
+          }
+        },
+        "narratives": {
+          "n1": "Sie wachen auf, und jeder bereitet einen Angriff vor: Ritter im Westen, Bogenschützen im Norden, schwere Infanterie im Osten.\n\nDu weißt schon, wie man sie besiegt.",
+          "n2": "Die Ritter aus dem Westen kommen!\n\nSchwere Infanterie aus einer Rüstkammer hält sie auf, und sie hilft auch gegen die Bogenschützen aus dem Norden.",
+          "n3": "Da sind die Bogenschützen aus dem Norden!\n\nDanach kommt der Osten: Gegen schwere Infanterie gibt es nichts Besseres als die Magier eines Arkanums oder einen Turm „Feuerball“.",
+          "n4": "Die schwere Infanterie aus dem Osten kommt! Das ist der letzte ihrer drei Angriffe."
+        }
+      },
+      "phase3": {
+        "banner": "Phase 3 — Der Letzte, der noch steht",
+        "goals": {
+          "west": {
+            "title": "Den Rivalen im Westen ausschalten",
+            "desc": "Zerstöre alle seine Zelte."
+          },
+          "north": {
+            "title": "Den Rivalen im Norden ausschalten",
+            "desc": "Zerstöre alle seine Zelte."
+          },
+          "east": {
+            "title": "Den Rivalen im Osten ausschalten",
+            "desc": "Zerstöre alle seine Zelte."
+          }
+        },
+        "narratives": {
+          "n1": "Du hast allen dreien standgehalten! Jetzt greifst du an, in beliebiger Reihenfolge.\n\nSie sind auch untereinander Feinde: Jeder schwächt sich im Kampf gegen die anderen.",
+          "n2": "Ein Rivale weniger! Lass den anderen keine Zeit, stärker zu werden."
+        }
+      }
+    },
     "counters": {
       "title": "Kenne deinen Feind",
       "description": "Erst Bogenschützen, dann schwere Infanterie: Der Feind schickt jedes Mal eine andere Armee. Bilde jeweils die Einheiten aus, die sie besiegen, und zerstöre dann sein Zelt.",
