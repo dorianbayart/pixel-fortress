@@ -129,10 +129,12 @@ A file may come from anyone: `addOwnMap()` in `js/maps.mjs` checks it, and only 
 ## Adding a Map to the Game
 
 1. Put the file in `maps/`, with its `id` as its name.
-2. Add it to `predefined_maps` in `maps/seeds.json`, with `"type": "custom"` and its `data_file`. `name` and `description` are translation keys: add them to `maps` in the four files of `locales/`.
+2. Add it to `predefined_maps` in `maps/seeds.json`, with `"type": "custom"`, its `data_file` and its number of `players`. `name` and `description` are translation keys, `maps.<id>.name` and `maps.<id>.description`: add them to the four files of `locales/`. The list goes from the smallest maps to the largest.
 3. Add the file to the list of `sw.js`, to play it offline too.
 
-`npm run test` checks the last step.
+`npm run test` checks all this, and that every player has wood, stone, water and gold near its start, can reach all the gold, and has a way to the others.
+
+Leave `seed` empty (`null`): otherwise the pause menu shows it instead of the name of the map.
 
 A map can also be only a seed and a size, without a file: `"type": "seed"`.
 

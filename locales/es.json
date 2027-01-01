@@ -57,6 +57,11 @@
       "accelerated": "Acelerado",
       "veryFast": "Muy rápido"
     },
+    "playerCounts": {
+      "2": "2 jugadores",
+      "3": "3 jugadores",
+      "4": "4 jugadores"
+    },
     "mapTypes": {
       "custom": "Personalizado",
       "seed": "Generado"
@@ -71,25 +76,185 @@
     }
   },
   "maps": {
-    "seed4698963": {
-      "name": "Mapa 4698963",
-      "description": "Mapa grande exportado desde Pixel Fortress"
+    "duel": {
+      "name": "El duelo",
+      "description": "Un prado abierto y nada donde esconderse"
     },
-    "landscapes": {
-      "name": "Paisajes",
-      "description": "Paisajes para explorar"
+    "hourglass": {
+      "name": "El reloj de arena",
+      "description": "Dos prados unidos por un paso estrecho"
     },
-    "roads": {
-      "name": "Carreteras",
-      "description": "El terreno forma caminos naturales"
+    "ponds": {
+      "name": "Los estanques",
+      "description": "Tantos estanques que ningún camino es recto"
     },
-    "paths": {
-      "name": "Senderos",
-      "description": "Senderos que se cruzan por todo el mapa"
+    "orchard": {
+      "name": "El huerto",
+      "description": "Árboles en filas, y soldados entre ellas"
     },
-    "longPath": {
-      "name": "Camino largo",
-      "description": "Un camino largo que acaba en un callejón sin salida"
+    "little_wood": {
+      "name": "El bosquecillo",
+      "description": "Un pequeño bosque en el centro, con oro dentro"
+    },
+    "twin_fords": {
+      "name": "Los dos vados",
+      "description": "Un río entre dos campamentos, y solo dos lugares para cruzarlo"
+    },
+    "old_bridge": {
+      "name": "El viejo puente",
+      "description": "Un río ancho y un solo puente"
+    },
+    "three_hills": {
+      "name": "Las tres colinas",
+      "description": "Tres campamentos muy cercanos, separados por colinas"
+    },
+    "arena": {
+      "name": "La arena",
+      "description": "Cuatro puertas, una pista y oro sobre la arena"
+    },
+    "coast": {
+      "name": "La costa",
+      "description": "Acantilados a un lado, el mar al otro, y el combate en medio"
+    },
+    "the_pass": {
+      "name": "El paso",
+      "description": "Una montaña corta el camino: el paso estrecho o un largo rodeo"
+    },
+    "twin_peaks": {
+      "name": "Las dos montañas",
+      "description": "Dos montañas y tres caminos: vigílalos todos"
+    },
+    "two_lakes": {
+      "name": "Los dos lagos",
+      "description": "Una franja de tierra entre dos lagos, cada uno con su isla"
+    },
+    "horseshoe": {
+      "name": "La herradura",
+      "description": "Un lago rodea los dos campamentos y un acantilado los separa"
+    },
+    "serpent": {
+      "name": "La serpiente",
+      "description": "Un río lleno de curvas y cinco lugares para cruzarlo"
+    },
+    "hedgerows": {
+      "name": "Los setos",
+      "description": "Pequeños campos entre setos: ¿quién está al otro lado?"
+    },
+    "great_wall": {
+      "name": "La gran muralla",
+      "description": "Un largo muro con tres puertas: ¿por cuál pasarán?"
+    },
+    "clearings": {
+      "name": "Los claros",
+      "description": "Un bosque profundo, con senderos de un claro a otro"
+    },
+    "delta": {
+      "name": "Los tres ríos",
+      "description": "Tres ríos se juntan, y cada campamento tiene su orilla"
+    },
+    "marsh": {
+      "name": "El pantano",
+      "description": "Charcas por todas partes, y ejércitos que deben rodearlas"
+    },
+    "star": {
+      "name": "La estrella",
+      "description": "Seis caminos rectos entre los árboles se juntan en el centro"
+    },
+    "crossroads": {
+      "name": "La encrucijada",
+      "description": "Cuatro campamentos muy cercanos, y oro donde se cruzan los caminos"
+    },
+    "volcano": {
+      "name": "El volcán",
+      "description": "Un cráter lleno de oro, y una sola entrada por cada lado"
+    },
+    "ruins": {
+      "name": "Las ruinas",
+      "description": "Los muros de una ciudad olvidada, y cuatro ejércitos en sus calles"
+    },
+    "encircled": {
+      "name": "Rodeado",
+      "description": "Estás en el centro, con enemigos por todas partes"
+    },
+    "royal_road": {
+      "name": "El camino real",
+      "description": "Un gran camino de un campamento al otro, y senderos detrás de los bosques"
+    },
+    "twin_islands": {
+      "name": "Las dos islas",
+      "description": "Dos islas y tres bancos de arena: defiéndelos o te invadirán"
+    },
+    "fjords": {
+      "name": "Los fiordos",
+      "description": "El mar entra muy adentro: pocos caminos y muchos rodeos"
+    },
+    "crescent": {
+      "name": "La media luna",
+      "description": "Un lago con forma de luna, y oro entre sus brazos"
+    },
+    "three_kingdoms": {
+      "name": "Los tres reinos",
+      "description": "Tres valles tras sus montañas, y tres pasos entre ellos"
+    },
+    "great_lake": {
+      "name": "El gran lago",
+      "description": "Una isla llena de oro, y cuatro pasos para llegar"
+    },
+    "dunes": {
+      "name": "Las dunas",
+      "description": "Arena por todas partes y pocos sitios donde esconderse"
+    },
+    "chessboard": {
+      "name": "El tablero de ajedrez",
+      "description": "Bosques cuadrados y prados cuadrados: te toca mover"
+    },
+    "canyons": {
+      "name": "Los cañones",
+      "description": "Un laberinto de acantilados, con oro en los callejones sin salida"
+    },
+    "spiral": {
+      "name": "La espiral",
+      "description": "Dos largos muros se enrollan alrededor del oro"
+    },
+    "oasis": {
+      "name": "El oasis",
+      "description": "Un desierto con poca madera y poca agua, salvo en el centro"
+    },
+    "honeycomb": {
+      "name": "La colmena",
+      "description": "Claros con muchas puertas: ¿quién entrará por la próxima?"
+    },
+    "plateau": {
+      "name": "La meseta",
+      "description": "Oro en lo alto de los acantilados, y cuatro caminos para subir"
+    },
+    "steppe": {
+      "name": "La estepa",
+      "description": "Una inmensa llanura, hecha para los caballeros"
+    },
+    "backbone": {
+      "name": "La cordillera",
+      "description": "Montañas de un lado al otro, y cuatro pasos que vigilar"
+    },
+    "great_river": {
+      "name": "El gran río",
+      "description": "Un río inmenso, y tres vados por los que luchar"
+    },
+    "continents": {
+      "name": "Los dos continentes",
+      "description": "Un vecino en tus tierras, y dos rivales al otro lado del agua"
+    },
+    "thousand_lakes": {
+      "name": "Los mil lagos",
+      "description": "Agua por todas partes, y caminos que serpentean entre los lagos"
+    },
+    "archipelago": {
+      "name": "El archipiélago",
+      "description": "Islas unidas por bancos de arena: defiende los pasos"
+    },
+    "deep_forest": {
+      "name": "El bosque profundo",
+      "description": "Un bosque sin fin, donde los senderos se cruzan y se separan"
     }
   },
   "options": {

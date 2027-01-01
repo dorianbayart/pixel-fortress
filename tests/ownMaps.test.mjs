@@ -36,7 +36,7 @@ const createMap = (changes = {}) => ({
 
 test('A map of the player can be chosen like the others', async () => {
   const buildings = [{ type: 'tower', owner: 'human', x: 5, y: 25 }]
-  const { id, problem } = addOwnMap(createMap({ id: 'custom_4698963', size: 'medium', buildings }))
+  const { id, problem } = addOwnMap(createMap({ id: 'twin_fords', size: 'medium', buildings }))
   assertEqual(problem, undefined, 'Problem:')
   const map = await loadCustomMap(id)
   assertEqual(getOwnMaps()[0], map, 'It should be in the list.')

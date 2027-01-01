@@ -381,11 +381,16 @@ const highlightSelectedMap = () => {
   })
 }
 
-/** Draw the previews of the list. The ones that fail (connection lost...) try again while the window is open */
+/**
+ * Draw the previews of the list, each one when it comes on the screen: there are many maps, and their files are heavy.
+ * The ones that fail (connection lost...) try again while the window is open
+ */
 const drawMapPreviews = (maps) => {
   clearTimeout(previewsRetry)
-  predefinedMapsList.querySelectorAll('.map-preview-canvas').forEach(async (canvas, index) => {
-    const { id, seed, size, type } = maps[index]
+  previewsObserver?.disconnect()
+
+  const draw = async (canvas) => {
+    const { id, seed, size, type } = maps.find(({ id }) => id === canvas.dataset.mapId)
     if (type === 'seed') return renderSeedPreview(canvas, seed, size, 80)
 
     if (await renderCustomMapPreview(canvas, id, 80)) return // Drawn once its file is loaded
@@ -393,7 +398,16 @@ const drawMapPreviews = (maps) => {
     previewsRetry = setTimeout(() => {
       if (skirmishSetupSection.classList.contains('show')) drawMapPreviews(maps)
     }, 2000)
+  }
+
+  previewsObserver = new IntersectionObserver((entries, observer) => {
+    for (const { isIntersecting, target } of entries) {
+      if (!isIntersecting) continue
+      observer.unobserve(target)
+      draw(target)
+    }
   })
+  predefinedMapsList.querySelectorAll('.map-preview-canvas').forEach(canvas => previewsObserver.observe(canvas))
 }
 
 /** Choose a map of the list */
@@ -461,6 +475,7 @@ const playEditorMap = (mapData) => {
 }
 
 let previewsRetry = null
+let previewsObserver = null
 let isMapsListReady = false
 
 // Function to render the predefined maps list: only once, except the previews
@@ -498,7 +513,7 @@ const renderPredefinedMapsList = async () => {
             </div>
             <p class="map-item-description" ${translate(map.description)}</p>
             <div class="map-item-tags">
-              <span class="map-badge map-badge--type" ${translate(`skirmish.mapTypes.${map.type}`)}</span>
+              <span class="map-badge map-badge--type" ${translate(map.players ? `skirmish.playerCounts.${map.players}` : `skirmish.mapTypes.${map.type}`)}</span>
               ${sizeBadge}
               <span class="map-item-id">${map.id}</span>
             </div>

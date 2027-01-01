@@ -5,6 +5,7 @@
 ### New Features
 - **Seven new campaign missions**: Train your first soldiers, find the right answer to each enemy army, ride down the enemy workers, stand between two rivals, hold your camp until dawn, search the fog for chests, then face three rivals at once
 - **A faster tutorial**: About six minutes instead of eight
+- **45 new maps**: Cross a river by its only bridge, climb the volcano for its gold, or find your way in the canyons. Each map is made by hand, for 2 to 4 players, and they replace the five old ones
 - **Your victories in the menu**: After a mission, the Campaign window shows it as completed, with the next one
 - **Double Load**: Search it in a Wood Hut, a Quarry, a Well or a Gold Mine, and all the workers of this resource bring back twice as much from each trip
 

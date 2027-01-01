@@ -28,49 +28,454 @@
     "valid_seeds": [],
     "predefined_maps": [
         {
-            "id": "custom_4698963",
-            "name": "maps.seed4698963.name",
+            "id": "duel",
+            "name": "maps.duel.name",
             "type": "custom",
-            "data_file": "maps/custom_4698963.json",
+            "data_file": "maps/duel.json",
             "difficulty": "easy",
-            "size": "large",
-            "description": "maps.seed4698963.description"
+            "size": "small",
+            "players": 2,
+            "description": "maps.duel.description"
         },
         {
-            "id": "landscapes_232871831",
-            "name": "maps.landscapes.name",
-            "type": "seed",
-            "seed": 232871831,
+            "id": "hourglass",
+            "name": "maps.hourglass.name",
+            "type": "custom",
+            "data_file": "maps/hourglass.json",
+            "difficulty": "easy",
+            "size": "small",
+            "players": 2,
+            "description": "maps.hourglass.description"
+        },
+        {
+            "id": "ponds",
+            "name": "maps.ponds.name",
+            "type": "custom",
+            "data_file": "maps/ponds.json",
+            "difficulty": "easy",
+            "size": "small",
+            "players": 2,
+            "description": "maps.ponds.description"
+        },
+        {
+            "id": "orchard",
+            "name": "maps.orchard.name",
+            "type": "custom",
+            "data_file": "maps/orchard.json",
+            "difficulty": "easy",
+            "size": "small",
+            "players": 2,
+            "description": "maps.orchard.description"
+        },
+        {
+            "id": "little_wood",
+            "name": "maps.little_wood.name",
+            "type": "custom",
+            "data_file": "maps/little_wood.json",
+            "difficulty": "easy",
+            "size": "small",
+            "players": 2,
+            "description": "maps.little_wood.description"
+        },
+        {
+            "id": "twin_fords",
+            "name": "maps.twin_fords.name",
+            "type": "custom",
+            "data_file": "maps/twin_fords.json",
+            "difficulty": "easy",
+            "size": "small",
+            "players": 2,
+            "description": "maps.twin_fords.description"
+        },
+        {
+            "id": "old_bridge",
+            "name": "maps.old_bridge.name",
+            "type": "custom",
+            "data_file": "maps/old_bridge.json",
+            "difficulty": "medium",
+            "size": "small",
+            "players": 2,
+            "description": "maps.old_bridge.description"
+        },
+        {
+            "id": "three_hills",
+            "name": "maps.three_hills.name",
+            "type": "custom",
+            "data_file": "maps/three_hills.json",
+            "difficulty": "medium",
+            "size": "small",
+            "players": 3,
+            "description": "maps.three_hills.description"
+        },
+        {
+            "id": "arena",
+            "name": "maps.arena.name",
+            "type": "custom",
+            "data_file": "maps/arena.json",
+            "difficulty": "hard",
+            "size": "small",
+            "players": 4,
+            "description": "maps.arena.description"
+        },
+        {
+            "id": "coast",
+            "name": "maps.coast.name",
+            "type": "custom",
+            "data_file": "maps/coast.json",
             "difficulty": "easy",
             "size": "medium",
-            "description": "maps.landscapes.description"
+            "players": 2,
+            "description": "maps.coast.description"
         },
         {
-            "id": "roads_574",
-            "name": "maps.roads.name",
-            "type": "seed",
-            "seed": 574,
+            "id": "the_pass",
+            "name": "maps.the_pass.name",
+            "type": "custom",
+            "data_file": "maps/the_pass.json",
+            "difficulty": "medium",
+            "size": "medium",
+            "players": 2,
+            "description": "maps.the_pass.description"
+        },
+        {
+            "id": "twin_peaks",
+            "name": "maps.twin_peaks.name",
+            "type": "custom",
+            "data_file": "maps/twin_peaks.json",
+            "difficulty": "medium",
+            "size": "medium",
+            "players": 2,
+            "description": "maps.twin_peaks.description"
+        },
+        {
+            "id": "two_lakes",
+            "name": "maps.two_lakes.name",
+            "type": "custom",
+            "data_file": "maps/two_lakes.json",
+            "difficulty": "medium",
+            "size": "medium",
+            "players": 2,
+            "description": "maps.two_lakes.description"
+        },
+        {
+            "id": "horseshoe",
+            "name": "maps.horseshoe.name",
+            "type": "custom",
+            "data_file": "maps/horseshoe.json",
+            "difficulty": "medium",
+            "size": "medium",
+            "players": 2,
+            "description": "maps.horseshoe.description"
+        },
+        {
+            "id": "serpent",
+            "name": "maps.serpent.name",
+            "type": "custom",
+            "data_file": "maps/serpent.json",
+            "difficulty": "medium",
+            "size": "medium",
+            "players": 2,
+            "description": "maps.serpent.description"
+        },
+        {
+            "id": "hedgerows",
+            "name": "maps.hedgerows.name",
+            "type": "custom",
+            "data_file": "maps/hedgerows.json",
+            "difficulty": "medium",
+            "size": "medium",
+            "players": 2,
+            "description": "maps.hedgerows.description"
+        },
+        {
+            "id": "great_wall",
+            "name": "maps.great_wall.name",
+            "type": "custom",
+            "data_file": "maps/great_wall.json",
+            "difficulty": "medium",
+            "size": "medium",
+            "players": 2,
+            "description": "maps.great_wall.description"
+        },
+        {
+            "id": "clearings",
+            "name": "maps.clearings.name",
+            "type": "custom",
+            "data_file": "maps/clearings.json",
+            "difficulty": "medium",
+            "size": "medium",
+            "players": 3,
+            "description": "maps.clearings.description"
+        },
+        {
+            "id": "delta",
+            "name": "maps.delta.name",
+            "type": "custom",
+            "data_file": "maps/delta.json",
+            "difficulty": "medium",
+            "size": "medium",
+            "players": 3,
+            "description": "maps.delta.description"
+        },
+        {
+            "id": "marsh",
+            "name": "maps.marsh.name",
+            "type": "custom",
+            "data_file": "maps/marsh.json",
+            "difficulty": "medium",
+            "size": "medium",
+            "players": 3,
+            "description": "maps.marsh.description"
+        },
+        {
+            "id": "star",
+            "name": "maps.star.name",
+            "type": "custom",
+            "data_file": "maps/star.json",
+            "difficulty": "medium",
+            "size": "medium",
+            "players": 3,
+            "description": "maps.star.description"
+        },
+        {
+            "id": "crossroads",
+            "name": "maps.crossroads.name",
+            "type": "custom",
+            "data_file": "maps/crossroads.json",
+            "difficulty": "hard",
+            "size": "medium",
+            "players": 4,
+            "description": "maps.crossroads.description"
+        },
+        {
+            "id": "volcano",
+            "name": "maps.volcano.name",
+            "type": "custom",
+            "data_file": "maps/volcano.json",
+            "difficulty": "hard",
+            "size": "medium",
+            "players": 4,
+            "description": "maps.volcano.description"
+        },
+        {
+            "id": "ruins",
+            "name": "maps.ruins.name",
+            "type": "custom",
+            "data_file": "maps/ruins.json",
+            "difficulty": "hard",
+            "size": "medium",
+            "players": 4,
+            "description": "maps.ruins.description"
+        },
+        {
+            "id": "encircled",
+            "name": "maps.encircled.name",
+            "type": "custom",
+            "data_file": "maps/encircled.json",
+            "difficulty": "hard",
+            "size": "medium",
+            "players": 4,
+            "description": "maps.encircled.description"
+        },
+        {
+            "id": "royal_road",
+            "name": "maps.royal_road.name",
+            "type": "custom",
+            "data_file": "maps/royal_road.json",
+            "difficulty": "easy",
+            "size": "large",
+            "players": 2,
+            "description": "maps.royal_road.description"
+        },
+        {
+            "id": "twin_islands",
+            "name": "maps.twin_islands.name",
+            "type": "custom",
+            "data_file": "maps/twin_islands.json",
+            "difficulty": "medium",
+            "size": "large",
+            "players": 2,
+            "description": "maps.twin_islands.description"
+        },
+        {
+            "id": "fjords",
+            "name": "maps.fjords.name",
+            "type": "custom",
+            "data_file": "maps/fjords.json",
+            "difficulty": "medium",
+            "size": "large",
+            "players": 2,
+            "description": "maps.fjords.description"
+        },
+        {
+            "id": "crescent",
+            "name": "maps.crescent.name",
+            "type": "custom",
+            "data_file": "maps/crescent.json",
+            "difficulty": "medium",
+            "size": "large",
+            "players": 3,
+            "description": "maps.crescent.description"
+        },
+        {
+            "id": "three_kingdoms",
+            "name": "maps.three_kingdoms.name",
+            "type": "custom",
+            "data_file": "maps/three_kingdoms.json",
+            "difficulty": "medium",
+            "size": "large",
+            "players": 3,
+            "description": "maps.three_kingdoms.description"
+        },
+        {
+            "id": "great_lake",
+            "name": "maps.great_lake.name",
+            "type": "custom",
+            "data_file": "maps/great_lake.json",
+            "difficulty": "medium",
+            "size": "large",
+            "players": 4,
+            "description": "maps.great_lake.description"
+        },
+        {
+            "id": "dunes",
+            "name": "maps.dunes.name",
+            "type": "custom",
+            "data_file": "maps/dunes.json",
+            "difficulty": "medium",
+            "size": "large",
+            "players": 4,
+            "description": "maps.dunes.description"
+        },
+        {
+            "id": "chessboard",
+            "name": "maps.chessboard.name",
+            "type": "custom",
+            "data_file": "maps/chessboard.json",
+            "difficulty": "medium",
+            "size": "large",
+            "players": 4,
+            "description": "maps.chessboard.description"
+        },
+        {
+            "id": "canyons",
+            "name": "maps.canyons.name",
+            "type": "custom",
+            "data_file": "maps/canyons.json",
+            "difficulty": "hard",
+            "size": "large",
+            "players": 2,
+            "description": "maps.canyons.description"
+        },
+        {
+            "id": "spiral",
+            "name": "maps.spiral.name",
+            "type": "custom",
+            "data_file": "maps/spiral.json",
+            "difficulty": "hard",
+            "size": "large",
+            "players": 2,
+            "description": "maps.spiral.description"
+        },
+        {
+            "id": "oasis",
+            "name": "maps.oasis.name",
+            "type": "custom",
+            "data_file": "maps/oasis.json",
+            "difficulty": "hard",
+            "size": "large",
+            "players": 3,
+            "description": "maps.oasis.description"
+        },
+        {
+            "id": "honeycomb",
+            "name": "maps.honeycomb.name",
+            "type": "custom",
+            "data_file": "maps/honeycomb.json",
+            "difficulty": "hard",
+            "size": "large",
+            "players": 3,
+            "description": "maps.honeycomb.description"
+        },
+        {
+            "id": "plateau",
+            "name": "maps.plateau.name",
+            "type": "custom",
+            "data_file": "maps/plateau.json",
+            "difficulty": "hard",
+            "size": "large",
+            "players": 4,
+            "description": "maps.plateau.description"
+        },
+        {
+            "id": "steppe",
+            "name": "maps.steppe.name",
+            "type": "custom",
+            "data_file": "maps/steppe.json",
             "difficulty": "easy",
             "size": "huge",
-            "description": "maps.roads.description"
+            "players": 3,
+            "description": "maps.steppe.description"
         },
         {
-            "id": "paths_734",
-            "name": "maps.paths.name",
-            "type": "seed",
-            "seed": 734,
-            "difficulty": "hard",
+            "id": "backbone",
+            "name": "maps.backbone.name",
+            "type": "custom",
+            "data_file": "maps/backbone.json",
+            "difficulty": "medium",
             "size": "huge",
-            "description": "maps.paths.description"
+            "players": 2,
+            "description": "maps.backbone.description"
         },
         {
-            "id": "long_path_859",
-            "name": "maps.longPath.name",
-            "type": "seed",
-            "seed": 859,
+            "id": "great_river",
+            "name": "maps.great_river.name",
+            "type": "custom",
+            "data_file": "maps/great_river.json",
+            "difficulty": "medium",
+            "size": "huge",
+            "players": 4,
+            "description": "maps.great_river.description"
+        },
+        {
+            "id": "continents",
+            "name": "maps.continents.name",
+            "type": "custom",
+            "data_file": "maps/continents.json",
+            "difficulty": "medium",
+            "size": "huge",
+            "players": 4,
+            "description": "maps.continents.description"
+        },
+        {
+            "id": "thousand_lakes",
+            "name": "maps.thousand_lakes.name",
+            "type": "custom",
+            "data_file": "maps/thousand_lakes.json",
+            "difficulty": "medium",
+            "size": "huge",
+            "players": 4,
+            "description": "maps.thousand_lakes.description"
+        },
+        {
+            "id": "archipelago",
+            "name": "maps.archipelago.name",
+            "type": "custom",
+            "data_file": "maps/archipelago.json",
             "difficulty": "hard",
             "size": "huge",
-            "description": "maps.longPath.description"
+            "players": 4,
+            "description": "maps.archipelago.description"
+        },
+        {
+            "id": "deep_forest",
+            "name": "maps.deep_forest.name",
+            "type": "custom",
+            "data_file": "maps/deep_forest.json",
+            "difficulty": "hard",
+            "size": "huge",
+            "players": 4,
+            "description": "maps.deep_forest.description"
         }
     ]
 }

@@ -4,8 +4,6 @@ What remains comes first, what is done is at the end. Bugs, performance and grap
 
 ## In progress
 
-- [ ] **Predefined maps:** More maps made by hand.  
-Details: only one exported map and four named seeds exist so far. See `PREDEFINED_MAPS.md`.
 - [ ] **Background music:** More music in the game.  
 Details: one of the ten tracks in `assets/music/` plays in the menu; a forest ambience plays in game.
 
@@ -38,6 +36,7 @@ Details: the groundwork is done: fixed ticks, reproducible simulation, separate 
 
 **The base of the game**
 - [x] Generated maps, with animated water
+- [x] Predefined maps: 45 maps made by hand, for 2 to 4 players. See `PREDEFINED_MAPS.md`
 - [x] Automatic gathering, production and combat
 - [x] Placement of the buildings, whose price rises with the number already built
 - [x] Victory and defeat, with a summary at the end of the game

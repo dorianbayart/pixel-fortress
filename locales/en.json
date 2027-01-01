@@ -57,6 +57,11 @@
       "accelerated": "Accelerated",
       "veryFast": "Very Fast"
     },
+    "playerCounts": {
+      "2": "2 players",
+      "3": "3 players",
+      "4": "4 players"
+    },
     "mapTypes": {
       "custom": "Custom",
       "seed": "Generated"
@@ -71,25 +76,185 @@
     }
   },
   "maps": {
-    "seed4698963": {
-      "name": "Map Seed 4698963",
-      "description": "Exported large map from Pixel Fortress"
+    "duel": {
+      "name": "The Duel",
+      "description": "An open meadow, and nothing to hide behind"
     },
-    "landscapes": {
-      "name": "Landscapes",
-      "description": "Explorable landscapes"
+    "hourglass": {
+      "name": "The Hourglass",
+      "description": "Two meadows joined by a narrow passage"
     },
-    "roads": {
-      "name": "Roads",
-      "description": "A map with natural road-like paths"
+    "ponds": {
+      "name": "The Ponds",
+      "description": "So many ponds that no path is straight"
     },
-    "paths": {
-      "name": "Paths",
-      "description": "Interconnected pathways across the terrain"
+    "orchard": {
+      "name": "The Orchard",
+      "description": "Trees in neat rows, and soldiers between them"
     },
-    "longPath": {
-      "name": "Long Path",
-      "description": "A long path leads to a dead end"
+    "little_wood": {
+      "name": "The Little Wood",
+      "description": "A small wood in the middle, with gold at its heart"
+    },
+    "twin_fords": {
+      "name": "The Two Fords",
+      "description": "A river between two camps, and only two places to cross it"
+    },
+    "old_bridge": {
+      "name": "The Old Bridge",
+      "description": "A wide river, and only one bridge"
+    },
+    "three_hills": {
+      "name": "The Three Hills",
+      "description": "Three camps close together, with a hill between each of them"
+    },
+    "arena": {
+      "name": "The Arena",
+      "description": "Four gates, one ring, and gold on the sand"
+    },
+    "coast": {
+      "name": "The Coast",
+      "description": "Cliffs on one side, the sea on the other, and the fight in between"
+    },
+    "the_pass": {
+      "name": "The Pass",
+      "description": "A mountain in the way: a narrow pass, or a long way around"
+    },
+    "twin_peaks": {
+      "name": "The Two Mountains",
+      "description": "Two mountains, three roads: watch them all"
+    },
+    "two_lakes": {
+      "name": "The Two Lakes",
+      "description": "A strip of land between two lakes, each with its island"
+    },
+    "horseshoe": {
+      "name": "The Horseshoe",
+      "description": "A curved lake surrounds both camps, with a cliff between them"
+    },
+    "serpent": {
+      "name": "The Snake",
+      "description": "A winding river, and five places to cross it"
+    },
+    "hedgerows": {
+      "name": "The Hedges",
+      "description": "Small fields behind thick hedges: who is on the other side?"
+    },
+    "great_wall": {
+      "name": "The Great Wall",
+      "description": "A long wall with three gates: which one will they take?"
+    },
+    "clearings": {
+      "name": "The Clearings",
+      "description": "A deep forest, with paths from one clearing to the next"
+    },
+    "delta": {
+      "name": "The Three Rivers",
+      "description": "Three rivers meet, and each camp has its own shore"
+    },
+    "marsh": {
+      "name": "The Marsh",
+      "description": "Pools everywhere, and armies that must go around them"
+    },
+    "star": {
+      "name": "The Star",
+      "description": "Six straight paths through the trees meet in the middle"
+    },
+    "crossroads": {
+      "name": "The Crossroads",
+      "description": "Four camps close together, and gold where all the roads meet"
+    },
+    "volcano": {
+      "name": "The Volcano",
+      "description": "A crater full of gold, and a single way in from each side"
+    },
+    "ruins": {
+      "name": "The Ruins",
+      "description": "The walls of a forgotten city, and four armies in its streets"
+    },
+    "encircled": {
+      "name": "Surrounded",
+      "description": "You are in the middle, with enemies all around"
+    },
+    "royal_road": {
+      "name": "The Royal Road",
+      "description": "A wide road from camp to camp, and side paths behind the woods"
+    },
+    "twin_islands": {
+      "name": "The Two Islands",
+      "description": "Two islands and three sandbars: hold them, or be invaded"
+    },
+    "fjords": {
+      "name": "The Fjords",
+      "description": "The sea cuts deep into the land: few roads, many detours"
+    },
+    "crescent": {
+      "name": "The Crescent",
+      "description": "A lake shaped like the moon, and gold in its arms"
+    },
+    "three_kingdoms": {
+      "name": "The Three Kingdoms",
+      "description": "Three valleys behind their mountains, and three passes between them"
+    },
+    "great_lake": {
+      "name": "The Great Lake",
+      "description": "An island full of gold, and four paths across the water"
+    },
+    "dunes": {
+      "name": "The Dunes",
+      "description": "Sand everywhere, and few places to hide"
+    },
+    "chessboard": {
+      "name": "The Chessboard",
+      "description": "Square woods and square meadows: your move"
+    },
+    "canyons": {
+      "name": "The Canyons",
+      "description": "A maze of cliffs, with many ways through and gold in its dead ends"
+    },
+    "spiral": {
+      "name": "The Spiral",
+      "description": "Two long walls wind around the gold in the middle"
+    },
+    "oasis": {
+      "name": "The Oasis",
+      "description": "A desert with little wood and little water, except in the middle"
+    },
+    "honeycomb": {
+      "name": "The Hive",
+      "description": "Clearings with many doors: who will come through the next one?"
+    },
+    "plateau": {
+      "name": "The Plateau",
+      "description": "Gold at the top of the cliffs, and four roads up to it"
+    },
+    "steppe": {
+      "name": "The Steppe",
+      "description": "A huge open plain, made for knights"
+    },
+    "backbone": {
+      "name": "The Mountain Range",
+      "description": "Mountains from one side to the other, and four passes to guard"
+    },
+    "great_river": {
+      "name": "The Great River",
+      "description": "A huge river across the land, and three fords to fight over"
+    },
+    "continents": {
+      "name": "The Two Continents",
+      "description": "One neighbour on your land, and two rivals across the water"
+    },
+    "thousand_lakes": {
+      "name": "The Thousand Lakes",
+      "description": "Water everywhere, and winding paths between the lakes"
+    },
+    "archipelago": {
+      "name": "The Archipelago",
+      "description": "Islands linked by sandbars: each one is a passage to hold"
+    },
+    "deep_forest": {
+      "name": "The Deep Forest",
+      "description": "A forest without end, where paths cross and split"
     }
   },
   "options": {

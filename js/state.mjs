@@ -67,7 +67,7 @@ class GameState {
     
     // Map state
     this._map = null
-    this.customMapId = null // Custom map identifier (e.g., "custom_4698963")
+    this.customMapId = null // Custom map identifier (e.g., "twin_fords")
     this.customMapData = null // Custom map metadata
     this.goldTiles = []     // Pre-computed list of {x, y} for GOLD tiles — used by renderer for sparkle effects
 
