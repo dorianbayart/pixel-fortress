@@ -848,11 +848,18 @@
     "towerSpecialized": "Turm auf {name} spezialisiert!",
     "strongAgainst": "Stark gegen: {unit}",
     "weakAgainst": "Schwach gegen: {unit}",
+    "doubleLoad": "Doppelte Last",
     "researchInProgress": "Läuft",
     "researchComplete": "Abgeschlossen",
     "researchFinished": "{name}: Stufe {level} erreicht!",
     "cannotAffordResearch": "Nicht genug für diese Forschung (Benötigt {costs})",
     "chestOpened": "Truhe geöffnet! {contents}"
+  },
+  "loads": {
+    "wood": "Alle Holzhütten: {amount} Holz pro Gang",
+    "stone": "Alle Steinbrüche: {amount} Stein pro Gang",
+    "water": "Alle Brunnen: {amount} Wasser pro Gang",
+    "gold": "Alle Goldminen: {amount} Gold pro Gang"
   },
   "research": {
     "tools": { "name": "Werkzeuge", "description": "Arbeiter {amount}% schneller" },

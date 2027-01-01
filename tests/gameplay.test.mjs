@@ -557,6 +557,7 @@ test('The easy AI goes past 3 gold mines when the map has enough gold', async ()
   const built = { TENT: 5, LUMBERJACK: 8, QUARRY: 7, WELL: 6, GOLD_MINE: 3, MARKET: 4, BARRACKS: 8, BULLET_TOWER: 4 }
   ai.buildings = Object.entries(built).flatMap(([type, count]) => Array.from({ length: count }, () => ({ type: Building.TYPES[type], ...STAND_IN })))
   ai.research.tools = 2 // Its army is too small for more
+  ai.loads = { wood: 2, stone: 2, water: 2, gold: 2 }
   const decision = await ai.decideNextBuildingType()
   assertEqual(decision?.type.key, 'goldMine', 'The easy AI should want a fourth Gold Mine.')
 })
@@ -1159,17 +1160,99 @@ test('The starting Tent defends itself, the next ones do not', async () => {
 })
 
 for (const [resource, Worker, gather] of [['stone', QuarryMiner, 'mine'], ['water', WaterCarrier, 'collectWater'], ['gold', GoldMiner, 'mine']]) {
-  test(`A worker brings back 2 units at each trip (${resource})`, async () => {
+  test(`A worker brings back 1 unit at each trip, then 2 with a double load (${resource})`, async () => {
     const { human } = await startGame()
     const building = human.addBuilding(20, 20, Building.TYPES.QUARRY)
     const worker = new Worker(20, 20, human)
-    worker.assignedBuilding = worker.goal = building
-    const before = human.resources[resource]
-    for (let i = 0; i < 6 * TICKS_PER_SECOND; i++) worker[gather](1000 / TICKS_PER_SECOND)
-    worker.depositResources()
-    assertEqual(human.resources[resource] - before, 2, `Units of ${resource}:`)
+    worker.assignedBuilding = building
+    const makeTrip = (onTheWay = () => {}) => {
+      const before = human.resources[resource]
+      worker.goal = building
+      for (let i = 0; i < 6 * TICKS_PER_SECOND; i++) worker[gather](1000 / TICKS_PER_SECOND)
+      onTheWay()
+      worker.depositResources()
+      return human.resources[resource] - before
+    }
+    assertEqual(makeTrip(), 1, `Units of ${resource}:`)
+    const turnsBack = () => worker.resources < worker.maxResources
+    assertEqual(makeTrip(() => {
+      human.loads[resource] = 2
+      assertEqual(turnsBack(), false, 'It finishes its trip when the double load is found:')
+    }), 1, 'Units of this trip:')
+    assertEqual(makeTrip(), 2, 'Units of the next one:')
   })
 }
+
+test('Every player starts with a bit of each resource', async () => {
+  const { ai } = await startGame()
+  const { wood, stone, water, gold } = ai.resources
+  assertEqual([wood, stone, water, gold].join(), '15,8,8,5', 'Wood, stone, water and gold, once the Tent is paid:')
+})
+
+// ── Double load ────────────────────────────────────────────────
+
+test('A Wood Hut finds how to carry 2 wood for the workers of all the huts', async () => {
+  const human = await startInMeadow([[17, 20], [27, 20]])
+  const [hut, other] = [[20, 20], [24, 20]].map(([x, y]) => human.addBuilding(x, y, Building.TYPES.LUMBERJACK))
+  for (const building of [hut, other]) human.addLumberjackWorker(building.x, building.y + 1, building)
+  giveResources(human)
+  const brought = listen('resource-gathered')
+  const { COSTS, DURATION } = CONSTANTS.LOADS
+  requestAction({ type: 'improve-load', x: 20, y: 20 })
+  requestAction({ type: 'improve-load', x: 24, y: 20 })
+  await tick()
+  assertEqual(hut.isImprovingLoad, true, 'Searched by the first hut:')
+  assertEqual(other.isImprovingLoad, false, 'By the second one at the same time:')
+  assertEqual(human.resources.stone, 500 - COSTS.wood.stone, 'Paid once:')
+
+  const play = async (seconds) => { for (let i = 0; i < seconds * TICKS_PER_SECOND; i++) await tick() }
+  const ofWood = () => brought.filter(({ type, player }) => type === 'wood' && player === human).map(({ amount }) => amount)
+  await play(DURATION / 1000 - 1)
+  assertEqual([...new Set(ofWood())].join(), '1', 'They go on working in the meantime, 1 wood at a time:')
+  await play(2)
+  assertEqual(JSON.stringify(human.loads), '{"wood":2,"stone":1,"water":1,"gold":1}', 'Loads:')
+  assertEqual(gameState.aiPlayers.every(({ loads }) => loads.wood === 1), true, 'Nothing for the enemy:')
+  await play(20) // The last trip with a single load
+  brought.length = 0
+  await play(40)
+  assertEqual([...new Set(ofWood())].join(), '2', 'Then 2 wood at a time:')
+  assertEqual(other.startLoadImprovement(), false, 'Once it is found:')
+})
+
+test('A double load is not found without its price, nor if its building is destroyed', async () => {
+  const { human } = await startGame()
+  human.updateResources({ wood: 500, stone: 0, water: 500 })
+  const [well, quarry] = [human.addBuilding(20, 20, Building.TYPES.WELL), human.addBuilding(24, 20, Building.TYPES.QUARRY)]
+  human.updateResources({ wood: 500, stone: 0, water: 500 })
+  const refused = listen('action-refused')
+  assertEqual(well.startLoadImprovement(), false, 'Without stone:')
+  assertEqual(refused.length, 1, 'The player knows why:')
+  assertEqual(human.getTents()[0].startLoadImprovement(), false, 'In a Tent:')
+
+  assertEqual(quarry.startLoadImprovement(), true, 'With enough:')
+  quarry.life = 0
+  quarry.update(CONSTANTS.LOADS.DURATION)
+  await tick()
+  assertEqual(human.loads.stone, 1, 'Lost with its Quarry:')
+  assertEqual(human.canImproveLoad('stone'), true, 'It can be searched again:')
+})
+
+test('The AI looks for a double load before a third worker, but not before its first combat building', async () => {
+  const { ai } = await startGame()
+  giveFirstBuildings(ai)
+  const hut = Building.create(Building.TYPES.LUMBERJACK, 1, 1, ai.color, ai)
+  giveResources(ai)
+  assertEqual((await ai.decideNextBuildingType()).load, undefined, 'Without an army:')
+  Building.create(Building.TYPES.BARRACKS, 3, 1, ai.color, ai)
+  ai.buildings = ai.buildings.filter(building => building === hut || building.type !== Building.TYPES.LUMBERJACK)
+  hut.maxWorkers = 2
+  ai.getUrgentGoals = () => []
+  const decision = await ai.decideNextBuildingType()
+  assertEqual(decision.load, hut, 'With a Barracks:')
+  ai.decideNextBuildingType = async () => decision
+  await ai.buildNextBuilding()
+  assertEqual(hut.isImprovingLoad, true, 'In progress:')
+})
 
 test('Levelling up a wounded unit raises its maximum health', async () => {
   const { human } = await startGame()
@@ -1185,6 +1268,7 @@ for (const [typeName, Miner] of [['QUARRY', QuarryMiner], ['GOLD_MINE', GoldMine
     const { human } = await startGame()
     const building = human.addBuilding(20, 20, Building.TYPES[typeName])
     const miner = new Miner(20, 20, human)
+    miner.maxResources = 2 // Never full
     miner.assignedBuilding = building
     miner.goal = building
 
@@ -1196,7 +1280,7 @@ for (const [typeName, Miner] of [['QUARRY', QuarryMiner], ['GOLD_MINE', GoldMine
 
     assertClose(minedInOneSecond(), 0.4, 1e-9, 'Level 1 should mine 0.4 per second.')
     await building.applyUpgrade()
-    assertClose(minedInOneSecond(), 0.4 / 0.9, 1e-9, 'Level 2 should take 10% less time.')
+    assertClose(minedInOneSecond(), 0.4 / 0.8, 1e-9, 'Level 2 should take 20% less time.')
   })
 }
 

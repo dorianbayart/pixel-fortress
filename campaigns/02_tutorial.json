@@ -4,10 +4,10 @@
   "title": "Threat from the North",
   "mapId": "campaigns/02_tutorial",
   "startingResources": {
-    "wood": 30,
-    "stone": 30,
-    "water": 10,
-    "gold": 5,
+    "wood": 35,
+    "stone": 35,
+    "water": 12,
+    "gold": 6,
     "money": 0
   },
   "phases": [

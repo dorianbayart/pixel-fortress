@@ -4,8 +4,14 @@
 
 ### New Features
 - **Seven new campaign missions**: Train your first soldiers, find the right answer to each enemy army, ride down the enemy workers, stand between two rivals, hold your camp until dawn, search the fog for chests, then face three rivals at once
-- **A faster tutorial**: About five minutes instead of eight
+- **A faster tutorial**: About six minutes instead of eight
 - **Your victories in the menu**: After a mission, the Campaign window shows it as completed, with the next one
+- **Double Load**: Search it in a Wood Hut, a Quarry, a Well or a Gold Mine, and all the workers of this resource bring back twice as much from each trip
+
+### Gameplay
+- **One by one**: Workers bring back every resource one unit at a time, until you find the Double Load
+- **A better start**: You begin with more stone and water, and a bit of gold. In the campaign, you have a bit more of each resource
+- **Better mines**: Each upgrade of a Quarry or a Gold Mine makes it 20% faster, instead of 10%
 
 ### Bug Fixes
 - The trees no longer vanish, leaving only their shadows, when you play several maps in a row

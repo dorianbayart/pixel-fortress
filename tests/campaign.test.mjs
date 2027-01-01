@@ -267,7 +267,7 @@ test('Only the workers killed by the player count', async () => {
   assertEqual(status, 'win', 'After two:')
 })
 
-test('In a campaign, every worker brings its resources two by two', async () => {
+test('In a campaign, every worker brings its resources one by one, as in the other games', async () => {
   const brought = {}
   const stopListening = gameState.events.on('resource-gathered', ({ type, amount, player }) => {
     if (player === gameState.humanPlayer) (brought[type] ??= []).push(amount)
@@ -275,6 +275,6 @@ test('In a campaign, every worker brings its resources two by two', async () => 
   await playLevel(readLevel('02_tutorial'), { maxMinutes: 3 })
   stopListening()
   for (const type of ['wood', 'stone', 'water', 'gold']) {
-    assertEqual([...new Set(brought[type].slice(1))].join(), '2', `After the ones given at the start, ${type}:`)
+    assertEqual([...new Set(brought[type].slice(1))].join(), '1', `After the ones given at the start, ${type}:`)
   }
 })

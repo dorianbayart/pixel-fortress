@@ -5,10 +5,10 @@
   "mapId": "campaigns/04_knights",
   "difficulty": "easy",
   "startingResources": {
-    "wood": 50,
-    "stone": 45,
-    "water": 25,
-    "gold": 20,
+    "wood": 58,
+    "stone": 52,
+    "water": 29,
+    "gold": 23,
     "money": 10
   },
   "phases": [

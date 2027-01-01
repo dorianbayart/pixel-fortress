@@ -5,10 +5,10 @@
   "mapId": "campaigns/03_counters",
   "difficulty": "medium",
   "startingResources": {
-    "wood": 40,
-    "stone": 30,
-    "water": 25,
-    "gold": 20,
+    "wood": 46,
+    "stone": 35,
+    "water": 29,
+    "gold": 23,
     "money": 5
   },
   "phases": [

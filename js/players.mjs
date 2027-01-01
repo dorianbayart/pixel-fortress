@@ -14,6 +14,7 @@ import { isBuildingVisible, isPositionVisible, isPositionExplored } from 'visibi
 
 const TERRAIN_TYPES = CONSTANTS.TERRAIN.TYPES
 const RESEARCH = CONSTANTS.RESEARCH
+const LOADS = CONSTANTS.LOADS
 
 /**
  * Convert an HSL hue (0–360) to a 0xRRGGBB hex integer.
@@ -69,6 +70,7 @@ const AI_THREAT_SIZE = 3 // How many of them it takes: a tower is not worth it a
 const AI_TOWER_DISTANCE = 5 // Between a tower of an AI and the Tent it protects, at most (tiles)
 const AI_ARMY_PER_IMPROVEMENT = 2 // How many combat buildings an AI wants for each improvement of its towers
 const AI_SPARE = 30 // What an AI keeps of each resource, except gold, when it upgrades a building with what it does not need
+const AI_WORKERS_PER_LOAD = 2 // How many workers of a resource an AI has before it makes them carry more of it
 const TOWER_IMPROVEMENT = 'tower-improvement' // A goal of an AI, among the types of buildings it wants
 
 // The building that trains each advanced unit. The names are those of `matchup` in Building.TYPES
@@ -116,9 +118,9 @@ class Player {
 
     this.resources = {
       wood: 15 + (Building.TYPES.TENT.costs.wood || 0),
-      stone: 5 + (Building.TYPES.TENT.costs.stone || 0),
-      water: 5 + (Building.TYPES.TENT.costs.water || 0),
-      gold: 0 + (Building.TYPES.TENT.costs.gold || 0),
+      stone: 8 + (Building.TYPES.TENT.costs.stone || 0),
+      water: 8 + (Building.TYPES.TENT.costs.water || 0),
+      gold: 5 + (Building.TYPES.TENT.costs.gold || 0),
       money: 0 + (Building.TYPES.TENT.costs.money || 0),
       population: 0
     }
@@ -133,6 +135,8 @@ class Player {
     this.initialTentPlaced = false
 
     this.research = Object.fromEntries(Object.keys(RESEARCH.TOPICS).map(topic => [topic, 0])) // Levels found by its Universities
+
+    this.loads = Object.fromEntries(Object.keys(LOADS.COSTS).map(resource => [resource, LOADS.START])) // What its workers carry of each resource
 
     this.peonProductionSpeed = 1 // How fast its Tents produce peons (depends on the difficulty for the AIs)
 
@@ -221,6 +225,12 @@ class Player {
    */
   getBonus(topic) {
     return 1 + RESEARCH.BONUS * this.research[topic]
+  }
+
+  /** Whether it can look for a way to carry more of a resource: not found yet, nor searched by one of its buildings */
+  canImproveLoad(resource) {
+    return this.loads[resource] < LOADS.IMPROVED
+      && !this.buildings.some(({ type, isImprovingLoad, life }) => isImprovingLoad && type.gathers === resource && life > 0)
   }
 
   /** The buildings that train an army */
@@ -732,6 +742,16 @@ class Player {
   }
 
   /**
+   * Whether the AI makes the workers of a resource carry more of it, before it adds one more.
+   * Not before its first combat building: its army would come a minute later.
+   * @param {object} type - What the AI is about to build
+   * @param {number} workers - How many work there already
+   */
+  wantsLoadImprovement({ gathers }, workers) {
+    return !!gathers && workers >= AI_WORKERS_PER_LOAD && this.canImproveLoad(gathers) && this.getCombatBuildings().length > 0
+  }
+
+  /**
    * A building the AI can upgrade with what it does not need: the lowest one, and first those that bring gold.
    * Not a Tent nor a Barracks that can still be specialized, nor its towers, which have their own turn.
    * @param {Function} isAffordable - Whether it has enough, without what it keeps for its goals
@@ -754,9 +774,9 @@ class Player {
    * instead the AI builds Tents and then calls decideSpecialization() to convert them.
    * A building without any valid spot is skipped, so it never blocks the next ones.
    * It may also decide to improve one of its buildings instead, or to start a research.
-   * @returns {Promise<{type: object, placement: {x: number, y: number}}|{improvement: object}|{upgrade: Building}|{research: object}|null>}
+   * @returns {Promise<{type: object, placement: {x: number, y: number}}|{improvement: object}|{upgrade: Building}|{load: Building}|{research: object}|null>}
    *   The building type and its spot, the improvement of a tower (see chooseTowerImprovement), the building to upgrade,
-   *   the research to start (see chooseUrgentResearch), or null if nothing is decided.
+   *   the one that looks for a way to carry more (see wantsLoadImprovement), the research to start (see chooseUrgentResearch), or null if nothing is decided.
    */
   async decideNextBuildingType() {
     const types = Building.TYPES
@@ -841,6 +861,16 @@ class Player {
       let isStageOver = true
       for (const [type, count, target] of goals) {
         if (count >= target) continue
+
+        if (this.wantsLoadImprovement(type, count)) {
+          const costs = LOADS.COSTS[type.gathers]
+          if (isAffordable(costs)) return { load: this.findLowest(type) }
+          if (!isOutOfReach(costs)) {
+            reserve(costs)
+            isStageOver = false
+            continue
+          }
+        }
 
         const upgrade = withoutSpot.has(type) && type.UPGRADES?.benefits.maxWorkers ? this.findLowest(type) : this.chooseCheaperUpgrade(type)
         if (upgrade && isAffordable(upgrade.getUpgradeCosts())) return { upgrade }
@@ -1051,6 +1081,10 @@ class Player {
     }
     if (decision.upgrade) {
       if (decision.upgrade.life > 0) decision.upgrade.handleBuildingUpgrade()
+      return
+    }
+    if (decision.load) {
+      if (decision.load.life > 0) decision.load.startLoadImprovement()
       return
     }
     if (decision.research) {

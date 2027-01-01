@@ -848,11 +848,18 @@
     "towerSpecialized": "¡Torre especializada en {name}!",
     "strongAgainst": "Fuerte contra: {unit}",
     "weakAgainst": "Débil contra: {unit}",
+    "doubleLoad": "Doble carga",
     "researchInProgress": "En curso",
     "researchComplete": "Completado",
     "researchFinished": "{name}: ¡nivel {level} alcanzado!",
     "cannotAffordResearch": "Recursos insuficientes para esta investigación (Necesita {costs})",
     "chestOpened": "¡Cofre abierto! {contents}"
+  },
+  "loads": {
+    "wood": "Todos tus Aserraderos: {amount} de madera por viaje",
+    "stone": "Todas tus Canteras: {amount} de piedra por viaje",
+    "water": "Todos tus Pozos: {amount} de agua por viaje",
+    "gold": "Todas tus Minas de oro: {amount} de oro por viaje"
   },
   "research": {
     "tools": { "name": "Herramientas", "description": "Trabajadores {amount}% más rápidos" },

@@ -16,7 +16,18 @@ The game has **5 distinct resources**:
 | Gold     | 🏅   | Gold Mine workers mine from gold deposits |
 | Money    | 💰   | Market sells other resources for money, which buys the ones that are missing |
 
-**Starting resources per player:** 15 Wood, 5 Stone, 5 Water, 0 Gold, 0 Money (+ enough to build the first Tent)
+**Starting resources per player:** 15 Wood, 8 Stone, 8 Water, 5 Gold, 0 Money (+ enough to build the first Tent)
+
+**Load of a worker:** 1 unit at each trip, for every resource. A Wood Hut, a Quarry, a Well or a Gold Mine can search a **Double Load**, in addition to its upgrades: all the workers of this resource then bring back 2 units, from their next trip. It takes 30 s, and the workers go on in the meantime. It is kept if the building is destroyed, but not the search in progress (`LOADS` in `js/constants.mjs`).
+
+| Double Load of | Price |
+|----------------|-------|
+| Wood (Wood Hut) | 20 Wood, 10 Stone |
+| Stone (Quarry) | 20 Wood, 10 Water |
+| Water (Well) | 15 Wood, 15 Stone |
+| Gold (Gold Mine) | 25 Wood, 20 Stone |
+
+> The AI searches it once it has a combat building, before a third worker of the same resource (`AI_WORKERS_PER_LOAD` in `js/players.mjs`). Before its first combat building, its army comes a minute later.
 
 ---
 
@@ -61,7 +72,7 @@ Converts a Peon into a QuarryMiner. Must be placed on rock.
 | HP | 150 |
 | Cost | 15 Wood |
 | Max Workers | 1 |
-| Upgrade | +25 HP, −10% mining time and peon conversion time |
+| Upgrade | +25 HP, −20% mining time and peon conversion time |
 
 ---
 
@@ -85,7 +96,7 @@ Converts a Peon into a GoldMiner. Must be placed on gold ore.
 | HP | 150 |
 | Cost | 20 Wood, 15 Stone |
 | Max Workers | 1 |
-| Upgrade | +25 HP, −10% mining time and peon conversion time |
+| Upgrade | +25 HP, −20% mining time and peon conversion time |
 
 ---
 

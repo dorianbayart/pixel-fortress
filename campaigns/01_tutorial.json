@@ -3,7 +3,7 @@
   "version": "1.0",
   "title": "Tutorial",
   "mapId": "campaigns/01_tutorial",
-  "startingResources": { "wood": 30, "stone": 0, "water": 0, "gold": 0, "money": 0 },
+  "startingResources": { "wood": 35, "stone": 0, "water": 0, "gold": 0, "money": 0 },
   "phases": [
     {
       "id": "phase_1",

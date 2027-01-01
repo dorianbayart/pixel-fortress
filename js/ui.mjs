@@ -405,6 +405,7 @@ function renderBuildingInfo(building, specMode = false) {
   // Main text column
   const main = document.createElement('div')
   main.className = 'bi-main'
+  if (building.type.gathers) main.classList.add('bi-gathers')
 
   const buildingName = building.type.key ? t(`buildings.${building.type.key}.name`) : building.type.name
   const nameEl = document.createElement('span')
@@ -652,6 +653,7 @@ function renderBuildingInfo(building, specMode = false) {
   } else if (upgradeCosts && upgradeBenefits) {
     // Only upgrade
     actionsDiv.appendChild(_makeUpgradeButton(building, upgradeBenefits, upgradeCosts))
+    if (building.type.gathers) actionsDiv.appendChild(_makeLoadButton(building))
   }
 
   if (actionsDiv.children.length > 0) {
@@ -670,7 +672,42 @@ function _makeResearchButton(university, topic, choice) {
   const { humanPlayer } = gameState
   const level = humanPlayer.research[topic]
   const isInProgress = humanPlayer.getBuildings().some(({ research }) => research === topic)
-  const btn = makeActionButton(() => !!choice && canAfford(choice.costs))
+  return _makeSearchButton({
+    title: `${t(`research.${topic}.name`)} ${level}/${MAX_LEVEL}`,
+    description: t(`research.${topic}.description`, { amount: Math.round(100 * BONUS) }),
+    isInProgress,
+    isComplete: level >= MAX_LEVEL,
+    isPossible: !!choice,
+    costs: university.getResearchCosts(topic),
+    getProgress: university.research === topic ? () => university.progress : null,
+    action: { type: 'research', x: university.x, y: university.y, topic }
+  })
+}
+
+/** Makes all the workers of a resource carry more of it. Every building that gathers it offers it. */
+function _makeLoadButton(building) {
+  const { gathers } = building.type
+  const { humanPlayer } = gameState
+  const isComplete = humanPlayer.loads[gathers] >= CONSTANTS.LOADS.IMPROVED
+  const isPossible = humanPlayer.canImproveLoad(gathers)
+  return _makeSearchButton({
+    title: t('ui.doubleLoad'),
+    description: t(`loads.${gathers}`, { amount: CONSTANTS.LOADS.IMPROVED }),
+    isInProgress: !isComplete && !isPossible,
+    isComplete,
+    isPossible,
+    costs: CONSTANTS.LOADS.COSTS[gathers],
+    getProgress: building.isImprovingLoad ? () => building.progress : null,
+    action: { type: 'improve-load', x: building.x, y: building.y }
+  })
+}
+
+/**
+ * The button of something to search, with its price or how far it is
+ * @param {(() => number)|null} getProgress - From 0 to 1, if this building is searching it: the button fills up
+ */
+function _makeSearchButton({ title, description, isInProgress, isComplete, isPossible, costs, getProgress, action }) {
+  const btn = makeActionButton(() => isPossible && canAfford(costs))
   btn.classList.add('bi-research')
 
   const textEl = document.createElement('div')
@@ -681,20 +718,20 @@ function _makeResearchButton(university, topic, choice) {
     el.textContent = text
     textEl.appendChild(el)
   }
-  add('bi-btn-title', `${t(`research.${topic}.name`)} ${level}/${MAX_LEVEL}`)
-  add('bi-btn-sub', t(`research.${topic}.description`, { amount: Math.round(100 * BONUS) }))
+  add('bi-btn-title', title)
+  add('bi-btn-sub', description)
   if (isInProgress) add('bi-btn-sub', t('ui.researchInProgress'))
-  else if (level >= MAX_LEVEL) add('bi-btn-sub', t('ui.researchComplete'))
-  else textEl.appendChild(_makeCostEl(university.getResearchCosts(topic)))
+  else if (isComplete) add('bi-btn-sub', t('ui.researchComplete'))
+  else textEl.appendChild(_makeCostEl(costs))
   btn.appendChild(textEl)
 
-  if (university.research === topic) {
+  if (getProgress) {
     btn.classList.add('in-progress')
-    keepUpToDate(() => { btn.style.backgroundSize = `${Math.round(100 * university.progress)}% 100%` })
+    keepUpToDate(() => { btn.style.backgroundSize = `${Math.round(100 * getProgress())}% 100%` })
   }
   btn.addEventListener('click', (e) => {
     e.stopPropagation()
-    requestAction({ type: 'research', x: university.x, y: university.y, topic })
+    requestAction(action)
   })
   return btn
 }
@@ -1513,6 +1550,7 @@ function followActions() {
   tell('building-specialized', ({ building }) => t('ui.specializedInto', { name: nameOf(building) }))
   tell('tower-specialized', ({ building }) => t('ui.towerSpecialized', { name: nameOf(building) }))
   tell('research-finished', ({ topic, level }) => t('ui.researchFinished', { name: t(`research.${topic}.name`), level }))
+  tell('load-improved', ({ resource }) => t(`loads.${resource}`, { amount: CONSTANTS.LOADS.IMPROVED }))
   tell('chest-opened', ({ chest }) => t('ui.chestOpened', { contents: getCostText(chest.contents) }))
   tell('action-refused', ({ reason, costs = {} }) => t(`ui.${reason}`, { costs: getCostText(costs) }))
 
@@ -1531,12 +1569,13 @@ function followActions() {
     })
   }
 
-  // Every University shows the topics of the whole side
-  for (const event of ['research-started', 'research-finished', 'building-destroyed']) {
+  // Every University shows the topics of the whole side, and every building that gathers a resource what its workers carry
+  for (const event of ['research-started', 'research-finished', 'load-improvement-started', 'load-improved', 'building-destroyed']) {
     gameState.events.on(event, ({ building }) => {
       const { selectedBuilding } = gameState
-      const isShown = selectedBuilding?.getResearchChoices && building.getResearchChoices && selectedBuilding.owner === building.owner
-      if (isShown) renderBuildingInfo(selectedBuilding)
+      const isSameSearch = (selectedBuilding?.getResearchChoices && building.getResearchChoices)
+        || (selectedBuilding?.type.gathers && selectedBuilding.type.gathers === building.type.gathers)
+      if (isSameSearch && selectedBuilding.owner === building.owner) renderBuildingInfo(selectedBuilding)
     })
   }
 }
