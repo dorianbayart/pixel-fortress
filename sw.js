@@ -245,29 +245,32 @@ self.addEventListener('install', event => {
     const cache = await caches.open(CACHE_NAME)
     // Not from the cache of the browser: it may only have a part of a sound the menu is loading, and nothing would be installed
     await cache.addAll(CACHED_URLS.map(url => new Request(url, { cache: 'reload' })))
+    await self.skipWaiting() // Otherwise the previous one answers until all the pages of the game are closed
     console.log('Service Worker installed')
   })())
 })
 
-// Listen for requests - Stale-while-revalidate
+// Listen for requests - Network first, the cache is only for when it does not answer
+// Never the fastest of both: a page would mix the files of two versions, such as a new menu with translations that do not have its texts yet
 self.addEventListener('fetch', event => {
   const { request } = event
-  const cachedResponsePromise = caches.match(request)
-  const fetchedResponsePromise = fetch(request)
-  const fetchedClone = fetchedResponsePromise.then(resp => resp.clone())
+  if (request.method !== 'GET' || !request.url.startsWith(self.location.origin)) return
 
-  event.respondWith(
-    Promise.race([fetchedResponsePromise.catch(() => cachedResponsePromise), cachedResponsePromise])
-      .then(resp => resp || fetchedResponsePromise || new Response('Offline', { status: 404 }))
-      .catch(() => new Response('Error', { status: 404 }))
+  // The browser keeps the files for 10 minutes without asking: it must ask, but a file that has not changed is not downloaded again
+  // A page is asked by its address: some browsers refuse options on its request
+  const download = fetch(request.mode === 'navigate' ? request.url : request, { cache: 'no-cache', redirect: request.redirect })
+
+  event.waitUntil(
+    download
+      .then(async response => {
+        if (response.status !== 200) return // Neither an error, nor a part of a sound
+        const copy = response.clone() // Before the page reads it
+        const cache = await caches.open(CACHE_NAME)
+        await cache.put(request, copy)
+      })
+      .catch(error => console.warn('Not cached:', request.url, error))
   )
-
-  if (request.method === 'GET' && request.url.startsWith('http'))
-    event.waitUntil(
-      Promise.all([fetchedClone, caches.open(CACHE_NAME)])
-        .then(([response, cache]) => response.status !== 206 && cache.put(request, response)) // A part of a sound cannot be kept
-        .catch(error => console.error('Caching error', event.request.url, error))
-    )
+  event.respondWith(download.catch(async () => await caches.match(request) || new Response('Offline', { status: 404 })))
 })
 
 // Clean up the caches of the other versions (other projects of the same site have their own)
