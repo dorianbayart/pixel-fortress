@@ -13,17 +13,21 @@ export {
 
 'use strict'
 
+import { setChests } from 'chests'
 import { initPhaseGoals, resetGoals, setWaveUnits, setOnPhaseComplete } from 'objectives'
 import { random } from 'simulation'
 import gameState from 'state'
 
 // ── Internal state ─────────────────────────────────────────────
 
+const HOUR_CHANGE = 6000 // Between the light of two phases (ms)
+
 let _levelConfig = null
 let _currentPhaseIndex = -1
 let _campaignElapsedMs = 0
 let _phaseElapsedMs = 0
 let _executedEntries = new Set()    // entries of the AI script already executed
+let _phaseStartHour = null           // hour when the current phase started, if the level chooses the hours
 let _aiHomes = {}                   // where the waves of each AI come from, even once its Tent is destroyed
 let _active = false
 
@@ -57,6 +61,8 @@ function initCampaign(levelConfig) {
     if (tent) _aiHomes[player.id] = { x: tent.x, y: tent.y }
   }
 
+  if (levelConfig.chests) setChests(levelConfig.chests)
+
   // Register phase completion callback so objectives.mjs can notify us
   setOnPhaseComplete(_advancePhase)
 
@@ -80,6 +86,7 @@ function resetCampaign() {
   gameState.campaignPeonsMatchBuilding = null
   gameState.campaignNormalAiEnabled = false
   gameState.campaignEliminatesAi = false
+  gameState.campaignHour = null
 }
 
 /**
@@ -90,6 +97,7 @@ function onGameLoop(elapsedMs) {
   if (!_active || !_levelConfig) return
   _campaignElapsedMs += elapsedMs
   _phaseElapsedMs += elapsedMs
+  _updateHour()
 
   const phaseId = _levelConfig.phases[_currentPhaseIndex]?.id
   _executeScript(entry => {
@@ -124,10 +132,12 @@ function _enterPhase(index) {
 
   _currentPhaseIndex = index
   _phaseElapsedMs = 0
+  _phaseStartHour = gameState.campaignHour
   const phase = _levelConfig.phases[index]
 
   // Apply restrictions for this phase
   _applyRestrictions(phase.restrictions || {})
+  _updateHour()
 
   // The UI shows the new phase: allowed buildings, banner, story
   gameState.events.emit('campaign-phase-changed', { phaseIndex: index, phase })
@@ -161,6 +171,22 @@ function _applyRestrictions(restrictions) {
   gameState.campaignPeonsMatchBuilding = restrictions.peonsMatchBuilding ?? null
   gameState.campaignAllowedBuildings = restrictions.allowedBuildings ?? null
   gameState.campaignRestrictSpecialization = restrictions.disableSpecialization === true
+}
+
+/**
+ * A phase may choose its light: `hours` is [hour at its start, hour at its end, seconds between them], then it stays there.
+ * The hours go on after midnight (26 is 2 in the morning). Between two phases, the light changes in a few seconds.
+ */
+function _updateHour() {
+  const { hours } = _levelConfig.phases[_currentPhaseIndex]
+  if (!hours) {
+    gameState.campaignHour = null
+    return
+  }
+  const [from, to, seconds] = hours
+  const hour = from + (to - from) * Math.min(1, _phaseElapsedMs / (seconds * 1000))
+  const start = _phaseStartHour ?? hour
+  gameState.campaignHour = start + (hour - start) * Math.min(1, _phaseElapsedMs / HOUR_CHANGE)
 }
 
 // ── Level completion ───────────────────────────────────────────
@@ -206,13 +232,15 @@ function _getAi({ player = 'ai_1' }) {
 
 /**
  * Spawn a scripted wave of units for an AI: `player` of the entry, the first one by default.
+ * It comes from its Tent, or from the tile `from`: it then knows where the player is, and goes there.
  * Spawned units are registered with objectives.mjs for kill_units goal tracking.
  */
 function _spawnWave(entry) {
   const aiPlayer = _getAi(entry)
   if (!aiPlayer || !_aiHomes[aiPlayer.id]) return
 
-  const { x: spawnX, y: spawnY } = _aiHomes[aiPlayer.id]
+  const { x: spawnX, y: spawnY } = entry.from ?? _aiHomes[aiPlayer.id]
+  const target = gameState.humanPlayer.getTents()[0]
   const spawnedUnits = []
 
   const unitMethodMap = {
@@ -245,6 +273,7 @@ function _spawnWave(entry) {
           unit.life = unitDef.hp
           unit.maxLife = unitDef.hp
         }
+        if (entry.from && target) unit.destination = { x: target.x, y: target.y }
         spawnedUnits.push(unit)
       }
     }

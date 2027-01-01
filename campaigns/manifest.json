@@ -29,6 +29,24 @@
       "title": "campaigns.twoFronts.title",
       "description": "campaigns.twoFronts.description",
       "difficulty": "hard"
+    },
+    {
+      "id": "06_until_dawn",
+      "title": "campaigns.untilDawn.title",
+      "description": "campaigns.untilDawn.description",
+      "difficulty": "hard"
+    },
+    {
+      "id": "07_into_the_fog",
+      "title": "campaigns.intoTheFog.title",
+      "description": "campaigns.intoTheFog.description",
+      "difficulty": "medium"
+    },
+    {
+      "id": "08_against_all",
+      "title": "campaigns.againstAll.title",
+      "description": "campaigns.againstAll.description",
+      "difficulty": "hard"
     }
   ]
 }

@@ -3,7 +3,7 @@
 ## Version {{version}}
 
 ### New Features
-- **Four new campaign missions**: Train your first soldiers, find the right answer to each enemy army, ride down the enemy workers, then stand alone between two rivals
+- **Seven new campaign missions**: Train your first soldiers, find the right answer to each enemy army, ride down the enemy workers, stand between two rivals, hold your camp until dawn, search the fog for chests, then face three rivals at once
 - **A faster tutorial**: About five minutes instead of eight
 - **Your victories in the menu**: After a mission, the Campaign window shows it as completed, with the next one
 

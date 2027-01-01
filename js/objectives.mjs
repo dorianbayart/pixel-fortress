@@ -12,6 +12,8 @@ export {
 
 'use strict'
 
+import { getChests } from 'chests'
+import { after } from 'simulation'
 import gameState from 'state'
 import { getExplorationPercent } from 'visibility'
 
@@ -117,6 +119,10 @@ function _setupEvaluator(goal) {
       return _evalKillWorkers(goal)
     case 'research':
       return _evalResearch(goal)
+    case 'survive':
+      return _evalSurvive(goal)
+    case 'open_chests':
+      return _evalOpenChests(goal)
     case 'eliminate_player':
       return _evalEliminatePlayer(goal)
     default:
@@ -205,9 +211,11 @@ function _evalHasSpecialized(goal) {
     else gameState.events.emit('objectives-changed', _goals)
   }
   check()
-  _unsubscribers.push(gameState.events.on('building-specialized', ({ player }) => {
-    if (player === gameState.humanPlayer) check()
-  }))
+  for (const event of ['building-specialized', 'tower-specialized']) {
+    _unsubscribers.push(gameState.events.on(event, ({ player }) => {
+      if (player === gameState.humanPlayer) check()
+    }))
+  }
 }
 
 // ── sell_resources: earn N money via Market (cumulative) ────────
@@ -337,4 +345,27 @@ function _evalEliminatePlayer(goal) {
   }
   check()
   _unsubscribers.push(gameState.events.on('player-eliminated', check))
+}
+
+// ── survive: still there `seconds` after the start of the phase ──
+
+function _evalSurvive(goal) {
+  let isOver = false
+  after(goal.seconds * 1000, () => { if (!isOver) _complete(goal) })
+  _unsubscribers.push(() => { isOver = true })
+}
+
+// ── open_chests: have opened N chests since the start of the level ──
+
+function _evalOpenChests(goal) {
+  const check = () => {
+    if (goal.completed) return
+    const { openedChests } = gameState.humanPlayer
+    goal.progress = Math.min(1, openedChests / goal.count)
+    // The enemy may have opened the others: the goal could never be reached
+    if (openedChests >= goal.count || getChests().length === 0) _complete(goal)
+    else gameState.events.emit('objectives-changed', _goals)
+  }
+  check()
+  _unsubscribers.push(gameState.events.on('chest-opened', check))
 }

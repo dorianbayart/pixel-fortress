@@ -22,9 +22,11 @@
 
 import { existsSync, readFileSync } from 'node:fs'
 import { test, assertEqual } from './testRunner.mjs'
-import { playLevel, readLevel } from './campaignPlayer.mjs'
+import { ARMIES, playLevel, readLevel } from './campaignPlayer.mjs'
 import { Building } from 'building'
+import { getChests } from 'chests'
 import { getGoals } from 'objectives'
+import { searchPathNow } from 'pathfinding'
 import gameState from 'state'
 
 const root = new URL('../', import.meta.url)
@@ -42,13 +44,10 @@ test('Each level of the campaign has its map and its texts', () => {
   }
 })
 
-// What the story of a level asks for, in addition to its goals: a bigger army
-const armies = { '05_two_fronts': ['armory', 'arcana', 'barracks', 'archery'] }
-
 for (const { id } of levels) {
   test(`The level ${id} can be won by doing only what it asks for`, async () => {
     const level = readLevel(id)
-    const { status, seconds, phases } = await playLevel(level, { extras: armies[id] })
+    const { status, seconds, phases } = await playLevel(level, { extras: ARMIES[id] })
     assertEqual(status, 'win', `After ${seconds} seconds:`)
     assertEqual(Object.keys(phases).join(), level.phases.map(phase => phase.id).join(), 'Phases:')
   })
@@ -164,6 +163,80 @@ test('Nobody waits for the wave of an eliminated enemy', async () => {
   }, twoEnemies)
   assertEqual(status, 'win', 'Status:')
   assertEqual(seconds < 6, true, `Won after ${seconds} seconds:`)
+})
+
+test('A tower turned into another one reaches its goal', async () => {
+  const goals = [{ id: 'sniper', type: 'has_specialized', buildingKey: 'sniperTower', count: 1 }]
+  const { status, seconds } = await playTest([{ id: 'first', goals }], {}, 5, seconds => {
+    if (seconds !== 2) return
+    gameState.humanPlayer.getTowers()[0].specialize(Building.TYPES.TOWER.BRANCHES.find(({ key }) => key === 'sniperTower'))
+  })
+  assertEqual([status, seconds].join(), 'win,2', 'Status and second:')
+})
+
+test('A goal can be to hold for some time', async () => {
+  const phases = [{ id: 'first', goals: [{ id: 'dawn', type: 'survive', seconds: 4 }] }]
+  const { status, seconds } = await playTest(phases, {}, 10)
+  assertEqual(status, 'win', 'Status:')
+  assertEqual(Math.abs(seconds - 4) <= 1, true, `Won after ${seconds} seconds:`)
+})
+
+test('A level chooses the hour, which never jumps from one phase to the next', async () => {
+  const hours = []
+  const phases = [
+    { id: 'first', hours: [16, 20, 4], goals: [{ id: 'wait', type: 'survive', seconds: 8 }] },
+    { id: 'second', hours: [25, 29, 100], goals: [never] }
+  ]
+  await playTest(phases, {}, 20, () => hours.push(gameState.campaignHour))
+  assertEqual(hours[5], 20, 'It waits at the end of its hours:')
+  const steps = hours.slice(1).map((hour, index) => hour - hours[index])
+  assertEqual(steps.every(step => step >= 0 && step < 1.5), true, `Steps of a second, in hours: ${steps.map(step => step.toFixed(1))}:`)
+  assertEqual(hours.at(-1) > 25, true, 'It is night:')
+  assertEqual(gameState.campaignHour, null, 'Once the level is left:')
+})
+
+test('A wave can come from anywhere, and finds its way to the player', async () => {
+  const level = { mapId: 'campaigns/06_until_dawn' }
+  const from = { x: 58, y: 38 }
+  const script = [{ ...wave({ trigger: 'on_phase_start', phaseId: 'first' }, 'a', 'Knight'), from }]
+  const distances = []
+  await playTest([{ id: 'first', goals: [never] }], { script }, 12, () => {
+    const knight = gameState.aiPlayers[0].getUnits().find(unit => unit.constructor.name === 'Knight')
+    const [tent] = gameState.humanPlayer.getTents()
+    if (knight) distances.push(Math.hypot(knight.currentNode.x - tent.x, knight.currentNode.y - tent.y))
+  }, level)
+  assertEqual(distances[0] > 20, true, `Far from the player first (${distances[0]}):`)
+  assertEqual(distances.at(-1) < distances[0] - 8, true, `Then nearer (${distances.at(-1)}):`)
+})
+
+test('The chests of a level are where it says, and nobody waits for those opened by the enemy', async () => {
+  const chests = [{ x: 12, y: 60, contents: { gold: 9 } }, { x: 29, y: 3, contents: { wood: 1 } }]
+  const phases = [{ id: 'first', goals: [{ id: 'chests', type: 'open_chests', count: 2 }] }]
+  let gold, left
+  const { status } = await playTest(phases, {}, 12, seconds => {
+    const { humanPlayer, aiPlayers: [enemy] } = gameState
+    if (seconds === 1) {
+      left = getChests().length
+      gold = humanPlayer.getResources().gold
+      humanPlayer.addSoldier(12, 60)
+    }
+    if (seconds === 3) gold = humanPlayer.getResources().gold - gold
+    if (seconds === 5) enemy.addSoldier(29, 3)
+  }, { mapId: 'campaigns/02_tutorial', chests })
+  assertEqual(left, 2, 'Chests at the start:')
+  assertEqual(gold >= 9, true, `Gold of the first chest (${gold}):`)
+  assertEqual(gameState.humanPlayer.openedChests, 1, 'Opened by the player:')
+  assertEqual(status, 'win', 'Status:')
+})
+
+test('Each chest of a level can be reached', async () => {
+  for (const { id } of levels) {
+    const level = readLevel(id)
+    if (!level.chests) continue
+    await playLevel({ ...level, phases: [{ id: 'first', goals: [never] }], ai: {} }, { isPassive: true, maxMinutes: 1 / 60 })
+    const [tent] = gameState.humanPlayer.getTents()
+    for (const { x, y } of level.chests) assertEqual(!!searchPathNow(tent.x, tent.y, x, y), true, `${id}, chest on ${x}, ${y}:`)
+  }
 })
 
 test('An enemy without a Tent has no more workers to kill, and the next phase knows that its Tent is gone', async () => {

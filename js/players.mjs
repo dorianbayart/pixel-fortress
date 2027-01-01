@@ -100,6 +100,7 @@ class Player {
     this.color = hueToHex((baseHue + index * 360 / playerCount) % 360)
 
     this.isEliminated = false // Whether it has lost its last tent
+    this.openedChests = 0
     this.knownChests = new Set() // Those it has seen, even if they may be open by now (see chests.mjs)
 
     this.units = []

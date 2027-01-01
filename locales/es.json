@@ -503,6 +503,230 @@
         }
       }
     },
+    "untilDawn": {
+      "title": "Hasta el amanecer",
+      "description": "Tres caminos llevan a tu campamento, y el enemigo ataca en cuanto cae la noche. Especializa tus Torres, resiste hasta la mañana y destruye su Tienda.",
+      "phase1": {
+        "banner": "Fase 1 — Antes de la noche",
+        "goals": {
+          "volley": {
+            "title": "Convertir una Torre en Proyectil",
+            "desc": "Selecciona una Torre y elige Proyectil."
+          },
+          "fireblast": {
+            "title": "Convertir una Torre en Fogonazo",
+            "desc": "Sus bolas de fuego son temibles contra la infantería pesada."
+          }
+        },
+        "narratives": {
+          "n1": "Comandante, el sol se pone y el enemigo espera la noche. Tres caminos llevan hasta aquí: al norte, al oeste y al este.\n\nPor ahora, nada de Tiendas: tus Torres tendrán que bastar. Selecciona una y conviértela en Proyectil.",
+          "n2": "Bien. También necesitas un Fogonazo.\n\nTu piedra es valiosa: mira qué camino protege cada Torre antes de elegir."
+        }
+      },
+      "phase2": {
+        "banner": "Fase 2 — Cae la noche",
+        "goals": {
+          "rapid": {
+            "title": "Tener una Ráfaga",
+            "desc": "Dispara rápido, pero de cerca: ideal contra los grupos."
+          },
+          "sniper": {
+            "title": "Tener un Largotiro",
+            "desc": "Alcanza a los Arqueros antes de que disparen."
+          },
+          "first": {
+            "title": "Vencer el primer ataque",
+            "desc": "Soldados, por el oeste."
+          },
+          "second": {
+            "title": "Vencer el segundo ataque",
+            "desc": "Caballeros al oeste, Arqueros al este."
+          },
+          "third": {
+            "title": "Vencer el tercer ataque",
+            "desc": "Por los tres caminos a la vez."
+          }
+        },
+        "narratives": {
+          "n1": "Es de noche. Pronto llegarán Soldados por el oeste.\n\nAprovecha la calma para añadir Torres: una Ráfaga contra los grupos, un Largotiro contra los Arqueros.",
+          "n2": "¡Los Soldados llegan por el oeste!\n\nDespués, el enemigo vendrá también por el este. No dejes ese lado sin defensa.",
+          "n3": "¡Caballeros al oeste, Arqueros al este!\n\nEl próximo ataque vendrá por los tres lados. Al norte, espera infantería pesada: un Fogonazo será útil allí.",
+          "n4": "¡Llegan por todas partes! Resiste, comandante."
+        }
+      },
+      "phase3": {
+        "banner": "Fase 3 — La hora más oscura",
+        "goals": {
+          "citadel": {
+            "title": "Tener una Ciudadela",
+            "desc": "Una Tienda, luego un Cuartel, luego una Ciudadela. Guarda 50 de oro."
+          },
+          "chief": {
+            "title": "Vencer al jefe enemigo",
+            "desc": "Un guerrero de élite mucho más resistente que los demás."
+          },
+          "dawn": {
+            "title": "Resistir hasta el amanecer",
+            "desc": "El sol acabará por salir."
+          }
+        },
+        "narratives": {
+          "n1": "Su jefe viene en persona, por el norte. Es un guerrero de élite, y muy resistente.\n\nYa puedes volver a construir Tiendas. Convierte una en Cuartel y luego en Ciudadela: tus guerreros de élite te ayudarán.",
+          "n2": "¡Ahí está! Las bolas de fuego apenas le hacen daño: confía en tus otras Torres y en tus guerreros de élite.\n\nEl amanecer está cerca."
+        }
+      },
+      "phase4": {
+        "banner": "Fase 4 — El amanecer",
+        "goals": {
+          "barracks": {
+            "title": "Tener un Cuartel",
+            "desc": "Construye una Tienda y conviértela en Cuartel."
+          },
+          "archery": {
+            "title": "Tener una Arquería",
+            "desc": "Construye una Tienda y conviértela en Arquería."
+          },
+          "enemyTent": {
+            "title": "Destruir la Tienda enemiga",
+            "desc": "Está al norte, al final del camino."
+          }
+        },
+        "narratives": {
+          "n1": "¡Sale el sol y tu campamento sigue en pie!\n\nEl enemigo ha perdido a su jefe. Forma un ejército y destruye su Tienda, al norte."
+        }
+      }
+    },
+    "intoTheFog": {
+      "title": "En la niebla",
+      "description": "Llegas casi sin nada, y nadie conoce estos bosques. Envía a tus unidades a abrir los cofres perdidos en la niebla antes de que los encuentre el enemigo.",
+      "phase1": {
+        "banner": "Fase 1 — Los primeros pasos",
+        "goals": {
+          "barracks": {
+            "title": "Tener un Cuartel",
+            "desc": "Construye una Tienda y conviértela en Cuartel."
+          },
+          "chests": {
+            "title": "Abrir 2 cofres",
+            "desc": "Tus Soldados van solos en cuanto ven uno."
+          }
+        },
+        "narratives": {
+          "n1": "Comandante, no tenemos casi nada, y cerca de aquí no hay agua ni oro. Pero dicen que hay cofres escondidos en estos bosques.\n\nConstruye una Tienda y conviértela en Cuartel.",
+          "n2": "Tus Soldados salen a explorar solos. En cuanto ven un cofre, van a abrirlo.\n\nDate prisa: el enemigo también puede encontrarlos."
+        }
+      },
+      "phase2": {
+        "banner": "Fase 2 — De claro en claro",
+        "goals": {
+          "well": {
+            "title": "Tener un Pozo",
+            "desc": "Junto al agua: la hay al noreste de tu Tienda."
+          },
+          "goldMine": {
+            "title": "Tener una Mina de oro",
+            "desc": "Sobre oro, en otro claro."
+          },
+          "chests": {
+            "title": "Abrir 4 cofres",
+            "desc": "Los que ya has abierto cuentan."
+          },
+          "raiders": {
+            "title": "Vencer a los saqueadores",
+            "desc": "Soldados y Arqueros vienen del norte."
+          }
+        },
+        "narratives": {
+          "n1": "Estos cofres no durarán mucho. Necesitas agua y oro, y están en otros claros.\n\nConstruye un Pozo y una Mina de oro por donde han pasado tus Soldados.",
+          "n2": "¡El enemigo sabe que estás aquí! Llegan saqueadores por el norte.\n\nAñade una Arquería o una Torre si puedes."
+        }
+      },
+      "phase3": {
+        "banner": "Fase 3 — Al otro lado de la niebla",
+        "goals": {
+          "armory": {
+            "title": "Tener una Armería",
+            "desc": "Convierte un Cuartel. Cuesta 10 monedas."
+          },
+          "enemyTent": {
+            "title": "Destruir la Tienda enemiga",
+            "desc": "Está muy al norte."
+          }
+        },
+        "narratives": {
+          "n1": "La Tienda enemiga está muy al norte, tras la niebla. Hay Torres que vigilan los caminos.\n\nConvierte un Cuartel en Armería: las flechas hacen la mitad de daño a la infantería pesada.",
+          "n2": "Tu infantería pesada es lenta, pero resistente. Añade más Tiendas para que el ejército crezca rápido.\n\nQuizá queden cofres: pagarán tus refuerzos."
+        }
+      }
+    },
+    "againstAll": {
+      "title": "Solo contra todos",
+      "description": "Tres rivales te rodean, cada uno con su propio ejército. Usa todo lo que has aprendido para ser el último en pie.",
+      "phase1": {
+        "banner": "Fase 1 — La calma",
+        "goals": {
+          "barracks": {
+            "title": "Tener un Cuartel",
+            "desc": "Construye una Tienda y conviértela en Cuartel."
+          },
+          "archery": {
+            "title": "Tener una Arquería",
+            "desc": "Construye una Tienda y conviértela en Arquería."
+          },
+          "research": {
+            "title": "Terminar una investigación",
+            "desc": "Construye una Universidad y elige una."
+          }
+        },
+        "narratives": {
+          "n1": "Comandante, esta es la última batalla. Un rival al oeste, otro al norte, otro al este, y tú al sur.\n\nTodavía duermen. Prepara un Cuartel, una Arquería y una Universidad."
+        }
+      },
+      "phase2": {
+        "banner": "Fase 2 — Tres ejércitos",
+        "goals": {
+          "west": {
+            "title": "Vencer el ataque del oeste",
+            "desc": "Siete Caballeros."
+          },
+          "north": {
+            "title": "Vencer el ataque del norte",
+            "desc": "Diez Arqueros."
+          },
+          "east": {
+            "title": "Vencer el ataque del este",
+            "desc": "Siete unidades de infantería pesada."
+          }
+        },
+        "narratives": {
+          "n1": "Se despiertan, y cada uno prepara un ataque: Caballeros al oeste, Arqueros al norte, infantería pesada al este.\n\nYa sabes cómo vencerlos.",
+          "n2": "¡Llegan los Caballeros del oeste!\n\nLa infantería pesada de una Armería los detiene, y también servirá contra los Arqueros del norte.",
+          "n3": "¡Ahí están los Arqueros del norte!\n\nLuego vendrá el este: contra la infantería pesada, nada mejor que los Magos de unos Arcanos o un Fogonazo.",
+          "n4": "¡Llega la infantería pesada del este! Es el último de sus tres ataques."
+        }
+      },
+      "phase3": {
+        "banner": "Fase 3 — El último en pie",
+        "goals": {
+          "west": {
+            "title": "Eliminar al rival del oeste",
+            "desc": "Destruye todas sus Tiendas."
+          },
+          "north": {
+            "title": "Eliminar al rival del norte",
+            "desc": "Destruye todas sus Tiendas."
+          },
+          "east": {
+            "title": "Eliminar al rival del este",
+            "desc": "Destruye todas sus Tiendas."
+          }
+        },
+        "narratives": {
+          "n1": "¡Has resistido a los tres! Ahora te toca atacar, en el orden que quieras.\n\nTambién son enemigos entre sí: cada uno se debilita luchando contra los otros.",
+          "n2": "¡Un rival menos! No des a los otros tiempo para hacerse más fuertes."
+        }
+      }
+    },
     "counters": {
       "title": "Conoce a tu enemigo",
       "description": "Arqueros y luego infantería pesada: el enemigo cambia de ejército en cada ataque. Entrena cada vez a las unidades que lo vencen y destruye su Tienda.",

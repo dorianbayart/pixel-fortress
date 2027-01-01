@@ -21,7 +21,7 @@
  * places offered to the player. It does what the goals say, one thing at a time, and nothing more.
  */
 
-export { playLevel, readLevel }
+export { ARMIES, PLAYERS, playLevel, readLevel }
 
 import { readFileSync } from 'node:fs'
 import { requestAction } from 'actions'
@@ -82,6 +82,14 @@ function findAction(goal) {
   }
 
   if (goal.type === 'has_specialized') {
+    const branch = Building.TYPES.TOWER.BRANCHES.find(({ key }) => key === goal.buildingKey)
+    if (branch) {
+      const tower = player.getTowers().find(({ type }) => type === Building.TYPES.TOWER)
+      if (!tower) return build('tower')
+      const isAffordable = Object.entries(branch.costs).every(([resource, cost]) => player.getResources()[resource] >= cost)
+      return isAffordable ? { type: 'branch', x: tower.x, y: tower.y, into: branch.typeName } : null
+    }
+
     // A Tent, or a Tent then a Barracks
     const obtain = (into) => {
       const from = player.getBuildings().find(({ canSpecialize, type }) => canSpecialize && type.canSpecializeInto.includes(into))
@@ -102,6 +110,32 @@ function findAction(goal) {
 }
 
 const countOf = (key) => gameState.humanPlayer.getBuildings().filter(({ type }) => type.key === key).length
+
+/** Whether a building is placed on the map, not obtained from another one */
+const isPlaced = (key) => ['lumberjack', 'quarry', 'well', 'goldMine', 'market', 'university', 'tower'].includes(key)
+
+/** Whether the level lets the player build what it starts from */
+const canWant = (key) => {
+  const isTower = Building.TYPES.TOWER.BRANCHES.some(branch => branch.key === key)
+  return isAllowedBuilding(isPlaced(key) ? key : isTower ? 'tower' : 'tent')
+}
+
+/**
+ * The two players that each level is made for. The one who learns takes its time and does what it is asked for;
+ * the expert acts fast, gathers more, and has a big army.
+ */
+const PLAYERS = {
+  learner: { reaction: 30 },
+  expert: { reaction: 4, extras: ['lumberjack', 'lumberjack', 'lumberjack', 'quarry', 'quarry', 'well', 'well', 'goldMine', 'goldMine', 'market', 'armory', 'archery', 'arcana', 'barracks', 'university', 'goldMine', 'stable', 'archery', 'armory', 'arcana', 'citadel'] }
+}
+
+// What the story of a level asks for, in addition to its goals: a bigger army, and more towers
+const ARMIES = {
+  '05_two_fronts': ['armory', 'arcana', 'barracks', 'archery'],
+  '06_until_dawn': ['barracks', 'archery', 'armory', 'rapidTower', 'sniperTower', 'mageTower', 'bulletTower', 'rapidTower'],
+  '07_into_the_fog': ['barracks', 'archery'],
+  '08_against_all': ['armory', 'arcana', 'barracks', 'archery']
+}
 
 /**
  * Play a level until its end.
@@ -143,8 +177,9 @@ async function playLevel(level, { reaction = 10, extras = [], isPassive = false,
       if (isPassive) continue
 
       const wanted = getGoals().filter(({ completed }) => !completed)
-      const extra = extras.find((key, index) => countOf(key) <= extras.slice(0, index).filter(other => other === key).length)
-      if (extra) wanted.push({ type: 'has_specialized', buildingKey: extra })
+      const extra = extras.find((key, index) => countOf(key) <= extras.slice(0, index).filter(other => other === key).length && canWant(key))
+      const isSaving = wanted.some(({ type }) => type === 'has_specialized') // The goals come first
+      if (extra && !isSaving) wanted.push({ type: isPlaced(extra) ? 'has_buildings' : 'has_specialized', buildingKey: extra })
       const action = wanted.map(findAction).find(Boolean)
       waited = action ? waited + 1 : 0
       if (!action || waited <= reaction) continue
