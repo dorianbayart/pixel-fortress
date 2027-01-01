@@ -28,6 +28,7 @@ import gameState from 'state'
 import { getHumanGrids, initVisibility } from 'visibility'
 import { clearWear, getWearStats, getWearTexture, updateWear, wearGround } from 'wear'
 import { nextTick } from 'simulation'
+import { getSwayingTexture } from 'wind'
 
 test('The light never jumps, and is the same every day', () => {
   const STEP = 1000
@@ -84,4 +85,19 @@ test('The light can stay the same behind the menu, then the time passes again', 
   assertDeepEqual(getDaylight(0), getDaylight(DAY_DURATION / 3), 'Whatever the time:')
   holdHour(null)
   assertEqual(getHour(0), morning, 'Afterwards:')
+})
+
+test('The trees of the next games do not fill their sheet', () => {
+  let drawn = 0
+  const { document } = globalThis
+  globalThis.document = { createElement: () => ({ getContext: () => ({ drawImage: () => { drawn++ } }) }) }
+  const play = () => { // Each game loads its own images of the 6 kinds of trees
+    for (let i = 0; i < 6; i++) getSwayingTexture({ frame: { x: i * 16, y: 0 }, source: {} }, 0)
+    return drawn
+  }
+  const first = play()
+  assertEqual(first > 0, true, 'Drawn by the first game.')
+  play()
+  assertEqual(play(), first, 'Drawn after three games:')
+  globalThis.document = document
 })

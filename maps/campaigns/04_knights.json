@@ -4,7 +4,7 @@
   "name": "04_knights",
   "description": "Open plains, made for horses",
   "category": "campaign",
-  "difficulty": "medium",
+  "difficulty": "easy",
   "size": "68x42",
   "mapSize": {
     "width": 68,
@@ -3085,12 +3085,6 @@
       "y": 21
     },
     {
-      "type": "tower",
-      "owner": "human",
-      "x": 18,
-      "y": 21
-    },
-    {
       "type": "lumberjack",
       "owner": "ai_1",
       "x": 52,
@@ -3155,7 +3149,13 @@
       "owner": "ai_1",
       "x": 51,
       "y": 23
+    },
+    {
+      "type": "tower",
+      "owner": "human",
+      "x": 19,
+      "y": 22
     }
   ],
-  "exportDate": "2027-01-01T12:00:00.000Z"
+  "exportDate": "2027-01-01T15:02:58.304Z"
 }

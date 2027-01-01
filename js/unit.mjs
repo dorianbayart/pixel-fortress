@@ -670,7 +670,7 @@ class LumberjackWorker extends OutdoorWorker {
 
     // Specialized properties
     this.harvestRate = 0.2 // Wood per second
-    this.maxResources = 1
+    this.maxResources = gameState.settings?.gameMode === 'campaign' ? 2 : 1
     this.assignedBuilding = null // Reference to lumberjack building
     this.nextTreeSearch = 0 // When it may search a tree again, if there was none
 

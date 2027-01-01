@@ -42,10 +42,13 @@ test('Each level of the campaign has its map and its texts', () => {
   }
 })
 
+// What the story of a level asks for, in addition to its goals: a bigger army
+const armies = { '05_two_fronts': ['armory', 'arcana', 'barracks', 'archery'] }
+
 for (const { id } of levels) {
   test(`The level ${id} can be won by doing only what it asks for`, async () => {
     const level = readLevel(id)
-    const { status, seconds, phases } = await playLevel(level)
+    const { status, seconds, phases } = await playLevel(level, { extras: armies[id] })
     assertEqual(status, 'win', `After ${seconds} seconds:`)
     assertEqual(Object.keys(phases).join(), level.phases.map(phase => phase.id).join(), 'Phases:')
   })
@@ -120,8 +123,10 @@ test('The AI plays from the start when the level says so', async () => {
     await playTest([{ id: 'first', goals: [never] }], { enabled }, 60)
     count[enabled] = gameState.aiPlayers[0].getBuildings().length
   }
-  assertEqual(count.false, 3, 'Buildings of the map only:')
-  assertEqual(count.true > 3, true, 'It should have built something.')
+  const { buildings } = JSON.parse(readFileSync(new URL('maps/campaigns/02_tutorial.json', root), 'utf8'))
+  const onMap = buildings.filter(({ owner }) => owner === 'ai_1').length + 1 // And its Tent
+  assertEqual(count.false, onMap, 'Buildings of the map only:')
+  assertEqual(count.true > onMap, true, 'It should have built something.')
 })
 
 test('A combat building goes on training without any enemy', async () => {
@@ -187,4 +192,16 @@ test('Only the workers killed by the player count', async () => {
   })
   assertEqual(progress, 0.5, 'After one of its own:')
   assertEqual(status, 'win', 'After two:')
+})
+
+test('In a campaign, every worker brings its resources two by two', async () => {
+  const brought = {}
+  const stopListening = gameState.events.on('resource-gathered', ({ type, amount, player }) => {
+    if (player === gameState.humanPlayer) (brought[type] ??= []).push(amount)
+  })
+  await playLevel(readLevel('02_tutorial'), { maxMinutes: 3 })
+  stopListening()
+  for (const type of ['wood', 'stone', 'water', 'gold']) {
+    assertEqual([...new Set(brought[type].slice(1))].join(), '2', `After the ones given at the start, ${type}:`)
+  }
 })
