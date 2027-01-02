@@ -93,7 +93,8 @@ When making changes, refer to these core files to understand the game's architec
 - **`js/menu.mjs`**: Home menu and modal management.
 - **`js/menuScene.mjs`**: What is behind the home menu: the place of the map shown by each button, the fog around it, and the finger on a touch screen. Only the player changes the view, with the buttons. **`js/demo.mjs`** displays the game that runs there, with its camera. **`js/demoGame.mjs`**: this game itself, on `maps/menu_scene.json` (which can be opened in the map editor).
 - **`js/pauseMenu.mjs`**: What the pause menu tells about the game, and the question before losing it. `ui.mjs` opens and closes it.
-- **`js/minimap.mjs`**, **`js/map-preview.mjs`**: Minimap (own 2D canvas) and map previews in the menu.
+- **`js/skirmish.mjs`**: The skirmish page: the settings in a sentence (`skirmish.sentence` in the locales, each `{word}` is a button), the choice of the map, and the start of the game. Loaded with the menu. **`js/skirmishScene.mjs`**: Its pictures, loaded after the game: the armies on a piece of the chosen map, and the small maps of the list, with a white square on each place where a player may start.
+- **`js/minimap.mjs`**: Minimap (own 2D canvas).
 - **`js/mapEditor.mjs`**: Map editor.
 - **`js/terrainSprites.mjs`**, **`js/unitSprites.mjs`**: Sprite of each tile, unit and building.
 - **`js/terrainBitmaps.mjs`**: Terrain pre-rendered as one image, plus the chunks of the map with water for the other frames of its animation. **`js/fogBitmaps.mjs`**: Fog as an image of one pixel per tile, stretched over the map.
@@ -152,7 +153,8 @@ When making changes, refer to these core files to understand the game's architec
 ### Players
 - What a worker carries is in `player.loads`, for each resource: it reads it at the start of each trip, with `startTrip()`.
 - What a University has found applies through `player.getBonus(topic)`, and damage through `takeDamage()` of the unit or building: never take life away directly.
-- The simulation treats all players alike: loop over `gameState.players` (the human first, then the AIs), and use `player.id` (`human`, `ai_1`, `ai_2`, `ai_3`, as in the starting positions of the maps). `gameState.humanPlayer` is for the display, the campaign and the end of the game.
+- The simulation treats all players alike: loop over `gameState.players` (the human first, then the AIs), and use `player.id` (`human`, `ai_1`, `ai_2`, `ai_3`). `gameState.humanPlayer` is for the display, the campaign and the end of the game.
+- In a skirmish, each player starts at a place drawn at random among all those of the map, the human player too: see `choosePlaces()` in `game.mjs`. `gameState.startingPlaces` keeps the draw (set it in a test). The names of the starting positions only tell who starts where in the campaign and behind the menu. So the description of a map never tells where the player is.
 - Every player is the enemy of all the others: the AIs also fight each other. `lastHitBy` on a unit or building is the player who last hit it.
 - In a skirmish, a player without a tent is eliminated with everything it owns (`player-eliminated`). The human player wins when all the AIs are eliminated.
 
@@ -247,6 +249,7 @@ Tests are located in the `tests/` directory and use `.mjs` extension:
 - `tests/gameplay.test.mjs` plays the real game tick by tick (AI, units, buildings): put regression tests for gameplay bugs there
 - `tests/campaign.test.mjs` plays each level of the campaign to the end, with `tests/campaignPlayer.mjs`: a new level of the manifest is tested without adding anything, unless it has a kind of goal that this player does not know
 - `tests/campaignPlayers.test.mjs` plays the last levels as a player who learns (slow) and as an expert (fast, big army): both must win
+- `tests/maps.test.mjs` checks each map of `maps/seeds.json`: resources near every start, and a way to all the others
 - `tests/demoGame.test.mjs` runs the game behind the menu: nobody wins, each place has its people, and the choices of the player stay as they are
 - `tests/atmosphere.test.mjs` checks the light of the day and the worn grass
 - `tests/ui.test.mjs` runs the interface with a fake page, for the building panel

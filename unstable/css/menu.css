@@ -9,6 +9,8 @@
 
   --font-base: "Jacquarda-Bastarda-9", fantasy, monospace, system-ui, sans-serif;
   --font-color: gold;
+  /* Flame of the chosen button: two pictures side by side */
+  --flame: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 9" width="18" height="9" shape-rendering="crispEdges"><path fill="%23e8641e" d="M4 0h1v1h-1zM14 0h1v1h-1zM3 1h2v1h-2zM13 1h2v1h-2zM3 2h3v1h-3zM11 2h1v1h-1zM13 2h2v1h-2zM2 3h2v1h-2zM5 3h1v1h-1zM11 3h3v1h-3zM15 3h1v1h-1zM2 4h1v1h-1zM5 4h2v1h-2zM10 4h2v1h-2zM14 4h2v1h-2zM1 5h2v1h-2zM6 5h1v1h-1zM10 5h1v1h-1zM15 5h1v1h-1zM1 6h1v1h-1zM6 6h1v1h-1zM10 6h1v1h-1zM15 6h2v1h-2zM1 7h2v1h-2zM6 7h1v1h-1zM11 7h1v1h-1zM15 7h1v1h-1zM2 8h4v1h-4zM12 8h3v1h-3z"/><path fill="%23ffc531" d="M4 3h1v1h-1zM14 3h1v1h-1zM3 4h2v1h-2zM12 4h2v1h-2zM3 5h3v1h-3zM11 5h4v1h-4zM2 6h2v1h-2zM5 6h1v1h-1zM11 6h1v1h-1zM14 6h1v1h-1zM3 7h1v1h-1zM5 7h1v1h-1zM12 7h1v1h-1zM14 7h1v1h-1z"/><path fill="%23fff4c2" d="M4 6h1v1h-1zM12 6h2v1h-2zM4 7h1v1h-1zM13 7h1v1h-1z"/></svg>');
 }
 
 * {
@@ -149,8 +151,6 @@ body.playing-mode #canvas {
   --title-outline: 4px;
   --opening-scale: 1.25; /* Of the title, in the middle of the screen */
   --button-text: clamp(1.25rem, 2.3vw, 1.75rem);
-  /* Two pictures side by side */
-  --flame: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 9" width="18" height="9" shape-rendering="crispEdges"><path fill="%23e8641e" d="M4 0h1v1h-1zM14 0h1v1h-1zM3 1h2v1h-2zM13 1h2v1h-2zM3 2h3v1h-3zM11 2h1v1h-1zM13 2h2v1h-2zM2 3h2v1h-2zM5 3h1v1h-1zM11 3h3v1h-3zM15 3h1v1h-1zM2 4h1v1h-1zM5 4h2v1h-2zM10 4h2v1h-2zM14 4h2v1h-2zM1 5h2v1h-2zM6 5h1v1h-1zM10 5h1v1h-1zM15 5h1v1h-1zM1 6h1v1h-1zM6 6h1v1h-1zM10 6h1v1h-1zM15 6h2v1h-2zM1 7h2v1h-2zM6 7h1v1h-1zM11 7h1v1h-1zM15 7h1v1h-1zM2 8h4v1h-4zM12 8h3v1h-3z"/><path fill="%23ffc531" d="M4 3h1v1h-1zM14 3h1v1h-1zM3 4h2v1h-2zM12 4h2v1h-2zM3 5h3v1h-3zM11 5h4v1h-4zM2 6h2v1h-2zM5 6h1v1h-1zM11 6h1v1h-1zM14 6h1v1h-1zM3 7h1v1h-1zM5 7h1v1h-1zM12 7h1v1h-1zM14 7h1v1h-1z"/><path fill="%23fff4c2" d="M4 6h1v1h-1zM12 6h2v1h-2zM4 7h1v1h-1zM13 7h1v1h-1z"/></svg>');
   position: absolute;
   inset: 0;
   z-index: 50;

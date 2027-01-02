@@ -80,14 +80,14 @@ const getPredefinedMaps = async () => {
 /**
  * Find a predefined map in the manifest. It is either a file (type 'custom'),
  * or a seed and a size to generate it (type 'seed').
- * @param {string} mapId - Map identifier (e.g., "paths_734")
+ * @param {string} mapId - Map identifier (e.g., "twin_fords")
  * @returns {Promise<Object|undefined>} The predefined map, if it exists
  */
 const findPredefinedMap = async (mapId) => (await getPredefinedMaps()).find(map => map.id === mapId)
 
 /**
  * Load a custom map from JSON file
- * @param {string} mapId - Map identifier (e.g., "custom_4698963")
+ * @param {string} mapId - Map identifier (e.g., "twin_fords")
  * @returns {Promise<Object|null>} Map data object or null if failed
  */
 const loadCustomMap = async (mapId) => {

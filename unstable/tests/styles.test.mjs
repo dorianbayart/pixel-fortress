@@ -35,7 +35,7 @@ test('The bottom bar and the map change size under the same condition', () => {
 })
 
 test('No text size depends on the height of the screen alone: the zoom would not change it', () => {
-  for (const path of ['css/menu.css', 'css/modal.css', 'css/game-ui.css']) {
+  for (const path of ['css/menu.css', 'css/modal.css', 'css/skirmish.css', 'css/game-ui.css']) {
     const sizes = read(path).match(/font-size:[^;]*vh[^;]*;/g) ?? []
     assertEqual(sizes.filter(size => !/calc\([^)]*px \+/.test(size)).join(' '), '', `${path}:`)
   }

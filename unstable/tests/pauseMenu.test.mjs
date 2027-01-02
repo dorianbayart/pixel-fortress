@@ -101,6 +101,14 @@ test('The pause menu tells about the battles, the opponents and the map', () => 
   assertEqual(textOf('pauseOpponents'), 'IA 1 IA 2, éliminée', 'Nothing about the army of an opponent, only whether it is still there:')
   assertEqual([elements.pauseSkirmish.hidden, elements.pauseCampaign.hidden].join(), 'false,true', 'No goals in a skirmish:')
 
+  Object.assign(gameState, { mapSeed: null, customMapId: 'twin_fords', customMapData: { name: 'The Two Fords' } })
+  menu.updatePauseMenu()
+  assertEqual(textOf('pauseMap').startsWith('Carte Les deux gués, '), true, 'The maps of the game have a translated name:')
+  Object.assign(gameState, { customMapId: 'own_1', customMapData: { name: 'Ma carte' } })
+  menu.updatePauseMenu()
+  assertEqual(textOf('pauseMap').startsWith('Carte Ma carte, '), true, 'Not those of the player:')
+  Object.assign(gameState, { customMapId: null, customMapData: null })
+
   gameState.updateSettings({ mapSize: '45x30' })
   menu.updatePauseMenu()
   assertEqual(textOf('pauseMap').includes(' cases. '), true, 'Size of a map made with the editor:')

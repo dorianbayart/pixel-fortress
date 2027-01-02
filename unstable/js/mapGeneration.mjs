@@ -316,9 +316,10 @@ const checkNearbyTerrain = (x, y, terrainType) => {
  * Tries to find naturally connected positions, falls back to path carving if allowed.
  *
  * @param {boolean} allowCarving - Whether to allow path carving if no natural positions found
+ * @param {number[]} [places] - Spot of each player (see choosePlaces() in game.mjs). By default, in the order of the players
  * @returns {boolean} True if tents were successfully placed with a valid path between them
  */
-const placeTents = async (allowCarving = true) => {
+const placeTents = async (allowCarving = true, places = []) => {
   const { players } = gameState
   let spots = await findStartingSpots(players.length)
 
@@ -348,7 +349,10 @@ const placeTents = async (allowCarving = true) => {
     }
   }
 
-  players.forEach((player, index) => player.addBuilding(spots[index].x, spots[index].y, Building.TYPES.TENT))
+  players.forEach((player, index) => {
+    const { x, y } = spots[places[index] ?? index]
+    player.addBuilding(x, y, Building.TYPES.TENT)
+  })
   return true
 }
 

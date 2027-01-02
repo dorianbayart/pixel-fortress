@@ -14,53 +14,65 @@
     "preparingScene": "Die Armeen beziehen Stellung"
   },
   "skirmish": {
-    "title": "Gefecht-Einstellungen",
-    "predefinedMaps": "Vordefinierte Karten",
-    "randomMap": "Zufallskarte",
-    "availableMaps": "Verfügbare Karten",
-    "mapSize": "Kartengröße",
-    "mapSeed": "Karten-Seed (Optional)",
-    "seedPlaceholder": "Seed-Nummer eingeben",
-    "randomSeed": "Zufälligen Seed",
-    "seedHint": "Leer lassen für zufällige Generierung",
-    "gameMode": "Spielmodus",
-    "aiOpponents": "KI-Gegner",
-    "aiCountLimited": "Mögliche KI-Gegner auf dieser Karte: {count}",
-    "playerColor": "Spielerfarbe",
-    "difficultyLabel": "Schwierigkeit",
-    "gameSpeed": "Spielgeschwindigkeit",
-    "fogOfWar": "Kriegsnebel aktivieren",
-    "startGame": "Spiel starten",
-    "cancel": "Abbrechen",
-    "you": "Sie",
+    "sentence": "Mein Lager {color} kämpft gegen {opponents}, Stufe {difficulty}. Karte: {map}. Modus: {mode}, Tempo: {speed}, {fog}.",
+    "changeColor": "Meine Farbe ändern",
+    "opponents": {
+      "1": "einen Gegner",
+      "2": "zwei Gegner",
+      "3": "drei Gegner"
+    },
+    "withFog": "mit Nebel",
+    "withoutFog": "ohne Nebel",
+    "you": "Du",
     "ai": "KI",
-    "noMapsAvailable": "Keine vordefinierten Karten verfügbar",
-    "loadingMaps": "Laden...",
-    "errorLoadingMaps": "Fehler beim Laden der Karten",
+    "addAi": "KI hinzufügen",
+    "removeAi": "Entfernen",
+    "startGame": "Spiel starten",
+    "drawLots": "Auslosen",
+    "cancel": "Abbrechen",
+    "playerColor": "Meine Farbe",
+    "aiOpponents": "Gegner",
+    "difficultyLabel": "Stufe",
+    "difficulty": {
+      "easy": "Leicht",
+      "medium": "Mittel",
+      "hard": "Schwer"
+    },
+    "map": "Karte",
+    "gameMode": "Spielmodus",
     "modes": {
       "classic": "Klassisch",
       "classicDesc": "Standard-Gameplay mit ausgewogenem Kampf und Sammeln.",
       "oneShot": "One Shot",
       "oneShotDesc": "Jede Einheit und jedes Gebäude hat genau einen Lebenspunkt. Jeder Schaden ist tödlich.",
       "turboGathering": "Turbo Gathering",
-      "turboGatheringDesc": "Alle Ressourcensammler arbeiten mit deutlich erhöhter Geschwindigkeit.",
-      "towerDefense": "Tower Defense",
-      "towerDefenseDesc": "Verteidige deine Festung gegen Gegnerwellen. Bald verfügbar!"
+      "turboGatheringDesc": "Alle Ressourcensammler arbeiten mit deutlich erhöhter Geschwindigkeit."
     },
-    "difficulty": {
-      "easy": "Leicht",
-      "medium": "Mittel",
-      "hard": "Schwer"
-    },
+    "gameSpeed": "Spielgeschwindigkeit",
     "speed": {
       "normal": "Normal",
-      "accelerated": "Beschleunigt",
+      "accelerated": "Schnell",
       "veryFast": "Sehr schnell"
     },
-    "mapTypes": {
-      "custom": "Angepasst",
-      "seed": "Generiert"
-    }
+    "random": "Zufall",
+    "randomMap": "per Zufall",
+    "randomMapDescription": "Niemand kennt sie: weder du noch die KI",
+    "mapNumber": "Kartennummer",
+    "anotherMap": "Eine andere",
+    "mapSize": "Größe",
+    "allSizes": "Alle",
+    "mapSizes": {
+      "small": "Kleine Karte",
+      "medium": "Mittlere Karte",
+      "large": "Große Karte",
+      "huge": "Riesige Karte"
+    },
+    "customMapSize": "Karte mit {size} Feldern",
+    "mapCount": "{count} Karten für {players} Spieler",
+    "mapCountOne": "1 Karte für {players} Spieler",
+    "noMap": "Keine Karte dieser Größe für {players} Spieler",
+    "noRoom": "{map}: nicht genug Platz für {count} Spieler. Hier ist eine andere Karte.",
+    "errorLoadingMaps": "Die Liste der Karten konnte nicht geladen werden."
   },
   "ownMaps": {
     "open": "Kartendatei öffnen",
@@ -71,25 +83,185 @@
     }
   },
   "maps": {
-    "seed4698963": {
-      "name": "Karte 4698963",
-      "description": "Große Karte, aus Pixel Fortress exportiert"
+    "duel": {
+      "name": "Das Duell",
+      "description": "Eine offene Wiese und nichts, um sich zu verstecken"
     },
-    "landscapes": {
-      "name": "Landschaften",
-      "description": "Landschaften zum Erkunden"
+    "hourglass": {
+      "name": "Die Sanduhr",
+      "description": "Zwei Wiesen, verbunden durch einen schmalen Durchgang"
     },
-    "roads": {
-      "name": "Straßen",
-      "description": "Das Gelände bildet natürliche Straßen"
+    "ponds": {
+      "name": "Die Teiche",
+      "description": "So viele Teiche, dass kein Weg gerade ist"
     },
-    "paths": {
-      "name": "Wege",
-      "description": "Wege, die sich auf der ganzen Karte kreuzen"
+    "orchard": {
+      "name": "Der Obstgarten",
+      "description": "Bäume in Reih und Glied, und Soldaten dazwischen"
     },
-    "longPath": {
-      "name": "Langer Weg",
-      "description": "Ein langer Weg, der in einer Sackgasse endet"
+    "little_wood": {
+      "name": "Das Wäldchen",
+      "description": "Ein kleiner Wald in der Mitte, mit Gold darin"
+    },
+    "twin_fords": {
+      "name": "Die zwei Furten",
+      "description": "Ein Fluss zwischen zwei Lagern, und nur zwei Stellen zum Überqueren"
+    },
+    "old_bridge": {
+      "name": "Die alte Brücke",
+      "description": "Ein breiter Fluss und nur eine Brücke"
+    },
+    "three_hills": {
+      "name": "Die drei Hügel",
+      "description": "Drei Lager dicht beieinander, getrennt durch Hügel"
+    },
+    "arena": {
+      "name": "Die Arena",
+      "description": "Vier Tore, ein Kampfplatz und Gold im Sand"
+    },
+    "coast": {
+      "name": "Die Küste",
+      "description": "Felsen auf der einen Seite, das Meer auf der anderen, und dazwischen der Kampf"
+    },
+    "the_pass": {
+      "name": "Der Pass",
+      "description": "Ein Berg versperrt den Weg: durch den engen Pass oder außen herum"
+    },
+    "twin_peaks": {
+      "name": "Die zwei Berge",
+      "description": "Zwei Berge, drei Wege: Behalte sie alle im Auge"
+    },
+    "two_lakes": {
+      "name": "Die zwei Seen",
+      "description": "Ein Streifen Land zwischen zwei Seen, jeder mit einer Insel"
+    },
+    "horseshoe": {
+      "name": "Das Hufeisen",
+      "description": "Ein See umgibt beide Lager, und ein Fels trennt sie"
+    },
+    "serpent": {
+      "name": "Die Schlange",
+      "description": "Ein Fluss voller Windungen und fünf Stellen zum Überqueren"
+    },
+    "hedgerows": {
+      "name": "Die Hecken",
+      "description": "Kleine Felder hinter dichten Hecken: Wer ist auf der anderen Seite?"
+    },
+    "great_wall": {
+      "name": "Die große Mauer",
+      "description": "Eine lange Mauer mit drei Toren: Durch welches kommen sie?"
+    },
+    "clearings": {
+      "name": "Die Lichtungen",
+      "description": "Ein tiefer Wald mit Pfaden von Lichtung zu Lichtung"
+    },
+    "delta": {
+      "name": "Die drei Flüsse",
+      "description": "Drei Flüsse treffen sich, und jedes Lager hat sein eigenes Ufer"
+    },
+    "marsh": {
+      "name": "Der Sumpf",
+      "description": "Überall Tümpel, und Armeen, die um sie herum müssen"
+    },
+    "star": {
+      "name": "Der Stern",
+      "description": "Sechs gerade Wege durch den Wald treffen sich in der Mitte"
+    },
+    "crossroads": {
+      "name": "Die Kreuzung",
+      "description": "Vier Lager dicht beieinander, und Gold dort, wo sich die Wege kreuzen"
+    },
+    "volcano": {
+      "name": "Der Vulkan",
+      "description": "Ein Krater voller Gold, und nur ein Eingang auf jeder Seite"
+    },
+    "ruins": {
+      "name": "Die Ruinen",
+      "description": "Die Mauern einer vergessenen Stadt, und vier Armeen in ihren Straßen"
+    },
+    "encircled": {
+      "name": "Umzingelt",
+      "description": "Ein Lager in der Mitte, und die anderen ringsherum"
+    },
+    "royal_road": {
+      "name": "Die Königsstraße",
+      "description": "Eine breite Straße von Lager zu Lager, und Nebenwege hinter den Wäldern"
+    },
+    "twin_islands": {
+      "name": "Die zwei Inseln",
+      "description": "Zwei Inseln und drei Sandbänke: Halte sie, oder der Feind kommt"
+    },
+    "fjords": {
+      "name": "Die Fjorde",
+      "description": "Das Meer reicht tief ins Land: wenige Wege, viele Umwege"
+    },
+    "crescent": {
+      "name": "Die Mondsichel",
+      "description": "Ein See, geformt wie der Mond, und Gold in seiner Mitte"
+    },
+    "three_kingdoms": {
+      "name": "Die drei Königreiche",
+      "description": "Drei Täler hinter ihren Bergen, und drei Pässe dazwischen"
+    },
+    "great_lake": {
+      "name": "Der große See",
+      "description": "Eine Insel voller Gold, und vier Wege über das Wasser"
+    },
+    "dunes": {
+      "name": "Die Dünen",
+      "description": "Überall Sand und kaum ein Versteck"
+    },
+    "chessboard": {
+      "name": "Das Schachbrett",
+      "description": "Viereckige Wälder und viereckige Wiesen: Du bist am Zug"
+    },
+    "canyons": {
+      "name": "Die Canyons",
+      "description": "Ein Labyrinth aus Felsen, mit Gold in den Sackgassen"
+    },
+    "spiral": {
+      "name": "Die Spirale",
+      "description": "Zwei lange Mauern winden sich um das Gold in der Mitte"
+    },
+    "oasis": {
+      "name": "Die Oase",
+      "description": "Eine Wüste mit wenig Holz und wenig Wasser, außer in der Mitte"
+    },
+    "honeycomb": {
+      "name": "Der Bienenstock",
+      "description": "Lichtungen mit vielen Türen: Wer kommt durch die nächste?"
+    },
+    "plateau": {
+      "name": "Die Hochebene",
+      "description": "Gold oben auf den Felsen, und vier Wege hinauf"
+    },
+    "steppe": {
+      "name": "Die Steppe",
+      "description": "Eine riesige offene Ebene, wie gemacht für Ritter"
+    },
+    "backbone": {
+      "name": "Die Bergkette",
+      "description": "Berge von einer Seite zur anderen, und vier Pässe zu bewachen"
+    },
+    "great_river": {
+      "name": "Der große Strom",
+      "description": "Ein riesiger Fluss, und drei umkämpfte Furten"
+    },
+    "continents": {
+      "name": "Die zwei Kontinente",
+      "description": "Ein Nachbar auf deinem Land, und zwei Rivalen jenseits des Wassers"
+    },
+    "thousand_lakes": {
+      "name": "Die tausend Seen",
+      "description": "Überall Wasser, und verschlungene Wege zwischen den Seen"
+    },
+    "archipelago": {
+      "name": "Der Archipel",
+      "description": "Inseln, verbunden durch Sandbänke: Halte die Übergänge"
+    },
+    "deep_forest": {
+      "name": "Der tiefe Wald",
+      "description": "Ein endloser Wald, in dem sich Pfade kreuzen und teilen"
     }
   },
   "options": {
@@ -862,10 +1034,22 @@
     "gold": "Alle Goldminen: {amount} Gold pro Gang"
   },
   "research": {
-    "tools": { "name": "Werkzeuge", "description": "Arbeiter {amount}% schneller" },
-    "blades": { "name": "Klingen", "description": "Nahkampfschaden +{amount}%" },
-    "projectiles": { "name": "Geschosse", "description": "Pfeile und Feuerbälle +{amount}%" },
-    "walls": { "name": "Mauern", "description": "Gebäude {amount}% robuster" }
+    "tools": {
+      "name": "Werkzeuge",
+      "description": "Arbeiter {amount}% schneller"
+    },
+    "blades": {
+      "name": "Klingen",
+      "description": "Nahkampfschaden +{amount}%"
+    },
+    "projectiles": {
+      "name": "Geschosse",
+      "description": "Pfeile und Feuerbälle +{amount}%"
+    },
+    "walls": {
+      "name": "Mauern",
+      "description": "Gebäude {amount}% robuster"
+    }
   },
   "resources": {
     "wood": "Holz",
