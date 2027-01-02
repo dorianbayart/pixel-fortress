@@ -33,7 +33,7 @@ let requested = []
 
 /**
  * Request an action, applied at the next tick.
- * @param {{type: 'build'|'upgrade'|'specialize'|'branch'|'sell'|'buy'|'research', x: number, y: number}} action
+ * @param {{type: 'build'|'upgrade'|'specialize'|'branch'|'sell'|'buy'|'research'|'improve-load', x: number, y: number}} action
  *   With `building` (key of Building.TYPES) to build, `into` (same) to specialize a building
  *   or a tower, `resource` to choose what a market sells or buys (null for nothing), `topic` for
  *   the research of a University. `player` is the id of the player who acts, the human player by default.
@@ -89,6 +89,9 @@ function applyAction(action) {
       break
     case 'research':
       building.startResearch?.(action.topic)
+      break
+    case 'improve-load':
+      building.startLoadImprovement?.()
       break
   }
 }

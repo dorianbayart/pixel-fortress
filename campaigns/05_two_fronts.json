@@ -1,0 +1,226 @@
+{
+  "id": "05_two_fronts",
+  "version": "1.0",
+  "title": "Between Two Fires",
+  "mapId": "campaigns/05_two_fronts",
+  "difficulty": "easy",
+  "aiCount": 2,
+  "startingResources": {
+    "wood": 69,
+    "stone": 46,
+    "water": 29,
+    "gold": 23,
+    "money": 10
+  },
+  "phases": [
+    {
+      "id": "phase_1",
+      "bannerText": "campaigns.twoFronts.phase1.banner",
+      "restrictions": {
+        "allowedBuildings": [
+          "lumberjack",
+          "quarry",
+          "well",
+          "goldMine",
+          "tent",
+          "tower",
+          "market",
+          "university"
+        ]
+      },
+      "goals": [
+        {
+          "id": "lumberjacks",
+          "type": "has_buildings",
+          "buildingKey": "lumberjack",
+          "count": 3,
+          "title": "campaigns.twoFronts.phase1.goals.lumberjacks.title",
+          "description": "campaigns.twoFronts.phase1.goals.lumberjacks.desc"
+        },
+        {
+          "id": "quarries",
+          "type": "has_buildings",
+          "buildingKey": "quarry",
+          "count": 2,
+          "title": "campaigns.twoFronts.phase1.goals.quarries.title",
+          "description": "campaigns.twoFronts.phase1.goals.quarries.desc"
+        },
+        {
+          "id": "wells",
+          "type": "has_buildings",
+          "buildingKey": "well",
+          "count": 2,
+          "title": "campaigns.twoFronts.phase1.goals.wells.title",
+          "description": "campaigns.twoFronts.phase1.goals.wells.desc"
+        },
+        {
+          "id": "gold_mines",
+          "type": "has_buildings",
+          "buildingKey": "goldMine",
+          "count": 2,
+          "title": "campaigns.twoFronts.phase1.goals.goldMines.title",
+          "description": "campaigns.twoFronts.phase1.goals.goldMines.desc"
+        }
+      ],
+      "narratives": [
+        {
+          "message": "campaigns.twoFronts.phase1.narratives.n1"
+        }
+      ]
+    },
+    {
+      "id": "phase_2",
+      "bannerText": "campaigns.twoFronts.phase2.banner",
+      "restrictions": {
+        "allowedBuildings": [
+          "lumberjack",
+          "quarry",
+          "well",
+          "goldMine",
+          "tent",
+          "tower",
+          "market",
+          "university"
+        ]
+      },
+      "goals": [
+        {
+          "id": "barracks",
+          "type": "has_specialized",
+          "buildingKey": "barracks",
+          "count": 1,
+          "title": "campaigns.twoFronts.phase2.goals.barracks.title",
+          "description": "campaigns.twoFronts.phase2.goals.barracks.desc"
+        },
+        {
+          "id": "archery",
+          "type": "has_specialized",
+          "buildingKey": "archery",
+          "count": 1,
+          "title": "campaigns.twoFronts.phase2.goals.archery.title",
+          "description": "campaigns.twoFronts.phase2.goals.archery.desc"
+        },
+        {
+          "id": "west_attack",
+          "type": "kill_units",
+          "waveTag": "west",
+          "title": "campaigns.twoFronts.phase2.goals.westAttack.title",
+          "description": "campaigns.twoFronts.phase2.goals.westAttack.desc"
+        },
+        {
+          "id": "east_attack",
+          "type": "kill_units",
+          "waveTag": "east",
+          "title": "campaigns.twoFronts.phase2.goals.eastAttack.title",
+          "description": "campaigns.twoFronts.phase2.goals.eastAttack.desc"
+        }
+      ],
+      "narratives": [
+        {
+          "message": "campaigns.twoFronts.phase2.narratives.n1",
+          "autoAdvanceOn": "campaign-wave-sent",
+          "autoAdvanceFilter": {
+            "waveTag": "west"
+          }
+        },
+        {
+          "message": "campaigns.twoFronts.phase2.narratives.n2",
+          "autoAdvanceOn": "campaign-wave-sent",
+          "autoAdvanceFilter": {
+            "waveTag": "east"
+          }
+        },
+        {
+          "message": "campaigns.twoFronts.phase2.narratives.n3"
+        }
+      ]
+    },
+    {
+      "id": "phase_3",
+      "bannerText": "campaigns.twoFronts.phase3.banner",
+      "restrictions": {
+        "allowedBuildings": [
+          "lumberjack",
+          "quarry",
+          "well",
+          "goldMine",
+          "tent",
+          "tower",
+          "market",
+          "university"
+        ]
+      },
+      "goals": [
+        {
+          "id": "west",
+          "type": "eliminate_player",
+          "player": "ai_1",
+          "title": "campaigns.twoFronts.phase3.goals.west.title",
+          "description": "campaigns.twoFronts.phase3.goals.west.desc"
+        },
+        {
+          "id": "east",
+          "type": "eliminate_player",
+          "player": "ai_2",
+          "title": "campaigns.twoFronts.phase3.goals.east.title",
+          "description": "campaigns.twoFronts.phase3.goals.east.desc"
+        }
+      ],
+      "narratives": [
+        {
+          "message": "campaigns.twoFronts.phase3.narratives.n1",
+          "autoAdvanceOn": "player-eliminated",
+          "autoAdvanceFilter": {
+            "player": "ai"
+          }
+        },
+        {
+          "message": "campaigns.twoFronts.phase3.narratives.n2"
+        }
+      ]
+    }
+  ],
+  "ai": {
+    "enabled": false,
+    "eliminates": true,
+    "script": [
+      {
+        "trigger": "on_time",
+        "phaseId": "phase_2",
+        "seconds": 130,
+        "player": "ai_1",
+        "action": "send_wave",
+        "waveTag": "west",
+        "units": [
+          {
+            "unitClass": "Knight",
+            "count": 3
+          },
+          {
+            "unitClass": "Soldier",
+            "count": 4
+          }
+        ]
+      },
+      {
+        "trigger": "on_time",
+        "phaseId": "phase_2",
+        "seconds": 210,
+        "player": "ai_2",
+        "action": "send_wave",
+        "waveTag": "east",
+        "units": [
+          {
+            "unitClass": "Archer",
+            "count": 7
+          }
+        ]
+      },
+      {
+        "trigger": "on_phase_start",
+        "phaseId": "phase_3",
+        "action": "enable_normal_ai"
+      }
+    ]
+  }
+}

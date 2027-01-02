@@ -1,0 +1,386 @@
+{
+  "id": "06_until_dawn",
+  "version": "1.0",
+  "title": "Until Dawn",
+  "mapId": "campaigns/06_until_dawn",
+  "difficulty": "easy",
+  "startingResources": {
+    "wood": 207,
+    "stone": 276,
+    "water": 69,
+    "gold": 161,
+    "money": 25
+  },
+  "phases": [
+    {
+      "id": "phase_1",
+      "bannerText": "campaigns.untilDawn.phase1.banner",
+      "hours": [
+        16,
+        19.3,
+        180
+      ],
+      "restrictions": {
+        "allowedBuildings": [
+          "lumberjack",
+          "quarry",
+          "well",
+          "goldMine",
+          "tower",
+          "market",
+          "university"
+        ]
+      },
+      "goals": [
+        {
+          "id": "bulletTower",
+          "type": "has_specialized",
+          "buildingKey": "bulletTower",
+          "count": 1,
+          "title": "campaigns.untilDawn.phase1.goals.volley.title",
+          "description": "campaigns.untilDawn.phase1.goals.volley.desc"
+        },
+        {
+          "id": "mageTower",
+          "type": "has_specialized",
+          "buildingKey": "mageTower",
+          "count": 1,
+          "title": "campaigns.untilDawn.phase1.goals.fireblast.title",
+          "description": "campaigns.untilDawn.phase1.goals.fireblast.desc"
+        }
+      ],
+      "narratives": [
+        {
+          "message": "campaigns.untilDawn.phase1.narratives.n1",
+          "autoAdvanceOn": "tower-specialized"
+        },
+        {
+          "message": "campaigns.untilDawn.phase1.narratives.n2"
+        }
+      ]
+    },
+    {
+      "id": "phase_2",
+      "bannerText": "campaigns.untilDawn.phase2.banner",
+      "hours": [
+        20.5,
+        25,
+        300
+      ],
+      "restrictions": {
+        "allowedBuildings": [
+          "lumberjack",
+          "quarry",
+          "well",
+          "goldMine",
+          "tower",
+          "market",
+          "university"
+        ]
+      },
+      "goals": [
+        {
+          "id": "rapidTower",
+          "type": "has_specialized",
+          "buildingKey": "rapidTower",
+          "count": 1,
+          "title": "campaigns.untilDawn.phase2.goals.rapid.title",
+          "description": "campaigns.untilDawn.phase2.goals.rapid.desc"
+        },
+        {
+          "id": "sniperTower",
+          "type": "has_specialized",
+          "buildingKey": "sniperTower",
+          "count": 1,
+          "title": "campaigns.untilDawn.phase2.goals.sniper.title",
+          "description": "campaigns.untilDawn.phase2.goals.sniper.desc"
+        },
+        {
+          "id": "first",
+          "type": "kill_units",
+          "waveTag": "first",
+          "title": "campaigns.untilDawn.phase2.goals.first.title",
+          "description": "campaigns.untilDawn.phase2.goals.first.desc"
+        },
+        {
+          "id": "second",
+          "type": "kill_units",
+          "waveTag": "second",
+          "title": "campaigns.untilDawn.phase2.goals.second.title",
+          "description": "campaigns.untilDawn.phase2.goals.second.desc"
+        },
+        {
+          "id": "third",
+          "type": "kill_units",
+          "waveTag": "third",
+          "title": "campaigns.untilDawn.phase2.goals.third.title",
+          "description": "campaigns.untilDawn.phase2.goals.third.desc"
+        }
+      ],
+      "narratives": [
+        {
+          "message": "campaigns.untilDawn.phase2.narratives.n1",
+          "autoAdvanceOn": "campaign-wave-sent",
+          "autoAdvanceFilter": {
+            "waveTag": "first"
+          }
+        },
+        {
+          "message": "campaigns.untilDawn.phase2.narratives.n2",
+          "autoAdvanceOn": "campaign-wave-sent",
+          "autoAdvanceFilter": {
+            "waveTag": "second"
+          }
+        },
+        {
+          "message": "campaigns.untilDawn.phase2.narratives.n3",
+          "autoAdvanceOn": "campaign-wave-sent",
+          "autoAdvanceFilter": {
+            "waveTag": "third"
+          }
+        },
+        {
+          "message": "campaigns.untilDawn.phase2.narratives.n4"
+        }
+      ]
+    },
+    {
+      "id": "phase_3",
+      "bannerText": "campaigns.untilDawn.phase3.banner",
+      "hours": [
+        25,
+        29,
+        150
+      ],
+      "restrictions": {
+        "allowedBuildings": [
+          "lumberjack",
+          "quarry",
+          "well",
+          "goldMine",
+          "tent",
+          "tower",
+          "market",
+          "university"
+        ]
+      },
+      "goals": [
+        {
+          "id": "citadel",
+          "type": "has_specialized",
+          "buildingKey": "citadel",
+          "count": 1,
+          "title": "campaigns.untilDawn.phase3.goals.citadel.title",
+          "description": "campaigns.untilDawn.phase3.goals.citadel.desc"
+        },
+        {
+          "id": "chief",
+          "type": "kill_units",
+          "waveTag": "chief",
+          "title": "campaigns.untilDawn.phase3.goals.chief.title",
+          "description": "campaigns.untilDawn.phase3.goals.chief.desc"
+        },
+        {
+          "id": "dawn",
+          "type": "survive",
+          "seconds": 150,
+          "title": "campaigns.untilDawn.phase3.goals.dawn.title",
+          "description": "campaigns.untilDawn.phase3.goals.dawn.desc"
+        }
+      ],
+      "narratives": [
+        {
+          "message": "campaigns.untilDawn.phase3.narratives.n1",
+          "autoAdvanceOn": "campaign-wave-sent",
+          "autoAdvanceFilter": {
+            "waveTag": "chief"
+          }
+        },
+        {
+          "message": "campaigns.untilDawn.phase3.narratives.n2"
+        }
+      ]
+    },
+    {
+      "id": "phase_4",
+      "bannerText": "campaigns.untilDawn.phase4.banner",
+      "hours": [
+        30.5,
+        37,
+        200
+      ],
+      "restrictions": {
+        "allowedBuildings": [
+          "lumberjack",
+          "quarry",
+          "well",
+          "goldMine",
+          "tent",
+          "tower",
+          "market",
+          "university"
+        ]
+      },
+      "goals": [
+        {
+          "id": "barracks",
+          "type": "has_specialized",
+          "buildingKey": "barracks",
+          "count": 1,
+          "title": "campaigns.untilDawn.phase4.goals.barracks.title",
+          "description": "campaigns.untilDawn.phase4.goals.barracks.desc"
+        },
+        {
+          "id": "archery",
+          "type": "has_specialized",
+          "buildingKey": "archery",
+          "count": 1,
+          "title": "campaigns.untilDawn.phase4.goals.archery.title",
+          "description": "campaigns.untilDawn.phase4.goals.archery.desc"
+        },
+        {
+          "id": "destroy_tent",
+          "type": "kill_building",
+          "buildingKey": "tent",
+          "targetPlayer": "ai",
+          "title": "campaigns.untilDawn.phase4.goals.enemyTent.title",
+          "description": "campaigns.untilDawn.phase4.goals.enemyTent.desc"
+        }
+      ],
+      "narratives": [
+        {
+          "message": "campaigns.untilDawn.phase4.narratives.n1"
+        }
+      ]
+    }
+  ],
+  "ai": {
+    "enabled": false,
+    "script": [
+      {
+        "trigger": "on_time",
+        "phaseId": "phase_2",
+        "seconds": 80,
+        "from": {
+          "x": 6,
+          "y": 26
+        },
+        "action": "send_wave",
+        "waveTag": "first",
+        "units": [
+          {
+            "unitClass": "Soldier",
+            "count": 4
+          }
+        ]
+      },
+      {
+        "trigger": "on_time",
+        "phaseId": "phase_2",
+        "seconds": 170,
+        "from": {
+          "x": 6,
+          "y": 26
+        },
+        "action": "send_wave",
+        "waveTag": "second",
+        "units": [
+          {
+            "unitClass": "Knight",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "trigger": "on_time",
+        "phaseId": "phase_2",
+        "seconds": 170,
+        "from": {
+          "x": 58,
+          "y": 38
+        },
+        "action": "send_wave",
+        "waveTag": "second",
+        "units": [
+          {
+            "unitClass": "Archer",
+            "count": 4
+          }
+        ]
+      },
+      {
+        "trigger": "on_time",
+        "phaseId": "phase_2",
+        "seconds": 260,
+        "from": {
+          "x": 29,
+          "y": 15
+        },
+        "action": "send_wave",
+        "waveTag": "third",
+        "units": [
+          {
+            "unitClass": "HeavyInfantry",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "trigger": "on_time",
+        "phaseId": "phase_2",
+        "seconds": 260,
+        "from": {
+          "x": 6,
+          "y": 26
+        },
+        "action": "send_wave",
+        "waveTag": "third",
+        "units": [
+          {
+            "unitClass": "Soldier",
+            "count": 3
+          }
+        ]
+      },
+      {
+        "trigger": "on_time",
+        "phaseId": "phase_2",
+        "seconds": 260,
+        "from": {
+          "x": 58,
+          "y": 38
+        },
+        "action": "send_wave",
+        "waveTag": "third",
+        "units": [
+          {
+            "unitClass": "Archer",
+            "count": 3
+          }
+        ]
+      },
+      {
+        "trigger": "on_time",
+        "phaseId": "phase_3",
+        "seconds": 100,
+        "from": {
+          "x": 29,
+          "y": 15
+        },
+        "action": "send_wave",
+        "waveTag": "chief",
+        "units": [
+          {
+            "unitClass": "EliteWarrior",
+            "count": 1,
+            "hp": 120
+          },
+          {
+            "unitClass": "Soldier",
+            "count": 3
+          }
+        ]
+      }
+    ]
+  }
+}

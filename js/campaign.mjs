@@ -13,16 +13,22 @@ export {
 
 'use strict'
 
+import { setChests } from 'chests'
 import { initPhaseGoals, resetGoals, setWaveUnits, setOnPhaseComplete } from 'objectives'
 import { random } from 'simulation'
 import gameState from 'state'
 
 // ── Internal state ─────────────────────────────────────────────
 
+const HOUR_CHANGE = 6000 // Between the light of two phases (ms)
+
 let _levelConfig = null
 let _currentPhaseIndex = -1
 let _campaignElapsedMs = 0
-let _executedTriggers = new Set()   // tracks fired on_time / on_phase_start triggers
+let _phaseElapsedMs = 0
+let _executedEntries = new Set()    // entries of the AI script already executed
+let _phaseStartHour = null           // hour when the current phase started, if the level chooses the hours
+let _aiHomes = {}                   // where the waves of each AI come from, even once its Tent is destroyed
 let _active = false
 
 // ── Public API ─────────────────────────────────────────────────
@@ -36,7 +42,7 @@ function initCampaign(levelConfig) {
   _levelConfig = levelConfig
   _currentPhaseIndex = -1
   _campaignElapsedMs = 0
-  _executedTriggers.clear()
+  _executedEntries.clear()
   _active = true
 
   // Apply starting resources to human player
@@ -44,11 +50,18 @@ function initCampaign(levelConfig) {
     gameState.humanPlayer.updateResources(levelConfig.startingResources)
   }
 
-  // Apply AI initial state
-  const aiConfig = levelConfig.ai
-  if (aiConfig && !aiConfig.enabled) {
-    gameState.campaignNormalAiEnabled = false
+  // Without it, the enemy only has its first buildings and the waves of the script
+  gameState.campaignNormalAiEnabled = levelConfig.ai?.enabled === true
+
+  gameState.campaignEliminatesAi = levelConfig.ai?.eliminates === true
+
+  _aiHomes = {}
+  for (const player of gameState.aiPlayers ?? []) {
+    const tent = player.getTents()[0]
+    if (tent) _aiHomes[player.id] = { x: tent.x, y: tent.y }
   }
+
+  if (levelConfig.chests) setChests(levelConfig.chests)
 
   // Register phase completion callback so objectives.mjs can notify us
   setOnPhaseComplete(_advancePhase)
@@ -63,7 +76,8 @@ function resetCampaign() {
   _levelConfig = null
   _currentPhaseIndex = -1
   _campaignElapsedMs = 0
-  _executedTriggers.clear()
+  _executedEntries.clear()
+  _aiHomes = {}
   // Reset gameState campaign flags to defaults
   gameState.campaignAllowedBuildings = null
   gameState.campaignRestrictSpecialization = false
@@ -71,6 +85,8 @@ function resetCampaign() {
   gameState.campaignMaxPeons = null
   gameState.campaignPeonsMatchBuilding = null
   gameState.campaignNormalAiEnabled = false
+  gameState.campaignEliminatesAi = false
+  gameState.campaignHour = null
 }
 
 /**
@@ -80,19 +96,16 @@ function resetCampaign() {
 function onGameLoop(elapsedMs) {
   if (!_active || !_levelConfig) return
   _campaignElapsedMs += elapsedMs
+  _phaseElapsedMs += elapsedMs
+  _updateHour()
 
-  const elapsedSeconds = _campaignElapsedMs / 1000
-  const script = _levelConfig.ai?.script || []
-
-  for (const trigger of script) {
-    const triggerId = `time_${trigger.seconds}`
-    if (trigger.trigger === 'on_time' && !_executedTriggers.has(triggerId)) {
-      if (elapsedSeconds >= trigger.seconds) {
-        _executedTriggers.add(triggerId)
-        _executeScriptEntry(trigger)
-      }
-    }
-  }
+  const phaseId = _levelConfig.phases[_currentPhaseIndex]?.id
+  _executeScript(entry => {
+    if (entry.trigger !== 'on_time' || (entry.phaseId && entry.phaseId !== phaseId)) return false
+    // Nobody comes from an eliminated player: do not make the human player wait for its wave
+    if (entry.action === 'send_wave' && _getAi(entry)?.isEliminated) return true
+    return (entry.phaseId ? _phaseElapsedMs : _campaignElapsedMs) >= entry.seconds * 1000
+  })
 }
 
 function isAllowedBuilding(key) {
@@ -118,19 +131,21 @@ function _enterPhase(index) {
   if (!_levelConfig || index >= _levelConfig.phases.length) return
 
   _currentPhaseIndex = index
+  _phaseElapsedMs = 0
+  _phaseStartHour = gameState.campaignHour
   const phase = _levelConfig.phases[index]
 
   // Apply restrictions for this phase
   _applyRestrictions(phase.restrictions || {})
+  _updateHour()
 
   // The UI shows the new phase: allowed buildings, banner, story
   gameState.events.emit('campaign-phase-changed', { phaseIndex: index, phase })
 
-  // Initialize objectives
-  initPhaseGoals(phase.goals || [])
+  _executeScript(entry => entry.trigger === 'on_phase_start' && entry.phaseId === phase.id)
 
-  // Execute on_phase_start AI triggers
-  _executePhaseScriptTriggers('on_phase_start', phase.id)
+  // Last: the goals may already be reached, and the next phase then starts at once
+  initPhaseGoals(phase.goals || [])
 }
 
 function _advancePhase() {
@@ -140,7 +155,7 @@ function _advancePhase() {
 
   // Fire on_phase_complete triggers for the phase that just finished
   if (completedPhase) {
-    _executePhaseScriptTriggers('on_phase_complete', completedPhase.id)
+    _executeScript(entry => entry.trigger === 'on_phase_complete' && entry.phaseId === completedPhase.id)
   }
 
   if (nextIndex >= _levelConfig.phases.length) {
@@ -158,6 +173,22 @@ function _applyRestrictions(restrictions) {
   gameState.campaignRestrictSpecialization = restrictions.disableSpecialization === true
 }
 
+/**
+ * A phase may choose its light: `hours` is [hour at its start, hour at its end, seconds between them], then it stays there.
+ * The hours go on after midnight (26 is 2 in the morning). Between two phases, the light changes in a few seconds.
+ */
+function _updateHour() {
+  const { hours } = _levelConfig.phases[_currentPhaseIndex]
+  if (!hours) {
+    gameState.campaignHour = null
+    return
+  }
+  const [from, to, seconds] = hours
+  const hour = from + (to - from) * Math.min(1, _phaseElapsedMs / (seconds * 1000))
+  const start = _phaseStartHour ?? hour
+  gameState.campaignHour = start + (hour - start) * Math.min(1, _phaseElapsedMs / HOUR_CHANGE)
+}
+
 // ── Level completion ───────────────────────────────────────────
 
 function _onLevelComplete() {
@@ -167,14 +198,18 @@ function _onLevelComplete() {
 
 // ── AI script execution ────────────────────────────────────────
 
-function _executePhaseScriptTriggers(triggerType, phaseId) {
-  if (!_levelConfig?.ai?.script) return
-  for (const entry of _levelConfig.ai.script) {
-    const triggerId = `${triggerType}_${phaseId}_${entry.action}`
-    if (entry.trigger === triggerType && entry.phaseId === phaseId && !_executedTriggers.has(triggerId)) {
-      _executedTriggers.add(triggerId)
-      _executeScriptEntry(entry)
-    }
+/*
+ * An entry of `ai.script` is an `action` and its `trigger`:
+ * - on_phase_start, on_phase_complete: of the phase `phaseId`;
+ * - on_time: `seconds` after the start of the phase `phaseId`, only while it lasts. Without `phaseId`, after the start of the level.
+ */
+
+/** Execute the entries of the script that are due, once each. */
+function _executeScript(isDue) {
+  for (const entry of _levelConfig.ai?.script || []) {
+    if (_executedEntries.has(entry) || !isDue(entry)) continue
+    _executedEntries.add(entry)
+    _executeScriptEntry(entry)
   }
 }
 
@@ -191,20 +226,21 @@ function _executeScriptEntry(entry) {
   }
 }
 
+function _getAi({ player = 'ai_1' }) {
+  return gameState.aiPlayers?.find(({ id }) => id === player)
+}
+
 /**
- * Spawn a scripted wave of units for the AI player.
+ * Spawn a scripted wave of units for an AI: `player` of the entry, the first one by default.
+ * It comes from its Tent, or from the tile `from`: it then knows where the player is, and goes there.
  * Spawned units are registered with objectives.mjs for kill_units goal tracking.
  */
 function _spawnWave(entry) {
-  const aiPlayer = gameState.aiPlayers?.[0]
-  if (!aiPlayer) return
+  const aiPlayer = _getAi(entry)
+  if (!aiPlayer || !_aiHomes[aiPlayer.id]) return
 
-  // Find spawn position near AI tent
-  const aiTent = aiPlayer.getTents()?.[0]
-  if (!aiTent) return
-
-  const spawnX = aiTent.x
-  const spawnY = aiTent.y
+  const { x: spawnX, y: spawnY } = entry.from ?? _aiHomes[aiPlayer.id]
+  const target = gameState.humanPlayer.getTents()[0]
   const spawnedUnits = []
 
   const unitMethodMap = {
@@ -218,7 +254,8 @@ function _spawnWave(entry) {
     'PeonSoldier': 'addPeonSoldier'
   }
 
-  for (const unitDef of (entry.units || [])) {
+  // An eliminated player sends nobody: its wave is already beaten
+  for (const unitDef of aiPlayer.isEliminated ? [] : entry.units || []) {
     const method = unitMethodMap[unitDef.unitClass]
     if (!method || typeof aiPlayer[method] !== 'function') {
       console.warn(`[campaign] Unknown unit class for wave: ${unitDef.unitClass}`)
@@ -236,14 +273,16 @@ function _spawnWave(entry) {
           unit.life = unitDef.hp
           unit.maxLife = unitDef.hp
         }
+        if (entry.from && target) unit.destination = { x: target.x, y: target.y }
         spawnedUnits.push(unit)
       }
     }
   }
 
   // Register units with objectives for kill_units tracking
-  if (entry.waveTag && spawnedUnits.length > 0) {
+  if (entry.waveTag) {
     setWaveUnits(entry.waveTag, spawnedUnits)
   }
+  gameState.events.emit('campaign-wave-sent', { waveTag: entry.waveTag })
 }
 

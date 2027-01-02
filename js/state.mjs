@@ -67,8 +67,9 @@ class GameState {
     
     // Map state
     this._map = null
-    this.customMapId = null // Custom map identifier (e.g., "custom_4698963")
+    this.customMapId = null // Custom map identifier (e.g., "twin_fords")
     this.customMapData = null // Custom map metadata
+    this.startingPlaces = null // Place of each player on a skirmish map (see choosePlaces() in game.mjs). null: they will be drawn at random
     this.goldTiles = []     // Pre-computed list of {x, y} for GOLD tiles — used by renderer for sparkle effects
 
     // Campaign state (set by campaign.mjs; defaults ensure no skirmish behavior change)
@@ -80,6 +81,8 @@ class GameState {
     this.campaignMaxPeons = null          // number | null
     this.campaignPeonsMatchBuilding = null // string key | null — caps peons at count of that building type
     this.campaignNormalAiEnabled = false  // true after 'enable_normal_ai' script action
+    this.campaignHour = null              // number | null — hour of the day chosen by the level (26 is 2 in the morning)
+    this.campaignEliminatesAi = false     // whether an AI without a Tent loses everything, as in a skirmish
 
     // Game status
     this._gameStatus = 'menu' // 'menu', 'initialize', 'playing', 'paused', 'gameOver', 'win'

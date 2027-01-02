@@ -138,11 +138,17 @@ function getLevelText() {
   return t('gameMenu.level', { number: Number.parseInt(gameState.campaignLevelId, 10) }) // '01_tutorial'
 }
 
+/** The maps of the game have a translated name, unlike those of the player */
+function getMapName() {
+  const name = t(`maps.${gameState.customMapId}.name`)
+  return name === 'name' ? gameState.customMapData?.name ?? '' : name // The last word of the key: it has no translation
+}
+
 function getMapText() {
   const { mapSize, difficulty } = gameState.settings
   const isKnownSize = CONSTANTS.MAP_SIZES.getAll().some(({ id }) => id === mapSize)
   return t('gameMenu.map', {
-    map: gameState.mapSeed ?? gameState.customMapData?.name ?? '',
+    map: gameState.mapSeed ?? getMapName(),
     size: isKnownSize ? t(`gameMenu.sizes.${mapSize}`) : t('gameMenu.sizes.custom', getMapDimensions()), // Made with the editor
     difficulty: t(`gameMenu.difficulty.${difficulty}`)
   })

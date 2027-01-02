@@ -4,10 +4,6 @@ What remains comes first, what is done is at the end. Bugs, performance and grap
 
 ## In progress
 
-- [ ] **Campaign:** More levels.  
-Details: the engine (phases, goals, narrative, AI script) and the first Tutorial level are done; the map of a second level exists without its scenario.
-- [ ] **Predefined maps:** More maps made by hand.  
-Details: only one exported map and four named seeds exist so far. See `PREDEFINED_MAPS.md`.
 - [ ] **Background music:** More music in the game.  
 Details: one of the ten tracks in `assets/music/` plays in the menu; a forest ambience plays in game.
 
@@ -29,7 +25,6 @@ Details: slime and orc sprites are already in `assets/units/`.
 Details: the images are in the tileset (columns 10 to 13, rows 30 to 32).
 - [ ] **More sounds:** Footsteps, and the death of a unit.  
 Details: walking sounds are in `assets/sounds/` but not used.
-- [ ] **Resistances between melee units:** Today, units only resist or fear projectiles.
 
 ## Not planned for now
 
@@ -41,6 +36,7 @@ Details: the groundwork is done: fixed ticks, reproducible simulation, separate 
 
 **The base of the game**
 - [x] Generated maps, with animated water
+- [x] Predefined maps: 45 maps made by hand, for 2 to 4 players. See `PREDEFINED_MAPS.md`
 - [x] Automatic gathering, production and combat
 - [x] Placement of the buildings, whose price rises with the number already built
 - [x] Victory and defeat, with a summary at the end of the game
@@ -70,6 +66,7 @@ All the numbers are in `GAME_REFERENCE.md`.
 - [x] Classic
 - [x] One Shot: every unit and building has a single life point
 - [x] Turbo Gathering: workers gather 5 times faster
+- [x] Campaign: eight levels, with phases, goals, a story and scripted attacks. They teach the resources, the first fights, which unit beats which, the Stable and the University, then bring two enemies at once, a siege by night, chests in the fog, and three enemies at once
 
 **Interface**
 - [x] Main menu, pause menu and options

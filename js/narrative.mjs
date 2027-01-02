@@ -114,11 +114,13 @@ function _hideBox() {
 function _matchesFilter(data, filter) {
   if (!data) return true
 
-  // Always require human player for player-tagged events
-  if ('player' in data && data.player !== gameState.humanPlayer) return false
+  // Player-tagged events are those of the human player, unless the entry waits for a rival
+  const isRivalExpected = filter?.player === 'ai'
+  if ('player' in data && (data.player !== gameState.humanPlayer) !== isRivalExpected) return false
 
   if (!filter) return true
   if (filter.buildingKey && data.building?.type?.key !== filter.buildingKey) return false
   if (filter.resource && data.type !== filter.resource) return false
+  if (filter.waveTag && data.waveTag !== filter.waveTag) return false
   return true
 }

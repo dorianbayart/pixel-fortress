@@ -16,7 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-export { getChests, placeChests, updateChests }
+export { getChests, placeChests, setChests, updateChests }
 
 'use strict'
 
@@ -75,6 +75,22 @@ function measureWalks({ x, y }) {
   return walks
 }
 
+function add({ x, y }, contents) {
+  const chest = { x, y, contents }
+  chests.push(chest)
+  gameState.map[x][y].chest = chest
+}
+
+/**
+ * Place the chests chosen by a level of the campaign
+ * @param {{x: number, y: number, contents: object}[]} list
+ */
+function setChests(list) {
+  for (const { x, y } of chests) delete gameState.map[x][y].chest
+  chests = []
+  for (const chest of list) add(chest, chest.contents)
+}
+
 /**
  * Place the chests of a new game, on the way of nobody in particular: one at the same distance from each player,
  * the others halfway between them. Call once the players have their first Tent.
@@ -97,11 +113,6 @@ function placeChests() {
     if (walks.every(walk => walk < Infinity)) spots.push({ x, y, walks })
   }))
 
-  const add = (spot, contents) => {
-    const chest = { x: spot.x, y: spot.y, contents }
-    chests.push(chest)
-    map[spot.x][spot.y].chest = chest
-  }
   const isFarFrom = (others) => (spot) => others.every(other => distance(spot, other) >= SPACING)
 
   // One for each player, or none: nobody must be left out
@@ -151,6 +162,7 @@ function open(chest, player) {
   chests.splice(chests.indexOf(chest), 1)
   delete gameState.map[chest.x][chest.y].chest
   player.knownChests.delete(chest)
+  player.openedChests++
   for (const [resource, amount] of Object.entries(chest.contents)) player.addResource(resource, amount, false)
   gameState.events.emit('chest-opened', { chest, player })
 }

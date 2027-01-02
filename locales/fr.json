@@ -14,53 +14,65 @@
     "preparingScene": "Les armées prennent position"
   },
   "skirmish": {
-    "title": "Configuration de la partie",
-    "predefinedMaps": "Cartes prédéfinies",
-    "randomMap": "Carte aléatoire",
-    "availableMaps": "Cartes disponibles",
-    "mapSize": "Taille de la carte",
-    "mapSeed": "Graine de carte (Optionnel)",
-    "seedPlaceholder": "Entrez un nombre",
-    "randomSeed": "Graine aléatoire",
-    "seedHint": "Laisser vide pour une génération aléatoire",
-    "gameMode": "Mode de jeu",
-    "aiOpponents": "Adversaires IA",
-    "aiCountLimited": "Nombre d'IA possible sur cette carte : {count}",
-    "playerColor": "Couleur du joueur",
-    "difficultyLabel": "Difficulté",
-    "gameSpeed": "Vitesse de jeu",
-    "fogOfWar": "Activer le brouillard de guerre",
-    "startGame": "Lancer la partie",
-    "cancel": "Annuler",
+    "sentence": "Mon camp {color} affronte {opponents} de niveau {difficulty}, sur {map}. Partie {mode}, vitesse {speed}, {fog}.",
+    "changeColor": "Changer ma couleur",
+    "opponents": {
+      "1": "un adversaire",
+      "2": "deux adversaires",
+      "3": "trois adversaires"
+    },
+    "withFog": "avec brouillard",
+    "withoutFog": "sans brouillard",
     "you": "Vous",
     "ai": "IA",
-    "noMapsAvailable": "Aucune carte prédéfinie disponible",
-    "loadingMaps": "Chargement...",
-    "errorLoadingMaps": "Erreur lors du chargement des cartes",
+    "addAi": "Ajouter une IA",
+    "removeAi": "Retirer",
+    "startGame": "Lancer la partie",
+    "drawLots": "Tirer au sort",
+    "cancel": "Annuler",
+    "playerColor": "Ma couleur",
+    "aiOpponents": "Adversaires",
+    "difficultyLabel": "Niveau",
+    "difficulty": {
+      "easy": "Facile",
+      "medium": "Moyen",
+      "hard": "Difficile"
+    },
+    "map": "Carte",
+    "gameMode": "Mode de jeu",
     "modes": {
       "classic": "Classic",
       "classicDesc": "Gameplay standard avec combat et collecte équilibrés.",
       "oneShot": "One Shot",
       "oneShotDesc": "Chaque unité et bâtiment n'a qu'un seul point de vie. Tout dégât est fatal.",
       "turboGathering": "Turbo Gathering",
-      "turboGatheringDesc": "Tous les collecteurs de ressources travaillent à vitesse accrue.",
-      "towerDefense": "Tower Defense",
-      "towerDefenseDesc": "Défendez votre forteresse contre des vagues d'ennemis. Bientôt disponible !"
+      "turboGatheringDesc": "Tous les collecteurs de ressources travaillent à vitesse accrue."
     },
-    "difficulty": {
-      "easy": "Facile",
-      "medium": "Moyen",
-      "hard": "Difficile"
-    },
+    "gameSpeed": "Vitesse de jeu",
     "speed": {
-      "normal": "Normal",
-      "accelerated": "Accéléré",
+      "normal": "Normale",
+      "accelerated": "Accélérée",
       "veryFast": "Très rapide"
     },
-    "mapTypes": {
-      "custom": "Personnalisée",
-      "seed": "Générée"
-    }
+    "random": "Au hasard",
+    "randomMap": "une carte au hasard",
+    "randomMapDescription": "Personne ne la connaît : ni vous, ni l'IA",
+    "mapNumber": "Numéro de la carte",
+    "anotherMap": "Une autre",
+    "mapSize": "Taille",
+    "allSizes": "Toutes",
+    "mapSizes": {
+      "small": "Petite carte",
+      "medium": "Carte moyenne",
+      "large": "Grande carte",
+      "huge": "Carte géante"
+    },
+    "customMapSize": "Carte de {size} cases",
+    "mapCount": "{count} cartes pour {players} joueurs",
+    "mapCountOne": "1 carte pour {players} joueurs",
+    "noMap": "Aucune carte de cette taille pour {players} joueurs",
+    "noRoom": "{map} : pas assez de place pour {count} joueurs. Voici une autre carte.",
+    "errorLoadingMaps": "La liste des cartes n'a pas pu être chargée."
   },
   "ownMaps": {
     "open": "Ouvrir un fichier de carte",
@@ -71,25 +83,185 @@
     }
   },
   "maps": {
-    "seed4698963": {
-      "name": "Carte 4698963",
-      "description": "Grande carte exportée depuis Pixel Fortress"
+    "duel": {
+      "name": "Le duel",
+      "description": "Un pré ouvert, et rien pour se cacher"
     },
-    "landscapes": {
-      "name": "Paysages",
-      "description": "Des paysages à explorer"
+    "hourglass": {
+      "name": "Le sablier",
+      "description": "Deux prés reliés par un passage étroit"
     },
-    "roads": {
-      "name": "Routes",
-      "description": "Le terrain forme des routes naturelles"
+    "ponds": {
+      "name": "Les étangs",
+      "description": "Tellement d'étangs qu'aucun chemin n'est droit"
     },
-    "paths": {
-      "name": "Chemins",
-      "description": "Des chemins qui se croisent sur toute la carte"
+    "orchard": {
+      "name": "Le verger",
+      "description": "Des arbres bien rangés, et des soldats entre les rangs"
     },
-    "longPath": {
-      "name": "Long chemin",
-      "description": "Un long chemin qui finit en impasse"
+    "little_wood": {
+      "name": "Le petit bois",
+      "description": "Un petit bois au milieu, avec de l'or dedans"
+    },
+    "twin_fords": {
+      "name": "Les deux gués",
+      "description": "Une rivière entre les deux camps, et seulement deux endroits pour la traverser"
+    },
+    "old_bridge": {
+      "name": "Le vieux pont",
+      "description": "Un fleuve large, et un seul pont"
+    },
+    "three_hills": {
+      "name": "Les trois collines",
+      "description": "Trois camps tout proches, séparés par des collines"
+    },
+    "arena": {
+      "name": "L'arène",
+      "description": "Quatre portes, une piste, et de l'or sur le sable"
+    },
+    "coast": {
+      "name": "La côte",
+      "description": "La falaise d'un côté, la mer de l'autre, et le combat entre les deux"
+    },
+    "the_pass": {
+      "name": "Le col",
+      "description": "Une montagne barre la route : passez par le col étroit, ou faites le grand tour"
+    },
+    "twin_peaks": {
+      "name": "Les deux montagnes",
+      "description": "Deux montagnes, trois routes : surveillez-les toutes"
+    },
+    "two_lakes": {
+      "name": "Les deux lacs",
+      "description": "Une bande de terre entre deux lacs, et une île dans chacun"
+    },
+    "horseshoe": {
+      "name": "Le fer à cheval",
+      "description": "Un lac entoure les deux camps, et une falaise les sépare"
+    },
+    "serpent": {
+      "name": "Le serpent",
+      "description": "Une rivière pleine de virages, et cinq endroits pour la traverser"
+    },
+    "hedgerows": {
+      "name": "Le bocage",
+      "description": "De petits champs entourés de haies : qui est de l'autre côté ?"
+    },
+    "great_wall": {
+      "name": "La grande muraille",
+      "description": "Un long mur et trois portes : par laquelle vont-ils passer ?"
+    },
+    "clearings": {
+      "name": "Les clairières",
+      "description": "Une forêt profonde, et des sentiers d'une clairière à l'autre"
+    },
+    "delta": {
+      "name": "Les trois rivières",
+      "description": "Trois rivières se rejoignent, et chaque camp a sa rive"
+    },
+    "marsh": {
+      "name": "Le marais",
+      "description": "Des mares partout, et des armées obligées de les contourner"
+    },
+    "star": {
+      "name": "L'étoile",
+      "description": "Six chemins tout droits dans la forêt se rejoignent au milieu"
+    },
+    "crossroads": {
+      "name": "Le carrefour",
+      "description": "Quatre camps tout proches, et de l'or là où les routes se croisent"
+    },
+    "volcano": {
+      "name": "Le volcan",
+      "description": "Un cratère plein d'or, et une seule entrée de chaque côté"
+    },
+    "ruins": {
+      "name": "Les ruines",
+      "description": "Les murs d'une ville oubliée, et quatre armées dans ses rues"
+    },
+    "encircled": {
+      "name": "Encerclé",
+      "description": "Un camp au milieu, et les autres tout autour"
+    },
+    "royal_road": {
+      "name": "La route royale",
+      "description": "Une grande route d'un camp à l'autre, et des chemins derrière les bois"
+    },
+    "twin_islands": {
+      "name": "Les deux îles",
+      "description": "Deux îles et trois bancs de sable : tenez-les, ou l'ennemi débarque"
+    },
+    "fjords": {
+      "name": "Les fjords",
+      "description": "La mer entre loin dans les terres : peu de routes, beaucoup de détours"
+    },
+    "crescent": {
+      "name": "Le croissant",
+      "description": "Un lac en forme de lune, et de l'or au creux de ses bras"
+    },
+    "three_kingdoms": {
+      "name": "Les trois royaumes",
+      "description": "Trois vallées derrière leurs montagnes, et trois cols pour passer"
+    },
+    "great_lake": {
+      "name": "Le grand lac",
+      "description": "Une île pleine d'or, et quatre passages pour y aller"
+    },
+    "dunes": {
+      "name": "Les dunes",
+      "description": "Du sable partout, et peu d'endroits pour se cacher"
+    },
+    "chessboard": {
+      "name": "L'échiquier",
+      "description": "Des bois carrés, des prés carrés : à vous de jouer"
+    },
+    "canyons": {
+      "name": "Les canyons",
+      "description": "Un labyrinthe de falaises, avec de l'or au fond des impasses"
+    },
+    "spiral": {
+      "name": "La spirale",
+      "description": "Deux longs murs s'enroulent autour de l'or"
+    },
+    "oasis": {
+      "name": "L'oasis",
+      "description": "Un désert avec peu de bois et peu d'eau, sauf au milieu"
+    },
+    "honeycomb": {
+      "name": "La ruche",
+      "description": "Des clairières aux nombreuses portes : qui va entrer par la prochaine ?"
+    },
+    "plateau": {
+      "name": "Le plateau",
+      "description": "De l'or en haut des falaises, et quatre routes pour y monter"
+    },
+    "steppe": {
+      "name": "La steppe",
+      "description": "Une immense plaine, faite pour les chevaliers"
+    },
+    "backbone": {
+      "name": "La chaîne de montagnes",
+      "description": "Des montagnes d'un bord à l'autre, et quatre cols à garder"
+    },
+    "great_river": {
+      "name": "Le grand fleuve",
+      "description": "Un fleuve immense, et trois gués à se disputer"
+    },
+    "continents": {
+      "name": "Les deux continents",
+      "description": "Un voisin sur vos terres, et deux rivaux de l'autre côté de l'eau"
+    },
+    "thousand_lakes": {
+      "name": "Les mille lacs",
+      "description": "De l'eau partout, et des chemins qui tournent entre les lacs"
+    },
+    "archipelago": {
+      "name": "L'archipel",
+      "description": "Des îles reliées par des bancs de sable : tenez les passages"
+    },
+    "deep_forest": {
+      "name": "La forêt profonde",
+      "description": "Une forêt sans fin, où les sentiers se croisent et se séparent"
     }
   },
   "options": {
@@ -197,7 +369,9 @@
     "missionFailed": "Mission échouée",
     "missionFailedMsg": "Votre Tente a été détruite. Redémarrage de la mission...",
     "allCompleted": "Toutes les missions accomplies ! Vous êtes un vrai commandant.",
-    "lockedLevel": "Terminez le niveau précédent pour déverrouiller"
+    "lockedLevel": "Terminez le niveau précédent pour déverrouiller",
+    "completed": "Mission accomplie",
+    "justCompleted": "Mission accomplie : {title}"
   },
   "campaigns": {
     "tutorial01": {
@@ -206,26 +380,39 @@
       "phase1": {
         "banner": "Phase 1 — Récolte de bois",
         "goals": {
-          "lumberjack1": { "title": "Construire une Scierie", "desc": "Placez une Scierie près des arbres. Plus le chemin vers les arbres est court, plus votre Paysan récolte vite." },
-          "lumberjack2": { "title": "Construire une 2e Scierie", "desc": "Construisez une deuxième Scierie. Votre Tente formera un autre Paysan pour l'occuper." },
-          "lumberjack3": { "title": "Construire une 3e Scierie", "desc": "Construisez une troisième Scierie pour maximiser vos revenus de bois." }
+          "lumberjack1": {
+            "title": "Construire une Scierie",
+            "desc": "Placez une Scierie près des arbres. Plus le chemin vers les arbres est court, plus votre Paysan récolte vite."
+          },
+          "lumberjack2": {
+            "title": "Construire une 2e Scierie",
+            "desc": "Construisez une deuxième Scierie. Votre Tente formera un autre Paysan pour l'occuper."
+          },
+          "lumberjack3": {
+            "title": "Construire une 3e Scierie",
+            "desc": "Construisez une troisième Scierie pour maximiser vos revenus de bois."
+          }
         },
         "narratives": {
           "n1": "Bienvenue dans Pixel Fortress, Commandant !\n\nVoici votre Tente — votre base. Elle forme des paysans et fait tourner votre économie.\n\nPour récolter du bois, construisez une Scierie près de la forêt. Plus le chemin vers les arbres est court, plus votre Paysan travaillera vite. Sélectionnez la Scierie dans la barre du bas et placez-la !",
-          "n2": "Bien joué ! Votre Tente va maintenant former un Paysan et l'envoyer travailler à cette Scierie.\n\nLes Paysans rejoignent automatiquement leur bâtiment — pas besoin de les gérer. Regardez-en apparaître un !",
-          "n3": "Votre premier Paysan est en route ! Il va se diriger vers la Scierie, abattre des arbres proches, puis rapporter le bois pour le stocker.\n\nSurveillez votre compteur de bois dans la barre du haut — il va bientôt augmenter...",
-          "n4": "Premier bois récolté ! Vous pouvez voir toutes vos ressources dans la barre du haut à tout moment.\n\nConstruisez encore 2 Scieries — chacune forme un nouveau Paysan et augmente vos revenus !",
-          "n5": "Bonne progression ! Plus qu'une seule Scierie à construire.\n\nPlacez-la près des arbres pour que votre Paysan ait un trajet court."
+          "n2": "Bien joué ! Votre Tente forme maintenant un Paysan, qui ira de lui-même travailler à la Scierie.\n\nVous avez assez de bois pour deux autres Scieries. Construisez-les : chacune donnera du travail à un Paysan de plus.",
+          "n3": "Bonne progression ! Plus qu'une seule Scierie à construire.\n\nPlacez-la près des arbres pour que votre Paysan ait un trajet court."
         }
       },
       "phase2": {
         "banner": "Phase 2 — Extraction de pierre",
         "goals": {
-          "quarry1": { "title": "Construire une Carrière", "desc": "Placez une Carrière sur des cases rocheuses pour extraire de la pierre. Un nouveau Paysan sera formé." },
-          "quarry2": { "title": "Construire une 2e Carrière", "desc": "Construisez une deuxième Carrière pour doubler votre production de pierre." }
+          "quarry1": {
+            "title": "Construire une Carrière",
+            "desc": "Placez une Carrière sur des cases rocheuses pour extraire de la pierre. Un nouveau Paysan sera formé."
+          },
+          "quarry2": {
+            "title": "Construire une 2e Carrière",
+            "desc": "Construisez une deuxième Carrière pour doubler votre production de pierre."
+          }
         },
         "narratives": {
-          "n1": "Le bois afflue — beau travail ! Il vous faut maintenant de la pierre.\n\nConstruisez une Carrière sur des cases rocheuses — repérez les zones grises sur la carte. Un Paysan y extraira la pierre et la rapportera à votre Tente pour la stocker.",
+          "n1": "Vos trois Scieries sont prêtes ! Dès que vos Paysans rapportent du bois, le compteur augmente dans la barre du haut.\n\nIl vous faut maintenant de la pierre. Dès que vous avez assez de bois, construisez une Carrière sur des cases rocheuses — repérez les zones grises sur la carte. Un Paysan y extraira la pierre et la rapportera à votre Tente.",
           "n2": "La Carrière est opérationnelle ! Un Paysan s'y dirige déjà pour commencer l'extraction.\n\nContrairement au bois, la pierre est rapportée directement à la Tente — placer votre Carrière près de la Tente accélère donc les choses. Surveillez votre compteur de pierre dans la barre du haut...",
           "n3": "La pierre arrive ! Construisez une deuxième Carrière pour doubler votre production et compléter cette phase."
         }
@@ -233,8 +420,18 @@
       "phase3": {
         "banner": "Phase 3 — Eau & Or",
         "goals": {
-          "well": { "title": "Construire un Puits", "desc": "Placez un Puits à côté de cases d'eau pour collecter de l'eau." },
-          "goldMine": { "title": "Construire une Mine d'or", "desc": "Placez une Mine d'or sur des cases de minerai d'or pour extraire l'or précieux." }
+          "well": {
+            "title": "Construire un Puits",
+            "desc": "Placez un Puits à côté de cases d'eau pour collecter de l'eau."
+          },
+          "goldMine": {
+            "title": "Construire une Mine d'or",
+            "desc": "Placez une Mine d'or sur des cases de minerai d'or pour extraire l'or précieux."
+          },
+          "gold": {
+            "title": "Récolter 5 or",
+            "desc": "Un Paysan extrait l'or de la Mine et le rapporte à la Tente."
+          }
         },
         "narratives": {
           "n1": "Deux ressources assurées, deux à venir !\n\nCommencez par construire un Puits pour récolter de l'eau. Placez-le à côté des cases d'eau — repérez les zones bleues sur la carte. Plus le Puits est proche de votre Tente, plus votre Paysan peut revenir stocker l'eau rapidement.",
@@ -245,16 +442,535 @@
       "phase4": {
         "banner": "Phase 4 — Améliorations",
         "goals": {
-          "lumberjack": { "title": "Améliorer une Scierie", "desc": "Sélectionnez une Scierie et améliorez-la au niveau 2 pour accueillir plus d'ouvriers." },
-          "quarry": { "title": "Améliorer une Carrière", "desc": "Améliorez une Carrière au niveau 2 pour une extraction de pierre plus rapide." },
-          "well": { "title": "Améliorer le Puits", "desc": "Améliorez le Puits au niveau 2 pour accueillir plus d'ouvriers." },
-          "goldMine": { "title": "Améliorer la Mine d'or", "desc": "Améliorez la Mine d'or au niveau 2 pour une extraction d'or plus rapide." }
+          "lumberjack": {
+            "title": "Améliorer une Scierie",
+            "desc": "Sélectionnez une Scierie et améliorez-la au niveau 2 pour accueillir plus d'ouvriers."
+          },
+          "quarry": {
+            "title": "Améliorer une Carrière",
+            "desc": "Améliorez une Carrière au niveau 2 pour une extraction de pierre plus rapide."
+          }
         },
         "narratives": {
-          "n1": "Remarquable, Commandant ! Les quatre ressources sont opérationnelles.\n\nLes bâtiments peuvent être améliorés pour gagner en efficacité. Cliquez sur un bâtiment pour le sélectionner — le panneau du bas affichera ses statistiques et un bouton Améliorer.\n\nAméliorer une Scierie ou un Puits permet à davantage de Paysans d'y travailler. Améliorer une Carrière ou une Mine d'or accélère la récolte de vos Paysans.",
-          "n2": "Première amélioration effectuée ! Continuez — améliorez les quatre bâtiments de ressources au niveau 2 pour terminer le tutoriel.\n\nScierie et Puits : plus d'ouvriers. Carrière et Mine d'or : récolte plus rapide.",
-          "n3": "À mi-chemin ! Une économie bien améliorée vous permettra de former des soldats et de construire des tours dans les prochaines missions.\n\nAméliorez les bâtiments restants pour terminer.",
-          "n4": "Plus qu'une seule amélioration !\n\nUne fois votre économie pleinement opérationnelle, le combat vous attend — soldats, archers, tours et batailles dans la prochaine mission !"
+          "n1": "Remarquable, Commandant !\n\nLes bâtiments peuvent être améliorés pour gagner en efficacité. Cliquez sur un bâtiment pour le sélectionner — le panneau du bas affichera ses statistiques et un bouton Améliorer.\n\nAméliorer une Scierie ou un Puits permet à davantage de Paysans d'y travailler. Améliorer une Carrière ou une Mine d'or accélère la récolte de vos Paysans.",
+          "n2": "Plus qu'une seule amélioration !\n\nUne fois votre économie pleinement opérationnelle, le combat vous attend — soldats, archers, tours et batailles dans la prochaine mission !"
+        }
+      }
+    },
+    "tutorial02": {
+      "title": "La menace du nord",
+      "description": "Votre base tourne déjà, mais l'ennemi arrive du nord. Formez vos premiers soldats, repoussez deux attaques, puis détruisez sa Tente.",
+      "phase1": {
+        "banner": "Phase 1 — Une tour de plus",
+        "goals": {
+          "tower": {
+            "title": "Construire une 4e Tour",
+            "desc": "Une Tour tire toute seule sur les ennemis qui s'approchent."
+          }
+        },
+        "narratives": {
+          "n1": "Commandant, l'ennemi s'est installé au nord ! Il attaquera bientôt.\n\nVotre base est déjà construite : votre Tente forme les Paysans qui vont y travailler. Trois Tours gardent le nord.\n\nAjoutez-en une quatrième entre elles et votre Tente."
+        }
+      },
+      "phase2": {
+        "banner": "Phase 2 — Premiers soldats",
+        "goals": {
+          "tent": {
+            "title": "Construire une 2e Tente",
+            "desc": "Votre première Tente reste une Tente. Seules les suivantes peuvent devenir une Caserne."
+          },
+          "barracks": {
+            "title": "Transformer la Tente en Caserne",
+            "desc": "Sélectionnez votre nouvelle Tente, puis choisissez la Caserne."
+          },
+          "soldiers": {
+            "title": "Avoir 5 Soldats",
+            "desc": "La Caserne forme un Soldat toutes les 12 secondes."
+          }
+        },
+        "narratives": {
+          "n1": "Les Tours ne suffiront pas : il vous faut une armée.\n\nConstruisez une deuxième Tente, de préférence au nord de votre base.",
+          "n2": "Sélectionnez votre nouvelle Tente et transformez-la en Caserne.\n\nNe l'améliorez pas avant : une Tente améliorée ne peut plus devenir une Caserne.",
+          "n3": "Votre Caserne forme des Soldats sans s'arrêter.\n\nVous n'avez pas d'ordres à leur donner : ils vont d'eux-mêmes combattre l'ennemi. Attendez d'en avoir cinq."
+        }
+      },
+      "phase3": {
+        "banner": "Phase 3 — L'ennemi attaque",
+        "goals": {
+          "smallWave": {
+            "title": "Repousser la première attaque",
+            "desc": "Six Miliciens viennent du nord."
+          },
+          "bigWave": {
+            "title": "Repousser la grande attaque",
+            "desc": "Six Soldats et trois Archers suivent de près."
+          }
+        },
+        "narratives": {
+          "n1": "L'ennemi attaque ! Six Miliciens viennent du nord.\n\nUne attaque plus forte se prépare. Profitez-en pour construire une autre Caserne ou une Tour.",
+          "n2": "Voici la grande attaque : six Soldats et trois Archers !\n\nLes Archers tirent de loin, mais résistent mal au corps à corps. Si vos Soldats tombent, votre Caserne en forme d'autres."
+        }
+      },
+      "phase4": {
+        "banner": "Phase 4 — Contre-attaque",
+        "goals": {
+          "archery": {
+            "title": "Avoir une Archerie",
+            "desc": "Construisez une autre Tente, puis transformez-la en Archerie."
+          },
+          "enemyTent": {
+            "title": "Détruire la Tente ennemie",
+            "desc": "Elle est tout au nord de la carte. Votre armée y va d'elle-même."
+          }
+        },
+        "narratives": {
+          "n1": "Vous avez tenu ! À vous d'attaquer, avant que l'ennemi agrandisse sa base.\n\nConstruisez une nouvelle Tente et transformez-la en Archerie : vos Archers tireront de loin, derrière les Soldats.",
+          "n2": "Vos Archers rejoignent les Soldats et marchent vers la Tente ennemie.\n\nPour aller plus vite, construisez d'autres Casernes et Archeries. Dès que la Tente tombe, la victoire est à vous !"
+        }
+      }
+    },
+    "knights": {
+      "title": "Au galop",
+      "description": "Dans ces grandes plaines, les Chevaliers sont redoutables. Résistez aux leurs, puis lancez les vôtres sur les ouvriers ennemis.",
+      "phase1": {
+        "banner": "Phase 1 — L'Université",
+        "goals": {
+          "university": {
+            "title": "Construire une Université",
+            "desc": "Elle améliore tout votre camp."
+          },
+          "research": {
+            "title": "Finir une recherche",
+            "desc": "Sélectionnez l'Université et choisissez-en une."
+          }
+        },
+        "narratives": {
+          "n1": "Commandant, des Chevaliers ennemis ont été vus à l'est. Préparez-vous avant leur attaque.\n\nCommencez par construire une Université.",
+          "n2": "Sélectionnez votre Université et lancez une recherche. La première de chaque sorte dure 30 secondes.\n\nLes Lames renforcent vos Soldats, les Outils accélèrent vos ouvriers."
+        }
+      },
+      "phase2": {
+        "banner": "Phase 2 — Des Chevaliers",
+        "goals": {
+          "armory": {
+            "title": "Transformer la Caserne en Armurerie",
+            "desc": "Elle coûte 10 pièces, en plus des autres ressources."
+          },
+          "raid": {
+            "title": "Vaincre les Chevaliers",
+            "desc": "Six Chevaliers viennent de l'est."
+          }
+        },
+        "narratives": {
+          "n1": "Six Chevaliers se préparent à attaquer ! Ils sont rapides et s'en prennent d'abord aux ouvriers.\n\nVos Soldats n'y suffiront pas, mais les Cuirassiers battent les Chevaliers. Transformez votre Caserne en Armurerie.",
+          "n2": "Les Chevaliers arrivent ! Vos Cuirassiers sont lents : gardez-les près de vos ouvriers en construisant une Tour ou deux à côté."
+        }
+      },
+      "phase3": {
+        "banner": "Phase 3 — À votre tour",
+        "goals": {
+          "stable": {
+            "title": "Avoir une Écurie",
+            "desc": "Construisez une Tente, puis transformez-la en Écurie."
+          },
+          "barracks": {
+            "title": "Avoir une Caserne",
+            "desc": "L'Armurerie a pris la place de la première."
+          },
+          "workers": {
+            "title": "Tuer 8 ouvriers ennemis",
+            "desc": "Sans eux, l'ennemi n'a plus de ressources."
+          }
+        },
+        "narratives": {
+          "n1": "Bien joué ! À vous de ruiner l'ennemi : sans ouvriers, il ne peut plus rien construire.\n\nConstruisez une Tente et transformez-la en Écurie. Elle prend deux cases : laissez-en une libre à côté.",
+          "n2": "Votre Écurie forme un Chevalier toutes les 18 secondes. Ils vont droit sur les ouvriers qu'ils croisent.\n\nIls craignent les Cuirassiers : formez aussi des Soldats dans une nouvelle Caserne."
+        }
+      },
+      "phase4": {
+        "banner": "Phase 4 — La charge",
+        "goals": {
+          "lastAttack": {
+            "title": "Vaincre la dernière attaque",
+            "desc": "L'ennemi envoie des Chevaliers, des Soldats et des Archers."
+          },
+          "enemyTent": {
+            "title": "Détruire la Tente ennemie",
+            "desc": "Elle est à l'est, au bout du chemin."
+          }
+        },
+        "narratives": {
+          "n1": "L'ennemi envoie toute son armée. Repoussez-la, puis détruisez sa Tente avant qu'il ne recommence à construire !\n\nVotre Université peut encore renforcer vos troupes."
+        }
+      }
+    },
+    "twoFronts": {
+      "title": "Entre deux feux",
+      "description": "Deux rivaux vous entourent, l'un à l'ouest, l'autre à l'est. Construisez votre base presque de zéro, tenez bon, puis éliminez-les tous les deux.",
+      "phase1": {
+        "banner": "Phase 1 — S'installer",
+        "goals": {
+          "lumberjacks": {
+            "title": "Avoir 3 Scieries",
+            "desc": "À côté des arbres."
+          },
+          "quarries": {
+            "title": "Avoir 2 Carrières",
+            "desc": "Sur des rochers."
+          },
+          "wells": {
+            "title": "Avoir 2 Puits",
+            "desc": "Au bord de l'eau."
+          },
+          "goldMines": {
+            "title": "Avoir 2 Mines d'or",
+            "desc": "Sur de l'or."
+          }
+        },
+        "narratives": {
+          "n1": "Commandant, deux rivaux veulent ces terres : l'un au nord-ouest, l'autre au nord-est. Ils sont aussi ennemis entre eux.\n\nIls ne sont pas encore prêts. Profitez-en pour récolter toutes les ressources."
+        }
+      },
+      "phase2": {
+        "banner": "Phase 2 — Deux attaques",
+        "goals": {
+          "barracks": {
+            "title": "Avoir une Caserne",
+            "desc": "Construisez une Tente, puis transformez-la en Caserne."
+          },
+          "archery": {
+            "title": "Avoir une Archerie",
+            "desc": "Construisez une Tente, puis transformez-la en Archerie."
+          },
+          "westAttack": {
+            "title": "Vaincre l'attaque de l'ouest",
+            "desc": "Trois Chevaliers et quatre Soldats."
+          },
+          "eastAttack": {
+            "title": "Vaincre l'attaque de l'est",
+            "desc": "Sept Archers."
+          }
+        },
+        "narratives": {
+          "n1": "Vos rivaux arrivent, l'un après l'autre ! D'abord des Chevaliers et des Soldats, puis des Archers.\n\nIl vous faut vite une Caserne et une Archerie. Une Tour au nord de votre base aidera aussi.",
+          "n2": "L'attaque de l'ouest est partie ! Celle de l'est suivra bientôt.\n\nContre ses Archers, les Cuirassiers d'une Armurerie sont les meilleurs.",
+          "n3": "Voilà les Archers de l'est ! Tenez bon : ensuite, ce sera à vous d'attaquer."
+        }
+      },
+      "phase3": {
+        "banner": "Phase 3 — Deux camps à détruire",
+        "goals": {
+          "west": {
+            "title": "Éliminer le rival de l'ouest",
+            "desc": "Détruisez toutes ses Tentes."
+          },
+          "east": {
+            "title": "Éliminer le rival de l'est",
+            "desc": "Détruisez toutes ses Tentes."
+          }
+        },
+        "narratives": {
+          "n1": "Vous avez résisté aux deux ! Mais ils se remettent à construire, et ils seront plus forts avec le temps.\n\nAgrandissez votre armée et détruisez leurs Tentes. Un rival sans Tente perd tout ce qu'il possède.",
+          "n2": "Un rival de moins ! Il n'en reste qu'un.\n\nToute votre armée peut maintenant se battre du même côté."
+        }
+      }
+    },
+    "untilDawn": {
+      "title": "Jusqu'à l'aube",
+      "description": "Trois chemins mènent à votre camp, et l'ennemi attaque dès la tombée de la nuit. Spécialisez vos Tours, tenez jusqu'au matin, puis détruisez sa Tente.",
+      "phase1": {
+        "banner": "Phase 1 — Avant la nuit",
+        "goals": {
+          "volley": {
+            "title": "Transformer une Tour en Flécheur",
+            "desc": "Sélectionnez une Tour, puis choisissez le Flécheur."
+          },
+          "fireblast": {
+            "title": "Transformer une Tour en Boutefeu",
+            "desc": "Ses boules de feu sont redoutables contre les Cuirassiers."
+          }
+        },
+        "narratives": {
+          "n1": "Commandant, le soleil se couche et l'ennemi attend la nuit. Trois chemins mènent ici : au nord, à l'ouest et à l'est.\n\nPas de Tente pour l'instant : vos Tours doivent suffire. Sélectionnez-en une et transformez-la en Flécheur.",
+          "n2": "Bien. Il vous faut aussi un Boutefeu.\n\nVotre pierre est précieuse : regardez quel chemin chaque Tour protège avant de choisir."
+        }
+      },
+      "phase2": {
+        "banner": "Phase 2 — La nuit tombe",
+        "goals": {
+          "rapid": {
+            "title": "Avoir une Rafale",
+            "desc": "Elle tire vite, mais de près : idéale contre les groupes."
+          },
+          "sniper": {
+            "title": "Avoir un Tirlong",
+            "desc": "Il touche les Archers avant qu'ils ne tirent."
+          },
+          "first": {
+            "title": "Vaincre la première attaque",
+            "desc": "Des Soldats, par l'ouest."
+          },
+          "second": {
+            "title": "Vaincre la deuxième attaque",
+            "desc": "Des Chevaliers à l'ouest, des Archers à l'est."
+          },
+          "third": {
+            "title": "Vaincre la troisième attaque",
+            "desc": "Par les trois chemins à la fois."
+          }
+        },
+        "narratives": {
+          "n1": "Il fait nuit. Des Soldats vont arriver par l'ouest.\n\nProfitez du calme pour ajouter des Tours : une Rafale contre les groupes, un Tirlong contre les Archers.",
+          "n2": "Les Soldats arrivent par l'ouest !\n\nEnsuite, l'ennemi passera aussi par l'est. Ne laissez pas ce côté sans défense.",
+          "n3": "Des Chevaliers à l'ouest, des Archers à l'est !\n\nLa prochaine attaque viendra des trois côtés. Au nord, attendez-vous à des Cuirassiers : un Boutefeu y sera utile.",
+          "n4": "Ils arrivent de partout ! Tenez bon, commandant."
+        }
+      },
+      "phase3": {
+        "banner": "Phase 3 — L'heure la plus noire",
+        "goals": {
+          "citadel": {
+            "title": "Avoir une Citadelle",
+            "desc": "Une Tente, puis une Caserne, puis une Citadelle. Gardez 50 d'or."
+          },
+          "chief": {
+            "title": "Vaincre le chef ennemi",
+            "desc": "Un Champion bien plus résistant que les autres."
+          },
+          "dawn": {
+            "title": "Tenir jusqu'à l'aube",
+            "desc": "Le soleil finira par se lever."
+          }
+        },
+        "narratives": {
+          "n1": "Leur chef va venir en personne, par le nord. C'est un Champion, et il est très résistant.\n\nVous pouvez de nouveau construire des Tentes. Transformez-en une en Caserne, puis en Citadelle : vos Champions vous aideront.",
+          "n2": "Le voilà ! Les boules de feu ne lui font presque rien : comptez plutôt sur vos autres Tours et sur vos Champions.\n\nL'aube est proche."
+        }
+      },
+      "phase4": {
+        "banner": "Phase 4 — L'aube",
+        "goals": {
+          "barracks": {
+            "title": "Avoir une Caserne",
+            "desc": "Construisez une Tente, puis transformez-la en Caserne."
+          },
+          "archery": {
+            "title": "Avoir une Archerie",
+            "desc": "Construisez une Tente, puis transformez-la en Archerie."
+          },
+          "enemyTent": {
+            "title": "Détruire la Tente ennemie",
+            "desc": "Elle est au nord, au bout du chemin."
+          }
+        },
+        "narratives": {
+          "n1": "Le soleil se lève, et votre camp est toujours debout !\n\nL'ennemi a perdu son chef. Formez une armée et détruisez sa Tente, au nord."
+        }
+      }
+    },
+    "intoTheFog": {
+      "title": "Dans le brouillard",
+      "description": "Vous arrivez presque sans rien, et personne ne connaît ces bois. Envoyez vos unités ouvrir les coffres perdus dans le brouillard avant que l'ennemi ne les trouve.",
+      "phase1": {
+        "banner": "Phase 1 — Les premiers pas",
+        "goals": {
+          "barracks": {
+            "title": "Avoir une Caserne",
+            "desc": "Construisez une Tente, puis transformez-la en Caserne."
+          },
+          "chests": {
+            "title": "Ouvrir 2 coffres",
+            "desc": "Vos Soldats y vont seuls dès qu'ils en voient un."
+          }
+        },
+        "narratives": {
+          "n1": "Commandant, nous n'avons presque rien, et ni eau ni or près d'ici. Mais on dit que des coffres sont cachés dans ces bois.\n\nConstruisez une Tente, puis transformez-la en Caserne.",
+          "n2": "Vos Soldats partent explorer tout seuls. Dès qu'ils voient un coffre, ils vont l'ouvrir.\n\nFaites vite : l'ennemi aussi peut les trouver."
+        }
+      },
+      "phase2": {
+        "banner": "Phase 2 — De clairière en clairière",
+        "goals": {
+          "well": {
+            "title": "Avoir un Puits",
+            "desc": "Au bord de l'eau : il y en a au nord-est de votre Tente."
+          },
+          "goldMine": {
+            "title": "Avoir une Mine d'or",
+            "desc": "Sur de l'or, dans une autre clairière."
+          },
+          "chests": {
+            "title": "Ouvrir 4 coffres",
+            "desc": "Ceux que vous avez déjà ouverts comptent."
+          },
+          "raiders": {
+            "title": "Vaincre les pillards",
+            "desc": "Des Soldats et des Archers viennent du nord."
+          }
+        },
+        "narratives": {
+          "n1": "Ces coffres ne dureront pas. Il vous faut de l'eau et de l'or, et ils sont dans d'autres clairières.\n\nConstruisez un Puits et une Mine d'or là où vos Soldats sont passés.",
+          "n2": "L'ennemi sait que vous êtes là ! Des pillards arrivent par le nord.\n\nAjoutez une Archerie ou une Tour si vous le pouvez."
+        }
+      },
+      "phase3": {
+        "banner": "Phase 3 — Au bout du brouillard",
+        "goals": {
+          "armory": {
+            "title": "Avoir une Armurerie",
+            "desc": "Transformez une Caserne. Elle coûte 10 pièces."
+          },
+          "enemyTent": {
+            "title": "Détruire la Tente ennemie",
+            "desc": "Elle est tout au nord."
+          }
+        },
+        "narratives": {
+          "n1": "La Tente ennemie est tout au nord, derrière le brouillard. Des Tours gardent les chemins qui y mènent.\n\nTransformez une Caserne en Armurerie : les flèches font moitié moins de dégâts aux Cuirassiers.",
+          "n2": "Vos Cuirassiers sont lents, mais solides. Ajoutez d'autres Tentes pour que l'armée grandisse vite.\n\nIl reste peut-être des coffres : ils paieront vos renforts."
+        }
+      }
+    },
+    "againstAll": {
+      "title": "Seul contre tous",
+      "description": "Trois rivaux vous entourent, et chacun a sa propre armée. Servez-vous de tout ce que vous avez appris pour être le dernier debout.",
+      "phase1": {
+        "banner": "Phase 1 — Le calme",
+        "goals": {
+          "barracks": {
+            "title": "Avoir une Caserne",
+            "desc": "Construisez une Tente, puis transformez-la en Caserne."
+          },
+          "archery": {
+            "title": "Avoir une Archerie",
+            "desc": "Construisez une Tente, puis transformez-la en Archerie."
+          },
+          "research": {
+            "title": "Finir une recherche",
+            "desc": "Construisez une Université, puis choisissez-en une."
+          }
+        },
+        "narratives": {
+          "n1": "Commandant, c'est la dernière bataille. Un rival à l'ouest, un au nord, un à l'est, et vous au sud.\n\nIls dorment encore. Préparez une Caserne, une Archerie et une Université."
+        }
+      },
+      "phase2": {
+        "banner": "Phase 2 — Trois armées",
+        "goals": {
+          "west": {
+            "title": "Vaincre l'attaque de l'ouest",
+            "desc": "Sept Chevaliers."
+          },
+          "north": {
+            "title": "Vaincre l'attaque du nord",
+            "desc": "Dix Archers."
+          },
+          "east": {
+            "title": "Vaincre l'attaque de l'est",
+            "desc": "Sept Cuirassiers."
+          }
+        },
+        "narratives": {
+          "n1": "Ils se réveillent, et chacun vous prépare une attaque : des Chevaliers à l'ouest, des Archers au nord, des Cuirassiers à l'est.\n\nVous savez déjà comment les battre.",
+          "n2": "Les Chevaliers de l'ouest arrivent !\n\nLes Cuirassiers d'une Armurerie les arrêtent, et ils serviront encore contre les Archers du nord.",
+          "n3": "Voilà les Archers du nord !\n\nCeux de l'est suivront : contre des Cuirassiers, rien ne vaut les Mages d'une école des Arcanes ou un Boutefeu.",
+          "n4": "Les Cuirassiers de l'est arrivent ! C'est la dernière de leurs trois attaques."
+        }
+      },
+      "phase3": {
+        "banner": "Phase 3 — Le dernier debout",
+        "goals": {
+          "west": {
+            "title": "Éliminer le rival de l'ouest",
+            "desc": "Détruisez toutes ses Tentes."
+          },
+          "north": {
+            "title": "Éliminer le rival du nord",
+            "desc": "Détruisez toutes ses Tentes."
+          },
+          "east": {
+            "title": "Éliminer le rival de l'est",
+            "desc": "Détruisez toutes ses Tentes."
+          }
+        },
+        "narratives": {
+          "n1": "Vous avez tenu contre les trois ! À vous d'attaquer, dans l'ordre que vous voulez.\n\nIls sont aussi ennemis entre eux : chacun s'affaiblit en se battant contre les autres.",
+          "n2": "Un rival de moins ! Ne laissez pas aux autres le temps de se renforcer."
+        }
+      }
+    },
+    "counters": {
+      "title": "À chacun son ennemi",
+      "description": "Des Archers, puis des Cuirassiers : l'ennemi change d'armée à chaque attaque. Formez à chaque fois les unités qui le battent, puis détruisez sa Tente.",
+      "phase1": {
+        "banner": "Phase 1 — Le Marché",
+        "goals": {
+          "market": {
+            "title": "Construire un Marché",
+            "desc": "Il vend vos ressources et vous rapporte des pièces."
+          },
+          "barracks": {
+            "title": "Avoir une Caserne",
+            "desc": "Construisez une Tente, puis transformez-la en Caserne."
+          },
+          "sell": {
+            "title": "Gagner 5 pièces",
+            "desc": "Le Marché vend une ressource toutes les 15 secondes."
+          }
+        },
+        "narratives": {
+          "n1": "Commandant, une rivière vous sépare de l'ennemi. Il n'y a qu'un passage, au nord de votre base.\n\nLes meilleurs bâtiments se paient aussi en pièces. Construisez un Marché pour en gagner.",
+          "n2": "Votre Marché vend déjà du bois. Sélectionnez-le si vous préférez vendre autre chose.\n\nPendant ce temps, construisez une Tente et transformez-la en Caserne."
+        }
+      },
+      "phase2": {
+        "banner": "Phase 2 — Des Archers",
+        "goals": {
+          "armory": {
+            "title": "Transformer la Caserne en Armurerie",
+            "desc": "Elle coûte 10 pièces, en plus des autres ressources."
+          },
+          "archers": {
+            "title": "Vaincre les Archers",
+            "desc": "Dix Archers viennent du nord."
+          }
+        },
+        "narratives": {
+          "n1": "Dix Archers se préparent à attaquer ! Ils tirent de loin : vos Soldats tomberont avant de les toucher.\n\nIl vous faut des Cuirassiers : les flèches leur font moitié moins de dégâts. Sélectionnez votre Caserne et transformez-la en Armurerie, sans l'améliorer avant.",
+          "n2": "Votre Armurerie forme un Cuirassier toutes les 20 secondes.\n\nIls sont lents mais très résistants. Laissez-les venir à bout des Archers."
+        }
+      },
+      "phase3": {
+        "banner": "Phase 3 — Des Cuirassiers",
+        "goals": {
+          "arcana": {
+            "title": "Avoir des Arcanes",
+            "desc": "Construisez une autre Tente, puis transformez-la en Arcanes."
+          },
+          "heavy": {
+            "title": "Vaincre les Cuirassiers",
+            "desc": "Sept Cuirassiers viennent du nord."
+          }
+        },
+        "narratives": {
+          "n1": "Les Archers sont vaincus ! Mais l'ennemi envoie maintenant ses propres Cuirassiers, et vos Tours leur font peu de mal.\n\nIl vous faut des Mages : leurs boules de feu font deux fois plus de dégâts aux Cuirassiers. Construisez une Tente et transformez-la en Arcanes.",
+          "n2": "Vos Arcanes forment un Mage toutes les 20 secondes.\n\nLes Mages sont fragiles, mais ils tirent de loin. Vos Cuirassiers les protègent en se battant devant eux."
+        }
+      },
+      "phase4": {
+        "banner": "Phase 4 — Toutes ses forces",
+        "goals": {
+          "lastAttack": {
+            "title": "Vaincre la dernière attaque",
+            "desc": "L'ennemi envoie des Cuirassiers, des Archers et des Soldats."
+          },
+          "enemyTent": {
+            "title": "Détruire la Tente ennemie",
+            "desc": "Elle est au nord, de l'autre côté de la rivière."
+          }
+        },
+        "narratives": {
+          "n1": "L'ennemi envoie tout ce qui lui reste : Cuirassiers, Archers et Soldats ensemble. Repoussez-les, puis détruisez sa Tente !\n\nSélectionnez un bâtiment de combat pour voir contre qui ses unités sont fortes (▲) ou faibles (▼), et construisez ceux qui vous manquent."
         }
       }
     }
@@ -304,17 +1020,36 @@
     "towerSpecialized": "Tour spécialisée en {name} !",
     "strongAgainst": "Fort contre : {unit}",
     "weakAgainst": "Faible contre : {unit}",
+    "doubleLoad": "Double charge",
     "researchInProgress": "En cours",
     "researchComplete": "Terminé",
     "researchFinished": "{name} : niveau {level} atteint !",
     "cannotAffordResearch": "Pas assez pour cette recherche (Besoin de {costs})",
     "chestOpened": "Coffre ouvert ! {contents}"
   },
+  "loads": {
+    "wood": "Toutes vos Scieries : {amount} bois par trajet",
+    "stone": "Toutes vos Carrières : {amount} pierres par trajet",
+    "water": "Tous vos Puits : {amount} eau par trajet",
+    "gold": "Toutes vos Mines d'or : {amount} or par trajet"
+  },
   "research": {
-    "tools": { "name": "Outils", "description": "Ouvriers {amount}% plus rapides" },
-    "blades": { "name": "Lames", "description": "Dégâts au corps à corps +{amount}%" },
-    "projectiles": { "name": "Projectiles", "description": "Flèches et boules de feu +{amount}%" },
-    "walls": { "name": "Murs", "description": "Bâtiments {amount}% plus solides" }
+    "tools": {
+      "name": "Outils",
+      "description": "Ouvriers {amount}% plus rapides"
+    },
+    "blades": {
+      "name": "Lames",
+      "description": "Dégâts au corps à corps +{amount}%"
+    },
+    "projectiles": {
+      "name": "Projectiles",
+      "description": "Flèches et boules de feu +{amount}%"
+    },
+    "walls": {
+      "name": "Murs",
+      "description": "Bâtiments {amount}% plus solides"
+    }
   },
   "resources": {
     "wood": "bois",

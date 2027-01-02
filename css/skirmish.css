@@ -1,0 +1,526 @@
+/* ============================================
+   Skirmish page: the armies face to face on a piece of the map, and the settings in a sentence (see skirmish.mjs)
+   ============================================ */
+#skirmishPage {
+  --bar: #114611;
+  --field: #0f2a11;
+  --line: #b89a1c;
+  --go: #1f801f;
+  --cream: #fff4c2;
+  --ink: #1a1208;
+  position: fixed;
+  inset: 0;
+  z-index: 95; /* Over the loader of the scene behind the menu */
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  background: #85a038; /* Grass, until the map is drawn */
+  color: var(--cream);
+  font: 400 0.9375rem/1.4 system-ui, Roboto, 'Helvetica Neue', sans-serif;
+  text-align: left;
+  cursor: default;
+  animation: skirmishOpens 0.2s ease-out;
+}
+
+#skirmishPage[hidden],
+#skirmishPage [hidden] { display: none; }
+
+@keyframes skirmishOpens {
+  from { opacity: 0; }
+}
+
+#skirmishPage :is(p, h2, fieldset) { margin: 0; padding: 0; border: 0; }
+#skirmishPage :is(button, input) { font: inherit; color: inherit; }
+#skirmishPage button { cursor: pointer; }
+#skirmishPage canvas { image-rendering: pixelated; }
+#skirmishPage :focus-visible { outline: 3px solid var(--cream); outline-offset: 2px; }
+
+.skirmish-button {
+  min-height: 2.5rem;
+  padding: 0.375rem 0.875rem;
+  background: var(--field);
+  border: 2px solid var(--line);
+  border-radius: 0;
+  white-space: nowrap;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+#skirmishHeader {
+  position: absolute;
+  top: calc(0.75rem + var(--sat));
+  left: calc(1rem + var(--sal));
+  display: flex;
+  gap: 1rem;
+}
+
+#skirmishTitle {
+  padding: 0.25rem 0.75rem !important;
+  background: #0d0d0d;
+  color: gold;
+  font: 400 2rem/1.1 var(--font-base);
+}
+
+/* ── Armies ─────────────────────────────────── */
+
+#skirmishScene {
+  position: relative;
+  overflow: hidden;
+}
+
+#skirmishGround {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+#skirmishGround.appears { animation: skirmishGroundAppears 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+
+@keyframes skirmishGroundAppears {
+  from { filter: brightness(1.5) saturate(0.4); }
+}
+
+#skirmishArmies {
+  position: absolute;
+  inset: 0;
+}
+
+/* A point of the ground: everything is placed from it, in pixels of the game */
+.skirmish-army {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.skirmish-army canvas {
+  position: absolute;
+  left: calc((var(--x) - var(--width) / 2) * var(--zoom) * 1px);
+  bottom: calc(var(--bottom) * var(--zoom) * 1px);
+  width: calc(var(--width) * var(--zoom) * 1px);
+  height: calc(var(--height) * var(--zoom) * 1px);
+  filter: drop-shadow(0 calc(1px * var(--zoom)) 0 rgba(26, 18, 8, 0.35));
+}
+
+#skirmishArmies:not(.still) .skirmish-unit { animation: skirmishUnitArrives 0.4s calc(var(--order) * 50ms) steps(6) backwards; }
+
+@keyframes skirmishUnitArrives {
+  from { translate: calc(var(--from) * 1px) 0; opacity: 0; }
+}
+
+.skirmish-tags {
+  position: absolute;
+  top: calc(4px * var(--zoom));
+  z-index: 1;
+  display: flex;
+  gap: 2px;
+  transform: translateX(-50%);
+}
+
+.skirmish-tag {
+  display: flex;
+  align-items: center;
+  padding: 0.125rem 0.5rem;
+  background: var(--ink);
+  border: 0;
+  color: #fff;
+  font-size: 0.875rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+#skirmishPage button.skirmish-tag {
+  min-height: 2rem;
+  color: var(--cream);
+  font-size: 0.875rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+#skirmishPage .skirmish-add {
+  width: calc(52px * var(--zoom));
+  height: calc(30px * var(--zoom));
+  padding: 0.25rem;
+  transform: translate(-50%, -60%);
+  background: rgba(15, 42, 17, 0.82);
+  border: 3px dashed gold;
+  border-radius: 0;
+  color: gold;
+  font-weight: 700;
+}
+
+/* ── Sentence ───────────────────────────────── */
+
+#skirmishBar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1rem 2.5rem;
+  align-items: center;
+  padding: 1.25rem calc(2rem + var(--sar)) calc(1.25rem + var(--sab)) calc(2rem + var(--sal));
+  background: var(--bar);
+  border-top: 2px solid var(--line);
+}
+
+#skirmishSentence {
+  font: 400 2.25rem/1.5 var(--font-base);
+  text-wrap: pretty;
+}
+
+.skirmish-nowrap { white-space: nowrap; }
+
+#skirmishPage .skirmish-word {
+  display: inline;
+  max-width: calc(100% - 0.5em); /* The name of a player's map may be long: it goes on several lines, before the full stop */
+  padding: 0 0.15em;
+  background: none;
+  border: 0;
+  border-bottom: 3px solid var(--line);
+  border-radius: 0;
+  color: gold;
+  line-height: 1.1;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+#skirmishPage .skirmish-word[aria-expanded="true"] {
+  background: gold;
+  border-color: gold;
+  color: var(--ink);
+}
+
+.skirmish-word canvas {
+  width: 0.85em;
+  height: 1.06em;
+  vertical-align: -0.18em;
+}
+
+/* The maps of the players may have a long description */
+#skirmishPage #skirmishAbout {
+  display: -webkit-box;
+  min-height: 1.4em;
+  margin-top: 0.5rem;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+#skirmishAbout strong {
+  display: block;
+  color: #fff;
+}
+
+#skirmishActions {
+  display: grid;
+  gap: 0.75rem;
+}
+
+#skirmishPage #startSkirmishGame {
+  position: relative;
+  min-height: 5rem;
+  padding: 0 1.5rem;
+  background: var(--go);
+  border: 3px solid gold;
+  border-radius: 0;
+  color: #fff;
+  font: 400 1.875rem/1 var(--font-base);
+  white-space: nowrap;
+  transition: background-color 0.15s;
+}
+#skirmishPage #startSkirmishGame:active { background: #166016; }
+
+#startSkirmishGame::before {
+  content: '';
+  position: absolute;
+  bottom: calc(100% + 1px);
+  left: calc(50% - 18px);
+  width: 36px;
+  height: 36px;
+  background: var(--flame) 0 0 / 200% 100%;
+  image-rendering: pixelated;
+  animation: flame 0.44s steps(1) infinite;
+  pointer-events: none;
+}
+
+/* ── Popover ────────────────────────────────── */
+
+#skirmishPopover {
+  position: fixed;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  max-width: calc(100vw - 2rem);
+  max-height: calc(var(--room) - 0.75rem);
+  padding: 0.75rem;
+  overflow-y: auto;
+  background: var(--bar);
+  border: 2px solid gold;
+  animation: skirmishPopoverOpens 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes skirmishPopoverOpens {
+  from { transform: translateY(10px); }
+}
+
+#skirmishPage .skirmish-choice {
+  flex: none;
+  min-height: 3rem;
+  padding: 0.5rem 0.875rem;
+  background: none;
+  border: 2px solid transparent;
+  border-radius: 0;
+  font-size: 1rem;
+  text-align: left;
+}
+
+#skirmishPage .skirmish-choice[aria-pressed="true"] {
+  background: var(--go);
+  border-color: gold;
+  color: #fff;
+  font-weight: 700;
+}
+
+.skirmish-choice small {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+/* Colour */
+.skirmish-color {
+  width: 20rem;
+  max-width: 100%;
+  font-weight: 600;
+}
+
+#skirmishPage input[type="range"] {
+  --thumb: hsl(var(--hue) 70% 50%);
+  --rainbow: linear-gradient(90deg in hsl longer hue, hsl(0 70% 50%), hsl(345 70% 50%));
+  display: block;
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  height: 2.5rem;
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+#skirmishPage input[type="range"]::-webkit-slider-runnable-track { height: 1.25rem; border: 2px solid var(--line); background: var(--rainbow); }
+#skirmishPage input[type="range"]::-moz-range-track { height: 1rem; border: 2px solid var(--line); background: var(--rainbow); }
+#skirmishPage input[type="range"]::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; width: 1.25rem; height: 2rem; margin-top: -0.5rem; background: var(--thumb); border: 3px solid #fff; border-radius: 0; outline: 2px solid var(--ink); }
+#skirmishPage input[type="range"]::-moz-range-thumb { width: 1rem; height: 1.75rem; background: var(--thumb); border: 3px solid #fff; border-radius: 0; outline: 2px solid var(--ink); }
+
+/* Maps */
+#skirmishPopover.skirmish-popover-map { width: min(64rem, calc(100vw - 2rem)); }
+
+.skirmish-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem 1.25rem;
+  align-items: center;
+  margin-bottom: 0.625rem;
+}
+.skirmish-filters .skirmish-button { margin-left: auto; }
+
+.skirmish-radios {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.skirmish-radios legend {
+  float: left;
+  margin-right: 0.5rem;
+  padding: 0;
+  font-weight: 600;
+}
+.skirmish-radios label {
+  position: relative;
+  margin-left: -2px;
+}
+.skirmish-radios :checked + span {
+  z-index: 1;
+  background: var(--go);
+  border-color: gold;
+  color: #fff;
+  font-weight: 600;
+}
+.skirmish-radios span {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0.25rem 0.5rem;
+  background: var(--field);
+  border: 2px solid var(--line);
+  font-size: 0.875rem;
+}
+
+/* The picture or the text beside it shows what is chosen */
+#skirmishPage input[type="radio"] {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+#skirmishPage input[type="radio"]:focus-visible + :is(span, canvas, i) { z-index: 1; outline: 3px solid var(--cream); outline-offset: 2px; }
+
+.skirmish-random {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem 1.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.skirmish-number {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.skirmish-number label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+#skirmishPage .skirmish-number input {
+  width: 8rem;
+  min-height: 2.5rem;
+  padding: 0 0.625rem;
+  background: var(--field);
+  border: 2px solid var(--line);
+  font-weight: 400;
+  text-align: left;
+}
+
+#skirmishPage .skirmish-problem {
+  margin-bottom: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  background: #5b1a10;
+  color: #fff;
+}
+
+.skirmish-maps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.25rem, 1fr));
+  gap: 0.875rem 0.75rem;
+  max-height: 25rem;
+  min-height: 9rem;
+  padding: 0.375rem;
+  overflow-y: auto;
+  scrollbar-color: var(--line) transparent;
+}
+
+.skirmish-map {
+  position: relative;
+  min-width: 0;
+  text-align: center;
+}
+.skirmish-map > :is(canvas, i) {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  background: var(--field);
+  border: 2px solid var(--line);
+}
+#skirmishPage .skirmish-map canvas { /* Smaller than its picture, and the map may not be a square */
+  object-fit: contain;
+  image-rendering: auto;
+}
+.skirmish-map i::before {
+  content: '';
+  position: absolute;
+  inset: 25%;
+  background: gold;
+  -webkit-mask: url('../assets/icons/shuffle.svg') center / contain no-repeat;
+  mask: url('../assets/icons/shuffle.svg') center / contain no-repeat;
+}
+.skirmish-map span {
+  display: block;
+  margin-top: 0.25rem;
+  overflow-wrap: anywhere;
+  font-size: 0.8125rem;
+  line-height: 1.2;
+}
+.skirmish-map :checked + :is(canvas, i) { border-color: gold; outline: 3px solid gold; }
+.skirmish-map :checked ~ span { font-weight: 700; }
+
+/* A touch screen keeps the hover style of the last button */
+@media (hover: hover) {
+  #skirmishPage .skirmish-button:hover { background: #22552a; border-color: gold; }
+  #skirmishPage button.skirmish-tag:hover { background: #5b1a10; }
+  #skirmishPage .skirmish-add:hover { background: var(--go); color: #fff; }
+  #skirmishPage .skirmish-word:hover { background: gold; border-color: gold; color: var(--ink); }
+  #skirmishPage #startSkirmishGame:not(:active):hover { background: #187018; }
+  #skirmishPage .skirmish-choice:not([aria-pressed="true"]):hover,
+  .skirmish-radios :not(:checked):hover + span { background: #22552a; }
+  .skirmish-map:hover > :is(canvas, i) { border-color: gold; }
+}
+
+@media (max-width: 1100px) {
+  #skirmishSentence { font-size: 1.875rem; }
+}
+
+@media (max-width: 760px) {
+  #skirmishHeader { top: calc(0.5rem + var(--sat)); left: calc(0.5rem + var(--sal)); }
+  #skirmishTitle { font-size: 1.625rem; }
+  #skirmishSentence { font-size: 1.625rem; line-height: 1.45; }
+  .skirmish-tag { font-size: 0.8125rem; }
+  #skirmishBar {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.875rem;
+    padding: 0.875rem calc(1rem + var(--sar)) calc(0.875rem + var(--sab)) calc(1rem + var(--sal));
+  }
+  #skirmishPage #skirmishAbout { min-height: 2.8em; }
+  #skirmishActions { grid-template-columns: auto 1fr; }
+  #skirmishPage #startSkirmishGame { order: 2; min-height: 3.5rem; padding: 0 0.5rem; font-size: min(1.5rem, 6vw); }
+  #startSkirmishGame::before { display: none; }
+}
+
+@media (max-width: 760px) and (max-height: 740px) {
+  #skirmishSentence { font-size: 1.375rem; }
+}
+
+/* The title would hide the armies */
+@media (max-width: 760px) and (max-height: 650px) and (orientation: portrait) {
+  #skirmishTitle { display: none; }
+}
+
+/* Phone held sideways */
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) {
+  #skirmishSentence { font-size: 1.25rem; line-height: 1.4; }
+  #skirmishPage .skirmish-word { border-bottom-width: 2px; }
+  #skirmishBar { grid-template-columns: minmax(0, 1fr) auto; gap: 1rem; padding-block: 0.5rem calc(0.5rem + var(--sab)); }
+  #skirmishPage #skirmishAbout { min-height: 1.4em; margin-top: 0.125rem; font-size: 0.8125rem; }
+  #skirmishActions { grid-template-columns: 1fr; gap: 0.5rem; }
+  #skirmishPage #startSkirmishGame { order: 0; min-height: 3rem; font-size: 1.375rem; }
+  #startSkirmishGame::before { display: none; }
+}
+
+/* On a phone, the popover comes from the bottom of the screen */
+@media (max-width: 760px), (max-height: 520px) {
+  #skirmishPage #skirmishPopover {
+    inset: auto 0 0 !important; /* Over the position given by the word */
+    width: 100%;
+    max-width: none;
+    max-height: 85dvh;
+    padding: 0.75rem calc(0.75rem + var(--sar)) calc(1rem + var(--sab)) calc(0.75rem + var(--sal));
+    border-width: 3px 0 0;
+  }
+  #skirmishVeil { position: fixed; inset: 0; z-index: 1; background: rgba(0, 0, 0, 0.45); }
+  .skirmish-color { width: 100%; }
+  .skirmish-filters .skirmish-button { margin-left: 0; }
+  .skirmish-filters legend { position: absolute; clip-path: inset(50%); }
+  .skirmish-radios span { padding-inline: 0.375rem; font-size: 0.8125rem; }
+  .skirmish-maps { grid-template-columns: repeat(auto-fill, minmax(5.25rem, 1fr)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #skirmishPage, #skirmishPage *, #startSkirmishGame::before { animation: none !important; transition: none !important; }
+}

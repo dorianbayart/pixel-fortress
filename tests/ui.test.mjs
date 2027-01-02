@@ -145,6 +145,24 @@ test('The building panel stays open and up to date while the game goes on', asyn
     updateUI({ fps: 60, ticksPerSecond: 30 })
     assertEqual(elements['building-info-panel'].textContent.includes(`1 / ${lumberjack.maxWorkers}`), true, 'The number of workers follows the building:')
 
+    // Every building that gathers a resource offers to carry more of it
+    lumberjack.assignedWorkers = []
+    gameState.map[1][0].building = lumberjack
+    const otherHut = Building.create(Building.TYPES.LUMBERJACK, 7, 7, human.color, human)
+    const loadButton = () => buttons()[1]
+    assertEqual(loadButton().textContent.includes('All your Wood Huts: 2 wood per trip'), true, 'What it does:')
+    loadButton().click()
+    applyActions()
+    assertEqual(loadButton().classList.contains('in-progress') && loadButton().disabled, true, 'It is being searched:')
+    lumberjack.progress = 0.4
+    updateUI({ fps: 60, ticksPerSecond: 30 })
+    assertEqual(loadButton().style.backgroundSize, '40% 100%', 'The button fills up:')
+    gameState.selectedBuilding = otherHut
+    assertEqual(loadButton().textContent.includes('In progress') && !loadButton().classList.contains('in-progress'), true, 'In the other hut:')
+    lumberjack.improveLoad(30000)
+    assertEqual(loadButton().textContent.includes('Complete') && loadButton().disabled, true, 'The other hut knows that it is found:')
+    human.buildings.splice(human.buildings.indexOf(otherHut), 1)
+
     gameState.selectedBuilding = Building.create(Building.TYPES.ARMORY, 2, 0, human.color, human)
     assertEqual(elements['building-info-panel'].textContent.includes('▲') && elements['building-info-panel'].textContent.includes('▼'), true, 'Strong and weak points of heavy infantry:')
     assertEqual(elements['building-info-panel'].textContent.includes('Heavy infantry is slow'), true, 'How they fight:')
@@ -190,7 +208,10 @@ test('The building panel stays open and up to date while the game goes on', asyn
 
     gameState.updateSettings({ gameMode: 'campaign' })
     gameState.campaignLevelId = 'test-level'
+    let completedId = null
+    gameState.events.on('level-completed', ({ levelId }) => { completedId = levelId })
     gameState.gameStatus = 'win'
+    assertEqual(completedId, 'test-level', 'The menu is told which level has been won:')
     assertEqual(isLevelCompleted('test-level'), true, 'A level is completed as soon as it is won, even if the page is closed on the message:')
   } finally {
     for (const [name, descriptor] of previous) descriptor ? Object.defineProperty(globalThis, name, descriptor) : delete globalThis[name]

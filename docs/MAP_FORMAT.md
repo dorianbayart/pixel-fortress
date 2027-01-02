@@ -78,6 +78,7 @@ The game cannot load a map without `terrain`, `mapSize` and `startingPositions`.
   - Each position object contains:
     - `player` (string): Player identifier (`"human"`, `"ai_1"`, `"ai_2"`, `"ai_3"`)
     - The map can be played with as many AIs as it has positions for them
+    - In a skirmish, the players are placed at random among all these positions, the human player too. The names only count in the campaign
     - `x` (number): X coordinate (column)
     - `y` (number): Y coordinate (row)
 
@@ -90,7 +91,7 @@ The game cannot load a map without `terrain`, `mapSize` and `startingPositions`.
 
 - **`buildings`** (array): Buildings that the players have from the start, in addition to their first Tent.
   - `type` (string): the `key` of the building in `Building.TYPES` (`"lumberjack"`, `"quarry"`, `"sniperTower"`...)
-  - `owner` (string): as `player` in the starting positions. Without this player in the game, the building is left out
+  - `owner` (string): as `player` in the starting positions. In a skirmish, the building belongs to whoever starts there. If nobody does, it is left out
   - `x`, `y` (numbers): its tile. A building outside the map or on another one is ignored
   - A Stable (`"stable"`) takes two tiles: its own, and the free one on its right, or else on its left. It is placed after the other buildings, and ignored without such a tile (`GRASS` or `SAND`)
   - They are free, and do not make the next ones more expensive
@@ -119,8 +120,8 @@ Valid terrain type strings for the `terrain` array:
 
 ## Playing a Map
 
-- **From the editor:** "Play". The game opens the skirmish window with the map already chosen. The editor keeps the map: go back to it after the game to change it.
-- **From a file:** "Open a Map File" in the skirmish window, for your own maps or those somebody has sent you.
+- **From the editor:** "Play". The game opens the skirmish page with the map already chosen. The editor keeps the map: go back to it after the game to change it.
+- **From a file:** choose the map on the skirmish page, then "Open a Map File", for your own maps or those somebody has sent you.
 
 The map needs a start for the human player and for `ai_1`. These maps are forgotten when the page is closed: export those you want to keep.
 
@@ -129,10 +130,12 @@ A file may come from anyone: `addOwnMap()` in `js/maps.mjs` checks it, and only 
 ## Adding a Map to the Game
 
 1. Put the file in `maps/`, with its `id` as its name.
-2. Add it to `predefined_maps` in `maps/seeds.json`, with `"type": "custom"` and its `data_file`. `name` and `description` are translation keys: add them to `maps` in the four files of `locales/`.
+2. Add it to `predefined_maps` in `maps/seeds.json`, with `"type": "custom"`, its `data_file` and its number of `players`. `name` and `description` are translation keys, `maps.<id>.name` and `maps.<id>.description`: add them to the four files of `locales/`. The list goes from the smallest maps to the largest.
 3. Add the file to the list of `sw.js`, to play it offline too.
 
-`npm run test` checks the last step.
+`npm run test` checks all this, and that every player has wood, stone, water and gold near its start, can reach all the gold, and has a way to the others.
+
+Leave `seed` empty (`null`): otherwise the pause menu shows it instead of the name of the map.
 
 A map can also be only a seed and a size, without a file: `"type": "seed"`.
 

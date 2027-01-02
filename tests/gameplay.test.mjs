@@ -30,6 +30,7 @@ import { getChests } from 'chests'
 import CONSTANTS from 'constants'
 import { initMapDimensions } from 'dimensions'
 import { initGame, tick } from 'game'
+import { getPredefinedMaps } from 'maps'
 import { searchPath, searchPathNow, updateMapInWorker } from 'pathfinding'
 import { getLevelStats, initLevelStats } from 'playerStats'
 import { FireballProjectile, Projectile, SnowballProjectile, getProjectiles } from 'projectile'
@@ -39,14 +40,15 @@ import { TICKS_PER_SECOND } from 'tick'
 import { Archer, EliteWarrior, GoldMiner, HeavyInfantry, Knight, LumberjackWorker, Mage, Peon, PeonSoldier, QuarryMiner, Repairer, Soldier, WaterCarrier } from 'unit'
 import { getExplorationPercent, isPositionExplored, updateVisibility } from 'visibility'
 
-/** Start a skirmish without a display. */
-async function startGame({ seed = 734, difficulty = 'hard', gameMode = 'classic', fogOfWar = false, aiCount = 1, customMapId = null } = {}) {
+/** Start a skirmish without a display. The places are not drawn, unless `places` is null: they would change at each run. */
+async function startGame({ seed = 734, difficulty = 'hard', gameMode = 'classic', fogOfWar = false, aiCount = 1, customMapId = null, places = [0, 1, 2, 3] } = {}) {
   gameState.gameStatus = 'initialize'
   gameState.clearHumanPlayer()
   gameState.clearAiPlayers()
   gameState.customMapId = customMapId
   gameState.updateSettings({ mapSize: 'small', difficulty, gameMode, fogOfWar, aiCount, extraParticles: false })
   gameState.mapSeed = seed
+  gameState.startingPlaces = places
   initMapDimensions()
   assertEqual(await initGame(), true, `Map ${seed} should be valid.`)
   gameState.gameStatus = 'playing'
@@ -207,6 +209,13 @@ test('An action applies to the player it names', async () => {
   assertEqual(countOf(human, Building.TYPES.MARKET), 0, 'Markets of the human player:')
 })
 
+/** Ground of a map with nothing on it, to place buildings anywhere */
+const EMPTY_GROUND = {
+  mapSize: { width: 80, height: 160 },
+  terrain: Array.from({ length: 80 }, () => Array.from({ length: 160 }, () => 'GRASS')),
+  startingPositions: [{ player: 'human', x: 16, y: 152 }, { player: 'ai_1', x: 16, y: 8 }]
+}
+
 /** Start a game on a predefined map, whose files are read from the disk. `changes` replaces some fields of its file. */
 async function startPredefinedMap(customMapId, { changes, ...options } = {}) {
   const { fetch } = globalThis
@@ -219,8 +228,11 @@ async function startPredefinedMap(customMapId, { changes, ...options } = {}) {
 }
 
 test('A predefined map made of a seed starts the map shown in the menu', async () => {
-  const { predefined_maps: maps } = JSON.parse(readFileSync('./maps/seeds.json'))
-  for (const { id, seed, size } of maps.filter(map => map.type === 'seed')) {
+  await startPredefinedMap('twin_fords') // Loads the list of the maps
+  const maps = await getPredefinedMaps()
+  const seedMaps = [{ id: 'small_574', type: 'seed', seed: 574, size: 'small' }, { id: 'huge_734', type: 'seed', seed: 734, size: 'huge' }]
+  maps.push(...seedMaps) // None of the maps of the game is made this way any more
+  for (const { id, seed, size } of seedMaps) {
     await startPredefinedMap(id)
     const { width, height } = CONSTANTS.MAP_SIZES.getById(size)
     assertEqual(gameState.mapSeed, seed, `Seed of ${id}:`)
@@ -228,16 +240,17 @@ test('A predefined map made of a seed starts the map shown in the menu', async (
     assertEqual(gameState.settings.mapSize, size, `Size shown for ${id}:`)
     assertEqual(gameState.players.every(player => player.getTents().length === 1), true, `Everyone should have a tent on ${id}.`)
   }
+  maps.length -= seedMaps.length
 })
 
 test('A custom map only takes as many AIs as it has starting positions', async () => {
-  await startPredefinedMap('custom_4698963', { aiCount: 3 })
+  await startPredefinedMap('twin_fords', { aiCount: 3 })
   assertEqual(gameState.players.map(player => `${player.id}:${player.getTents().length}`).join(' '), 'human:1 ai_1:1', 'Players and tents:')
 })
 
 test('The buildings placed in the map editor are in the game', async () => {
-  const customMapId = 'custom_4698963'
-  await startPredefinedMap(customMapId)
+  const customMapId = 'twin_fords'
+  await startPredefinedMap(customMapId, { changes: EMPTY_GROUND })
   const { resources } = gameState.humanPlayer
   const [tent] = gameState.humanPlayer.getTents()
 
@@ -247,7 +260,7 @@ test('The buildings placed in the map editor are in the game', async () => {
   assertEqual(types.length > 10, true, 'The palette should be found.')
   const row = (owner, y) => types.map((type, index) => ({ type, owner, x: 20 + 2 * index, y }))
   const buildings = [...row('human', 140), ...row('ai_1', 20)]
-  const { human, ai } = await startPredefinedMap(customMapId, { changes: { buildings } })
+  const { human, ai } = await startPredefinedMap(customMapId, { changes: { ...EMPTY_GROUND, buildings } })
 
   for (const player of [human, ai]) {
     const [first, ...others] = player.getBuildings()
@@ -271,8 +284,63 @@ test('The buildings placed in the map editor are in the game', async () => {
   assertEqual(human.getUnits().some(unit => unit instanceof LumberjackWorker), true, 'The Wood Hut should have its worker.')
 })
 
+/** Where the first Tent of each player is */
+const getStarts = () => gameState.players.map(player => player.getTents()[0]).map(({ x, y }) => `${x},${y}`)
+
+test('In a skirmish, each player starts at a place drawn at random, the human player too', async () => {
+  const { startingPositions } = JSON.parse(readFileSync('./maps/encircled.json'))
+  const expected = startingPositions.map(({ x, y }) => `${x},${y}`).sort().join(' ')
+  const { random } = Math
+  let state = 1
+  Math.random = () => (state = state * 48271 % 2147483647) / 2147483647 // The same draws at each run
+  try {
+    for (const aiCount of [1, 3]) {
+      const seen = [new Set(), new Set()] // Starts of the human player and of the first AI
+      for (let i = 0; i < 24; i++) {
+        await startPredefinedMap('encircled', { aiCount, places: null })
+        const starts = getStarts()
+        assertEqual(new Set(starts).size, aiCount + 1, `Different places with ${aiCount} AI:`)
+        seen.forEach((places, index) => places.add(starts[index]))
+      }
+      for (const places of seen) assertEqual([...places].sort().join(' '), expected, `Places seen with ${aiCount} AI:`)
+    }
+
+    const spots = new Set()
+    for (let i = 0; i < 8; i++) {
+      await startGame({ places: null })
+      spots.add(getStarts()[0])
+    }
+    assertEqual(spots.size, 2, 'Starts of the human player on a generated map:')
+  } finally {
+    Math.random = random
+  }
+})
+
+test('The same map started again keeps the places, and a campaign level never draws them', async () => {
+  await startPredefinedMap('encircled', { aiCount: 3, places: null })
+  const starts = getStarts().join(' ')
+  await startPredefinedMap('encircled', { aiCount: 3, places: gameState.startingPlaces })
+  assertEqual(getStarts().join(' '), starts, 'Same places:')
+
+  const { startingPositions } = JSON.parse(readFileSync('./maps/encircled.json'))
+  const { x, y } = startingPositions.find(({ player }) => player === 'human')
+  try {
+    await startPredefinedMap('encircled', { aiCount: 3, places: [3, 2, 1, 0], gameMode: 'campaign' })
+    assertEqual(getStarts()[0], `${x},${y}`, 'Place given by the level:')
+  } finally {
+    gameState.updateSettings({ gameMode: 'classic' })
+  }
+})
+
+test('The buildings of a map belong to whoever starts beside them', async () => {
+  const buildings = [{ type: 'tower', owner: 'human', x: 20, y: 140 }, { type: 'well', owner: 'ai_1', x: 20, y: 20 }]
+  const { human, ai } = await startPredefinedMap('twin_fords', { places: [1, 0], changes: { ...EMPTY_GROUND, buildings } })
+  assertEqual(getStarts().join(' '), '16,8 16,152', 'Places:')
+  assertEqual([human, ai].map(player => player.getBuildings().map(({ type }) => type.key).join()).join(' '), 'tent,well tent,tower', 'Buildings:')
+})
+
 test('A building of a map that cannot be placed is left out', async () => {
-  const { human, ai } = await startPredefinedMap('custom_4698963', { changes: { buildings: [
+  const { human, ai } = await startPredefinedMap('twin_fords', { changes: { ...EMPTY_GROUND, buildings: [
     { type: 'tower', owner: 'ai_2', x: 40, y: 80 }, // Not in this game
     { type: 'castle', owner: 'human', x: 20, y: 140 },
     { type: 'tower', owner: 'human', x: 80, y: 10 }, // Outside the map
@@ -289,7 +357,7 @@ test('A building of a map that cannot be placed is left out', async () => {
 test('In One Shot mode, the buildings of a map also have a single life point', async () => {
   const types = ['tower', 'bulletTower', 'citadel']
   const buildings = types.map((type, index) => ({ type, owner: 'human', x: 20 + 2 * index, y: 140 }))
-  const { human } = await startPredefinedMap('custom_4698963', { gameMode: 'one-shot', changes: { buildings } })
+  const { human } = await startPredefinedMap('twin_fords', { gameMode: 'one-shot', changes: { ...EMPTY_GROUND, buildings } })
   assertEqual(human.getBuildings().map(({ life }) => life).join(' '), '1 1 1 1', 'Life:')
 })
 
@@ -557,6 +625,7 @@ test('The easy AI goes past 3 gold mines when the map has enough gold', async ()
   const built = { TENT: 5, LUMBERJACK: 8, QUARRY: 7, WELL: 6, GOLD_MINE: 3, MARKET: 4, BARRACKS: 8, BULLET_TOWER: 4 }
   ai.buildings = Object.entries(built).flatMap(([type, count]) => Array.from({ length: count }, () => ({ type: Building.TYPES[type], ...STAND_IN })))
   ai.research.tools = 2 // Its army is too small for more
+  ai.loads = { wood: 2, stone: 2, water: 2, gold: 2 }
   const decision = await ai.decideNextBuildingType()
   assertEqual(decision?.type.key, 'goldMine', 'The easy AI should want a fourth Gold Mine.')
 })
@@ -1084,7 +1153,7 @@ test('A Stable without room is refused, and costs nothing', async () => {
 test('A Stable on a map is left out without room, and the other buildings go first', async () => {
   const buildings = [{ type: 'stable', owner: 'human', x: 25, y: 140 }, { type: 'well', owner: 'human', x: 26, y: 140 },
     { type: 'stable', owner: 'human', x: 30, y: 140 }, { type: 'well', owner: 'human', x: 29, y: 140 }, { type: 'well', owner: 'human', x: 31, y: 140 }]
-  const { human } = await startPredefinedMap('custom_4698963', { changes: { buildings } })
+  const { human } = await startPredefinedMap('twin_fords', { changes: { ...EMPTY_GROUND, buildings } })
   const stables = human.getBuildings().filter(({ type }) => type === Building.TYPES.STABLE)
   assertEqual(stables.map(({ x, extraTile }) => `${x}+${extraTile.x}`).join(), '25+24', 'Stables:')
   assertEqual(countOf(human, Building.TYPES.WELL), 3, 'Wells:')
@@ -1159,17 +1228,99 @@ test('The starting Tent defends itself, the next ones do not', async () => {
 })
 
 for (const [resource, Worker, gather] of [['stone', QuarryMiner, 'mine'], ['water', WaterCarrier, 'collectWater'], ['gold', GoldMiner, 'mine']]) {
-  test(`A worker brings back 2 units at each trip (${resource})`, async () => {
+  test(`A worker brings back 1 unit at each trip, then 2 with a double load (${resource})`, async () => {
     const { human } = await startGame()
     const building = human.addBuilding(20, 20, Building.TYPES.QUARRY)
     const worker = new Worker(20, 20, human)
-    worker.assignedBuilding = worker.goal = building
-    const before = human.resources[resource]
-    for (let i = 0; i < 6 * TICKS_PER_SECOND; i++) worker[gather](1000 / TICKS_PER_SECOND)
-    worker.depositResources()
-    assertEqual(human.resources[resource] - before, 2, `Units of ${resource}:`)
+    worker.assignedBuilding = building
+    const makeTrip = (onTheWay = () => {}) => {
+      const before = human.resources[resource]
+      worker.goal = building
+      for (let i = 0; i < 6 * TICKS_PER_SECOND; i++) worker[gather](1000 / TICKS_PER_SECOND)
+      onTheWay()
+      worker.depositResources()
+      return human.resources[resource] - before
+    }
+    assertEqual(makeTrip(), 1, `Units of ${resource}:`)
+    const turnsBack = () => worker.resources < worker.maxResources
+    assertEqual(makeTrip(() => {
+      human.loads[resource] = 2
+      assertEqual(turnsBack(), false, 'It finishes its trip when the double load is found:')
+    }), 1, 'Units of this trip:')
+    assertEqual(makeTrip(), 2, 'Units of the next one:')
   })
 }
+
+test('Every player starts with a bit of each resource', async () => {
+  const { ai } = await startGame()
+  const { wood, stone, water, gold } = ai.resources
+  assertEqual([wood, stone, water, gold].join(), '15,8,8,5', 'Wood, stone, water and gold, once the Tent is paid:')
+})
+
+// ── Double load ────────────────────────────────────────────────
+
+test('A Wood Hut finds how to carry 2 wood for the workers of all the huts', async () => {
+  const human = await startInMeadow([[17, 20], [27, 20]])
+  const [hut, other] = [[20, 20], [24, 20]].map(([x, y]) => human.addBuilding(x, y, Building.TYPES.LUMBERJACK))
+  for (const building of [hut, other]) human.addLumberjackWorker(building.x, building.y + 1, building)
+  giveResources(human)
+  const brought = listen('resource-gathered')
+  const { COSTS, DURATION } = CONSTANTS.LOADS
+  requestAction({ type: 'improve-load', x: 20, y: 20 })
+  requestAction({ type: 'improve-load', x: 24, y: 20 })
+  await tick()
+  assertEqual(hut.isImprovingLoad, true, 'Searched by the first hut:')
+  assertEqual(other.isImprovingLoad, false, 'By the second one at the same time:')
+  assertEqual(human.resources.stone, 500 - COSTS.wood.stone, 'Paid once:')
+
+  const play = async (seconds) => { for (let i = 0; i < seconds * TICKS_PER_SECOND; i++) await tick() }
+  const ofWood = () => brought.filter(({ type, player }) => type === 'wood' && player === human).map(({ amount }) => amount)
+  await play(DURATION / 1000 - 1)
+  assertEqual([...new Set(ofWood())].join(), '1', 'They go on working in the meantime, 1 wood at a time:')
+  await play(2)
+  assertEqual(JSON.stringify(human.loads), '{"wood":2,"stone":1,"water":1,"gold":1}', 'Loads:')
+  assertEqual(gameState.aiPlayers.every(({ loads }) => loads.wood === 1), true, 'Nothing for the enemy:')
+  await play(20) // The last trip with a single load
+  brought.length = 0
+  await play(40)
+  assertEqual([...new Set(ofWood())].join(), '2', 'Then 2 wood at a time:')
+  assertEqual(other.startLoadImprovement(), false, 'Once it is found:')
+})
+
+test('A double load is not found without its price, nor if its building is destroyed', async () => {
+  const { human } = await startGame()
+  human.updateResources({ wood: 500, stone: 0, water: 500 })
+  const [well, quarry] = [human.addBuilding(20, 20, Building.TYPES.WELL), human.addBuilding(24, 20, Building.TYPES.QUARRY)]
+  human.updateResources({ wood: 500, stone: 0, water: 500 })
+  const refused = listen('action-refused')
+  assertEqual(well.startLoadImprovement(), false, 'Without stone:')
+  assertEqual(refused.length, 1, 'The player knows why:')
+  assertEqual(human.getTents()[0].startLoadImprovement(), false, 'In a Tent:')
+
+  assertEqual(quarry.startLoadImprovement(), true, 'With enough:')
+  quarry.life = 0
+  quarry.update(CONSTANTS.LOADS.DURATION)
+  await tick()
+  assertEqual(human.loads.stone, 1, 'Lost with its Quarry:')
+  assertEqual(human.canImproveLoad('stone'), true, 'It can be searched again:')
+})
+
+test('The AI looks for a double load before a third worker, but not before its first combat building', async () => {
+  const { ai } = await startGame()
+  giveFirstBuildings(ai)
+  const hut = Building.create(Building.TYPES.LUMBERJACK, 1, 1, ai.color, ai)
+  giveResources(ai)
+  assertEqual((await ai.decideNextBuildingType()).load, undefined, 'Without an army:')
+  Building.create(Building.TYPES.BARRACKS, 3, 1, ai.color, ai)
+  ai.buildings = ai.buildings.filter(building => building === hut || building.type !== Building.TYPES.LUMBERJACK)
+  hut.maxWorkers = 2
+  ai.getUrgentGoals = () => []
+  const decision = await ai.decideNextBuildingType()
+  assertEqual(decision.load, hut, 'With a Barracks:')
+  ai.decideNextBuildingType = async () => decision
+  await ai.buildNextBuilding()
+  assertEqual(hut.isImprovingLoad, true, 'In progress:')
+})
 
 test('Levelling up a wounded unit raises its maximum health', async () => {
   const { human } = await startGame()
@@ -1185,6 +1336,7 @@ for (const [typeName, Miner] of [['QUARRY', QuarryMiner], ['GOLD_MINE', GoldMine
     const { human } = await startGame()
     const building = human.addBuilding(20, 20, Building.TYPES[typeName])
     const miner = new Miner(20, 20, human)
+    miner.maxResources = 2 // Never full
     miner.assignedBuilding = building
     miner.goal = building
 
@@ -1196,7 +1348,7 @@ for (const [typeName, Miner] of [['QUARRY', QuarryMiner], ['GOLD_MINE', GoldMine
 
     assertClose(minedInOneSecond(), 0.4, 1e-9, 'Level 1 should mine 0.4 per second.')
     await building.applyUpgrade()
-    assertClose(minedInOneSecond(), 0.4 / 0.9, 1e-9, 'Level 2 should take 10% less time.')
+    assertClose(minedInOneSecond(), 0.4 / 0.8, 1e-9, 'Level 2 should take 20% less time.')
   })
 }
 

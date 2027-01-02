@@ -494,7 +494,7 @@ class WorkerUnit extends Unit {
     this.range = 1 * getTileSize()
     this.speed = 1 // 1 tile per second
     this.resources = 0
-    this.maxResources = 1
+    this.maxResources = 0 // What it brings back from this trip
 
     // Task states
     this.task = 'idle' // 'idle', 'gathering', 'returning', 'assigned'
@@ -508,6 +508,13 @@ class WorkerUnit extends Unit {
   /** The tools of its player make a worker faster, when it walks and when it works */
   getSpeed() {
     return this.speed * this.owner.getBonus('tools')
+  }
+
+  /** Leave with empty hands. An improvement found in the meantime only counts from its next trip: it never turns back. */
+  startTrip(resource) {
+    this.resources = 0
+    this.progress = 0
+    this.maxResources = this.owner.loads[resource]
   }
 
   /**
@@ -670,7 +677,7 @@ class LumberjackWorker extends OutdoorWorker {
 
     // Specialized properties
     this.harvestRate = 0.2 // Wood per second
-    this.maxResources = 1
+    this.startTrip('wood')
     this.assignedBuilding = null // Reference to lumberjack building
     this.nextTreeSearch = 0 // When it may search a tree again, if there was none
 
@@ -783,8 +790,7 @@ class LumberjackWorker extends OutdoorWorker {
     if (this.assignedBuilding) {
       if (this.resources > 0) {
           this.assignedBuilding.owner.addResource('wood', this.resources | 0)
-          this.resources = 0
-          this.progress = 0 // Reset progress after depositing
+          this.startTrip('wood')
       }
       // Enclosed by trees, it works from the building: a way out may be open now
       if (this.workplace && gameState.map[this.workplace.tile.x][this.workplace.tile.y].building) this.workplace = null
@@ -854,7 +860,7 @@ class QuarryMiner extends WorkerUnit {
 
     // Specialized properties
     this.miningRate = 0.4 // Stone per second
-    this.maxResources = 2
+    this.startTrip('stone')
     this.assignedBuilding = null // Reference to quarry building
 
     this.showProgressIndicator = true
@@ -1000,8 +1006,7 @@ class QuarryMiner extends WorkerUnit {
     if (this.goal) {
       if (this.resources > 0) {
           this.assignedBuilding.owner.addResource('stone', this.resources | 0)
-          this.resources = 0
-          this.progress = 0 // Reset progress after depositing
+          this.startTrip('stone')
       }
     } else {
       // Assigned building has been probably destroyed
@@ -1024,7 +1029,7 @@ class WaterCarrier extends OutdoorWorker {
 
     // Specialized properties
     this.collectionRate = 0.4 // Water per second
-    this.maxResources = 2
+    this.startTrip('water')
     this.assignedBuilding = null // Reference to well building
 
     this.showProgressIndicator = true
@@ -1193,8 +1198,7 @@ class WaterCarrier extends OutdoorWorker {
     if (this.goal) {
       if (this.resources > 0) {
         this.assignedBuilding.owner.addResource('water', this.resources | 0)
-        this.resources = 0
-        this.progress = 0 // Reset progress after depositing
+        this.startTrip('water')
       }
     } else {
       // Tent has been probably destroyed
@@ -1216,7 +1220,7 @@ class GoldMiner extends WorkerUnit {
 
     // Specialized properties
     this.miningRate = 0.4 // Gold per second
-    this.maxResources = 2
+    this.startTrip('gold')
     this.assignedBuilding = null // Reference to gold mine building
 
     this.showProgressIndicator = true
@@ -1357,8 +1361,7 @@ class GoldMiner extends WorkerUnit {
     if (this.goal) {
       if (this.resources > 0) {
         this.assignedBuilding.owner.addResource('gold', this.resources | 0)
-        this.resources = 0
-        this.progress = 0 // Reset progress after depositing
+        this.startTrip('gold')
       }
     } else {
       // Tent has been probably destroyed
@@ -1392,6 +1395,7 @@ class CombatUnit extends Unit {
     this.task = 'idle' // 'idle', 'attack', 'explore'
     this.lastExplorationUpdate = -Infinity // Track when exploration path was last updated
     this.deadTargetPos = null // Where the last target died, until another one is searched
+    this.destination = null // Tile where it goes when it sees no enemy: a wave of the campaign knows where the player is
     this.isExplorationPlanned = false // Whether a search for a place to explore is planned or running
   }
 
@@ -1483,7 +1487,7 @@ class CombatUnit extends Unit {
           this.isExplorationPlanned = true
           after(random() * 1000, async () => {
             // An enemy may have been found in the meantime
-            const newExplorePath = this.goal ? null : await this.findPathToChest() ?? await this.findPathToUnexploredTile()
+            const newExplorePath = this.goal ? null : await this.findPathToDestination() ?? await this.findPathToChest() ?? await this.findPathToUnexploredTile()
             this.isExplorationPlanned = false
             if (newExplorePath) {
               this.path = newExplorePath
@@ -1599,6 +1603,20 @@ class CombatUnit extends Unit {
     }
 
     return null
+  }
+
+  /** Path to its destination, or null if it has none or if it is there */
+  async findPathToDestination() {
+    const { destination } = this
+    if (!destination) return null
+    if (distance(this.currentNode, destination) < 4) {
+      this.destination = null
+      return null
+    }
+    const path = await searchPath(this.currentNode.x, this.currentNode.y, destination.x, destination.y)
+    if (!path || this.goal) return null
+    this.goal = destination
+    return path
   }
 
   /**

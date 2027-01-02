@@ -16,6 +16,7 @@ import { distance, neighborsOf } from 'utils'
 const TERRAIN_TYPES = CONSTANTS.TERRAIN.TYPES
 const REPAIRS = CONSTANTS.REPAIRS
 const RESEARCH = CONSTANTS.RESEARCH
+const LOADS = CONSTANTS.LOADS
 
 /**
  * Apply game mode modifiers to buildings
@@ -153,6 +154,7 @@ class Building {
     static TYPES = {
         LUMBERJACK: {
           key: 'lumberjack',
+          gathers: 'wood',
           name: "Wood Hut",
           icon: "🪓",
           costs: { wood: 8 },
@@ -168,11 +170,12 @@ class Building {
         },
         GOLD_MINE: {
           key: 'goldMine',
+          gathers: 'gold',
           name: "Gold Mine",
           icon: "⛏️",
           costs: { wood: 20, stone: 15 },
           UPGRADES: {
-            benefits: { life: 25, productionSpeed: 10 } // +25 life, 10% faster
+            benefits: { life: 25, productionSpeed: 20 } // +25 life, 20% faster
           },
           description: "Mines gold",
           details: "Must be placed on gold ore.",
@@ -183,11 +186,12 @@ class Building {
         },
         QUARRY: {
           key: 'quarry',
+          gathers: 'stone',
           name: "Quarry",
           icon: "🪨",
           costs: { wood: 15 },
           UPGRADES: {
-            benefits: { life: 25, productionSpeed: 10 } // +25 life, 10% faster
+            benefits: { life: 25, productionSpeed: 20 } // +25 life, 20% faster
           },
           description: "Extracts stone",
           details: "Must be placed on rock.",
@@ -198,6 +202,7 @@ class Building {
         },
         WELL: {
           key: 'well',
+          gathers: 'water',
           name: "Well",
           icon: "🧱",
           costs: { wood: 8, stone: 12 },
@@ -640,11 +645,7 @@ class Building {
     this.produceWarrior = async function() {
       if (this.owner) {
         const enemy = this.owner.getEnemies()[0]
-        if (!enemy) {
-          console.warn('No enemy tent found to target for combat unit spawn.')
-          return
-        }
-        const target = enemy.currentNode ? enemy.currentNode : enemy
+        const target = enemy ? enemy.currentNode ?? enemy : this // A campaign may go on without any enemy left
         const spawnLocation = await findBestSpawnLocation(this.x, this.y, target.x, target.y)
         if (spawnLocation) {
           this.owner[addMethod](spawnLocation.x, spawnLocation.y)
@@ -1006,6 +1007,45 @@ class WorkerBuilding extends Building {
     this.productionCooldown = 1000 // Small delay to convert a worker
     this.convertingWorker = null
     this.searchingWorker = false // Whether the paths of possible workers are being searched
+
+    this.isImprovingLoad = false // Whether it is looking for a way to carry more of its resource
+    this.loadTimer = 0 // Time already spent on it (ms)
+  }
+
+  /**
+   * Pay to look for a way to carry more of its resource: all the workers of its player who gather it will,
+   * not only its own. What is found is kept even if it is destroyed, but not the search in progress.
+   * @returns {boolean} False if it is not possible
+   */
+  startLoadImprovement() {
+    const { gathers } = this.type
+    if (!this.owner.canImproveLoad(gathers)) return false
+    const costs = LOADS.COSTS[gathers]
+    if (!this.canPay(costs)) {
+      gameState.events.emit('action-refused', { reason: 'cannotAffordResearch', costs, player: this.owner })
+      return false
+    }
+    for (const [resource, amount] of Object.entries(costs)) this.owner.addResource(resource, -amount)
+
+    this.isImprovingLoad = true
+    this.loadTimer = 0
+    this.showProgressIndicator = this.owner === gameState.humanPlayer
+    gameState.events.emit('load-improvement-started', { building: this, resource: gathers, player: this.owner })
+    return true
+  }
+
+  /** Advance the search in progress. Its workers go on gathering in the meantime. */
+  improveLoad(delay) {
+    this.loadTimer += delay
+    this.progress = this.loadTimer / LOADS.DURATION
+    if (this.loadTimer < LOADS.DURATION) return
+
+    const { gathers } = this.type
+    this.owner.loads[gathers] = LOADS.IMPROVED
+    this.isImprovingLoad = false
+    this.progress = 0
+    this.showProgressIndicator = false
+    gameState.events.emit('load-improved', { building: this, resource: gathers, player: this.owner })
   }
 
   /**
@@ -1014,7 +1054,10 @@ class WorkerBuilding extends Building {
    */
   update(delay) {
     super.update(delay)
-    if (this.life > 0) return
+    if (this.life > 0) {
+      if (this.isImprovingLoad) this.improveLoad(delay)
+      return
+    }
 
     this.assignedWorkers.filter(worker => worker.life > 0).forEach(worker => this.owner.releaseWorker(worker))
     this.assignedWorkers = []
@@ -1570,11 +1613,7 @@ class Barracks extends CombatBuilding {
   async produceWarrior() {
     if (this.owner) {
       const enemy = this.owner.getEnemies()[0]
-      if (!enemy) {
-        console.warn('No enemy tent found to target for combat unit spawn.')
-        return
-      }
-      const target = enemy.currentNode ? enemy.currentNode : enemy
+      const target = enemy ? enemy.currentNode ?? enemy : this // A campaign may go on without any enemy left
       const spawnLocation = await findBestSpawnLocation(this.x, this.y, target.x, target.y)
       if (spawnLocation) {
         this.owner.addSoldier(spawnLocation.x, spawnLocation.y)
@@ -1604,11 +1643,7 @@ class Arcana extends CombatBuilding {
   async produceWarrior() {
     if (this.owner) {
       const enemy = this.owner.getEnemies()[0]
-      if (!enemy) {
-        console.warn('No enemy tent found to target for combat unit spawn.')
-        return
-      }
-      const target = enemy.currentNode ? enemy.currentNode : enemy
+      const target = enemy ? enemy.currentNode ?? enemy : this // A campaign may go on without any enemy left
       const spawnLocation = await findBestSpawnLocation(this.x, this.y, target.x, target.y)
       if (spawnLocation) {
         this.owner.addMage(spawnLocation.x, spawnLocation.y)
@@ -1638,11 +1673,7 @@ class Archery extends CombatBuilding {
   async produceWarrior() {
     if (this.owner) {
       const enemy = this.owner.getEnemies()[0]
-      if (!enemy) {
-        console.warn('No enemy tent found to target for combat unit spawn.')
-        return
-      }
-      const target = enemy.currentNode ? enemy.currentNode : enemy
+      const target = enemy ? enemy.currentNode ?? enemy : this // A campaign may go on without any enemy left
       const spawnLocation = await findBestSpawnLocation(this.x, this.y, target.x, target.y)
       if (spawnLocation) {
         this.owner.addArcher(spawnLocation.x, spawnLocation.y)
@@ -1672,11 +1703,7 @@ class Armory extends CombatBuilding {
   async produceWarrior() {
     if (this.owner) {
       const enemy = this.owner.getEnemies()[0]
-      if (!enemy) {
-        console.warn('No enemy tent found to target for combat unit spawn.')
-        return
-      }
-      const target = enemy.currentNode ? enemy.currentNode : enemy
+      const target = enemy ? enemy.currentNode ?? enemy : this // A campaign may go on without any enemy left
       const spawnLocation = await findBestSpawnLocation(this.x, this.y, target.x, target.y)
       if (spawnLocation) {
         this.owner.addHeavyInfantry(spawnLocation.x, spawnLocation.y)
@@ -1706,11 +1733,7 @@ class Citadel extends CombatBuilding {
   async produceWarrior() {
     if (this.owner) {
       const enemy = this.owner.getEnemies()[0]
-      if (!enemy) {
-        console.warn('No enemy tent found to target for combat unit spawn.')
-        return
-      }
-      const target = enemy.currentNode ? enemy.currentNode : enemy
+      const target = enemy ? enemy.currentNode ?? enemy : this // A campaign may go on without any enemy left
       const spawnLocation = await findBestSpawnLocation(this.x, this.y, target.x, target.y)
       if (spawnLocation) {
         this.owner.addEliteWarrior(spawnLocation.x, spawnLocation.y)
@@ -1741,11 +1764,7 @@ class Stable extends CombatBuilding {
   async produceWarrior() {
     if (this.owner) {
       const enemy = this.owner.getEnemies()[0]
-      if (!enemy) {
-        console.warn('No enemy tent found to target for combat unit spawn.')
-        return
-      }
-      const target = enemy.currentNode ? enemy.currentNode : enemy
+      const target = enemy ? enemy.currentNode ?? enemy : this // A campaign may go on without any enemy left
       const spawnLocation = await findBestSpawnLocation(this.x, this.y, target.x, target.y)
       if (spawnLocation) {
         this.owner.addKnight(spawnLocation.x, spawnLocation.y)

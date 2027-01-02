@@ -1,0 +1,228 @@
+{
+  "id": "02_tutorial",
+  "version": "1.0",
+  "title": "Threat from the North",
+  "mapId": "campaigns/02_tutorial",
+  "startingResources": {
+    "wood": 35,
+    "stone": 35,
+    "water": 12,
+    "gold": 6,
+    "money": 0
+  },
+  "phases": [
+    {
+      "id": "phase_1",
+      "bannerText": "campaigns.tutorial02.phase1.banner",
+      "restrictions": {
+        "allowedBuildings": [
+          "lumberjack",
+          "quarry",
+          "well",
+          "goldMine",
+          "tower"
+        ],
+        "disableSpecialization": true
+      },
+      "goals": [
+        {
+          "id": "build_tower",
+          "type": "has_buildings",
+          "buildingKey": "tower",
+          "count": 4,
+          "title": "campaigns.tutorial02.phase1.goals.tower.title",
+          "description": "campaigns.tutorial02.phase1.goals.tower.desc"
+        }
+      ],
+      "narratives": [
+        {
+          "message": "campaigns.tutorial02.phase1.narratives.n1"
+        }
+      ]
+    },
+    {
+      "id": "phase_2",
+      "bannerText": "campaigns.tutorial02.phase2.banner",
+      "restrictions": {
+        "allowedBuildings": [
+          "lumberjack",
+          "quarry",
+          "well",
+          "goldMine",
+          "tower",
+          "tent"
+        ]
+      },
+      "goals": [
+        {
+          "id": "build_tent",
+          "type": "has_buildings",
+          "buildingKey": "tent",
+          "count": 2,
+          "title": "campaigns.tutorial02.phase2.goals.tent.title",
+          "description": "campaigns.tutorial02.phase2.goals.tent.desc"
+        },
+        {
+          "id": "barracks",
+          "type": "has_specialized",
+          "buildingKey": "barracks",
+          "count": 1,
+          "title": "campaigns.tutorial02.phase2.goals.barracks.title",
+          "description": "campaigns.tutorial02.phase2.goals.barracks.desc"
+        },
+        {
+          "id": "soldiers",
+          "type": "has_units",
+          "unitClass": "Soldier",
+          "count": 5,
+          "title": "campaigns.tutorial02.phase2.goals.soldiers.title",
+          "description": "campaigns.tutorial02.phase2.goals.soldiers.desc"
+        }
+      ],
+      "narratives": [
+        {
+          "message": "campaigns.tutorial02.phase2.narratives.n1",
+          "autoAdvanceOn": "building-built",
+          "autoAdvanceFilter": {
+            "buildingKey": "tent"
+          }
+        },
+        {
+          "message": "campaigns.tutorial02.phase2.narratives.n2",
+          "autoAdvanceOn": "building-specialized",
+          "autoAdvanceFilter": {
+            "buildingKey": "barracks"
+          }
+        },
+        {
+          "message": "campaigns.tutorial02.phase2.narratives.n3"
+        }
+      ]
+    },
+    {
+      "id": "phase_3",
+      "bannerText": "campaigns.tutorial02.phase3.banner",
+      "restrictions": {
+        "allowedBuildings": [
+          "lumberjack",
+          "quarry",
+          "well",
+          "goldMine",
+          "tower",
+          "tent"
+        ]
+      },
+      "goals": [
+        {
+          "id": "small_wave",
+          "type": "kill_units",
+          "waveTag": "small",
+          "title": "campaigns.tutorial02.phase3.goals.smallWave.title",
+          "description": "campaigns.tutorial02.phase3.goals.smallWave.desc"
+        },
+        {
+          "id": "big_wave",
+          "type": "kill_units",
+          "waveTag": "big",
+          "title": "campaigns.tutorial02.phase3.goals.bigWave.title",
+          "description": "campaigns.tutorial02.phase3.goals.bigWave.desc"
+        }
+      ],
+      "narratives": [
+        {
+          "message": "campaigns.tutorial02.phase3.narratives.n1",
+          "autoAdvanceOn": "campaign-wave-sent",
+          "autoAdvanceFilter": {
+            "waveTag": "big"
+          }
+        },
+        {
+          "message": "campaigns.tutorial02.phase3.narratives.n2"
+        }
+      ]
+    },
+    {
+      "id": "phase_4",
+      "bannerText": "campaigns.tutorial02.phase4.banner",
+      "restrictions": {
+        "allowedBuildings": [
+          "lumberjack",
+          "quarry",
+          "well",
+          "goldMine",
+          "tower",
+          "tent"
+        ]
+      },
+      "goals": [
+        {
+          "id": "archery",
+          "type": "has_specialized",
+          "buildingKey": "archery",
+          "count": 1,
+          "title": "campaigns.tutorial02.phase4.goals.archery.title",
+          "description": "campaigns.tutorial02.phase4.goals.archery.desc"
+        },
+        {
+          "id": "destroy_tent",
+          "type": "kill_building",
+          "buildingKey": "tent",
+          "targetPlayer": "ai",
+          "title": "campaigns.tutorial02.phase4.goals.enemyTent.title",
+          "description": "campaigns.tutorial02.phase4.goals.enemyTent.desc"
+        }
+      ],
+      "narratives": [
+        {
+          "message": "campaigns.tutorial02.phase4.narratives.n1",
+          "autoAdvanceOn": "building-specialized",
+          "autoAdvanceFilter": {
+            "buildingKey": "archery"
+          }
+        },
+        {
+          "message": "campaigns.tutorial02.phase4.narratives.n2"
+        }
+      ]
+    }
+  ],
+  "ai": {
+    "enabled": false,
+    "script": [
+      {
+        "trigger": "on_phase_start",
+        "phaseId": "phase_3",
+        "action": "send_wave",
+        "waveTag": "small",
+        "units": [
+          {
+            "unitClass": "PeonSoldier",
+            "count": 6
+          }
+        ]
+      },
+      {
+        "trigger": "on_time",
+        "phaseId": "phase_3",
+        "seconds": 90,
+        "action": "send_wave",
+        "waveTag": "big",
+        "units": [
+          {
+            "unitClass": "Soldier",
+            "count": 6
+          },
+          {
+            "unitClass": "Archer",
+            "count": 3
+          }
+        ]
+      },
+      {
+        "trigger": "on_phase_start",
+        "phaseId": "phase_4",
+        "action": "enable_normal_ai"
+      }
+    ]
+  }
+}

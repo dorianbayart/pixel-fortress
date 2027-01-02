@@ -1,7 +1,7 @@
 'use strict'
 
 const CACHE_PREFIX = 'PixelFortress_Cache_'
-const CACHE_NAME = 'PixelFortress_Cache_0.0.7'
+const CACHE_NAME = 'PixelFortress_Cache_0.0.8'
 
 // All of them must exist, and only once: otherwise nothing is installed (see tests/sw.test.mjs)
 const CACHED_URLS = [
@@ -18,6 +18,7 @@ const CACHED_URLS = [
   'css/mapEditor.css',
   'css/menu.css',
   'css/modal.css',
+  'css/skirmish.css',
 
   // JavaScript modules
   'js/actions.mjs',
@@ -45,7 +46,6 @@ const CACHED_URLS = [
   'js/i18n.mjs',
   'js/index.mjs',
   'js/init.mjs',
-  'js/map-preview.mjs',
   'js/mapEditor.mjs',
   'js/mapGeneration.mjs',
   'js/lastSeen.mjs',
@@ -71,6 +71,8 @@ const CACHED_URLS = [
   'js/renderer.mjs',
   'js/shadows.mjs',
   'js/simulation.mjs',
+  'js/skirmish.mjs',
+  'js/skirmishScene.mjs',
   'js/sprites.mjs',
   'js/state.mjs',
   'js/terrainBitmaps.mjs',
@@ -100,14 +102,71 @@ const CACHED_URLS = [
 
   // Map data
   'maps/seeds.json',
-  'maps/custom_4698963.json',
+  'maps/duel.json',
+  'maps/hourglass.json',
+  'maps/ponds.json',
+  'maps/orchard.json',
+  'maps/little_wood.json',
+  'maps/twin_fords.json',
+  'maps/old_bridge.json',
+  'maps/three_hills.json',
+  'maps/arena.json',
+  'maps/coast.json',
+  'maps/the_pass.json',
+  'maps/twin_peaks.json',
+  'maps/two_lakes.json',
+  'maps/horseshoe.json',
+  'maps/serpent.json',
+  'maps/hedgerows.json',
+  'maps/great_wall.json',
+  'maps/clearings.json',
+  'maps/delta.json',
+  'maps/marsh.json',
+  'maps/star.json',
+  'maps/crossroads.json',
+  'maps/volcano.json',
+  'maps/ruins.json',
+  'maps/encircled.json',
+  'maps/royal_road.json',
+  'maps/twin_islands.json',
+  'maps/fjords.json',
+  'maps/crescent.json',
+  'maps/three_kingdoms.json',
+  'maps/great_lake.json',
+  'maps/dunes.json',
+  'maps/chessboard.json',
+  'maps/canyons.json',
+  'maps/spiral.json',
+  'maps/oasis.json',
+  'maps/honeycomb.json',
+  'maps/plateau.json',
+  'maps/steppe.json',
+  'maps/backbone.json',
+  'maps/great_river.json',
+  'maps/continents.json',
+  'maps/thousand_lakes.json',
+  'maps/archipelago.json',
+  'maps/deep_forest.json',
   'maps/menu_scene.json',
   'maps/campaigns/01_tutorial.json',
   'maps/campaigns/02_tutorial.json',
+  'maps/campaigns/03_counters.json',
+  'maps/campaigns/04_knights.json',
+  'maps/campaigns/05_two_fronts.json',
+  'maps/campaigns/06_until_dawn.json',
+  'maps/campaigns/07_into_the_fog.json',
+  'maps/campaigns/08_against_all.json',
 
   // Campaigns
   'campaigns/manifest.json',
   'campaigns/01_tutorial.json',
+  'campaigns/02_tutorial.json',
+  'campaigns/03_counters.json',
+  'campaigns/04_knights.json',
+  'campaigns/05_two_fronts.json',
+  'campaigns/06_until_dawn.json',
+  'campaigns/07_into_the_fog.json',
+  'campaigns/08_against_all.json',
 
   // Assets - General
   'assets/logo.png',
@@ -238,29 +297,71 @@ self.addEventListener('install', event => {
     const cache = await caches.open(CACHE_NAME)
     // Not from the cache of the browser: it may only have a part of a sound the menu is loading, and nothing would be installed
     await cache.addAll(CACHED_URLS.map(url => new Request(url, { cache: 'reload' })))
+    await self.skipWaiting() // Otherwise the previous one answers until all the pages of the game are closed
     console.log('Service Worker installed')
   })())
 })
 
-// Listen for requests - Stale-while-revalidate
+const PATIENCE = 4000 // How long the network has to answer before the cache does (ms)
+const CHECK_INTERVAL = 60000 // How long what is known of the network is trusted (ms)
+
+let network = null // Promise: whether the network answers
+let checkedAt = -Infinity
+
+/** A page is the same whatever the parameters of its address */
+const findInCache = (request) => caches.match(request, { ignoreSearch: request.mode === 'navigate' })
+
+async function keepInCache(request, download) {
+  try {
+    const response = await download
+    if (response.status !== 200) return // Neither an error, nor a part of a sound
+    const copy = response.clone() // Before the page reads it
+    const cache = await caches.open(CACHE_NAME)
+    await cache.put(request.mode === 'navigate' ? request.url.split('?')[0] : request, copy)
+  } catch (error) {
+    console.warn('Not cached:', request.url, error)
+  }
+}
+
+async function answer(event) {
+  const { request } = event
+  // Only one request tells whether the network answers, and the others follow it: with a slow connection, those of a page being loaded may all wait for long
+  const isCheck = request.mode === 'navigate' || Date.now() - checkedAt > CHECK_INTERVAL
+  if (!isCheck && !await network) {
+    const cached = await findInCache(request)
+    if (cached) return cached
+  }
+
+  // The browser keeps the files for 10 minutes without asking: it must ask, but a file that has not changed is not downloaded again
+  // A page is asked by its address: some browsers refuse options on its request
+  const controller = new AbortController()
+  const download = fetch(request.mode === 'navigate' ? request.url : request, { cache: 'no-cache', redirect: request.redirect, signal: controller.signal })
+  event.waitUntil(keepInCache(request, download))
+
+  if (isCheck) {
+    checkedAt = Date.now()
+    network = Promise.race([
+      download.then(response => response.status < 500, () => false),
+      new Promise(resolve => setTimeout(resolve, PATIENCE, false))
+    ])
+    const cached = !await network && await findInCache(request)
+    if (cached) {
+      controller.abort() // Received later, it would be kept with the files of another version
+      return cached
+    }
+  }
+
+  const response = await download.catch(() => null)
+  if (response && response.status < 500) return response
+  return await findInCache(request) || response || new Response('Offline', { status: 404 })
+}
+
+// Listen for requests - Network first, the cache is only for when it does not answer
+// Never the fastest of both: a page would mix the files of two versions, such as a new menu with translations that do not have its texts yet
 self.addEventListener('fetch', event => {
   const { request } = event
-  const cachedResponsePromise = caches.match(request)
-  const fetchedResponsePromise = fetch(request)
-  const fetchedClone = fetchedResponsePromise.then(resp => resp.clone())
-
-  event.respondWith(
-    Promise.race([fetchedResponsePromise.catch(() => cachedResponsePromise), cachedResponsePromise])
-      .then(resp => resp || fetchedResponsePromise || new Response('Offline', { status: 404 }))
-      .catch(() => new Response('Error', { status: 404 }))
-  )
-
-  if (request.method === 'GET' && request.url.startsWith('http'))
-    event.waitUntil(
-      Promise.all([fetchedClone, caches.open(CACHE_NAME)])
-        .then(([response, cache]) => response.status !== 206 && cache.put(request, response)) // A part of a sound cannot be kept
-        .catch(error => console.error('Caching error', event.request.url, error))
-    )
+  if (request.method !== 'GET' || !request.url.startsWith(self.location.origin)) return
+  event.respondWith(answer(event))
 })
 
 // Clean up the caches of the other versions (other projects of the same site have their own)

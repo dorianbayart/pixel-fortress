@@ -820,6 +820,7 @@ body.minimap-minimized #objectives-panel {
 
   .bi-main { gap: 0; line-height: 12px; }
   .bi-main + .bi-matchup { margin-left: 2px; font-size: 11px; }
+  .bi-gathers .bi-desc { display: none; } /* So that its second button shows, and can be slid into view */
   .bi-details { flex-basis: 200px; min-width: 150px; margin-left: 0; font-size: 11px; line-height: 12px; }
   .bi-name { font-size: 13px; line-height: 15px; }
   .bi-life { font-size: 11px; }

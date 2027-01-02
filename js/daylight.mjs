@@ -20,7 +20,9 @@ export { DAY_DURATION, getDaylight, getHour, holdHour }
 
 'use strict'
 
-/** The light of each moment of the day, only for the display. It follows the time of the game. */
+import gameState from 'state'
+
+/** The light of each moment of the day, only for the display. It follows the time of the game, unless a level of the campaign chooses the hour. */
 
 const DAY_DURATION = 10 * 60 * 1000 // Time of game a whole day lasts (ms)
 const START_HOUR = 9
@@ -50,7 +52,7 @@ let heldHour = null
 const holdHour = (hour) => { heldHour = hour }
 
 /** Hour of the day (0 to 24) */
-const getHour = (time) => heldHour ?? (START_HOUR + time / DAY_DURATION * 24) % 24
+const getHour = (time) => (heldHour ?? gameState.campaignHour ?? START_HOUR + time / DAY_DURATION * 24) % 24
 
 /**
  * @param {number} time - Time of the game (ms)

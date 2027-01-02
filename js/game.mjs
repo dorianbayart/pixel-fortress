@@ -47,17 +47,43 @@ const MAP_UPDATE_TICKS = Math.round(CONSTANTS.PATHFINDING.MAP_UPDATE_INTERVAL / 
 let gameNumber = 0 // Incremented for each new game
 
 /**
- * Place the buildings of a custom map. Call after the starting Tents: the base of a player is its first building.
+ * Choose where each player starts. In a skirmish, all the places are drawn at random, for the human player too.
+ * The draw is kept in gameState.startingPlaces: starting the same map again gives the same game.
+ * @param {number} count - Number of places on the map. There may be more of them than players
+ * @param {boolean} isDrawn - False to leave them in the order of the map: the human player, then the AIs
+ * @returns {number[]} Index of the place of each player, then of those left empty
+ */
+const choosePlaces = (count, isDrawn) => {
+  const places = Array.from({ length: count }, (_, index) => index)
+  if (!isDrawn) return places
+
+  const known = gameState.startingPlaces?.filter(place => place < count)
+  if (known?.length === count) return known
+
+  for (let i = count - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1)) // Like the number of a random map: the game has not started yet
+    ;[places[i], places[j]] = [places[j], places[i]]
+  }
+  gameState.startingPlaces = places
+  return places
+}
+
+/** Who a place is for in the file of a map */
+const getPlaceName = (place) => place === 0 ? 'human' : `ai_${place}`
+
+/**
+ * Place the buildings of a custom map. They belong to whoever starts at the place of their owner. Call after the starting Tents: the base of a player is its first building.
  * The game does not check the ground: whoever made the map has chosen it.
  * @param {Object} mapData - Map data from JSON
+ * @param {number[]} places - Place of each player (see choosePlaces())
  */
-const placeMapBuildings = ({ buildings = [] }) => {
+const placeMapBuildings = ({ buildings = [] }, places) => {
   // The wide ones last: they take a tile that the others have left free
   const typeOf = ({ type }) => Object.values(Building.TYPES).find(({ key }) => key === type)
   const isWide = (building) => !!typeOf(building)?.isWide
   const inOrder = [...buildings].sort((a, b) => isWide(a) - isWide(b))
   inOrder.forEach(({ type, owner, x, y }) => {
-    const player = gameState.players.find(({ id }) => id === owner)
+    const player = gameState.players[places.findIndex(place => getPlaceName(place) === owner)]
     if (!player) return // The game may have fewer AIs than the map
 
     const buildingType = typeOf({ type })
@@ -100,6 +126,8 @@ const initGame = async (demoMap = null) => {
   // Create players (a custom map may not have room for all the AIs asked for)
   const { aiCount = 1, difficulty } = gameState.settings
   const playerCount = 1 + (mapData ? Math.min(aiCount, countAiPositions(mapData)) : aiCount)
+  const isSkirmish = !demoMap && gameState.settings.gameMode !== 'campaign'
+  const places = choosePlaces(mapData ? 1 + countAiPositions(mapData) : playerCount, isSkirmish)
   new Player(PlayerType.HUMAN, difficulty, playerCount)
   while (gameState.players.length < playerCount) new Player(PlayerType.AI, difficulty, playerCount)
 
@@ -126,11 +154,11 @@ const initGame = async (demoMap = null) => {
     updateMapDimensionsInWorker()
 
     // Place tents at predefined positions
-    gameState.players.forEach(player => {
-      const position = mapData.startingPositions.find(pos => pos.player === player.id)
+    gameState.players.forEach((player, index) => {
+      const position = mapData.startingPositions.find(pos => pos.player === getPlaceName(places[index]))
       if (position) player.addBuilding(position.x, position.y, Building.TYPES.TENT)
     })
-    placeMapBuildings(mapData)
+    placeMapBuildings(mapData, places)
     placeChests()
 
     updateMapInWorker()
@@ -161,7 +189,7 @@ const initGame = async (demoMap = null) => {
       console.log(`Attempt ${attempts}: Trying seed ${gameState.mapSeed}`)
       await generateMap()
 
-      const result = await placeTents(false) // false = no carving allowed
+      const result = await placeTents(false, places) // false = no carving allowed
 
       if (result) {
         foundValidMap = true
@@ -181,7 +209,7 @@ const initGame = async (demoMap = null) => {
     console.log(`Using user-specified seed: ${userSpecifiedSeed}`)
     await generateMap()
 
-    const result = await placeTents(true) // true = allow carving if needed
+    const result = await placeTents(true, places) // true = allow carving if needed
 
     if (!result) {
       console.error('Map generation failed unexpectedly!')
@@ -241,11 +269,12 @@ const tick = async () => {
 
   // Check for win condition: the last one standing
   // (skirmish only — campaign win is handled by campaign.mjs phases)
-  if (!gameState.isDemo && gameState.settings.gameMode !== 'campaign') {
+  const isCampaign = gameState.settings.gameMode === 'campaign'
+  if (!gameState.isDemo && (!isCampaign || gameState.campaignEliminatesAi)) {
     gameState.aiPlayers.forEach(ai => {
       if (!ai.isEliminated && ai.getTents().length === 0) ai.eliminate()
     })
-    if (gameState.aiPlayers.every(ai => ai.isEliminated)) {
+    if (!isCampaign && gameState.aiPlayers.every(ai => ai.isEliminated)) {
       gameState.gameStatus = 'win'
       return false
     }

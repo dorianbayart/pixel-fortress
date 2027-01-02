@@ -1,0 +1,250 @@
+{
+  "id": "03_counters",
+  "version": "1.0",
+  "title": "Know Your Enemy",
+  "mapId": "campaigns/03_counters",
+  "difficulty": "medium",
+  "startingResources": {
+    "wood": 46,
+    "stone": 35,
+    "water": 29,
+    "gold": 23,
+    "money": 5
+  },
+  "phases": [
+    {
+      "id": "phase_1",
+      "bannerText": "campaigns.counters.phase1.banner",
+      "restrictions": {
+        "allowedBuildings": [
+          "lumberjack",
+          "quarry",
+          "well",
+          "goldMine",
+          "tent",
+          "tower",
+          "market"
+        ]
+      },
+      "goals": [
+        {
+          "id": "build_market",
+          "type": "has_buildings",
+          "buildingKey": "market",
+          "count": 1,
+          "title": "campaigns.counters.phase1.goals.market.title",
+          "description": "campaigns.counters.phase1.goals.market.desc"
+        },
+        {
+          "id": "barracks",
+          "type": "has_specialized",
+          "buildingKey": "barracks",
+          "count": 1,
+          "title": "campaigns.counters.phase1.goals.barracks.title",
+          "description": "campaigns.counters.phase1.goals.barracks.desc"
+        },
+        {
+          "id": "sell",
+          "type": "sell_resources",
+          "amount": 5,
+          "title": "campaigns.counters.phase1.goals.sell.title",
+          "description": "campaigns.counters.phase1.goals.sell.desc"
+        }
+      ],
+      "narratives": [
+        {
+          "message": "campaigns.counters.phase1.narratives.n1",
+          "autoAdvanceOn": "building-built",
+          "autoAdvanceFilter": {
+            "buildingKey": "market"
+          }
+        },
+        {
+          "message": "campaigns.counters.phase1.narratives.n2"
+        }
+      ]
+    },
+    {
+      "id": "phase_2",
+      "bannerText": "campaigns.counters.phase2.banner",
+      "restrictions": {
+        "allowedBuildings": [
+          "lumberjack",
+          "quarry",
+          "well",
+          "goldMine",
+          "tent",
+          "tower",
+          "market"
+        ]
+      },
+      "goals": [
+        {
+          "id": "armory",
+          "type": "has_specialized",
+          "buildingKey": "armory",
+          "count": 1,
+          "title": "campaigns.counters.phase2.goals.armory.title",
+          "description": "campaigns.counters.phase2.goals.armory.desc"
+        },
+        {
+          "id": "archers",
+          "type": "kill_units",
+          "waveTag": "archers",
+          "title": "campaigns.counters.phase2.goals.archers.title",
+          "description": "campaigns.counters.phase2.goals.archers.desc"
+        }
+      ],
+      "narratives": [
+        {
+          "message": "campaigns.counters.phase2.narratives.n1",
+          "autoAdvanceOn": "building-specialized",
+          "autoAdvanceFilter": {
+            "buildingKey": "armory"
+          }
+        },
+        {
+          "message": "campaigns.counters.phase2.narratives.n2"
+        }
+      ]
+    },
+    {
+      "id": "phase_3",
+      "bannerText": "campaigns.counters.phase3.banner",
+      "restrictions": {
+        "allowedBuildings": [
+          "lumberjack",
+          "quarry",
+          "well",
+          "goldMine",
+          "tent",
+          "tower",
+          "market"
+        ]
+      },
+      "goals": [
+        {
+          "id": "arcana",
+          "type": "has_specialized",
+          "buildingKey": "arcana",
+          "count": 1,
+          "title": "campaigns.counters.phase3.goals.arcana.title",
+          "description": "campaigns.counters.phase3.goals.arcana.desc"
+        },
+        {
+          "id": "heavy",
+          "type": "kill_units",
+          "waveTag": "heavy",
+          "title": "campaigns.counters.phase3.goals.heavy.title",
+          "description": "campaigns.counters.phase3.goals.heavy.desc"
+        }
+      ],
+      "narratives": [
+        {
+          "message": "campaigns.counters.phase3.narratives.n1",
+          "autoAdvanceOn": "building-specialized",
+          "autoAdvanceFilter": {
+            "buildingKey": "arcana"
+          }
+        },
+        {
+          "message": "campaigns.counters.phase3.narratives.n2"
+        }
+      ]
+    },
+    {
+      "id": "phase_4",
+      "bannerText": "campaigns.counters.phase4.banner",
+      "restrictions": {
+        "allowedBuildings": [
+          "lumberjack",
+          "quarry",
+          "well",
+          "goldMine",
+          "tent",
+          "tower",
+          "market"
+        ]
+      },
+      "goals": [
+        {
+          "id": "last_attack",
+          "type": "kill_units",
+          "waveTag": "mixed",
+          "title": "campaigns.counters.phase4.goals.lastAttack.title",
+          "description": "campaigns.counters.phase4.goals.lastAttack.desc"
+        },
+        {
+          "id": "destroy_tent",
+          "type": "kill_building",
+          "buildingKey": "tent",
+          "targetPlayer": "ai",
+          "title": "campaigns.counters.phase4.goals.enemyTent.title",
+          "description": "campaigns.counters.phase4.goals.enemyTent.desc"
+        }
+      ],
+      "narratives": [
+        {
+          "message": "campaigns.counters.phase4.narratives.n1"
+        }
+      ]
+    }
+  ],
+  "ai": {
+    "enabled": false,
+    "script": [
+      {
+        "trigger": "on_time",
+        "phaseId": "phase_2",
+        "seconds": 100,
+        "action": "send_wave",
+        "waveTag": "archers",
+        "units": [
+          {
+            "unitClass": "Archer",
+            "count": 10
+          }
+        ]
+      },
+      {
+        "trigger": "on_time",
+        "phaseId": "phase_3",
+        "seconds": 100,
+        "action": "send_wave",
+        "waveTag": "heavy",
+        "units": [
+          {
+            "unitClass": "HeavyInfantry",
+            "count": 7
+          }
+        ]
+      },
+      {
+        "trigger": "on_phase_start",
+        "phaseId": "phase_4",
+        "action": "enable_normal_ai"
+      },
+      {
+        "trigger": "on_time",
+        "phaseId": "phase_4",
+        "seconds": 30,
+        "action": "send_wave",
+        "waveTag": "mixed",
+        "units": [
+          {
+            "unitClass": "HeavyInfantry",
+            "count": 3
+          },
+          {
+            "unitClass": "Archer",
+            "count": 6
+          },
+          {
+            "unitClass": "Soldier",
+            "count": 6
+          }
+        ]
+      }
+    ]
+  }
+}

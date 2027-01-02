@@ -23,9 +23,6 @@
 - After an update, the game no longer mixes the files of two versions, which left the campaign without its texts
 - Once installed, the game also starts when the connection is too weak to answer, in a tunnel for example, or when the site is down
 
-### Try the Next Version — May Be Unstable
-- **Online preview**: [play the next version in your browser](https://dorianbayart.github.io/pixel-fortress/unstable/play.html) — updated on every commit to `main`
-
 ---
 
 ## Version 0.0.7

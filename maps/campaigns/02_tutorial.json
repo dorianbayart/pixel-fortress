@@ -2329,7 +2329,7 @@
       "GRASS",
       "GRASS",
       "TREE",
-      "GRASS",
+      "ROCK",
       "GRASS",
       "GRASS",
       "SAND",
@@ -3225,7 +3225,13 @@
       "owner": "human",
       "x": 14,
       "y": 72
+    },
+    {
+      "type": "tower",
+      "owner": "ai_1",
+      "x": 24,
+      "y": 10
     }
   ],
-  "exportDate": "2026-04-01T00:20:20.207Z"
+  "exportDate": "2027-01-01T14:58:58.606Z"
 }

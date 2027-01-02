@@ -1,0 +1,263 @@
+{
+  "id": "07_into_the_fog",
+  "version": "1.0",
+  "title": "Into the Fog",
+  "mapId": "campaigns/07_into_the_fog",
+  "difficulty": "easy",
+  "startingResources": {
+    "wood": 69,
+    "stone": 41,
+    "water": 23,
+    "gold": 7,
+    "money": 15
+  },
+  "chests": [
+    {
+      "x": 33,
+      "y": 65,
+      "contents": {
+        "wood": 30,
+        "stone": 20
+      }
+    },
+    {
+      "x": 8,
+      "y": 41,
+      "contents": {
+        "water": 25,
+        "gold": 15
+      }
+    },
+    {
+      "x": 34,
+      "y": 44,
+      "contents": {
+        "water": 20,
+        "gold": 10
+      }
+    },
+    {
+      "x": 56,
+      "y": 60,
+      "contents": {
+        "stone": 30,
+        "gold": 15
+      }
+    },
+    {
+      "x": 57,
+      "y": 39,
+      "contents": {
+        "money": 25
+      }
+    },
+    {
+      "x": 33,
+      "y": 27,
+      "contents": {
+        "wood": 40,
+        "gold": 15
+      }
+    },
+    {
+      "x": 7,
+      "y": 26,
+      "contents": {
+        "gold": 30
+      }
+    },
+    {
+      "x": 57,
+      "y": 22,
+      "contents": {
+        "water": 30,
+        "money": 20
+      }
+    }
+  ],
+  "phases": [
+    {
+      "id": "phase_1",
+      "bannerText": "campaigns.intoTheFog.phase1.banner",
+      "restrictions": {
+        "allowedBuildings": [
+          "lumberjack",
+          "quarry",
+          "well",
+          "goldMine",
+          "tent",
+          "tower",
+          "market",
+          "university"
+        ]
+      },
+      "goals": [
+        {
+          "id": "barracks",
+          "type": "has_specialized",
+          "buildingKey": "barracks",
+          "count": 1,
+          "title": "campaigns.intoTheFog.phase1.goals.barracks.title",
+          "description": "campaigns.intoTheFog.phase1.goals.barracks.desc"
+        },
+        {
+          "id": "chests",
+          "type": "open_chests",
+          "count": 2,
+          "title": "campaigns.intoTheFog.phase1.goals.chests.title",
+          "description": "campaigns.intoTheFog.phase1.goals.chests.desc"
+        }
+      ],
+      "narratives": [
+        {
+          "message": "campaigns.intoTheFog.phase1.narratives.n1",
+          "autoAdvanceOn": "building-specialized",
+          "autoAdvanceFilter": {
+            "buildingKey": "barracks"
+          }
+        },
+        {
+          "message": "campaigns.intoTheFog.phase1.narratives.n2"
+        }
+      ]
+    },
+    {
+      "id": "phase_2",
+      "bannerText": "campaigns.intoTheFog.phase2.banner",
+      "restrictions": {
+        "allowedBuildings": [
+          "lumberjack",
+          "quarry",
+          "well",
+          "goldMine",
+          "tent",
+          "tower",
+          "market",
+          "university"
+        ]
+      },
+      "goals": [
+        {
+          "id": "well",
+          "type": "has_buildings",
+          "buildingKey": "well",
+          "count": 1,
+          "title": "campaigns.intoTheFog.phase2.goals.well.title",
+          "description": "campaigns.intoTheFog.phase2.goals.well.desc"
+        },
+        {
+          "id": "gold_mine",
+          "type": "has_buildings",
+          "buildingKey": "goldMine",
+          "count": 1,
+          "title": "campaigns.intoTheFog.phase2.goals.goldMine.title",
+          "description": "campaigns.intoTheFog.phase2.goals.goldMine.desc"
+        },
+        {
+          "id": "chests",
+          "type": "open_chests",
+          "count": 4,
+          "title": "campaigns.intoTheFog.phase2.goals.chests.title",
+          "description": "campaigns.intoTheFog.phase2.goals.chests.desc"
+        },
+        {
+          "id": "raiders",
+          "type": "kill_units",
+          "waveTag": "raiders",
+          "title": "campaigns.intoTheFog.phase2.goals.raiders.title",
+          "description": "campaigns.intoTheFog.phase2.goals.raiders.desc"
+        }
+      ],
+      "narratives": [
+        {
+          "message": "campaigns.intoTheFog.phase2.narratives.n1",
+          "autoAdvanceOn": "campaign-wave-sent",
+          "autoAdvanceFilter": {
+            "waveTag": "raiders"
+          }
+        },
+        {
+          "message": "campaigns.intoTheFog.phase2.narratives.n2"
+        }
+      ]
+    },
+    {
+      "id": "phase_3",
+      "bannerText": "campaigns.intoTheFog.phase3.banner",
+      "restrictions": {
+        "allowedBuildings": [
+          "lumberjack",
+          "quarry",
+          "well",
+          "goldMine",
+          "tent",
+          "tower",
+          "market",
+          "university"
+        ]
+      },
+      "goals": [
+        {
+          "id": "armory",
+          "type": "has_specialized",
+          "buildingKey": "armory",
+          "count": 1,
+          "title": "campaigns.intoTheFog.phase3.goals.armory.title",
+          "description": "campaigns.intoTheFog.phase3.goals.armory.desc"
+        },
+        {
+          "id": "destroy_tent",
+          "type": "kill_building",
+          "buildingKey": "tent",
+          "targetPlayer": "ai",
+          "title": "campaigns.intoTheFog.phase3.goals.enemyTent.title",
+          "description": "campaigns.intoTheFog.phase3.goals.enemyTent.desc"
+        }
+      ],
+      "narratives": [
+        {
+          "message": "campaigns.intoTheFog.phase3.narratives.n1",
+          "autoAdvanceOn": "building-specialized",
+          "autoAdvanceFilter": {
+            "buildingKey": "armory"
+          }
+        },
+        {
+          "message": "campaigns.intoTheFog.phase3.narratives.n2"
+        }
+      ]
+    }
+  ],
+  "ai": {
+    "enabled": false,
+    "script": [
+      {
+        "trigger": "on_time",
+        "phaseId": "phase_2",
+        "seconds": 120,
+        "from": {
+          "x": 31,
+          "y": 16
+        },
+        "action": "send_wave",
+        "waveTag": "raiders",
+        "units": [
+          {
+            "unitClass": "Soldier",
+            "count": 4
+          },
+          {
+            "unitClass": "Archer",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "trigger": "on_time",
+        "phaseId": "phase_3",
+        "seconds": 240,
+        "action": "enable_normal_ai"
+      }
+    ]
+  }
+}

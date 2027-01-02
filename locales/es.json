@@ -14,53 +14,65 @@
     "preparingScene": "Los ejércitos toman posiciones"
   },
   "skirmish": {
-    "title": "Configuración de escaramuza",
-    "predefinedMaps": "Mapas predefinidos",
-    "randomMap": "Mapa aleatorio",
-    "availableMaps": "Mapas disponibles",
-    "mapSize": "Tamaño del mapa",
-    "mapSeed": "Semilla del mapa (Opcional)",
-    "seedPlaceholder": "Ingresa un número semilla",
-    "randomSeed": "Semilla aleatoria",
-    "seedHint": "Dejar vacío para generación aleatoria",
-    "gameMode": "Modo de juego",
-    "aiOpponents": "Oponentes IA",
-    "aiCountLimited": "IA posibles en este mapa: {count}",
-    "playerColor": "Color del jugador",
-    "difficultyLabel": "Dificultad",
-    "gameSpeed": "Velocidad de juego",
-    "fogOfWar": "Activar niebla de guerra",
-    "startGame": "Iniciar partida",
-    "cancel": "Cancelar",
+    "sentence": "Mi campamento {color} se enfrenta a {opponents} de nivel {difficulty}, en {map}. Partida {mode}, velocidad {speed}, {fog}.",
+    "changeColor": "Cambiar mi color",
+    "opponents": {
+      "1": "un rival",
+      "2": "dos rivales",
+      "3": "tres rivales"
+    },
+    "withFog": "con niebla",
+    "withoutFog": "sin niebla",
     "you": "Tú",
     "ai": "IA",
-    "noMapsAvailable": "No hay mapas predefinidos disponibles",
-    "loadingMaps": "Cargando...",
-    "errorLoadingMaps": "Error al cargar los mapas",
+    "addAi": "Añadir una IA",
+    "removeAi": "Quitar",
+    "startGame": "Iniciar partida",
+    "drawLots": "Sortear",
+    "cancel": "Cancelar",
+    "playerColor": "Mi color",
+    "aiOpponents": "Rivales",
+    "difficultyLabel": "Nivel",
+    "difficulty": {
+      "easy": "Fácil",
+      "medium": "Medio",
+      "hard": "Difícil"
+    },
+    "map": "Mapa",
+    "gameMode": "Modo de juego",
     "modes": {
       "classic": "Classic",
       "classicDesc": "Jugabilidad estándar con combate y recolección equilibrados.",
       "oneShot": "One Shot",
       "oneShotDesc": "Cada unidad y edificio tiene exactamente un punto de vida. Cualquier daño es fatal.",
       "turboGathering": "Turbo Gathering",
-      "turboGatheringDesc": "Todos los recolectores de recursos trabajan a velocidad significativamente aumentada.",
-      "towerDefense": "Tower Defense",
-      "towerDefenseDesc": "Defiende tu fortaleza contra oleadas de enemigos. ¡Próximamente!"
+      "turboGatheringDesc": "Todos los recolectores de recursos trabajan a velocidad significativamente aumentada."
     },
-    "difficulty": {
-      "easy": "Fácil",
-      "medium": "Medio",
-      "hard": "Difícil"
-    },
+    "gameSpeed": "Velocidad de juego",
     "speed": {
       "normal": "Normal",
-      "accelerated": "Acelerado",
-      "veryFast": "Muy rápido"
+      "accelerated": "Acelerada",
+      "veryFast": "Muy rápida"
     },
-    "mapTypes": {
-      "custom": "Personalizado",
-      "seed": "Generado"
-    }
+    "random": "Al azar",
+    "randomMap": "un mapa al azar",
+    "randomMapDescription": "Nadie lo conoce: ni tú ni la IA",
+    "mapNumber": "Número del mapa",
+    "anotherMap": "Otro",
+    "mapSize": "Tamaño",
+    "allSizes": "Todos",
+    "mapSizes": {
+      "small": "Mapa pequeño",
+      "medium": "Mapa mediano",
+      "large": "Mapa grande",
+      "huge": "Mapa gigante"
+    },
+    "customMapSize": "Mapa de {size} casillas",
+    "mapCount": "{count} mapas para {players} jugadores",
+    "mapCountOne": "1 mapa para {players} jugadores",
+    "noMap": "Ningún mapa de este tamaño para {players} jugadores",
+    "noRoom": "{map}: no hay sitio para {count} jugadores. Aquí tienes otro mapa.",
+    "errorLoadingMaps": "No se ha podido cargar la lista de mapas."
   },
   "ownMaps": {
     "open": "Abrir un archivo de mapa",
@@ -71,25 +83,185 @@
     }
   },
   "maps": {
-    "seed4698963": {
-      "name": "Mapa 4698963",
-      "description": "Mapa grande exportado desde Pixel Fortress"
+    "duel": {
+      "name": "El duelo",
+      "description": "Un prado abierto y nada donde esconderse"
     },
-    "landscapes": {
-      "name": "Paisajes",
-      "description": "Paisajes para explorar"
+    "hourglass": {
+      "name": "El reloj de arena",
+      "description": "Dos prados unidos por un paso estrecho"
     },
-    "roads": {
-      "name": "Carreteras",
-      "description": "El terreno forma caminos naturales"
+    "ponds": {
+      "name": "Los estanques",
+      "description": "Tantos estanques que ningún camino es recto"
     },
-    "paths": {
-      "name": "Senderos",
-      "description": "Senderos que se cruzan por todo el mapa"
+    "orchard": {
+      "name": "El huerto",
+      "description": "Árboles en filas, y soldados entre ellas"
     },
-    "longPath": {
-      "name": "Camino largo",
-      "description": "Un camino largo que acaba en un callejón sin salida"
+    "little_wood": {
+      "name": "El bosquecillo",
+      "description": "Un pequeño bosque en el centro, con oro dentro"
+    },
+    "twin_fords": {
+      "name": "Los dos vados",
+      "description": "Un río entre dos campamentos, y solo dos lugares para cruzarlo"
+    },
+    "old_bridge": {
+      "name": "El viejo puente",
+      "description": "Un río ancho y un solo puente"
+    },
+    "three_hills": {
+      "name": "Las tres colinas",
+      "description": "Tres campamentos muy cercanos, separados por colinas"
+    },
+    "arena": {
+      "name": "La arena",
+      "description": "Cuatro puertas, una pista y oro sobre la arena"
+    },
+    "coast": {
+      "name": "La costa",
+      "description": "Acantilados a un lado, el mar al otro, y el combate en medio"
+    },
+    "the_pass": {
+      "name": "El paso",
+      "description": "Una montaña corta el camino: el paso estrecho o un largo rodeo"
+    },
+    "twin_peaks": {
+      "name": "Las dos montañas",
+      "description": "Dos montañas y tres caminos: vigílalos todos"
+    },
+    "two_lakes": {
+      "name": "Los dos lagos",
+      "description": "Una franja de tierra entre dos lagos, cada uno con su isla"
+    },
+    "horseshoe": {
+      "name": "La herradura",
+      "description": "Un lago rodea los dos campamentos y un acantilado los separa"
+    },
+    "serpent": {
+      "name": "La serpiente",
+      "description": "Un río lleno de curvas y cinco lugares para cruzarlo"
+    },
+    "hedgerows": {
+      "name": "Los setos",
+      "description": "Pequeños campos entre setos: ¿quién está al otro lado?"
+    },
+    "great_wall": {
+      "name": "La gran muralla",
+      "description": "Un largo muro con tres puertas: ¿por cuál pasarán?"
+    },
+    "clearings": {
+      "name": "Los claros",
+      "description": "Un bosque profundo, con senderos de un claro a otro"
+    },
+    "delta": {
+      "name": "Los tres ríos",
+      "description": "Tres ríos se juntan, y cada campamento tiene su orilla"
+    },
+    "marsh": {
+      "name": "El pantano",
+      "description": "Charcas por todas partes, y ejércitos que deben rodearlas"
+    },
+    "star": {
+      "name": "La estrella",
+      "description": "Seis caminos rectos entre los árboles se juntan en el centro"
+    },
+    "crossroads": {
+      "name": "La encrucijada",
+      "description": "Cuatro campamentos muy cercanos, y oro donde se cruzan los caminos"
+    },
+    "volcano": {
+      "name": "El volcán",
+      "description": "Un cráter lleno de oro, y una sola entrada por cada lado"
+    },
+    "ruins": {
+      "name": "Las ruinas",
+      "description": "Los muros de una ciudad olvidada, y cuatro ejércitos en sus calles"
+    },
+    "encircled": {
+      "name": "Rodeado",
+      "description": "Un campamento en el centro, y los demás alrededor"
+    },
+    "royal_road": {
+      "name": "El camino real",
+      "description": "Un gran camino de un campamento al otro, y senderos detrás de los bosques"
+    },
+    "twin_islands": {
+      "name": "Las dos islas",
+      "description": "Dos islas y tres bancos de arena: defiéndelos o te invadirán"
+    },
+    "fjords": {
+      "name": "Los fiordos",
+      "description": "El mar entra muy adentro: pocos caminos y muchos rodeos"
+    },
+    "crescent": {
+      "name": "La media luna",
+      "description": "Un lago con forma de luna, y oro entre sus brazos"
+    },
+    "three_kingdoms": {
+      "name": "Los tres reinos",
+      "description": "Tres valles tras sus montañas, y tres pasos entre ellos"
+    },
+    "great_lake": {
+      "name": "El gran lago",
+      "description": "Una isla llena de oro, y cuatro pasos para llegar"
+    },
+    "dunes": {
+      "name": "Las dunas",
+      "description": "Arena por todas partes y pocos sitios donde esconderse"
+    },
+    "chessboard": {
+      "name": "El tablero de ajedrez",
+      "description": "Bosques cuadrados y prados cuadrados: te toca mover"
+    },
+    "canyons": {
+      "name": "Los cañones",
+      "description": "Un laberinto de acantilados, con oro en los callejones sin salida"
+    },
+    "spiral": {
+      "name": "La espiral",
+      "description": "Dos largos muros se enrollan alrededor del oro"
+    },
+    "oasis": {
+      "name": "El oasis",
+      "description": "Un desierto con poca madera y poca agua, salvo en el centro"
+    },
+    "honeycomb": {
+      "name": "La colmena",
+      "description": "Claros con muchas puertas: ¿quién entrará por la próxima?"
+    },
+    "plateau": {
+      "name": "La meseta",
+      "description": "Oro en lo alto de los acantilados, y cuatro caminos para subir"
+    },
+    "steppe": {
+      "name": "La estepa",
+      "description": "Una inmensa llanura, hecha para los caballeros"
+    },
+    "backbone": {
+      "name": "La cordillera",
+      "description": "Montañas de un lado al otro, y cuatro pasos que vigilar"
+    },
+    "great_river": {
+      "name": "El gran río",
+      "description": "Un río inmenso, y tres vados por los que luchar"
+    },
+    "continents": {
+      "name": "Los dos continentes",
+      "description": "Un vecino en tus tierras, y dos rivales al otro lado del agua"
+    },
+    "thousand_lakes": {
+      "name": "Los mil lagos",
+      "description": "Agua por todas partes, y caminos que serpentean entre los lagos"
+    },
+    "archipelago": {
+      "name": "El archipiélago",
+      "description": "Islas unidas por bancos de arena: defiende los pasos"
+    },
+    "deep_forest": {
+      "name": "El bosque profundo",
+      "description": "Un bosque sin fin, donde los senderos se cruzan y se separan"
     }
   },
   "options": {
@@ -197,7 +369,9 @@
     "missionFailed": "Misión fallida",
     "missionFailedMsg": "Tu Tienda ha sido destruida. Reiniciando misión...",
     "allCompleted": "¡Todas las misiones cumplidas! Eres un verdadero comandante.",
-    "lockedLevel": "Completa el nivel anterior para desbloquear"
+    "lockedLevel": "Completa el nivel anterior para desbloquear",
+    "completed": "Misión completada",
+    "justCompleted": "Misión completada: {title}"
   },
   "campaigns": {
     "tutorial01": {
@@ -206,26 +380,39 @@
       "phase1": {
         "banner": "Fase 1 — Recolección de madera",
         "goals": {
-          "lumberjack1": { "title": "Construir un Aserradero", "desc": "Coloca un Aserradero cerca de los árboles. Cuanto más cerca del bosque, más rápido recolectará tu Peón." },
-          "lumberjack2": { "title": "Construir un 2.º Aserradero", "desc": "Construye un segundo Aserradero. Tu Tienda formará otro Peón para trabajar allí." },
-          "lumberjack3": { "title": "Construir un 3.er Aserradero", "desc": "Construye un tercer Aserradero para maximizar tus ingresos de madera." }
+          "lumberjack1": {
+            "title": "Construir un Aserradero",
+            "desc": "Coloca un Aserradero cerca de los árboles. Cuanto más cerca del bosque, más rápido recolectará tu Peón."
+          },
+          "lumberjack2": {
+            "title": "Construir un 2.º Aserradero",
+            "desc": "Construye un segundo Aserradero. Tu Tienda formará otro Peón para trabajar allí."
+          },
+          "lumberjack3": {
+            "title": "Construir un 3.er Aserradero",
+            "desc": "Construye un tercer Aserradero para maximizar tus ingresos de madera."
+          }
         },
         "narratives": {
           "n1": "¡Bienvenido a Pixel Fortress, Comandante!\n\nEsta es tu Tienda — tu base. Forma trabajadores y mantiene tu economía funcionando.\n\nPara recolectar madera, construye un Aserradero cerca del bosque. Cuanto más corto sea el camino a los árboles, más rápido trabajará tu Peón. ¡Seleccional Aserradero en la barra inferior y colócalo!",
-          "n2": "¡Bien hecho! Tu Tienda ahora formará un Peón y lo enviará a trabajar en ese Aserradero.\n\nLos Peones caminan automáticamente a su edificio asignado — no necesitas gestionarlos. ¡Observa cómo aparece uno!",
-          "n3": "¡Tu primer Peón está en camino! Irá al Aserradero, talará árboles cercanos y traerá la madera de vuelta para almacenarla.\n\nObserva tu contador de madera en la barra superior — crecerá pronto...",
-          "n4": "¡Primera madera conseguida! Puedes ver todos tus recursos en la barra superior en cualquier momento.\n\n¡Construye 2 Aserraderos más — cada uno forma un nuevo Peón y aumenta tus ingresos!",
-          "n5": "¡Buen progreso! Solo falta un Aserradero más.\n\nColócalo cerca de los árboles para que tu Peón tenga un camino corto."
+          "n2": "¡Bien hecho! Tu Tienda está formando a un Peón, que irá por su cuenta a trabajar al Aserradero.\n\nTienes madera suficiente para dos Aserraderos más. Constrúyelos: cada uno dará trabajo a otro Peón.",
+          "n3": "¡Buen progreso! Solo falta un Aserradero más.\n\nColócalo cerca de los árboles para que tu Peón tenga un camino corto."
         }
       },
       "phase2": {
         "banner": "Fase 2 — Extracción de piedra",
         "goals": {
-          "quarry1": { "title": "Construir una Cantera", "desc": "Coloca una Cantera en casillas rocosas para extraer piedra. Se formará un nuevo Peón." },
-          "quarry2": { "title": "Construir una 2ª Cantera", "desc": "Construye una segunda Cantera para duplicar tu producción de piedra." }
+          "quarry1": {
+            "title": "Construir una Cantera",
+            "desc": "Coloca una Cantera en casillas rocosas para extraer piedra. Se formará un nuevo Peón."
+          },
+          "quarry2": {
+            "title": "Construir una 2ª Cantera",
+            "desc": "Construye una segunda Cantera para duplicar tu producción de piedra."
+          }
         },
         "narratives": {
-          "n1": "La madera fluye — ¡buen trabajo! Ahora necesitas piedra.\n\nConstruye una Cantera en casillas rocosas — busca las zonas grises en el mapa. Un Peón extraerá piedra allí y la llevará de vuelta a tu Tienda para almacenarla.",
+          "n1": "¡Tus tres Aserraderos están listos! En cuanto tus Peones traigan madera, el contador subirá en la barra superior.\n\nAhora necesitas piedra. Cuando tengas suficiente madera, construye una Cantera en casillas rocosas — busca las zonas grises en el mapa. Un Peón extraerá la piedra y la llevará a tu Tienda.",
           "n2": "¡La Cantera está operativa! Un Peón ya se dirige allí para empezar a extraer.\n\nA diferencia de la madera, la piedra se lleva directamente a la Tienda — colocar tu Cantera cerca de la Tienda acelera las cosas. Observa tu contador de piedra en la barra superior...",
           "n3": "¡La piedra está llegando! Construye una Cantera más para duplicar tu producción y completar esta fase."
         }
@@ -233,8 +420,18 @@
       "phase3": {
         "banner": "Fase 3 — Agua & Oro",
         "goals": {
-          "well": { "title": "Construir un Pozo", "desc": "Coloca un Pozo junto a casillas de agua para recolectar agua." },
-          "goldMine": { "title": "Construir una Mina de Oro", "desc": "Coloca una Mina de Oro en casillas de mineral de oro para extraer oro precioso." }
+          "well": {
+            "title": "Construir un Pozo",
+            "desc": "Coloca un Pozo junto a casillas de agua para recolectar agua."
+          },
+          "goldMine": {
+            "title": "Construir una Mina de Oro",
+            "desc": "Coloca una Mina de Oro en casillas de mineral de oro para extraer oro precioso."
+          },
+          "gold": {
+            "title": "Recolectar 5 de oro",
+            "desc": "Un Peón extrae el oro de la Mina y lo lleva a la Tienda."
+          }
         },
         "narratives": {
           "n1": "¡Dos recursos asegurados, dos más por venir!\n\nPrimero, construye un Pozo para recolectar agua. Colócalo junto a casillas de agua — busca las zonas azules en el mapa. Cuanto más cerca esté el Pozo de tu Tienda, más rápido podrá tu Peón volver a almacenar el agua.",
@@ -245,16 +442,535 @@
       "phase4": {
         "banner": "Fase 4 — Mejoras",
         "goals": {
-          "lumberjack": { "title": "Mejorar un Aserradero", "desc": "Selecciona un Aserradero y mejóralo al nivel 2 para más trabajadores." },
-          "quarry": { "title": "Mejorar una Cantera", "desc": "Mejora una Cantera al nivel 2 para una extracción de piedra más rápida." },
-          "well": { "title": "Mejorar el Pozo", "desc": "Mejora el Pozo al nivel 2 para permitir más trabajadores." },
-          "goldMine": { "title": "Mejorar la Mina de Oro", "desc": "Mejora la Mina de Oro al nivel 2 para una extracción de oro más rápida." }
+          "lumberjack": {
+            "title": "Mejorar un Aserradero",
+            "desc": "Selecciona un Aserradero y mejóralo al nivel 2 para más trabajadores."
+          },
+          "quarry": {
+            "title": "Mejorar una Cantera",
+            "desc": "Mejora una Cantera al nivel 2 para una extracción de piedra más rápida."
+          }
         },
         "narratives": {
-          "n1": "¡Sobresaliente, Comandante! Los cuatro recursos están en línea.\n\nLos edificios pueden mejorarse para ser más eficientes. Haz clic en cualquier edificio para seleccionarlo — el panel inferior mostrará sus estadísticas y un botón de Mejora.\n\nMejorar un Aserradero o un Pozo permite que más Peones trabajen allí. Mejorar una Cantera o una Mina de Oro hace que tus Peones recolecten más rápido.",
-          "n2": "¡Primera mejora completada! Sigue adelante — mejora los cuatro edificios de recursos al nivel 2 para completar el tutorial.\n\nAserradero y Pozo: más trabajadores. Cantera y Mina de Oro: recolección más rápida.",
-          "n3": "¡A mitad de camino! Una economía bien mejorada te permitirá entrenar soldados y construir torres en futuras misiones.\n\nMejora los edificios restantes para terminar.",
-          "n4": "¡Una última mejora!\n\nUna vez que tu economía esté completamente operativa, ¡el combate te espera — soldados, arqueros, torres y batallas en la próxima misión!"
+          "n1": "¡Sobresaliente, Comandante!\n\nLos edificios pueden mejorarse para ser más eficientes. Haz clic en cualquier edificio para seleccionarlo — el panel inferior mostrará sus estadísticas y un botón de Mejora.\n\nMejorar un Aserradero o un Pozo permite que más Peones trabajen allí. Mejorar una Cantera o una Mina de Oro hace que tus Peones recolecten más rápido.",
+          "n2": "¡Una última mejora!\n\nUna vez que tu economía esté completamente operativa, ¡el combate te espera — soldados, arqueros, torres y batallas en la próxima misión!"
+        }
+      }
+    },
+    "tutorial02": {
+      "title": "La amenaza del norte",
+      "description": "Tu base ya funciona, pero el enemigo llega desde el norte. Entrena a tus primeros soldados, rechaza dos ataques y destruye su Tienda.",
+      "phase1": {
+        "banner": "Fase 1 — Una torre más",
+        "goals": {
+          "tower": {
+            "title": "Construir una 4.ª Torre",
+            "desc": "Una Torre dispara sola a los enemigos que se acercan."
+          }
+        },
+        "narratives": {
+          "n1": "¡Comandante, el enemigo se ha instalado en el norte! Pronto atacará.\n\nTu base ya está construida: tu Tienda forma a los Peones que trabajarán en ella. Tres Torres vigilan el norte.\n\nAñade una cuarta entre ellas y tu Tienda."
+        }
+      },
+      "phase2": {
+        "banner": "Fase 2 — Primeros soldados",
+        "goals": {
+          "tent": {
+            "title": "Construir una 2.ª Tienda",
+            "desc": "Tu primera Tienda no puede cambiar. Solo las siguientes pueden convertirse en Cuartel."
+          },
+          "barracks": {
+            "title": "Convertir la Tienda en Cuartel",
+            "desc": "Selecciona tu nueva Tienda y elige el Cuartel."
+          },
+          "soldiers": {
+            "title": "Tener 5 Soldados",
+            "desc": "El Cuartel entrena a un Soldado cada 12 segundos."
+          }
+        },
+        "narratives": {
+          "n1": "Las Torres no bastarán: necesitas un ejército.\n\nConstruye una segunda Tienda, mejor al norte de tu base.",
+          "n2": "Selecciona tu nueva Tienda y conviértela en Cuartel.\n\nNo la mejores antes: una Tienda mejorada ya no puede convertirse en Cuartel.",
+          "n3": "Tu Cuartel entrena Soldados sin parar.\n\nNo necesitan órdenes: van solos a luchar contra el enemigo. Espera a tener cinco."
+        }
+      },
+      "phase3": {
+        "banner": "Fase 3 — El enemigo ataca",
+        "goals": {
+          "smallWave": {
+            "title": "Rechazar el primer ataque",
+            "desc": "Seis Peones armados llegan desde el norte."
+          },
+          "bigWave": {
+            "title": "Rechazar el gran ataque",
+            "desc": "Seis Soldados y tres Arqueros vienen justo detrás."
+          }
+        },
+        "narratives": {
+          "n1": "¡El enemigo ataca! Seis Peones armados llegan desde el norte.\n\nSe prepara un ataque más fuerte. Aprovecha para construir otro Cuartel o una Torre.",
+          "n2": "¡Aquí llega el gran ataque: seis Soldados y tres Arqueros!\n\nLos Arqueros disparan desde lejos, pero aguantan poco cuerpo a cuerpo. Si tus Soldados caen, tu Cuartel entrena a otros."
+        }
+      },
+      "phase4": {
+        "banner": "Fase 4 — Contraataque",
+        "goals": {
+          "archery": {
+            "title": "Tener una Arquería",
+            "desc": "Construye otra Tienda y conviértela en Arquería."
+          },
+          "enemyTent": {
+            "title": "Destruir la Tienda enemiga",
+            "desc": "Está en el extremo norte del mapa. Tu ejército va hacia allí solo."
+          }
+        },
+        "narratives": {
+          "n1": "¡Has resistido! Ahora te toca atacar, antes de que el enemigo amplíe su base.\n\nConstruye una nueva Tienda y conviértela en Arquería: tus Arqueros dispararán desde lejos, detrás de los Soldados.",
+          "n2": "Tus Arqueros se unen a los Soldados y marchan hacia la Tienda enemiga.\n\nPara ir más rápido, construye más Cuarteles y Arquerías. En cuanto caiga la Tienda, ¡la victoria será tuya!"
+        }
+      }
+    },
+    "knights": {
+      "title": "Al galope",
+      "description": "En estas grandes llanuras, los Caballeros son temibles. Resiste a los suyos y lanza después los tuyos contra los trabajadores enemigos.",
+      "phase1": {
+        "banner": "Fase 1 — La Universidad",
+        "goals": {
+          "university": {
+            "title": "Construir una Universidad",
+            "desc": "Mejora todo tu bando."
+          },
+          "research": {
+            "title": "Terminar una investigación",
+            "desc": "Selecciona la Universidad y elige una."
+          }
+        },
+        "narratives": {
+          "n1": "Comandante, se han visto Caballeros enemigos al este. Prepárate antes de que ataquen.\n\nEmpieza por construir una Universidad.",
+          "n2": "Selecciona tu Universidad y empieza una investigación. La primera de cada tipo dura 30 segundos.\n\nLas Espadas refuerzan a tus Soldados y las Herramientas aceleran a tus trabajadores."
+        }
+      },
+      "phase2": {
+        "banner": "Fase 2 — Caballeros",
+        "goals": {
+          "armory": {
+            "title": "Convertir el Cuartel en Armería",
+            "desc": "Cuesta 10 monedas, además de los otros recursos."
+          },
+          "raid": {
+            "title": "Vencer a los Caballeros",
+            "desc": "Seis Caballeros vienen del este."
+          }
+        },
+        "narratives": {
+          "n1": "¡Seis Caballeros se preparan para atacar! Son rápidos y van primero a por los trabajadores.\n\nTus Soldados no bastarán, pero la infantería pesada vence a los Caballeros. Convierte tu Cuartel en Armería.",
+          "n2": "¡Llegan los Caballeros! Tu infantería pesada es lenta: protege a tus trabajadores con una o dos Torres a su lado."
+        }
+      },
+      "phase3": {
+        "banner": "Fase 3 — Ahora te toca a ti",
+        "goals": {
+          "stable": {
+            "title": "Tener un Establo",
+            "desc": "Construye una Tienda y conviértela en Establo."
+          },
+          "barracks": {
+            "title": "Tener un Cuartel",
+            "desc": "La Armería ocupó el lugar del primero."
+          },
+          "workers": {
+            "title": "Matar a 8 trabajadores enemigos",
+            "desc": "Sin ellos, el enemigo se queda sin recursos."
+          }
+        },
+        "narratives": {
+          "n1": "¡Bien hecho! Ahora arruina al enemigo: sin trabajadores, no puede construir nada.\n\nConstruye una Tienda y conviértela en Establo. Ocupa dos casillas: deja una libre al lado.",
+          "n2": "Tu Establo entrena un Caballero cada 18 segundos. Van directos a por los trabajadores que encuentran.\n\nTemen a la infantería pesada: entrena también Soldados en un nuevo Cuartel."
+        }
+      },
+      "phase4": {
+        "banner": "Fase 4 — La carga",
+        "goals": {
+          "lastAttack": {
+            "title": "Vencer el último ataque",
+            "desc": "El enemigo envía Caballeros, Soldados y Arqueros."
+          },
+          "enemyTent": {
+            "title": "Destruir la Tienda enemiga",
+            "desc": "Está al este, al final del camino."
+          }
+        },
+        "narratives": {
+          "n1": "El enemigo envía todo su ejército. ¡Recházalo y destruye su Tienda antes de que vuelva a construir!\n\nTu Universidad aún puede reforzar a tus tropas."
+        }
+      }
+    },
+    "twoFronts": {
+      "title": "Entre dos fuegos",
+      "description": "Dos rivales te rodean, uno al oeste y otro al este. Construye tu base casi desde cero, resiste y elimina a los dos.",
+      "phase1": {
+        "banner": "Fase 1 — Instalarse",
+        "goals": {
+          "lumberjacks": {
+            "title": "Tener 3 Aserraderos",
+            "desc": "Junto a los árboles."
+          },
+          "quarries": {
+            "title": "Tener 2 Canteras",
+            "desc": "Sobre rocas."
+          },
+          "wells": {
+            "title": "Tener 2 Pozos",
+            "desc": "Junto al agua."
+          },
+          "goldMines": {
+            "title": "Tener 2 Minas de oro",
+            "desc": "Sobre oro."
+          }
+        },
+        "narratives": {
+          "n1": "Comandante, dos rivales quieren estas tierras: uno al noroeste y otro al noreste. También son enemigos entre sí.\n\nTodavía no están listos. Aprovecha para recoger todos los recursos."
+        }
+      },
+      "phase2": {
+        "banner": "Fase 2 — Dos ataques",
+        "goals": {
+          "barracks": {
+            "title": "Tener un Cuartel",
+            "desc": "Construye una Tienda y conviértela en Cuartel."
+          },
+          "archery": {
+            "title": "Tener una Arquería",
+            "desc": "Construye una Tienda y conviértela en Arquería."
+          },
+          "westAttack": {
+            "title": "Vencer el ataque del oeste",
+            "desc": "Tres Caballeros y cuatro Soldados."
+          },
+          "eastAttack": {
+            "title": "Vencer el ataque del este",
+            "desc": "Siete Arqueros."
+          }
+        },
+        "narratives": {
+          "n1": "¡Tus rivales llegan, uno tras otro! Primero Caballeros y Soldados, luego Arqueros.\n\nNecesitas pronto un Cuartel y una Arquería. Una Torre al norte de tu base también ayudará.",
+          "n2": "¡El ataque del oeste está en camino! El del este llegará pronto.\n\nContra sus Arqueros, la infantería pesada de una Armería es la mejor.",
+          "n3": "¡Ahí vienen los Arqueros del este! Resiste: después te tocará atacar a ti."
+        }
+      },
+      "phase3": {
+        "banner": "Fase 3 — Dos campamentos que destruir",
+        "goals": {
+          "west": {
+            "title": "Eliminar al rival del oeste",
+            "desc": "Destruye todas sus Tiendas."
+          },
+          "east": {
+            "title": "Eliminar al rival del este",
+            "desc": "Destruye todas sus Tiendas."
+          }
+        },
+        "narratives": {
+          "n1": "¡Has resistido a los dos! Pero vuelven a construir y serán más fuertes con el tiempo.\n\nHaz crecer tu ejército y destruye sus Tiendas. Un rival sin Tienda pierde todo lo que tiene.",
+          "n2": "¡Un rival menos! Solo queda uno.\n\nAhora todo tu ejército puede luchar en el mismo lado."
+        }
+      }
+    },
+    "untilDawn": {
+      "title": "Hasta el amanecer",
+      "description": "Tres caminos llevan a tu campamento, y el enemigo ataca en cuanto cae la noche. Especializa tus Torres, resiste hasta la mañana y destruye su Tienda.",
+      "phase1": {
+        "banner": "Fase 1 — Antes de la noche",
+        "goals": {
+          "volley": {
+            "title": "Convertir una Torre en Proyectil",
+            "desc": "Selecciona una Torre y elige Proyectil."
+          },
+          "fireblast": {
+            "title": "Convertir una Torre en Fogonazo",
+            "desc": "Sus bolas de fuego son temibles contra la infantería pesada."
+          }
+        },
+        "narratives": {
+          "n1": "Comandante, el sol se pone y el enemigo espera la noche. Tres caminos llevan hasta aquí: al norte, al oeste y al este.\n\nPor ahora, nada de Tiendas: tus Torres tendrán que bastar. Selecciona una y conviértela en Proyectil.",
+          "n2": "Bien. También necesitas un Fogonazo.\n\nTu piedra es valiosa: mira qué camino protege cada Torre antes de elegir."
+        }
+      },
+      "phase2": {
+        "banner": "Fase 2 — Cae la noche",
+        "goals": {
+          "rapid": {
+            "title": "Tener una Ráfaga",
+            "desc": "Dispara rápido, pero de cerca: ideal contra los grupos."
+          },
+          "sniper": {
+            "title": "Tener un Largotiro",
+            "desc": "Alcanza a los Arqueros antes de que disparen."
+          },
+          "first": {
+            "title": "Vencer el primer ataque",
+            "desc": "Soldados, por el oeste."
+          },
+          "second": {
+            "title": "Vencer el segundo ataque",
+            "desc": "Caballeros al oeste, Arqueros al este."
+          },
+          "third": {
+            "title": "Vencer el tercer ataque",
+            "desc": "Por los tres caminos a la vez."
+          }
+        },
+        "narratives": {
+          "n1": "Es de noche. Pronto llegarán Soldados por el oeste.\n\nAprovecha la calma para añadir Torres: una Ráfaga contra los grupos, un Largotiro contra los Arqueros.",
+          "n2": "¡Los Soldados llegan por el oeste!\n\nDespués, el enemigo vendrá también por el este. No dejes ese lado sin defensa.",
+          "n3": "¡Caballeros al oeste, Arqueros al este!\n\nEl próximo ataque vendrá por los tres lados. Al norte, espera infantería pesada: un Fogonazo será útil allí.",
+          "n4": "¡Llegan por todas partes! Resiste, comandante."
+        }
+      },
+      "phase3": {
+        "banner": "Fase 3 — La hora más oscura",
+        "goals": {
+          "citadel": {
+            "title": "Tener una Ciudadela",
+            "desc": "Una Tienda, luego un Cuartel, luego una Ciudadela. Guarda 50 de oro."
+          },
+          "chief": {
+            "title": "Vencer al jefe enemigo",
+            "desc": "Un guerrero de élite mucho más resistente que los demás."
+          },
+          "dawn": {
+            "title": "Resistir hasta el amanecer",
+            "desc": "El sol acabará por salir."
+          }
+        },
+        "narratives": {
+          "n1": "Su jefe viene en persona, por el norte. Es un guerrero de élite, y muy resistente.\n\nYa puedes volver a construir Tiendas. Convierte una en Cuartel y luego en Ciudadela: tus guerreros de élite te ayudarán.",
+          "n2": "¡Ahí está! Las bolas de fuego apenas le hacen daño: confía en tus otras Torres y en tus guerreros de élite.\n\nEl amanecer está cerca."
+        }
+      },
+      "phase4": {
+        "banner": "Fase 4 — El amanecer",
+        "goals": {
+          "barracks": {
+            "title": "Tener un Cuartel",
+            "desc": "Construye una Tienda y conviértela en Cuartel."
+          },
+          "archery": {
+            "title": "Tener una Arquería",
+            "desc": "Construye una Tienda y conviértela en Arquería."
+          },
+          "enemyTent": {
+            "title": "Destruir la Tienda enemiga",
+            "desc": "Está al norte, al final del camino."
+          }
+        },
+        "narratives": {
+          "n1": "¡Sale el sol y tu campamento sigue en pie!\n\nEl enemigo ha perdido a su jefe. Forma un ejército y destruye su Tienda, al norte."
+        }
+      }
+    },
+    "intoTheFog": {
+      "title": "En la niebla",
+      "description": "Llegas casi sin nada, y nadie conoce estos bosques. Envía a tus unidades a abrir los cofres perdidos en la niebla antes de que los encuentre el enemigo.",
+      "phase1": {
+        "banner": "Fase 1 — Los primeros pasos",
+        "goals": {
+          "barracks": {
+            "title": "Tener un Cuartel",
+            "desc": "Construye una Tienda y conviértela en Cuartel."
+          },
+          "chests": {
+            "title": "Abrir 2 cofres",
+            "desc": "Tus Soldados van solos en cuanto ven uno."
+          }
+        },
+        "narratives": {
+          "n1": "Comandante, no tenemos casi nada, y cerca de aquí no hay agua ni oro. Pero dicen que hay cofres escondidos en estos bosques.\n\nConstruye una Tienda y conviértela en Cuartel.",
+          "n2": "Tus Soldados salen a explorar solos. En cuanto ven un cofre, van a abrirlo.\n\nDate prisa: el enemigo también puede encontrarlos."
+        }
+      },
+      "phase2": {
+        "banner": "Fase 2 — De claro en claro",
+        "goals": {
+          "well": {
+            "title": "Tener un Pozo",
+            "desc": "Junto al agua: la hay al noreste de tu Tienda."
+          },
+          "goldMine": {
+            "title": "Tener una Mina de oro",
+            "desc": "Sobre oro, en otro claro."
+          },
+          "chests": {
+            "title": "Abrir 4 cofres",
+            "desc": "Los que ya has abierto cuentan."
+          },
+          "raiders": {
+            "title": "Vencer a los saqueadores",
+            "desc": "Soldados y Arqueros vienen del norte."
+          }
+        },
+        "narratives": {
+          "n1": "Estos cofres no durarán mucho. Necesitas agua y oro, y están en otros claros.\n\nConstruye un Pozo y una Mina de oro por donde han pasado tus Soldados.",
+          "n2": "¡El enemigo sabe que estás aquí! Llegan saqueadores por el norte.\n\nAñade una Arquería o una Torre si puedes."
+        }
+      },
+      "phase3": {
+        "banner": "Fase 3 — Al otro lado de la niebla",
+        "goals": {
+          "armory": {
+            "title": "Tener una Armería",
+            "desc": "Convierte un Cuartel. Cuesta 10 monedas."
+          },
+          "enemyTent": {
+            "title": "Destruir la Tienda enemiga",
+            "desc": "Está muy al norte."
+          }
+        },
+        "narratives": {
+          "n1": "La Tienda enemiga está muy al norte, tras la niebla. Hay Torres que vigilan los caminos.\n\nConvierte un Cuartel en Armería: las flechas hacen la mitad de daño a la infantería pesada.",
+          "n2": "Tu infantería pesada es lenta, pero resistente. Añade más Tiendas para que el ejército crezca rápido.\n\nQuizá queden cofres: pagarán tus refuerzos."
+        }
+      }
+    },
+    "againstAll": {
+      "title": "Solo contra todos",
+      "description": "Tres rivales te rodean, cada uno con su propio ejército. Usa todo lo que has aprendido para ser el último en pie.",
+      "phase1": {
+        "banner": "Fase 1 — La calma",
+        "goals": {
+          "barracks": {
+            "title": "Tener un Cuartel",
+            "desc": "Construye una Tienda y conviértela en Cuartel."
+          },
+          "archery": {
+            "title": "Tener una Arquería",
+            "desc": "Construye una Tienda y conviértela en Arquería."
+          },
+          "research": {
+            "title": "Terminar una investigación",
+            "desc": "Construye una Universidad y elige una."
+          }
+        },
+        "narratives": {
+          "n1": "Comandante, esta es la última batalla. Un rival al oeste, otro al norte, otro al este, y tú al sur.\n\nTodavía duermen. Prepara un Cuartel, una Arquería y una Universidad."
+        }
+      },
+      "phase2": {
+        "banner": "Fase 2 — Tres ejércitos",
+        "goals": {
+          "west": {
+            "title": "Vencer el ataque del oeste",
+            "desc": "Siete Caballeros."
+          },
+          "north": {
+            "title": "Vencer el ataque del norte",
+            "desc": "Diez Arqueros."
+          },
+          "east": {
+            "title": "Vencer el ataque del este",
+            "desc": "Siete unidades de infantería pesada."
+          }
+        },
+        "narratives": {
+          "n1": "Se despiertan, y cada uno prepara un ataque: Caballeros al oeste, Arqueros al norte, infantería pesada al este.\n\nYa sabes cómo vencerlos.",
+          "n2": "¡Llegan los Caballeros del oeste!\n\nLa infantería pesada de una Armería los detiene, y también servirá contra los Arqueros del norte.",
+          "n3": "¡Ahí están los Arqueros del norte!\n\nLuego vendrá el este: contra la infantería pesada, nada mejor que los Magos de unos Arcanos o un Fogonazo.",
+          "n4": "¡Llega la infantería pesada del este! Es el último de sus tres ataques."
+        }
+      },
+      "phase3": {
+        "banner": "Fase 3 — El último en pie",
+        "goals": {
+          "west": {
+            "title": "Eliminar al rival del oeste",
+            "desc": "Destruye todas sus Tiendas."
+          },
+          "north": {
+            "title": "Eliminar al rival del norte",
+            "desc": "Destruye todas sus Tiendas."
+          },
+          "east": {
+            "title": "Eliminar al rival del este",
+            "desc": "Destruye todas sus Tiendas."
+          }
+        },
+        "narratives": {
+          "n1": "¡Has resistido a los tres! Ahora te toca atacar, en el orden que quieras.\n\nTambién son enemigos entre sí: cada uno se debilita luchando contra los otros.",
+          "n2": "¡Un rival menos! No des a los otros tiempo para hacerse más fuertes."
+        }
+      }
+    },
+    "counters": {
+      "title": "Conoce a tu enemigo",
+      "description": "Arqueros y luego infantería pesada: el enemigo cambia de ejército en cada ataque. Entrena cada vez a las unidades que lo vencen y destruye su Tienda.",
+      "phase1": {
+        "banner": "Fase 1 — El Mercado",
+        "goals": {
+          "market": {
+            "title": "Construir un Mercado",
+            "desc": "Vende tus recursos y te da monedas."
+          },
+          "barracks": {
+            "title": "Tener un Cuartel",
+            "desc": "Construye una Tienda y conviértela en Cuartel."
+          },
+          "sell": {
+            "title": "Ganar 5 monedas",
+            "desc": "El Mercado vende un recurso cada 15 segundos."
+          }
+        },
+        "narratives": {
+          "n1": "Comandante, un río te separa del enemigo. Solo hay un paso, al norte de tu base.\n\nLos mejores edificios también cuestan monedas. Construye un Mercado para ganarlas.",
+          "n2": "Tu Mercado ya está vendiendo madera. Selecciónalo si prefieres vender otra cosa.\n\nMientras tanto, construye una Tienda y conviértela en Cuartel."
+        }
+      },
+      "phase2": {
+        "banner": "Fase 2 — Arqueros",
+        "goals": {
+          "armory": {
+            "title": "Convertir el Cuartel en Armería",
+            "desc": "Cuesta 10 monedas, además de los otros recursos."
+          },
+          "archers": {
+            "title": "Vencer a los Arqueros",
+            "desc": "Diez Arqueros llegan desde el norte."
+          }
+        },
+        "narratives": {
+          "n1": "¡Diez Arqueros se preparan para atacar! Disparan desde lejos: tus Soldados caerán antes de alcanzarlos.\n\nNecesitas infantería pesada: las flechas le hacen la mitad de daño. Selecciona tu Cuartel y conviértelo en Armería, sin mejorarlo antes.",
+          "n2": "Tu Armería entrena una unidad de infantería pesada cada 20 segundos.\n\nEs lenta pero muy resistente. Deja que se ocupe de los Arqueros."
+        }
+      },
+      "phase3": {
+        "banner": "Fase 3 — Infantería pesada",
+        "goals": {
+          "arcana": {
+            "title": "Tener unos Arcanos",
+            "desc": "Construye otra Tienda y conviértela en Arcanos."
+          },
+          "heavy": {
+            "title": "Vencer a la infantería pesada",
+            "desc": "Siete unidades de infantería pesada llegan desde el norte."
+          }
+        },
+        "narratives": {
+          "n1": "¡Los Arqueros han caído! Pero ahora el enemigo envía su propia infantería pesada, y tus Torres le hacen poco daño.\n\nNecesitas Magos: sus bolas de fuego hacen el doble de daño a la infantería pesada. Construye una Tienda y conviértela en Arcanos.",
+          "n2": "Tus Arcanos entrenan a un Mago cada 20 segundos.\n\nLos Magos son frágiles, pero disparan desde lejos. Tu infantería pesada los protege luchando delante de ellos."
+        }
+      },
+      "phase4": {
+        "banner": "Fase 4 — Todas sus fuerzas",
+        "goals": {
+          "lastAttack": {
+            "title": "Rechazar el último ataque",
+            "desc": "El enemigo envía infantería pesada, Arqueros y Soldados."
+          },
+          "enemyTent": {
+            "title": "Destruir la Tienda enemiga",
+            "desc": "Está al norte, al otro lado del río."
+          }
+        },
+        "narratives": {
+          "n1": "El enemigo envía todo lo que le queda: infantería pesada, Arqueros y Soldados juntos. ¡Recházalos y destruye su Tienda!\n\nSelecciona un edificio de combate para ver contra quién son fuertes (▲) o débiles (▼) sus unidades, y construye los que te falten."
         }
       }
     }
@@ -304,17 +1020,36 @@
     "towerSpecialized": "¡Torre especializada en {name}!",
     "strongAgainst": "Fuerte contra: {unit}",
     "weakAgainst": "Débil contra: {unit}",
+    "doubleLoad": "Doble carga",
     "researchInProgress": "En curso",
     "researchComplete": "Completado",
     "researchFinished": "{name}: ¡nivel {level} alcanzado!",
     "cannotAffordResearch": "Recursos insuficientes para esta investigación (Necesita {costs})",
     "chestOpened": "¡Cofre abierto! {contents}"
   },
+  "loads": {
+    "wood": "Todos tus Aserraderos: {amount} de madera por viaje",
+    "stone": "Todas tus Canteras: {amount} de piedra por viaje",
+    "water": "Todos tus Pozos: {amount} de agua por viaje",
+    "gold": "Todas tus Minas de oro: {amount} de oro por viaje"
+  },
   "research": {
-    "tools": { "name": "Herramientas", "description": "Trabajadores {amount}% más rápidos" },
-    "blades": { "name": "Espadas", "description": "Daño cuerpo a cuerpo +{amount}%" },
-    "projectiles": { "name": "Proyectiles", "description": "Flechas y bolas de fuego +{amount}%" },
-    "walls": { "name": "Muros", "description": "Edificios {amount}% más sólidos" }
+    "tools": {
+      "name": "Herramientas",
+      "description": "Trabajadores {amount}% más rápidos"
+    },
+    "blades": {
+      "name": "Espadas",
+      "description": "Daño cuerpo a cuerpo +{amount}%"
+    },
+    "projectiles": {
+      "name": "Proyectiles",
+      "description": "Flechas y bolas de fuego +{amount}%"
+    },
+    "walls": {
+      "name": "Muros",
+      "description": "Edificios {amount}% más sólidos"
+    }
   },
   "resources": {
     "wood": "madera",

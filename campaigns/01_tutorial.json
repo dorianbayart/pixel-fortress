@@ -3,7 +3,7 @@
   "version": "1.0",
   "title": "Tutorial",
   "mapId": "campaigns/01_tutorial",
-  "startingResources": { "wood": 15, "stone": 0, "water": 0, "gold": 0, "money": 0 },
+  "startingResources": { "wood": 35, "stone": 0, "water": 0, "gold": 0, "money": 0 },
   "phases": [
     {
       "id": "phase_1",
@@ -48,22 +48,11 @@
         },
         {
           "message": "campaigns.tutorial01.phase1.narratives.n2",
-          "autoAdvanceOn": "unit-produced"
-        },
-        {
-          "message": "campaigns.tutorial01.phase1.narratives.n3",
-          "autoAdvanceOn": "resource-gathered",
-          "autoAdvanceFilter": { "resource": "wood" }
-        },
-        {
-          "message": "campaigns.tutorial01.phase1.narratives.n4",
           "autoAdvanceOn": "building-built",
           "autoAdvanceFilter": { "buildingKey": "lumberjack" }
         },
         {
-          "message": "campaigns.tutorial01.phase1.narratives.n5",
-          "autoAdvanceOn": "building-built",
-          "autoAdvanceFilter": { "buildingKey": "lumberjack" }
+          "message": "campaigns.tutorial01.phase1.narratives.n3"
         }
       ]
     },
@@ -137,6 +126,14 @@
           "count": 1,
           "title": "campaigns.tutorial01.phase3.goals.goldMine.title",
           "description": "campaigns.tutorial01.phase3.goals.goldMine.desc"
+        },
+        {
+          "id": "gather_gold",
+          "type": "has_resources",
+          "resource": "gold",
+          "amount": 5,
+          "title": "campaigns.tutorial01.phase3.goals.gold.title",
+          "description": "campaigns.tutorial01.phase3.goals.gold.desc"
         }
       ],
       "narratives": [
@@ -147,13 +144,11 @@
         },
         {
           "message": "campaigns.tutorial01.phase3.narratives.n2",
-          "autoAdvanceOn": "building-built",
-          "autoAdvanceFilter": { "buildingKey": "goldMine" }
-        },
-        {
-          "message": "campaigns.tutorial01.phase3.narratives.n3",
           "autoAdvanceOn": "resource-gathered",
           "autoAdvanceFilter": { "resource": "gold" }
+        },
+        {
+          "message": "campaigns.tutorial01.phase3.narratives.n3"
         }
       ]
     },
@@ -183,22 +178,6 @@
           "targetLevel": 2,
           "title": "campaigns.tutorial01.phase4.goals.quarry.title",
           "description": "campaigns.tutorial01.phase4.goals.quarry.desc"
-        },
-        {
-          "id": "upgrade_well",
-          "type": "upgrade_building",
-          "buildingKey": "well",
-          "targetLevel": 2,
-          "title": "campaigns.tutorial01.phase4.goals.well.title",
-          "description": "campaigns.tutorial01.phase4.goals.well.desc"
-        },
-        {
-          "id": "upgrade_gold_mine",
-          "type": "upgrade_building",
-          "buildingKey": "goldMine",
-          "targetLevel": 2,
-          "title": "campaigns.tutorial01.phase4.goals.goldMine.title",
-          "description": "campaigns.tutorial01.phase4.goals.goldMine.desc"
         }
       ],
       "narratives": [
@@ -207,15 +186,7 @@
           "autoAdvanceOn": "building-upgraded"
         },
         {
-          "message": "campaigns.tutorial01.phase4.narratives.n2",
-          "autoAdvanceOn": "building-upgraded"
-        },
-        {
-          "message": "campaigns.tutorial01.phase4.narratives.n3",
-          "autoAdvanceOn": "building-upgraded"
-        },
-        {
-          "message": "campaigns.tutorial01.phase4.narratives.n4"
+          "message": "campaigns.tutorial01.phase4.narratives.n2"
         }
       ]
     }

@@ -68,6 +68,6 @@
   "short_name": "Pixel Fortress",
   "start_url": "play.html",
   "theme_color": "#228b22",
-  "version": "0.0.8-unstable",
-  "version_name": "0.0.8-unstable"
+  "version": "0.0.8",
+  "version_name": "0.0.8"
 }

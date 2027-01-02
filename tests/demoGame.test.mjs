@@ -36,7 +36,7 @@ async function play(run) {
   gameState.clearHumanPlayer()
   gameState.clearAiPlayers()
   gameState.gameStatus = 'menu'
-  gameState.customMapId = 'custom_4698963'
+  gameState.customMapId = 'twin_fords'
   gameState.updateSettings({ mapSize: 'small', mapSeed: 12, difficulty: 'hard', aiCount: 3, fogOfWar: true, playerHue: 20 })
   gameState.events.listeners = {}
   try {
