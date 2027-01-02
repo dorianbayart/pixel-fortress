@@ -89,7 +89,6 @@
         "lighting": "./js/lighting.mjs",
         "loading": "./js/loading.mjs",
         "maps": "./js/maps.mjs",
-        "map-preview": "./js/map-preview.mjs",
         "map-editor": "./js/mapEditor.mjs",
         "menu": "./js/menu.mjs",
         "menuScene": "./js/menuScene.mjs",
@@ -105,6 +104,8 @@
         "remains": "./js/remains.mjs",
         "renderer": "./js/renderer.mjs",
         "shadows": "./js/shadows.mjs",
+        "skirmish": "./js/skirmish.mjs",
+        "skirmishScene": "./js/skirmishScene.mjs",
         "state": "./js/state.mjs",
         "sprites": "./js/sprites.mjs",
         "terrainBitmaps": "./js/terrainBitmaps.mjs",
@@ -140,16 +141,15 @@
   <link rel="modulepreload" href="js/gameFiles.mjs">
   <link rel="modulepreload" href="js/i18n.mjs">
   <link rel="modulepreload" href="js/loading.mjs">
-  <link rel="modulepreload" href="js/map-preview.mjs">
   <link rel="modulepreload" href="js/maps.mjs">
   <link rel="modulepreload" href="js/menu.mjs">
   <link rel="modulepreload" href="js/menuScene.mjs">
   <link rel="modulepreload" href="js/options.mjs">
   <link rel="modulepreload" href="js/playerStats.mjs">
   <link rel="modulepreload" href="js/simulation.mjs">
+  <link rel="modulepreload" href="js/skirmish.mjs">
   <link rel="modulepreload" href="js/state.mjs">
   <link rel="modulepreload" href="js/tick.mjs">
-  <link rel="modulepreload" href="js/utils.mjs">
   <script type="module" src="js/index.mjs"></script>
 
   <!-- Analytics -->
@@ -167,6 +167,7 @@
   <link rel="stylesheet" href="css/mapEditor.css">
   <link rel="stylesheet" href="css/game-ui.css">
   <link rel="stylesheet" href="css/modal.css">
+  <link rel="stylesheet" href="css/skirmish.css">
 
   <div id="homeMenu" class="opening" style="display: none">
     <canvas id="menuFog" aria-hidden="true"></canvas>
@@ -380,137 +381,29 @@
 
 
 
-<!-- Skirmish Setup section modal -->
-<div id="skirmishSetupSection" class="modal">
-  <div class="modal-content">
-    <div class="modal-header">
-      <h2 data-i18n="skirmish.title">Skirmish Setup</h2>
-      <span class="close">&times;</span>
+<!-- Skirmish page: see js/skirmish.mjs -->
+<section id="skirmishPage" aria-labelledby="skirmishTitle" hidden>
+  <div id="skirmishScene">
+    <canvas id="skirmishGround" width="1" height="1" aria-hidden="true"></canvas>
+    <div id="skirmishArmies"></div>
+  </div>
+  <header id="skirmishHeader">
+    <button id="skirmishBack" type="button" class="skirmish-button" data-i18n="menu.back">Back</button>
+    <h2 id="skirmishTitle" data-i18n="menu.skirmish">Skirmish</h2>
+  </header>
+  <div id="skirmishBar">
+    <div>
+      <p id="skirmishSentence"></p>
+      <p id="skirmishAbout" role="status"></p>
     </div>
-    <div class="modal-body">
-      <div class="skirmish-columns">
-
-        <!-- LEFT COLUMN: Map parameters -->
-        <div class="skirmish-col skirmish-col-left">
-          <!-- Tab Navigation -->
-          <div class="tab-navigation">
-            <button class="tab-button active" data-tab="predefinedMap" data-i18n="skirmish.predefinedMaps">Predefined Maps</button>
-            <button class="tab-button" data-tab="randomMap" data-i18n="skirmish.randomMap">Random Map</button>
-          </div>
-
-          <!-- Random Map Tab Content -->
-          <div id="randomMapTab" class="tab-content">
-            <div class="option-group">
-              <h3 data-i18n="skirmish.mapSize">Map Size</h3>
-              <div class="option-controls" id="mapSizeButtons">
-                <!-- Map size buttons dynamically generated from CONSTANTS -->
-              </div>
-            </div>
-
-            <div class="option-group">
-              <h3 data-i18n="skirmish.mapSeed">Map Seed (Optional)</h3>
-              <div class="option-controls seed-controls">
-                <div class="seed-input-row">
-                  <input type="number" id="mapSeedInput" data-i18n-placeholder="skirmish.seedPlaceholder" placeholder="Enter a seed number">
-                  <button class="option-btn" id="randomSeedButton" data-i18n="skirmish.randomSeed">Random Seed</button>
-                </div>
-                <p class="input-hint" data-i18n="skirmish.seedHint">Leave empty for random generation</p>
-              </div>
-            </div>
-          </div>
-
-          <!-- Predefined Maps Tab Content -->
-          <div id="predefinedMapTab" class="tab-content active">
-            <div class="option-group maps-list-group">
-              <div class="maps-list-header">
-                <h3 data-i18n="skirmish.availableMaps">Available Maps</h3>
-                <button id="openMapButton" class="option-btn" data-i18n="ownMaps.open">Open a Map File</button>
-                <input type="file" id="openMapInput" accept=".json" hidden>
-              </div>
-              <p id="openMapError" class="maps-list-error" role="alert" hidden></p>
-              <div class="maps-lists">
-                <div id="ownMapsList" class="maps-list-grid">
-                  <!-- The maps the player has opened, or made with the editor -->
-                </div>
-                <div id="predefinedMapsList">
-                  <!-- Maps will be dynamically loaded here -->
-                </div>
-              </div>
-            </div>
-            <!-- Hidden inputs kept for JS compatibility -->
-            <input type="hidden" id="mapIdInput">
-            <button id="clearMapIdButton" hidden></button>
-          </div>
-        </div>
-
-        <!-- RIGHT COLUMN: Battle parameters -->
-        <div class="skirmish-col skirmish-col-right">
-          <div class="option-group">
-            <h3 data-i18n="skirmish.gameMode">Game Mode</h3>
-            <div class="option-controls">
-              <button class="option-btn selected" data-game-mode="classic">Classic</button>
-              <button class="option-btn" data-game-mode="one-shot">One Shot</button>
-              <button class="option-btn" data-game-mode="turbo-gathering">Turbo Gathering</button>
-              <button class="option-btn" data-game-mode="tower-defense" disabled title="Coming soon!">Tower Defense</button>
-            </div>
-            <p id="gameModeDescription" class="mode-description" data-i18n="skirmish.modes.classicDesc">
-              Standard gameplay with balanced combat and gathering.
-            </p>
-          </div>
-
-          <div class="option-group">
-            <h3 data-i18n="skirmish.aiOpponents">AI Opponents</h3>
-            <div class="option-controls">
-              <button class="option-btn selected" data-ai-count="1">1</button>
-              <button class="option-btn" data-ai-count="2">2</button>
-              <button class="option-btn" data-ai-count="3">3</button>
-            </div>
-          </div>
-
-          <div class="option-group">
-            <h3 data-i18n="skirmish.playerColor">Player Color</h3>
-            <div class="option-controls color-picker-controls">
-              <canvas id="hueWheelCanvas" width="80" height="80"></canvas>
-              <div id="colorSwatches"></div>
-            </div>
-          </div>
-
-          <div class="option-group">
-            <h3 data-i18n="skirmish.difficultyLabel">Difficulty</h3>
-            <div class="option-controls">
-              <button class="option-btn selected" data-difficulty="easy" data-i18n="skirmish.difficulty.easy">Easy</button>
-              <button class="option-btn" data-difficulty="medium" data-i18n="skirmish.difficulty.medium">Medium</button>
-              <button class="option-btn" data-difficulty="hard" data-i18n="skirmish.difficulty.hard">Hard</button>
-            </div>
-          </div>
-
-          <div class="option-group">
-            <h3 data-i18n="skirmish.gameSpeed">Game Speed</h3>
-            <div class="option-controls">
-              <button class="option-btn" data-game-speed="normal" data-i18n="skirmish.speed.normal">Normal</button>
-              <button class="option-btn" data-game-speed="accelerated" data-i18n="skirmish.speed.accelerated">Accelerated</button>
-              <button class="option-btn" data-game-speed="very_fast" data-i18n="skirmish.speed.veryFast">Very Fast</button>
-            </div>
-          </div>
-
-          <div class="option-group">
-            <div class="option-controls">
-              <label class="toggle-label">
-                <input type="checkbox" id="skirmishFogToggle" checked>
-                <span class="toggle-text" data-i18n="skirmish.fogOfWar">Enable Fog of War</span>
-              </label>
-            </div>
-          </div>
-        </div>
-
-      </div>
-    </div>
-    <div class="modal-footer">
-      <button id="startSkirmishGame" class="footerButton actionButton" data-i18n="skirmish.startGame">Start Game</button>
-      <button id="closeSkirmishSetup" class="footerButton cancelButton" data-i18n="skirmish.cancel">Cancel</button>
+    <div id="skirmishActions">
+      <button id="startSkirmishGame" type="button" data-i18n="skirmish.startGame">Start Game</button>
+      <button id="skirmishLots" type="button" class="skirmish-button" data-i18n="skirmish.drawLots">Surprise Me</button>
     </div>
   </div>
-</div>
+  <div id="skirmishVeil" hidden></div>
+  <div id="skirmishPopover" role="dialog" hidden></div>
+</section>
 
 <!-- Campaign Setup section modal -->
 <div id="campaignSetupSection" class="modal">

@@ -22,6 +22,7 @@
 
 import { readFileSync, readdirSync } from 'node:fs'
 import { addOwnMap, countAiPositions } from 'maps'
+import { drawMap } from 'skirmishScene'
 import { test, assertEqual } from './testRunner.mjs'
 import { neighborsOf } from 'utils'
 
@@ -58,6 +59,19 @@ test('The list of the maps tells what is in their files', () => {
   for (const { entry: { id, size, difficulty, players }, map } of maps) {
     assertEqual(addOwnMap(map).problem, undefined, `Problem of ${id}:`)
     assertEqual([map.id, map.size, map.difficulty, 1 + countAiPositions(map)].join(' '), [id, size, difficulty, players].join(' '), `${id}:`)
+  }
+})
+
+test('The picture of a map has a white square on each start', () => {
+  for (const { entry: { id }, map: { mapSize, terrain, startingPositions } } of maps) {
+    const squares = []
+    const ctx = { fillRect(x, y, width, height) { if (this.fillStyle === '#ffffff') squares.push({ x, y, width, height }) } }
+    const canvas = { getContext: () => ctx }
+    drawMap(canvas, { ...mapSize, terrain, starts: startingPositions })
+    const scale = canvas.width / mapSize.width
+    const found = startingPositions.filter(start => squares.some(({ x, y, width, height }) =>
+      Math.abs(x + width / 2 - (start.x + 0.5) * scale) <= 1 && Math.abs(y + height / 2 - (start.y + 0.5) * scale) <= 1))
+    assertEqual(`${squares.length} ${found.length}`, `${startingPositions.length} ${startingPositions.length}`, `Squares on ${id}:`)
   }
 })
 

@@ -8,8 +8,10 @@
 - **45 new maps**: Cross a river by its only bridge, climb the volcano for its gold, or find your way in the canyons. Each map is made by hand, for 2 to 4 players, and they replace the five old ones
 - **Your victories in the menu**: After a mission, the Campaign window shows it as completed, with the next one
 - **Double Load**: Search it in a Wood Hut, a Quarry, a Well or a Gold Mine, and all the workers of this resource bring back twice as much from each trip
+- **A new Skirmish page**: The armies stand face to face on a piece of the map you choose, and the settings are a sentence: touch a word to change it. Add an opponent, and only the maps with enough room are left
 
 ### Gameplay
+- **A new start each time**: In a skirmish, every player starts at a random place of the map, you too
 - **One by one**: Workers bring back every resource one unit at a time, until you find the Double Load
 - **A better start**: You begin with more stone and water, and a bit of gold. In the campaign, you have a bit more of each resource
 - **Better mines**: Each upgrade of a Quarry or a Gold Mine makes it 20% faster, instead of 10%

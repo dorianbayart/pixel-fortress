@@ -41,6 +41,20 @@ test('Every text asked for by the game exists', () => {
   assertEqual(asked.filter(key => !keys.en.includes(key)).join(', '), '', 'Unknown:')
 })
 
+test('The sentence of the skirmish page has all its words in each language', () => {
+  for (const language of languages) {
+    const { sentence } = JSON.parse(read(`locales/${language}.json`)).skirmish
+    const words = [...sentence.matchAll(/\{(\w+)\}/g)].map(([, word]) => word)
+    assertEqual(words.sort().join(' '), 'color difficulty fog map mode opponents speed', `${language}:`)
+  }
+  const { skirmish } = JSON.parse(read('locales/en.json'))
+  const source = read('js/skirmish.mjs')
+  for (const [list, texts] of Object.entries({ MODES: skirmish.modes, SPEEDS: skirmish.speed })) {
+    const [, values] = source.match(new RegExp(`const ${list} = \\{([^}]*)\\}`))
+    for (const [, key] of values.matchAll(/: '(\w+)'/g)) assertEqual(typeof texts[key], 'string', `${key}:`)
+  }
+})
+
 test('Every resource has a name', () => {
   for (const resource of ['wood', 'water', 'stone', 'gold', 'money']) {
     assertEqual(keys.en.includes(`resources.${resource}`), true, `${resource}:`)
@@ -51,7 +65,7 @@ test('The maps and the campaign levels of the menu are translated', () => {
   const { predefined_maps: maps } = JSON.parse(read('maps/seeds.json'))
   const { levels } = JSON.parse(read('campaigns/manifest.json'))
   const asked = [
-    ...maps.flatMap(({ name, description, difficulty, size, type }) => [name, description, `skirmish.difficulty.${difficulty}`, `mapEditor.size.${size}`, `skirmish.mapTypes.${type}`]),
+    ...maps.flatMap(({ name, description, difficulty, size }) => [name, description, `skirmish.difficulty.${difficulty}`, `mapEditor.size.${size}`, `skirmish.mapSizes.${size}`]),
     ...levels.flatMap(({ title, description, difficulty }) => [title, description, `skirmish.difficulty.${difficulty}`])
   ]
   assertEqual(asked.filter(key => !keys.en.includes(key)).join(', '), '', 'Unknown:')

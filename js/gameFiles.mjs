@@ -27,6 +27,7 @@ const MODULES = [
   ['js/init.mjs', 2.2],
   ['js/campaign.mjs', 3.4],
   ['js/chests.mjs', 3.1],
+  ['js/utils.mjs', 1.5],
   ['js/visibility.mjs', 3.4],
   ['js/objectives.mjs', 3.2],
   ['js/demo.mjs', 4],
@@ -50,7 +51,7 @@ const MODULES = [
   ['js/daylight.mjs', 1.7],
   ['js/viewPicture.mjs', 1.8],
   ['js/terrainSprites.mjs', 2.4],
-  ['js/mapGeneration.mjs', 5.8],
+  ['js/mapGeneration.mjs', 5.9],
   ['js/sprites.mjs', 4.7],
   ['js/terrainBitmaps.mjs', 5.3],
   ['js/wear.mjs', 2],
@@ -59,12 +60,12 @@ const MODULES = [
   ['js/ui.mjs', 16],
   ['js/actions.mjs', 1.7],
   ['js/narrative.mjs', 1.7],
-  ['js/pauseMenu.mjs', 3],
+  ['js/pauseMenu.mjs', 3.1],
   ['js/viewport.mjs', 1],
   ['js/unitLevels.mjs', 1.8],
   ['js/wind.mjs', 2.2],
   ['js/demoGame.mjs', 4.3],
-  ['js/game.mjs', 3.9],
+  ['js/game.mjs', 4.4],
   ['js/effects.mjs', 4.4],
   ['js/groundMarks.mjs', 3.8],
   ['js/lighting.mjs', 3.6],
@@ -98,4 +99,4 @@ const DATA = [
 ]
 
 /** Already downloaded when the menu is displayed (KB) */
-const MENU_WEIGHT = 94
+const MENU_WEIGHT = 97

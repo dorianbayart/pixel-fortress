@@ -14,58 +14,65 @@
     "preparingScene": "Die Armeen beziehen Stellung"
   },
   "skirmish": {
-    "title": "Gefecht-Einstellungen",
-    "predefinedMaps": "Vordefinierte Karten",
-    "randomMap": "Zufallskarte",
-    "availableMaps": "Verfügbare Karten",
-    "mapSize": "Kartengröße",
-    "mapSeed": "Karten-Seed (Optional)",
-    "seedPlaceholder": "Seed-Nummer eingeben",
-    "randomSeed": "Zufälligen Seed",
-    "seedHint": "Leer lassen für zufällige Generierung",
-    "gameMode": "Spielmodus",
-    "aiOpponents": "KI-Gegner",
-    "aiCountLimited": "Mögliche KI-Gegner auf dieser Karte: {count}",
-    "playerColor": "Spielerfarbe",
-    "difficultyLabel": "Schwierigkeit",
-    "gameSpeed": "Spielgeschwindigkeit",
-    "fogOfWar": "Kriegsnebel aktivieren",
-    "startGame": "Spiel starten",
-    "cancel": "Abbrechen",
-    "you": "Sie",
+    "sentence": "Mein Lager {color} kämpft gegen {opponents}, Stufe {difficulty}. Karte: {map}. Modus: {mode}, Tempo: {speed}, {fog}.",
+    "changeColor": "Meine Farbe ändern",
+    "opponents": {
+      "1": "einen Gegner",
+      "2": "zwei Gegner",
+      "3": "drei Gegner"
+    },
+    "withFog": "mit Nebel",
+    "withoutFog": "ohne Nebel",
+    "you": "Du",
     "ai": "KI",
-    "noMapsAvailable": "Keine vordefinierten Karten verfügbar",
-    "loadingMaps": "Laden...",
-    "errorLoadingMaps": "Fehler beim Laden der Karten",
+    "addAi": "KI hinzufügen",
+    "removeAi": "Entfernen",
+    "startGame": "Spiel starten",
+    "drawLots": "Auslosen",
+    "cancel": "Abbrechen",
+    "playerColor": "Meine Farbe",
+    "aiOpponents": "Gegner",
+    "difficultyLabel": "Stufe",
+    "difficulty": {
+      "easy": "Leicht",
+      "medium": "Mittel",
+      "hard": "Schwer"
+    },
+    "map": "Karte",
+    "gameMode": "Spielmodus",
     "modes": {
       "classic": "Klassisch",
       "classicDesc": "Standard-Gameplay mit ausgewogenem Kampf und Sammeln.",
       "oneShot": "One Shot",
       "oneShotDesc": "Jede Einheit und jedes Gebäude hat genau einen Lebenspunkt. Jeder Schaden ist tödlich.",
       "turboGathering": "Turbo Gathering",
-      "turboGatheringDesc": "Alle Ressourcensammler arbeiten mit deutlich erhöhter Geschwindigkeit.",
-      "towerDefense": "Tower Defense",
-      "towerDefenseDesc": "Verteidige deine Festung gegen Gegnerwellen. Bald verfügbar!"
+      "turboGatheringDesc": "Alle Ressourcensammler arbeiten mit deutlich erhöhter Geschwindigkeit."
     },
-    "difficulty": {
-      "easy": "Leicht",
-      "medium": "Mittel",
-      "hard": "Schwer"
-    },
+    "gameSpeed": "Spielgeschwindigkeit",
     "speed": {
       "normal": "Normal",
-      "accelerated": "Beschleunigt",
+      "accelerated": "Schnell",
       "veryFast": "Sehr schnell"
     },
-    "playerCounts": {
-      "2": "2 Spieler",
-      "3": "3 Spieler",
-      "4": "4 Spieler"
+    "random": "Zufall",
+    "randomMap": "per Zufall",
+    "randomMapDescription": "Niemand kennt sie: weder du noch die KI",
+    "mapNumber": "Kartennummer",
+    "anotherMap": "Eine andere",
+    "mapSize": "Größe",
+    "allSizes": "Alle",
+    "mapSizes": {
+      "small": "Kleine Karte",
+      "medium": "Mittlere Karte",
+      "large": "Große Karte",
+      "huge": "Riesige Karte"
     },
-    "mapTypes": {
-      "custom": "Angepasst",
-      "seed": "Generiert"
-    }
+    "customMapSize": "Karte mit {size} Feldern",
+    "mapCount": "{count} Karten für {players} Spieler",
+    "mapCountOne": "1 Karte für {players} Spieler",
+    "noMap": "Keine Karte dieser Größe für {players} Spieler",
+    "noRoom": "{map}: nicht genug Platz für {count} Spieler. Hier ist eine andere Karte.",
+    "errorLoadingMaps": "Die Liste der Karten konnte nicht geladen werden."
   },
   "ownMaps": {
     "open": "Kartendatei öffnen",
@@ -174,7 +181,7 @@
     },
     "encircled": {
       "name": "Umzingelt",
-      "description": "Du bist in der Mitte, und die Feinde sind überall um dich herum"
+      "description": "Ein Lager in der Mitte, und die anderen ringsherum"
     },
     "royal_road": {
       "name": "Die Königsstraße",
@@ -1027,10 +1034,22 @@
     "gold": "Alle Goldminen: {amount} Gold pro Gang"
   },
   "research": {
-    "tools": { "name": "Werkzeuge", "description": "Arbeiter {amount}% schneller" },
-    "blades": { "name": "Klingen", "description": "Nahkampfschaden +{amount}%" },
-    "projectiles": { "name": "Geschosse", "description": "Pfeile und Feuerbälle +{amount}%" },
-    "walls": { "name": "Mauern", "description": "Gebäude {amount}% robuster" }
+    "tools": {
+      "name": "Werkzeuge",
+      "description": "Arbeiter {amount}% schneller"
+    },
+    "blades": {
+      "name": "Klingen",
+      "description": "Nahkampfschaden +{amount}%"
+    },
+    "projectiles": {
+      "name": "Geschosse",
+      "description": "Pfeile und Feuerbälle +{amount}%"
+    },
+    "walls": {
+      "name": "Mauern",
+      "description": "Gebäude {amount}% robuster"
+    }
   },
   "resources": {
     "wood": "Holz",

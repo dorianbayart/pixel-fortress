@@ -2,7 +2,7 @@
   "id": "encircled",
   "version": "1.0",
   "name": "Surrounded",
-  "description": "You are in the middle, with enemies all around",
+  "description": "One camp in the middle, and the others all around",
   "category": "skirmish",
   "difficulty": "hard",
   "size": "medium",

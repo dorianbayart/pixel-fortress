@@ -18,6 +18,7 @@ const CACHED_URLS = [
   'css/mapEditor.css',
   'css/menu.css',
   'css/modal.css',
+  'css/skirmish.css',
 
   // JavaScript modules
   'js/actions.mjs',
@@ -45,7 +46,6 @@ const CACHED_URLS = [
   'js/i18n.mjs',
   'js/index.mjs',
   'js/init.mjs',
-  'js/map-preview.mjs',
   'js/mapEditor.mjs',
   'js/mapGeneration.mjs',
   'js/lastSeen.mjs',
@@ -71,6 +71,8 @@ const CACHED_URLS = [
   'js/renderer.mjs',
   'js/shadows.mjs',
   'js/simulation.mjs',
+  'js/skirmish.mjs',
+  'js/skirmishScene.mjs',
   'js/sprites.mjs',
   'js/state.mjs',
   'js/terrainBitmaps.mjs',

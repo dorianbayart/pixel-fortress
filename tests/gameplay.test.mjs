@@ -40,14 +40,15 @@ import { TICKS_PER_SECOND } from 'tick'
 import { Archer, EliteWarrior, GoldMiner, HeavyInfantry, Knight, LumberjackWorker, Mage, Peon, PeonSoldier, QuarryMiner, Repairer, Soldier, WaterCarrier } from 'unit'
 import { getExplorationPercent, isPositionExplored, updateVisibility } from 'visibility'
 
-/** Start a skirmish without a display. */
-async function startGame({ seed = 734, difficulty = 'hard', gameMode = 'classic', fogOfWar = false, aiCount = 1, customMapId = null } = {}) {
+/** Start a skirmish without a display. The places are not drawn, unless `places` is null: they would change at each run. */
+async function startGame({ seed = 734, difficulty = 'hard', gameMode = 'classic', fogOfWar = false, aiCount = 1, customMapId = null, places = [0, 1, 2, 3] } = {}) {
   gameState.gameStatus = 'initialize'
   gameState.clearHumanPlayer()
   gameState.clearAiPlayers()
   gameState.customMapId = customMapId
   gameState.updateSettings({ mapSize: 'small', difficulty, gameMode, fogOfWar, aiCount, extraParticles: false })
   gameState.mapSeed = seed
+  gameState.startingPlaces = places
   initMapDimensions()
   assertEqual(await initGame(), true, `Map ${seed} should be valid.`)
   gameState.gameStatus = 'playing'
@@ -281,6 +282,61 @@ test('The buildings placed in the map editor are in the game', async () => {
   for (let i = 0; i < 30 * TICKS_PER_SECOND; i++) assertEqual(await tick(), true, `The game should go on at tick ${i}.`)
   assertEqual(human.getUnits().some(unit => unit instanceof Soldier), true, 'The Barracks should train soldiers.')
   assertEqual(human.getUnits().some(unit => unit instanceof LumberjackWorker), true, 'The Wood Hut should have its worker.')
+})
+
+/** Where the first Tent of each player is */
+const getStarts = () => gameState.players.map(player => player.getTents()[0]).map(({ x, y }) => `${x},${y}`)
+
+test('In a skirmish, each player starts at a place drawn at random, the human player too', async () => {
+  const { startingPositions } = JSON.parse(readFileSync('./maps/encircled.json'))
+  const expected = startingPositions.map(({ x, y }) => `${x},${y}`).sort().join(' ')
+  const { random } = Math
+  let state = 1
+  Math.random = () => (state = state * 48271 % 2147483647) / 2147483647 // The same draws at each run
+  try {
+    for (const aiCount of [1, 3]) {
+      const seen = [new Set(), new Set()] // Starts of the human player and of the first AI
+      for (let i = 0; i < 24; i++) {
+        await startPredefinedMap('encircled', { aiCount, places: null })
+        const starts = getStarts()
+        assertEqual(new Set(starts).size, aiCount + 1, `Different places with ${aiCount} AI:`)
+        seen.forEach((places, index) => places.add(starts[index]))
+      }
+      for (const places of seen) assertEqual([...places].sort().join(' '), expected, `Places seen with ${aiCount} AI:`)
+    }
+
+    const spots = new Set()
+    for (let i = 0; i < 8; i++) {
+      await startGame({ places: null })
+      spots.add(getStarts()[0])
+    }
+    assertEqual(spots.size, 2, 'Starts of the human player on a generated map:')
+  } finally {
+    Math.random = random
+  }
+})
+
+test('The same map started again keeps the places, and a campaign level never draws them', async () => {
+  await startPredefinedMap('encircled', { aiCount: 3, places: null })
+  const starts = getStarts().join(' ')
+  await startPredefinedMap('encircled', { aiCount: 3, places: gameState.startingPlaces })
+  assertEqual(getStarts().join(' '), starts, 'Same places:')
+
+  const { startingPositions } = JSON.parse(readFileSync('./maps/encircled.json'))
+  const { x, y } = startingPositions.find(({ player }) => player === 'human')
+  try {
+    await startPredefinedMap('encircled', { aiCount: 3, places: [3, 2, 1, 0], gameMode: 'campaign' })
+    assertEqual(getStarts()[0], `${x},${y}`, 'Place given by the level:')
+  } finally {
+    gameState.updateSettings({ gameMode: 'classic' })
+  }
+})
+
+test('The buildings of a map belong to whoever starts beside them', async () => {
+  const buildings = [{ type: 'tower', owner: 'human', x: 20, y: 140 }, { type: 'well', owner: 'ai_1', x: 20, y: 20 }]
+  const { human, ai } = await startPredefinedMap('twin_fords', { places: [1, 0], changes: { ...EMPTY_GROUND, buildings } })
+  assertEqual(getStarts().join(' '), '16,8 16,152', 'Places:')
+  assertEqual([human, ai].map(player => player.getBuildings().map(({ type }) => type.key).join()).join(' '), 'tent,well tent,tower', 'Buildings:')
 })
 
 test('A building of a map that cannot be placed is left out', async () => {

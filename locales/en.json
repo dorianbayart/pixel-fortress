@@ -14,58 +14,65 @@
     "preparingScene": "The armies take position"
   },
   "skirmish": {
-    "title": "Skirmish Setup",
-    "predefinedMaps": "Predefined Maps",
-    "randomMap": "Random Map",
-    "availableMaps": "Available Maps",
-    "mapSize": "Map Size",
-    "mapSeed": "Map Seed (Optional)",
-    "seedPlaceholder": "Enter a seed number",
-    "randomSeed": "Random Seed",
-    "seedHint": "Leave empty for random generation",
-    "gameMode": "Game Mode",
-    "aiOpponents": "AI Opponents",
-    "aiCountLimited": "This map has room for {count} AI",
-    "playerColor": "Player Color",
-    "difficultyLabel": "Difficulty",
-    "gameSpeed": "Game Speed",
-    "fogOfWar": "Enable Fog of War",
-    "startGame": "Start Game",
-    "cancel": "Cancel",
+    "sentence": "My camp {color} faces {opponents} at {difficulty} level, on {map}. {mode} game at {speed} speed, {fog}.",
+    "changeColor": "Change my colour",
+    "opponents": {
+      "1": "one opponent",
+      "2": "two opponents",
+      "3": "three opponents"
+    },
+    "withFog": "with fog of war",
+    "withoutFog": "without fog of war",
     "you": "You",
     "ai": "AI",
-    "noMapsAvailable": "No predefined maps available",
-    "loadingMaps": "Loading...",
-    "errorLoadingMaps": "Error loading maps",
+    "addAi": "Add an AI",
+    "removeAi": "Remove",
+    "startGame": "Start Game",
+    "drawLots": "Surprise Me",
+    "cancel": "Cancel",
+    "playerColor": "My colour",
+    "aiOpponents": "Opponents",
+    "difficultyLabel": "Difficulty",
+    "difficulty": {
+      "easy": "Easy",
+      "medium": "Medium",
+      "hard": "Hard"
+    },
+    "map": "Map",
+    "gameMode": "Game Mode",
     "modes": {
       "classic": "Classic",
       "classicDesc": "Standard gameplay with balanced combat and gathering.",
       "oneShot": "One Shot",
       "oneShotDesc": "Every unit and building has exactly one life point. Any damage is fatal.",
       "turboGathering": "Turbo Gathering",
-      "turboGatheringDesc": "All resource gatherers work at significantly increased speed.",
-      "towerDefense": "Tower Defense",
-      "towerDefenseDesc": "Defend your fortress against waves of enemies on special maps. Coming soon!"
+      "turboGatheringDesc": "All resource gatherers work at significantly increased speed."
     },
-    "difficulty": {
-      "easy": "Easy",
-      "medium": "Medium",
-      "hard": "Hard"
-    },
+    "gameSpeed": "Game Speed",
     "speed": {
       "normal": "Normal",
-      "accelerated": "Accelerated",
-      "veryFast": "Very Fast"
+      "accelerated": "Fast",
+      "veryFast": "Very fast"
     },
-    "playerCounts": {
-      "2": "2 players",
-      "3": "3 players",
-      "4": "4 players"
+    "random": "Random",
+    "randomMap": "a random map",
+    "randomMapDescription": "Nobody knows it: neither you nor the AI",
+    "mapNumber": "Map number",
+    "anotherMap": "Another One",
+    "mapSize": "Size",
+    "allSizes": "All",
+    "mapSizes": {
+      "small": "Small map",
+      "medium": "Medium map",
+      "large": "Large map",
+      "huge": "Huge map"
     },
-    "mapTypes": {
-      "custom": "Custom",
-      "seed": "Generated"
-    }
+    "customMapSize": "Map of {size} tiles",
+    "mapCount": "{count} maps for {players} players",
+    "mapCountOne": "1 map for {players} players",
+    "noMap": "No map of this size for {players} players",
+    "noRoom": "{map}: not enough room for {count} players. Here is another map.",
+    "errorLoadingMaps": "The list of maps could not be loaded."
   },
   "ownMaps": {
     "open": "Open a Map File",
@@ -174,7 +181,7 @@
     },
     "encircled": {
       "name": "Surrounded",
-      "description": "You are in the middle, with enemies all around"
+      "description": "One camp in the middle, and the others all around"
     },
     "royal_road": {
       "name": "The Royal Road",
@@ -1027,10 +1034,22 @@
     "gold": "All your Gold Mines: {amount} gold per trip"
   },
   "research": {
-    "tools": { "name": "Tools", "description": "Workers {amount}% faster" },
-    "blades": { "name": "Blades", "description": "Melee damage +{amount}%" },
-    "projectiles": { "name": "Projectiles", "description": "Arrows and fireballs +{amount}%" },
-    "walls": { "name": "Walls", "description": "Buildings {amount}% sturdier" }
+    "tools": {
+      "name": "Tools",
+      "description": "Workers {amount}% faster"
+    },
+    "blades": {
+      "name": "Blades",
+      "description": "Melee damage +{amount}%"
+    },
+    "projectiles": {
+      "name": "Projectiles",
+      "description": "Arrows and fireballs +{amount}%"
+    },
+    "walls": {
+      "name": "Walls",
+      "description": "Buildings {amount}% sturdier"
+    }
   },
   "resources": {
     "wood": "wood",

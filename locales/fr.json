@@ -14,58 +14,65 @@
     "preparingScene": "Les armées prennent position"
   },
   "skirmish": {
-    "title": "Configuration de la partie",
-    "predefinedMaps": "Cartes prédéfinies",
-    "randomMap": "Carte aléatoire",
-    "availableMaps": "Cartes disponibles",
-    "mapSize": "Taille de la carte",
-    "mapSeed": "Graine de carte (Optionnel)",
-    "seedPlaceholder": "Entrez un nombre",
-    "randomSeed": "Graine aléatoire",
-    "seedHint": "Laisser vide pour une génération aléatoire",
-    "gameMode": "Mode de jeu",
-    "aiOpponents": "Adversaires IA",
-    "aiCountLimited": "Nombre d'IA possible sur cette carte : {count}",
-    "playerColor": "Couleur du joueur",
-    "difficultyLabel": "Difficulté",
-    "gameSpeed": "Vitesse de jeu",
-    "fogOfWar": "Activer le brouillard de guerre",
-    "startGame": "Lancer la partie",
-    "cancel": "Annuler",
+    "sentence": "Mon camp {color} affronte {opponents} de niveau {difficulty}, sur {map}. Partie {mode}, vitesse {speed}, {fog}.",
+    "changeColor": "Changer ma couleur",
+    "opponents": {
+      "1": "un adversaire",
+      "2": "deux adversaires",
+      "3": "trois adversaires"
+    },
+    "withFog": "avec brouillard",
+    "withoutFog": "sans brouillard",
     "you": "Vous",
     "ai": "IA",
-    "noMapsAvailable": "Aucune carte prédéfinie disponible",
-    "loadingMaps": "Chargement...",
-    "errorLoadingMaps": "Erreur lors du chargement des cartes",
+    "addAi": "Ajouter une IA",
+    "removeAi": "Retirer",
+    "startGame": "Lancer la partie",
+    "drawLots": "Tirer au sort",
+    "cancel": "Annuler",
+    "playerColor": "Ma couleur",
+    "aiOpponents": "Adversaires",
+    "difficultyLabel": "Niveau",
+    "difficulty": {
+      "easy": "Facile",
+      "medium": "Moyen",
+      "hard": "Difficile"
+    },
+    "map": "Carte",
+    "gameMode": "Mode de jeu",
     "modes": {
       "classic": "Classic",
       "classicDesc": "Gameplay standard avec combat et collecte équilibrés.",
       "oneShot": "One Shot",
       "oneShotDesc": "Chaque unité et bâtiment n'a qu'un seul point de vie. Tout dégât est fatal.",
       "turboGathering": "Turbo Gathering",
-      "turboGatheringDesc": "Tous les collecteurs de ressources travaillent à vitesse accrue.",
-      "towerDefense": "Tower Defense",
-      "towerDefenseDesc": "Défendez votre forteresse contre des vagues d'ennemis. Bientôt disponible !"
+      "turboGatheringDesc": "Tous les collecteurs de ressources travaillent à vitesse accrue."
     },
-    "difficulty": {
-      "easy": "Facile",
-      "medium": "Moyen",
-      "hard": "Difficile"
-    },
+    "gameSpeed": "Vitesse de jeu",
     "speed": {
-      "normal": "Normal",
-      "accelerated": "Accéléré",
+      "normal": "Normale",
+      "accelerated": "Accélérée",
       "veryFast": "Très rapide"
     },
-    "playerCounts": {
-      "2": "2 joueurs",
-      "3": "3 joueurs",
-      "4": "4 joueurs"
+    "random": "Au hasard",
+    "randomMap": "une carte au hasard",
+    "randomMapDescription": "Personne ne la connaît : ni vous, ni l'IA",
+    "mapNumber": "Numéro de la carte",
+    "anotherMap": "Une autre",
+    "mapSize": "Taille",
+    "allSizes": "Toutes",
+    "mapSizes": {
+      "small": "Petite carte",
+      "medium": "Carte moyenne",
+      "large": "Grande carte",
+      "huge": "Carte géante"
     },
-    "mapTypes": {
-      "custom": "Personnalisée",
-      "seed": "Générée"
-    }
+    "customMapSize": "Carte de {size} cases",
+    "mapCount": "{count} cartes pour {players} joueurs",
+    "mapCountOne": "1 carte pour {players} joueurs",
+    "noMap": "Aucune carte de cette taille pour {players} joueurs",
+    "noRoom": "{map} : pas assez de place pour {count} joueurs. Voici une autre carte.",
+    "errorLoadingMaps": "La liste des cartes n'a pas pu être chargée."
   },
   "ownMaps": {
     "open": "Ouvrir un fichier de carte",
@@ -174,7 +181,7 @@
     },
     "encircled": {
       "name": "Encerclé",
-      "description": "Vous êtes au milieu, et les ennemis sont tout autour"
+      "description": "Un camp au milieu, et les autres tout autour"
     },
     "royal_road": {
       "name": "La route royale",
@@ -1027,10 +1034,22 @@
     "gold": "Toutes vos Mines d'or : {amount} or par trajet"
   },
   "research": {
-    "tools": { "name": "Outils", "description": "Ouvriers {amount}% plus rapides" },
-    "blades": { "name": "Lames", "description": "Dégâts au corps à corps +{amount}%" },
-    "projectiles": { "name": "Projectiles", "description": "Flèches et boules de feu +{amount}%" },
-    "walls": { "name": "Murs", "description": "Bâtiments {amount}% plus solides" }
+    "tools": {
+      "name": "Outils",
+      "description": "Ouvriers {amount}% plus rapides"
+    },
+    "blades": {
+      "name": "Lames",
+      "description": "Dégâts au corps à corps +{amount}%"
+    },
+    "projectiles": {
+      "name": "Projectiles",
+      "description": "Flèches et boules de feu +{amount}%"
+    },
+    "walls": {
+      "name": "Murs",
+      "description": "Bâtiments {amount}% plus solides"
+    }
   },
   "resources": {
     "wood": "bois",
