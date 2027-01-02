@@ -2,6 +2,13 @@
 
 ## Version {{version}}
 
+### Try the Next Version — May Be Unstable
+- **Online preview**: [play the next version in your browser](https://dorianbayart.github.io/pixel-fortress/unstable/play.html) — updated on every commit to `main`
+
+---
+
+## Version 0.0.8
+
 ### New Features
 - **Seven new campaign missions**: Train your first soldiers, find the right answer to each enemy army, ride down the enemy workers, stand between two rivals, hold your camp until dawn, search the fog for chests, then face three rivals at once
 - **A faster tutorial**: About six minutes instead of eight
